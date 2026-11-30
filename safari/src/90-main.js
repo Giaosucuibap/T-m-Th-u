@@ -41,6 +41,20 @@ function previousAttemptKilledPage() {
   try { const at = Number(TOP.sessionStorage.getItem(BOOT_FLAG)); return at > 0 && Date.now() - at < 180_000; } catch { return false; }
 }
 const setBootFlag = (on) => { try { if (on && !NAV_API) TOP.sessionStorage.setItem(BOOT_FLAG, String(Date.now())); else TOP.sessionStorage.removeItem(BOOT_FLAG); } catch { /* sessionStorage bị khoá */ } };
+/* KHUNG DỰNG XONG CHƯA CHẮC ĐÃ YÊN (4.24.1). Lệnh chuyển trang cấp cao nhất mà trang trong khung phát ra chỉ có hiệu
+   lực khi trang mới VỀ TỚI — có khi cả giây sau, tức là SAU lúc phép dò báo "khung dùng được". Từ 4.22.0 dấu bị gỡ
+   ngay lúc dò được; nếu trang bị tải lại sau đó thì lần chạm kế tiếp không còn dấu, lại thử khung, lại bị tải lại —
+   một vòng lặp không thoát ra được. CI bắt được ngày 30/11/2026 (một trong hai lượt chạy của cùng một commit);
+   tái hiện tại chỗ khi máy bận: 2/5 lần. Vì vậy trên Safari đời cũ, dò được rồi vẫn GIỮ dấu thêm một quãng; trang còn
+   sống qua quãng đó thì mới gỡ — kể cả khi phép dò thất bại (khung không dùng được nhưng lệnh chuyển trang nó đã phát
+   vẫn có thể còn treo). Cái giá: tự tải lại trang trong quãng này rồi chạm lại thì lần đó vào chế độ hạn chế (có lời
+   báo, lần chạm sau trở lại bình thường) — nhẹ hơn nhiều so với vòng lặp. */
+const BOOT_FLAG_GRACE_MS = 20_000;
+function settleBootFlag() {
+  if (NAV_API) { setBootFlag(false); return; }
+  const wait = Number.isFinite(OPTS.flagGraceMs) && OPTS.flagGraceMs >= 0 ? OPTS.flagGraceMs : BOOT_FLAG_GRACE_MS;
+  try { TOP.setTimeout(() => setBootFlag(false), wait); } catch { setBootFlag(false); }
+}
 
 /**
  * Khi Cùi Bắp đang hiện, không cho trang muasamcong bên dưới TỰ chuyển trang (script của
@@ -105,14 +119,14 @@ async function chooseMode(background) {
       try {
         const probe = await routeMessage(background, { type: 'KQLCNT_PROBE' }, [content]);
         if (probe?.pageError) { last = `trang e-GP báo lỗi ${probe.pageError}`; break; }
-        if (probe?.ok && (probe.searchView || probe.resultsView)) { setBootFlag(false); return { ok: true, tabId: tab.id }; }
+        if (probe?.ok && (probe.searchView || probe.resultsView)) { settleBootFlag(); return { ok: true, tabId: tab.id }; }
         last = 'trang e-GP đã tải nhưng chưa hiện ô tìm kiếm';
       } catch (error) { last = String(error?.message || error); }
     }
     await sleep(300);
   }
   await hub.tabs.remove(tab.id);
-  setBootFlag(false);
+  settleBootFlag();                          // khung không dùng được, nhưng lệnh chuyển trang nó đã phát có thể còn treo
   return { ok: false, reason: last };
 }
 

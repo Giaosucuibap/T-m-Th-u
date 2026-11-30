@@ -232,6 +232,8 @@ function datasetFor(env) {
  *                 hình kết quả), như e-GP thật thường làm; không còn tìm tại chỗ.
  *   bust        : trang có mã "chống nhúng khung" kiểu cũ — thấy mình nằm trong khung
  *                 thì tìm cách chuyển cả cửa sổ cấp cao nhất sang địa chỉ của mình.
+ *   bustslow=N  : như bust, nhưng trang đích của cú "nhảy ra" về chậm N ms — lệnh chuyển
+ *                 trang còn treo trong lúc khung đã dựng xong (mạng chậm, máy bận).
  *   csp         : mọi TRANG kèm Content-Security-Policy cấm eval / new Function
  *                 (vẫn cho script nội tuyến và blob:).
  *   nobranch    : raw.githubusercontent.com giả báo 404 cho mọi nhánh trừ `main`
@@ -246,7 +248,7 @@ const chaosRandom = () => { chaosSeed = (chaosSeed * 1103515245 + 12345) % 21474
 if (Object.keys(CHAOS).length) console.log('[mock] CHẾ ĐỘ KHÓ TÍNH:', JSON.stringify(CHAOS));
 const PAGE_HTML = fs.readFileSync(path.join(HERE, 'mock-page.html'), 'utf8')
   .replace('<script>', `<script>window.__CHAOS=${JSON.stringify({ early: Boolean(CHAOS.early), busy: Boolean(CHAOS.busy), autoload: Boolean(CHAOS.autoload),
-    side: Boolean(CHAOS.side), sidemulti: Boolean(CHAOS.sidemulti), slowfire: Number(CHAOS.slowfire) || 0, shape: SHAPE, reload: Boolean(CHAOS.reload), bust: Boolean(CHAOS.bust) })};</script>\n<script>`);
+    side: Boolean(CHAOS.side), sidemulti: Boolean(CHAOS.sidemulti), slowfire: Number(CHAOS.slowfire) || 0, shape: SHAPE, reload: Boolean(CHAOS.reload), bust: Boolean(CHAOS.bust || CHAOS.bustslow), bustslow: Number(CHAOS.bustslow) || 0 })};</script>\n<script>`);
 /** Tiêu đề của mọi trang HTML: thêm X-Frame-Options khi bật xfo, CSP cấm eval khi bật csp. */
 const pageHeaders = () => ({ 'content-type': 'text/html;charset=UTF-8', ...(CHAOS.xfo ? { 'x-frame-options': CHAOS.xfo === 2 ? 'SAMEORIGIN' : 'DENY' } : {}),
   ...(CHAOS.csp ? { 'content-security-policy': "script-src 'self' 'unsafe-inline' blob:" } : {}) });
@@ -456,8 +458,10 @@ const server = https.createServer(
         return;
       }
       const gui = () => { res.writeHead(200, pageHeaders()); res.end(PAGE_HTML); };
-      console.log(`[mock] PAGE host=${req.headers.host || ''} ${url.pathname}${CHAOS.pageslow ? ` (chậm ${CHAOS.pageslow} ms)` : ''}`);
-      if (CHAOS.pageslow) setTimeout(gui, CHAOS.pageslow); else gui();
+      // bustslow: chỉ trang đích của cú "nhảy ra" (địa chỉ mang dấu gscb_bust) về chậm.
+      const cham = (CHAOS.bustslow && url.searchParams.has('gscb_bust') ? Number(CHAOS.bustslow) : 0) || CHAOS.pageslow || 0;
+      console.log(`[mock] PAGE host=${req.headers.host || ''} ${url.pathname}${cham ? ` (chậm ${cham} ms)` : ''}`);
+      if (cham) setTimeout(gui, cham); else gui();
       return;
     }
 

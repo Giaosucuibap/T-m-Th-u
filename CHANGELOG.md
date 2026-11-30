@@ -4,13 +4,14 @@ Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi B�
 
 ## [4.24.1] — 2026-11-30
 
-**Bản máy tính: thẻ gói thầu thu gọn.** Khi soát gói cài 4.24.0, phép đo trên Chromium cho thấy phần "thẻ gói gọn"
-của 4.24.0 mới có tác dụng trên máy cảm ứng: ở 1366×768 thẻ trên máy tính vẫn cao 524 px (4.23.0: 550), tức 1,3 thẻ
-mỗi màn hình. Bản này đưa cơ chế thu gọn đã dùng trên iPad từ 4.22.0 sang máy tính.
+**Bản máy tính: thẻ gói thầu thu gọn. Bản Safari: sửa cơ chế dự phòng trên Safari đời cũ.** Khi soát gói cài
+4.24.0, phép đo trên Chromium cho thấy phần "thẻ gói gọn" của 4.24.0 mới có tác dụng trên máy cảm ứng: ở 1366×768
+thẻ trên máy tính vẫn cao 524 px (4.23.0: 550), tức 1,3 thẻ mỗi màn hình. Bản này đưa cơ chế thu gọn đã dùng trên
+iPad từ 4.22.0 sang máy tính. Trong lúc chờ CI của bản này, một lượt chạy hỏng đã lộ ra một lỗi có từ 4.22.0 trong
+bản Safari (mục Sửa).
 
-**Kênh ổn định của bản Safari giữ nguyên 4.24.0 · `645c660e5b8e`.** Trên iPad và iPhone không có gì đổi (thẻ ở đó
-đã thu gọn sẵn), nên không phát hành lại để máy đã cập nhật khỏi bị hỏi thêm một lần. Mã nguồn đi trước bản ổn định
-là trạng thái bình thường (`node safari/build.mjs --check` vẫn đạt).
+**Kênh ổn định của bản Safari:** chuyển sang 4.24.1 sau khi CI của bản này xanh; cho tới lúc đó vẫn là 4.24.0 ·
+`645c660e5b8e`.
 
 ### Đổi
 
@@ -22,6 +23,24 @@ là trạng thái bình thường (`node safari/build.mjs --check` vẫn đạt)
 - **Nút mật độ ở góc trên** nay có thêm nghĩa trên trang này: **Gọn** = thẻ thu gọn, **Thoáng** = thẻ đầy đủ như các
   bản trước. Lựa chọn được nhớ. Việc ẩn/hiện do `theme.css` làm theo `<html data-density>`, không phải vẽ lại.
 - `search.js`: mọi máy nhận cùng một mã thẻ (nhãn đã đánh dấu, ô +N, nút Chi tiết); trước đây chỉ máy cảm ứng.
+
+### Sửa
+
+- **Bản Safari, Safari đời cũ (không có Navigation API): vòng lặp "chạm → trang tự tải lại".** Khi trang e-GP dựng
+  trong khung ẩn tự "nhảy ra", cả trang muasamcong bị tải lại; một dấu trong `sessionStorage` cho lần chạm kế tiếp
+  biết để vào chế độ hạn chế thay vì thử khung lần nữa. Từ 4.22.0 dấu đó bị gỡ **ngay** khi phép dò báo khung dùng
+  được — nhưng lệnh chuyển trang của khung chỉ có hiệu lực khi trang mới về tới, có khi cả giây sau. Nếu thứ tự là
+  "dò được → trang bị tải lại" thì dấu đã mất, lần chạm sau lại thử khung, lại bị tải lại. Nay dò được (hoặc dò thất
+  bại) rồi vẫn **giữ dấu 20 giây**; trang còn sống qua quãng đó mới gỡ (`safari/src/90-main.js`, `settleBootFlag`).
+  Cái giá: trên Safari đời cũ, tự tải lại trang trong 20 giây đầu rồi chạm lại thì lần đó vào chế độ hạn chế (có lời
+  báo; lần chạm sau trở lại bình thường).
+  - *Phát hiện:* CI ngày 30/11/2026 — cùng commit `37f7088`, một lượt chạy đạt, một lượt hỏng đúng kịch bản này.
+    Không coi là "lỗi ngẫu nhiên": tái hiện tại chỗ khi máy bận 2/5 lần; sau khi sửa 8/8 đạt.
+  - *Phạm vi thực tế:* chỉ xảy ra khi trang muasamcong có mã chống nhúng khung **và** Safari không có Navigation
+    API. Trang muasamcong hiện nay cho dựng trong khung (bản Safari đang chạy ở chế độ đầy đủ trên iPad thật), nên
+    người dùng chưa gặp; đây là sửa cho đường dự phòng.
+  - `tools/test/mock-egp.mjs` có thêm `bustslow=N` để dựng đúng thứ tự gây lỗi một cách tất định; bài đầu-cuối thêm
+    hai bước (thứ tự gây lỗi; và "trang bình thường thì dấu tự gỡ, không nhận nhầm"). Tắt bản sửa thì bước mới hỏng.
 
 ### Số đo (Chromium với tiện ích thật, e-GP giả lập, trang Tìm gói thầu)
 
@@ -36,7 +55,7 @@ là trạng thái bình thường (`node safari/build.mjs --check` vẫn đạt)
 
 ### Không đổi
 
-- Máy cảm ứng (iPad, iPhone, máy tính bảng) và bản Safari: như 4.24.0. Mọi quy tắc mới đều mang
+- Giao diện trên máy cảm ứng (iPad, iPhone, máy tính bảng): như 4.24.0. Mọi quy tắc thu gọn mới đều mang
   `:not([data-touch])`; có bài kiểm giữ ranh giới đó.
 - Trang Kho gói đã lưu trên máy tính: thẻ ở đó có bảng quyết định (trạng thái, người phụ trách, ghi chú) dùng để
   làm việc, nên chưa thu gọn.
@@ -46,10 +65,11 @@ là trạng thái bình thường (`node safari/build.mjs --check` vẫn đạt)
 Bài mới `tools/test/the-gon.mjs` (có trên CI, việc Chromium): đo ở 1366, 1280, 1920 px; bấm Chi tiết, ô +N; chuyển
 Gọn/Thoáng; nhớ lựa chọn sau khi tải lại — 7/7. `tests/the-gon-may-tinh-4241` (5 bài).
 
-Chạy lại tại chỗ ngày 30/11/2026 (e-GP giả lập): `npm test` 1.043 bài — 1.031 đạt, 0 hỏng, 12 chỉ chạy trên
-Windows; 4 múi giờ; bản Safari đầu-cuối 21 kịch bản, 96/96 (máy cảm ứng không đổi); bài đo bảng 46/46 · 150 lượt đo ·
-0 vi phạm; Chromium: nạp 27 trang, chụp và đo ở 1366 và 1920 px, tìm gói dưới e-GP khó tính và khi bị cắt 6 yêu cầu
-đầu, kết quả tức thì, nhãn Mới/Đổi, tab mở sẵn — đều đạt.
+Chạy lại tại chỗ ngày 30/11/2026 (e-GP giả lập), sau bản sửa cho bản Safari: `npm test` 1.046 bài — 1.034 đạt, 0
+hỏng, 12 chỉ chạy trên Windows; bản CRLF; 4 múi giờ; bản Safari đầu-cuối 21 kịch bản, **98/98** (thêm hai bước cho
+đường dự phòng); kịch bản vừa sửa chạy 8 lần liền khi máy bận: 8/8; bài đo bảng 46/46 · 150 lượt đo · 0 vi phạm;
+Chromium: nạp 27 trang, chụp và đo ở 1366 và 1920 px, thẻ thu gọn 7/7, tìm gói dưới e-GP khó tính và khi bị cắt 6 yêu
+cầu đầu, kết quả tức thì, nhãn Mới/Đổi, tab mở sẵn — đều đạt. Bài mới: `tests/safari-dau-thu-khung-4241` (3 bài).
 
 ## [4.24.0] — 2026-11-30
 

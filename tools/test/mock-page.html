@@ -58,8 +58,10 @@ let page = 0, size = 10, total = 0, totalPages = 1;
  * Hai chế độ này cùng lúc tái hiện đúng cuộc đua "lúc được lúc mất". */
 const CHAOS = window.__CHAOS || {};
 let inFlight = false;
-/* bust: mã "chống nhúng khung" kiểu cũ — nằm trong khung thì đòi chuyển cả cửa sổ cấp cao nhất. */
-if (CHAOS.bust && window.top !== window.self) { try { window.top.location.href = window.self.location.href; } catch (e) {} }
+/* bust: mã "chống nhúng khung" kiểu cũ — nằm trong khung thì đòi chuyển cả cửa sổ cấp cao nhất.
+   bustslow: địa chỉ đích mang thêm dấu gscb_bust để máy chủ giả lập trả trang đó CHẬM — lệnh chuyển trang còn treo
+   trong lúc khung đã dựng xong (như khi mạng chậm). */
+if (CHAOS.bust && window.top !== window.self) { try { window.top.location.href = window.self.location.href + (CHAOS.bustslow ? (window.self.location.search ? '&' : '?') + 'gscb_bust=1' : ''); } catch (e) {} }
 
 function call(){
   if (CHAOS.busy && inFlight) return;   // trang đang bận: lặng lẽ bỏ qua

@@ -7,4 +7,4 @@ Thẻ gói thầu gọn: hạn đóng thầu thành nhãn màu ở đầu thẻ;
 Biểu mẫu tìm: Tỉnh/thành và Loại gói lên hàng đầu; nút Tìm gói thầu nằm ngay màn hình đầu.
 Mở bằng một chạm: bật "Hiển thị thanh Mục ưa thích" trong Cài đặt › Ứng dụng › Safari của iPad.
 Muốn mở ra vẫn là biểu mẫu tìm như trước: Tuỳ chọn › Trang mở đầu › Tìm gói thầu.
-Bản mới chỉ thay khi anh đồng ý, và quay về bản trước được bằng một nút.
+4.24.1: sửa một lỗi hiếm trên Safari đời cũ (trang tự tải lại lặp lại). Bản mới chỉ thay khi anh đồng ý; quay về bản trước bằng một nút.

@@ -514,6 +514,50 @@ numbered('Trang e-GP có mã chống nhúng khung — Safari ĐỜI CŨ (không 
       assertFullRun(facts(await s.tbmt()));
     });
   });
+
+  /* 4.24.1 — đúng THỨ TỰ đã làm hỏng một lượt CI ngày 30/11/2026: trang đích của cú "nhảy ra" về chậm nên khung dựng
+     xong TRƯỚC, rồi cả trang mới bị tải lại. Trước 4.24.1 dấu "đang thử khung" bị gỡ ngay lúc dò được, lần chạm sau
+     lại thử khung và lại bị tải lại — vòng lặp. Ở đây thứ tự đó được dựng một cách tất định (bustslow). */
+  const FLAG = 'return sessionStorage.getItem("gscb.dang-thu-khung")';
+  const FRAME_UP = 'const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; if (arguments[0] && window.__mark !== 1) return "da-tai-lai"; return h && h.timing && h.timing.egp && h.tabs && h.tabs.state.mode === "frame" && h.tabs.list().some(t => t.kind !== "top" && t.content) ? "khung-xong" : null;';
+  await session({ chaos: 'autoload,bustslow=2500', opts: { noNavigationApi: true }, label: 'chong-nhung-ve-cham', boot: false }, async (s) => {
+    await step('Trang đích của cú "nhảy ra" về CHẬM: khung dựng xong rồi trang mới bị tải lại — dấu vẫn còn, lần chạm sau vào chế độ hạn chế (không lặp vòng tải lại)', async () => {
+      // Trong lúc lệnh chuyển trang còn treo, trình điều khiển WebKit không chạy được script (nó chờ chuyển trang xong).
+      // Nên bằng chứng "khung đã dựng xong trước khi trang bị tải lại" do CHÍNH TRANG ghi vào sessionStorage.
+      await s.wk.exec(`window.__mark = 1; sessionStorage.removeItem('__kb11_khung_xong');
+        window.__kb11 = setInterval(() => { try { const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub;
+          if (h && h.timing && h.timing.egp && h.tabs && h.tabs.state.mode === 'frame' && h.tabs.list().some(t => t.kind !== 'top' && t.content) && !sessionStorage.getItem('__kb11_khung_xong'))
+            sessionStorage.setItem('__kb11_khung_xong', JSON.stringify({ at: Date.now(), flag: sessionStorage.getItem('gscb.dang-thu-khung') })); } catch (e) {} }, 40); return true;`);
+      await s.tap();
+      await s.until(() => s.wk.exec('return window.__mark === undefined && document.readyState === "complete" && !window.__GSCB_SAFARI__'), 30000, 'trang muasamcong bị tải lại (phần mềm biến mất)');
+      assert.match(s.mockLog(), /PAGE [^\n]*\(chậm 2500 ms\)/, 'máy chủ giả lập đã trả trang đích chậm');
+      const up = JSON.parse(await s.wk.exec('return sessionStorage.getItem("__kb11_khung_xong")') || 'null');
+      assert.ok(up && up.at > 0, 'khung phải dựng xong TRƯỚC khi trang bị tải lại — đó là thứ tự gây lỗi');
+      assert.ok(Number(up.flag) > 0, 'lúc khung dựng xong dấu vẫn còn (trước 4.24.1: bị gỡ ngay)');
+      assert.ok(Number(await s.wk.exec(FLAG)) > 0, 'sau khi trang bị tải lại dấu vẫn còn');
+      await s.tap();
+      await s.until(() => s.wk.exec('const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.tabs && h.tabs.list().some(t => t.kind === "top" && t.content));'), 30000, 'chế độ hạn chế sẵn sàng');
+      const st = await s.state();
+      assert.equal(st.mode.mode, 'top');
+      assert.ok(st.errors.some((e) => /làm cả trang muasamcong tải lại/.test(e)), `ghi rõ lý do: ${st.errors.join(' | ')}`);
+      assert.equal(await s.wk.exec(FLAG), null, 'dấu đã dùng thì gỡ: lần chạm kế tiếp thử lại khung');
+      assertFullRun(facts(await s.tbmt()));
+    });
+  });
+  await session({ chaos: 'autoload', opts: { noNavigationApi: true, flagGraceMs: 1500 }, label: 'dau-tu-go', boot: false }, async (s) => {
+    await step('Trang e-GP bình thường trên Safari đời cũ: dò được thì dấu còn giữ một quãng rồi TỰ GỠ; tải lại trang sau đó và chạm lại vẫn vào chế độ đầy đủ', async () => {
+      await s.tap();
+      await s.until(() => s.wk.exec(FRAME_UP, [false]), 30000, 'khung dựng xong');
+      await s.until(async () => (await s.wk.exec(FLAG)) === null, 8000, 'dấu được gỡ sau quãng chờ');
+      await s.wk.goto(START_URL);
+      await s.tap();
+      await s.until(() => s.wk.exec(FRAME_UP, [false]), 30000, 'lần chạm sau vẫn dựng khung');
+      const st = await s.state();
+      assert.equal(st.mode.mode, 'frame');
+      assert.ok(!st.errors.some((e) => /làm cả trang muasamcong tải lại/.test(e)), `không nhận nhầm: ${st.errors.join(' | ')}`);
+      assertFullRun(facts(await s.tbmt()));
+    });
+  });
 });
 
 /* Mất mạng tới GitHub. */

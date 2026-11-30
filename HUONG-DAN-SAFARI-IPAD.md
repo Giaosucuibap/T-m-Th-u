@@ -29,11 +29,11 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 >
 > **Cập nhật 30/11/2026 — bản 4.24.0.** Anh báo bản 4.23.0 trên iPad chạy ổn định và tìm nhanh. Bản 4.24.0 (giao
 > diện mới, trang chủ Hôm nay, logo công ty) mới được thử **trong phòng thử**: nhân Safari cỡ iPad dọc, iPad ngang
-> và iPhone với muasamcong giả lập — 21 kịch bản, 96/96 phép kiểm đầu-cuối, trong đó có nâng cấp từ **đúng tệp
+> và iPhone với muasamcong giả lập — 21 kịch bản, 98/98 phép kiểm đầu-cuối, trong đó có nâng cấp từ **đúng tệp
 > 4.23.0 đang nằm trên iPad của anh** (hỏi trước, để sau, cập nhật, quay về bản cũ); bảng: 46 phép kiểm, 150 lượt đo,
 > 0 vi phạm. **4.24.0 chưa chạy trên iPad thật**; nếu có gì lạ, anh quay về bản trước ở **Tuỳ chọn → Phiên bản** rồi
-> báo em. (Gói cài máy tính mang số **4.24.1**: thêm thẻ gói thu gọn trên máy tính; iPad và iPhone vẫn là 4.24.0
-> vì ở đây thẻ đã gọn sẵn.)
+> báo em. Bản đang phát hành là **4.24.1**: bằng 4.24.0 cộng thẻ gói thu gọn trên máy tính và một bản sửa cho đường
+> dự phòng trên Safari đời cũ (chi tiết ở `HUONG-DAN-4.24.0.md`, mục I và J); trên iPad giao diện giống 4.24.0.
 
 ## A. Cài một lần (khoảng 3 phút)
 

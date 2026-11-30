@@ -4,8 +4,8 @@ Bản này làm theo ba việc anh nêu ngày 30/11/2026: **bớt số lần ch�
 chuyên nghiệp hơn trên cả máy tính lẫn iPad**, và **có logo công ty của anh trong phần mềm**. Mục G là mười ý tưởng
 của tổ kỹ sư, ghi rõ ý nào đã làm, ý nào cần anh quyết.
 
-**Hai số phiên bản:** iPad / iPhone dùng **4.24.0**. Gói cài máy tính là **4.24.1** — bằng 4.24.0 cộng thêm *thẻ gói
-thầu thu gọn trên máy tính* (mục I). Trên iPad thẻ đã gọn sẵn nên không cần 4.24.1.
+**Số phiên bản:** bản anh nhận là **4.24.1** trên cả iPad lẫn máy tính. 4.24.1 = 4.24.0 cộng hai việc làm thêm trong
+cùng ngày: *thẻ gói thầu thu gọn trên máy tính* (mục I) và *một bản sửa cho đường dự phòng của bản Safari* (mục J).
 
 **Điểm mới, nói ngắn:**
 
@@ -44,7 +44,7 @@ Vì sao chưa bỏ hẳn được bước chạm: xem mục G, ý 8 và ý 10.
 ## B. Cập nhật
 
 **iPad / iPhone (30 giây).** Anh không phải cài lại dấu trang. Chạm dấu trang như mọi ngày → hộp **"Có bản mới
-4.24.0"** → **Cập nhật ngay**. Bấm **Để sau** thì bản 4.23.0 chạy tiếp; muốn quay về: **Tuỳ chọn → Phiên bản →
+4.24.1"** → **Cập nhật ngay**. Bấm **Để sau** thì bản 4.23.0 chạy tiếp; muốn quay về: **Tuỳ chọn → Phiên bản →
 Quay về bản 4.23.0**. Dữ liệu giữ nguyên.
 
 **Máy tính.** Giải nén gói mới (4.24.1), chép thư mục `GiaoSuCuiBap` đè lên thư mục cũ, mở `chrome://extensions`,
@@ -148,9 +148,9 @@ Trên máy thật, thời gian chờ lúc mở chủ yếu là mạng (tải t�
 
 Kiểm thử ngày 30/11/2026, tất cả trong phòng thử với e-GP giả lập:
 
-- `npm test`: 1.038 bài — 1.026 đạt, 0 hỏng, 12 bài bỏ qua vì chỉ chạy được trên Windows (hệ thống kiểm thử tự động
+- `npm test`: 1.046 bài — 1.034 đạt, 0 hỏng, 12 bài bỏ qua vì chỉ chạy được trên Windows (hệ thống kiểm thử tự động
   trên GitHub chạy chúng).
-- Bản Safari, đầu-cuối trong nhân Safari cỡ iPad và iPhone: 21 kịch bản, 96/96 phép kiểm đạt — trong đó có nâng cấp
+- Bản Safari, đầu-cuối trong nhân Safari cỡ iPad và iPhone: 21 kịch bản, 98/98 phép kiểm đạt — trong đó có nâng cấp
   từ **đúng tệp 4.23.0 đang nằm trên iPad của anh** lên 4.24.0: hỏi trước, để sau, cập nhật, quay về bản cũ, dữ
   liệu còn nguyên.
 - Bài đo bảng: 46/46 phép kiểm, 150 lượt đo trên iPad dọc, iPad ngang, iPhone, 0 vi phạm.
@@ -181,7 +181,7 @@ từ máy chủ e-GP trong bản Safari khi chưa nạp logo) — đã sửa.
 
 ## H. Chưa kiểm và chưa làm — nói thẳng
 
-- **Bản 4.24.0 chưa chạy trên iPad thật hay muasamcong thật.** Mọi số đo ở mục F là trong phòng thử.
+- **Bản 4.24.0 / 4.24.1 chưa chạy trên iPad thật hay muasamcong thật.** Mọi số đo ở mục F là trong phòng thử.
 - Thanh Mục ưa thích: chưa xác minh tên tiếng Việt và chưa thử trên máy anh (mục A).
 - Logo: em thử với một tệp logo qua đúng đường Cấu hình → chọn tệp → lưu trong nhân Safari; chưa thử chọn ảnh từ
   Thư viện ảnh của iPad thật.
@@ -206,3 +206,20 @@ Xem e-GP · Hồ sơ quyết định · Chi tiết**.
 - Ô So sánh, phân trang, lọc kết quả, xuất Excel: không đổi.
 
 Em đo bằng Chromium với tiện ích thật và e-GP giả lập; **chưa ai dùng thử trên máy tính thật với e-GP thật**.
+
+---
+
+## J. Một lỗi do hệ thống kiểm thử bắt được — đã sửa trong 4.24.1
+
+Trong lúc chờ kiểm thử tự động của 4.24.1, một trong hai lượt chạy trên GitHub hỏng ở một kịch bản của bản Safari.
+Em không coi đó là trục trặc ngẫu nhiên của máy chủ mà tìm cho ra nguyên nhân:
+
+- **Lỗi là thật và có từ 4.22.0**, nằm ở *đường dự phòng*: trên Safari đời cũ, nếu trang muasamcong có mã "chống
+  nhúng khung" thì phần mềm phải tự chuyển sang chế độ hạn chế. Khi máy chậm, phần mềm lại rơi vào vòng lặp: chạm
+  dấu trang → trang tự tải lại → chạm → tải lại.
+- **Anh chưa gặp và hiện không thể gặp**, vì trang muasamcong hiện nay không có mã đó (bản Safari trên iPad của anh
+  đang chạy ở chế độ đầy đủ). Đây là sửa trước cho trường hợp e-GP đổi cách làm.
+- Em tái hiện được trong phòng thử khi cho máy bận (2 trong 5 lần hỏng), sửa, rồi chạy lại 8 lần dưới cùng điều kiện:
+  8/8 đạt. Bộ kiểm thử có thêm một bước dựng đúng tình huống gây lỗi; tắt bản sửa đi thì bước đó hỏng.
+- Cái giá của bản sửa, chỉ trên Safari đời cũ: nếu tự tải lại trang trong 20 giây đầu sau khi mở Cùi Bắp rồi chạm lại,
+  lần đó phần mềm vào chế độ hạn chế (có lời báo); lần chạm sau trở lại bình thường.
