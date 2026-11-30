@@ -56,8 +56,8 @@ test('chế độ thử chỉ có trong bản Debug; không đặt được prox
   const mode = common.slice(common.indexOf('struct TestMode'), common.length);
   assert.match(mode, /static let current: TestMode\? = \{\s+#if DEBUG[\s\S]+?#else\s+return nil\s+#endif\s+\}\(\)/, 'bản phát hành luôn trả nil');
   // Chứng chỉ tự ký chỉ được nhận trong khối #if DEBUG và khi chế độ thử đang bật.
-  const trust = mode.slice(mode.indexOf('static func handle('), mode.indexOf('static func log('));
-  assert.match(trust, /#if DEBUG\s+if current != nil, challenge\.protectionSpace\.authenticationMethod == NSURLAuthenticationMethodServerTrust/);
+  const trust = mode.slice(mode.indexOf('static func handle('), mode.indexOf('static func describe('));
+  assert.match(trust, /#if DEBUG\s+if current != nil \{[\s\S]+?if challenge\.protectionSpace\.authenticationMethod == NSURLAuthenticationMethodServerTrust, let trust = challenge\.protectionSpace\.serverTrust \{/);
   assert.match(trust, /#endif\s+completionHandler\(\.performDefaultHandling, nil\)/);
   assert.equal((SWIFT.match(/URLCredential\(trust:/g) || []).length, 1, 'chỉ một chỗ nhận chứng chỉ, nằm trong chế độ thử');
   // proxyConfigurations chỉ đặt trong #if DEBUG; thiếu proxy → goHome dừng lại, không gọi webView.load.
@@ -119,6 +119,9 @@ test('quy trình chạy thử trên máy mô phỏng: không cần bí mật nà
   // Kịch bản máy mô phỏng: mọi tên miền thật đều phải qua proxy ánh xạ; không có lệnh nào gọi thẳng ra muasamcong.
   const run = read('ios-app/scripts/thu-may-mo-phong.mjs');
   assert.match(run, /'-GSCBTestProxy', `127\.0\.0\.1:\$\{proxy\.port\}`/);
-  assert.match(run, /const strange = \[\.\.\.proxy\.refused\]\.filter\(\(host\) => host !== 'raw\.githubusercontent\.com'\);\s+assert\.deepEqual\(strange, \[\]\);/);
+  assert.match(run, /const strange = \[\.\.\.proxy\.refused\]\.filter\(\(host\) => host !== 'raw\.githubusercontent\.com'\);\s+assert\.deepEqual\(strange, \[\]\);\s+assert\.ok\(proxy\.connected\.has\('muasamcong\.mof\.gov\.vn'\)/);
+  // Gốc thử chỉ được đưa vào kho tin cậy của MÁY MÔ PHỎNG.
+  assert.match(run, /must\('xcrun', \['simctl', 'keychain', UDID, 'add-root-cert', path\.join\(pki, 'goc\.pem'\)\]\);/);
+  assert.doesNotMatch(run, /security add-trusted-cert|sudo /, 'không đụng tới kho tin cậy của máy dựng');
   assert.doesNotMatch(run, /curl|fetch\(/);
 });

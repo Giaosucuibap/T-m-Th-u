@@ -6,12 +6,16 @@
  *  không thấy logo ở đâu. Từ 4.24.0 logo và tên công ty hiện ở chỗ nhìn thấy được: đầu thanh điều
  *  hướng, cửa sổ bật lên, trang chủ, đầu bản in / PDF, màn chờ của bản Safari.
  *
- *  - Lưu TRÊN MÁY (chrome.storage.local, khoá `brandLogo`). Không nằm trong gói cài, không nằm
- *    trong sao lưu hay tệp chẩn đoán: mỗi người dùng tự nạp logo của công ty mình.
+ *  - Lưu TRÊN MÁY (chrome.storage.local, khoá `brandLogo`), không nằm trong sao lưu hay tệp chẩn đoán.
+ *  - TỪ 4.25.0 gói cài có thể mang một THƯƠNG HIỆU ĐẶT SẴN (lib/brand-default.js): máy chưa nạp gì thì
+ *    dùng thương hiệu đó, khỏi phải nạp tay. Thứ tự: logo máy đó tự nạp → thương hiệu đặt sẵn → không có.
+ *    Người dùng tắt hẳn được: mục lưu là { off: true } (Cấu hình › "Không hiện logo công ty").
  *  - Một bản sao nhỏ trong localStorage để vẽ NGAY khi mở trang. Đọc chrome.storage là bất đồng bộ;
  *    không có bản sao thì đầu thanh điều hướng nháy từ dấu mặc định sang logo ở mỗi lần chuyển trang.
  *  - Chỉ nhận ảnh điểm dạng data URL (PNG, JPEG, WEBP). Không nhận SVG hay đường dẫn ngoài.
  * ========================================================================== */
+
+import { DEFAULT_BRAND } from './brand-default.js';
 
 export const BRAND_KEY = 'brandLogo';
 export const MIRROR_KEY = 'gscb_brand_v1';
@@ -57,20 +61,49 @@ export function normalizeBrand(entry) {
   return { logo: logo || thumb, thumb: thumb || logo, name, short: shortName(name) };
 }
 
-/** Đọc bản sao trong localStorage (đồng bộ). Hỏng hay không có → null. */
-export function readMirror(storage = globalThis.localStorage) {
+/** Thương hiệu đặt sẵn trong gói cài (lib/brand-default.js); gói không đặt thì null. `preset` cho biết nguồn gốc. */
+export function builtinBrand(preset = DEFAULT_BRAND) {
+  const brand = normalizeBrand(preset);
+  return brand ? { ...brand, builtin: true } : null;
+}
+
+/** Người dùng đã chọn "Không hiện logo công ty" trên máy này. */
+export const isBrandOff = (entry) => Boolean(entry && typeof entry === 'object' && entry.off === true);
+
+/**
+ * Mục lưu `brandLogo` → thương hiệu THẬT SỰ được vẽ:
+ *   đã tắt ({ off: true })      → null;
+ *   máy này tự nạp logo / tên   → thương hiệu của máy;
+ *   chưa nạp gì                 → thương hiệu đặt sẵn trong gói cài (nếu có).
+ */
+export function resolveBrand(entry, preset = DEFAULT_BRAND) {
+  if (isBrandOff(entry)) return null;
+  return normalizeBrand(entry) || builtinBrand(preset);
+}
+
+/** Đọc bản sao trong localStorage (đồng bộ). Chưa có bản sao → thương hiệu đặt sẵn; đã tắt hoặc hỏng → null. */
+export function readMirror(storage = globalThis.localStorage, preset = DEFAULT_BRAND) {
   try {
     const raw = storage.getItem(MIRROR_KEY);
-    if (!raw) return null;
+    if (!raw) return builtinBrand(preset);
     const saved = JSON.parse(raw);
+    if (saved && saved.off === true) return null;
     return normalizeBrand({ thumb: saved.thumb, name: saved.name });
   } catch { return null; }
 }
 
-/** Ghi bản sao. Ảnh quá lớn thì chỉ ghi tên (logo vẫn hiện sau khi đọc xong chrome.storage). */
-export function writeMirror(brand, storage = globalThis.localStorage) {
+/**
+ * Ghi bản sao của thương hiệu ĐANG ĐƯỢC VẼ (kể cả thương hiệu đặt sẵn — lớp vỏ của bản Safari và nút nổi của bản tự mở
+ * chỉ đọc được bản sao này). `off`: người dùng đã tắt logo → ghi dấu tắt, để trang mở sau không vẽ nháy thương hiệu
+ * đặt sẵn. Ảnh quá lớn thì chỉ ghi tên (logo vẫn hiện sau khi đọc xong chrome.storage).
+ */
+export function writeMirror(brand, storage = globalThis.localStorage, { off = false } = {}) {
   try {
-    if (!brand) { storage.removeItem(MIRROR_KEY); return 'removed'; }
+    if (!brand) {
+      if (off) { storage.setItem(MIRROR_KEY, JSON.stringify({ off: true })); return 'off'; }
+      storage.removeItem(MIRROR_KEY);
+      return 'removed';
+    }
     const thumb = brand.thumb && brand.thumb.length <= MIRROR_MAX ? brand.thumb : '';
     // `short` để lớp vỏ của bản Safari (không nạp được mô-đun này) hiện tên gọi mà không phải tính lại.
     storage.setItem(MIRROR_KEY, JSON.stringify({ thumb, name: brand.name || '', short: brand.short || shortName(brand.name) }));
@@ -79,22 +112,22 @@ export function writeMirror(brand, storage = globalThis.localStorage) {
 }
 
 /** Đọc từ chrome.storage, cập nhật bản sao. Không bao giờ ném lỗi. */
-export async function loadBrand(api = globalThis.chrome, storage = globalThis.localStorage) {
+export async function loadBrand(api = globalThis.chrome, storage = globalThis.localStorage, preset = DEFAULT_BRAND) {
   try {
     const got = await api.storage.local.get({ [BRAND_KEY]: null });
-    const brand = normalizeBrand(got[BRAND_KEY]);
-    writeMirror(brand, storage);
+    const brand = resolveBrand(got[BRAND_KEY], preset);
+    writeMirror(brand, storage, { off: isBrandOff(got[BRAND_KEY]) });
     return brand;
-  } catch { return readMirror(storage); }
+  } catch { return readMirror(storage, preset); }
 }
 
 /** Gọi `callback(brand)` mỗi khi logo / tên đổi ở trang Cấu hình (mọi tab đang mở cập nhật ngay). */
-export function watchBrand(callback, api = globalThis.chrome, storage = globalThis.localStorage) {
+export function watchBrand(callback, api = globalThis.chrome, storage = globalThis.localStorage, preset = DEFAULT_BRAND) {
   try {
     api.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local' || !changes[BRAND_KEY]) return;
-      const brand = normalizeBrand(changes[BRAND_KEY].newValue);
-      writeMirror(brand, storage);
+      const brand = resolveBrand(changes[BRAND_KEY].newValue, preset);
+      writeMirror(brand, storage, { off: isBrandOff(changes[BRAND_KEY].newValue) });
       callback(brand);
     });
   } catch { /* trang không có chrome.storage */ }
@@ -126,10 +159,10 @@ export function contentBox(data, width, height, { alphaMin = 24, whiteMin = 244 
 }
 
 /**
- * Ảnh nhỏ cho khung từ ảnh logo đã xử lý: cắt lề trống, thu về tối đa 420×210, xuất PNG.
+ * Ảnh nhỏ cho khung từ ảnh logo đã xử lý: cắt lề trống, thu về tối đa 420×210 (hoặc cỡ khác qua `maxW`, `maxH`), xuất PNG.
  * Chạy trong trang (cần <canvas>). Hỏng thì trả chuỗi rỗng — nơi gọi dùng ảnh đầy đủ.
  */
-export async function makeThumb(dataUrl, doc = globalThis.document) {
+export async function makeThumb(dataUrl, doc = globalThis.document, { maxW = THUMB_MAX_W, maxH = THUMB_MAX_H } = {}) {
   if (!isLogoUrl(dataUrl) || !doc) return '';
   try {
     const img = new (doc.defaultView || globalThis).Image();
@@ -146,7 +179,7 @@ export async function makeThumb(dataUrl, doc = globalThis.document) {
     const pad = 2 / pk;
     const sx = Math.max(0, box.x / pk - pad), sy = Math.max(0, box.y / pk - pad);
     const cw = Math.min(sw - sx, box.w / pk + pad * 2), ch = Math.min(sh - sy, box.h / pk + pad * 2);
-    const size = thumbSize(cw, ch);
+    const size = thumbSize(cw, ch, maxW, maxH);
     const out = doc.createElement('canvas');
     out.width = size.width; out.height = size.height;
     const ctx = out.getContext('2d');

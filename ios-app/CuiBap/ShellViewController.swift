@@ -262,7 +262,7 @@ extension ShellViewController: WKNavigationDelegate {
         // Bị một lệnh chuyển trang khác chen vào, hoặc trang hoá ra là một tệp tải về: không phải lỗi.
         if failure.domain == NSURLErrorDomain && failure.code == NSURLErrorCancelled { return }
         if failure.domain == "WebKitErrorDomain" && (failure.code == 102 || failure.code == 204) { return }
-        TestMode.log("khong mo duoc trang: \(failure.domain) \(failure.code) \(failure.localizedDescription)")
+        TestMode.log("khong mo duoc trang: \(TestMode.describe(error))")
         // Chỉ che màn hình khi chưa có trang nào để xem; đang ở trong Cùi Bắp mà một lần chuyển trang hỏng thì để yên.
         if webView.url == nil || splash.isShowing {
             splash.showFailure(title: "Không mở được trang muasamcong", detail: "\(failure.localizedDescription)\nKiểm tra mạng rồi bấm Thử lại.")

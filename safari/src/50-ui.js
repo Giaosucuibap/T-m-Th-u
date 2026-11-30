@@ -129,15 +129,24 @@ const SAFARI_NOTES = {
    (lib/company-brand.js, khoá gscb_brand_v1). Lớp vỏ đọc bản sao đó để màn chờ và thanh trên cùng mang logo ngay
    từ giây đầu, trước cả khi kho dữ liệu mở xong. Chỉ nhận ảnh điểm dạng data URL. */
 const BRAND_MIRROR = 'gscb_brand_v1';
+/* TỪ 4.25.0 gói cài có thể mang THƯƠNG HIỆU ĐẶT SẴN (PACK.brand, lấy từ lib/brand-default.js lúc dựng). Thứ tự giống
+   lib/company-brand.js: bản sao ghi { off: true } → người dùng đã tắt logo; có bản sao → dùng bản sao (logo máy này tự
+   nạp, hoặc chính thương hiệu đặt sẵn mà một trang đã ghi lại); CHƯA có bản sao (lần mở đầu trên máy) → thương hiệu đặt sẵn. */
 function readBrandMirror() {
-  try {
-    const saved = JSON.parse(TOP.localStorage.getItem(BRAND_MIRROR) || 'null');
+  const tidy = (value) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const shape = (saved) => {
     if (!saved || typeof saved !== 'object') return null;
     const thumb = typeof saved.thumb === 'string' && saved.thumb.length <= 400000 && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(saved.thumb) ? saved.thumb : '';
-    const tidy = (value) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     const name = tidy(saved.name), short = tidy(saved.short) || name;
     return thumb || name ? { thumb, name, short } : null;
-  } catch { return null; }
+  };
+  try {
+    const raw = TOP.localStorage.getItem(BRAND_MIRROR);
+    if (!raw) return shape(PACK.brand);
+    const saved = JSON.parse(raw);
+    if (saved && saved.off === true) return null;
+    return shape(saved);
+  } catch { return shape(PACK.brand); }
 }
 
 const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';

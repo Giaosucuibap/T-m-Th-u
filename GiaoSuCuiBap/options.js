@@ -196,11 +196,19 @@ load();
  *  Lưu trong storage chứ không phải một tệp trong thư mục, để logo SỐNG QUA MỌI LẦN CẬP NHẬT.
  *  Trước 4.24.0 logo chỉ làm hình chìm phía sau trang (đã tắt từ 4.18.0 vì làm giảm tương phản chữ);
  *  nay logo và tên công ty hiện ở khung phần mềm và đầu bản in — xem lib/company-brand.js.
+ *
+ *  TỪ 4.25.0 gói cài có thể mang THƯƠNG HIỆU ĐẶT SẴN (lib/brand-default.js). Ba trạng thái của một máy:
+ *    - chưa lưu gì         → dùng thương hiệu đặt sẵn (nếu gói có), không phải nạp tay;
+ *    - đã lưu logo / tên   → dùng của máy này; "Bỏ logo của tôi" đưa máy về thương hiệu đặt sẵn;
+ *    - { off: true }       → không hiện logo công ty nào; "Hiện lại logo đặt sẵn" bỏ dấu tắt.
  * ======================================================================== */
 
 const LOGO_KEY = 'brandLogo';
 let logoPending = null;   // ảnh vừa xử lý, chờ bấm "Lưu logo và tên"
-let logoCurrent = null;   // mục đang lưu
+let logoCurrent = null;   // mục đang lưu (logo của máy này, hoặc { off: true })
+let logoBuiltin = null;   // thương hiệu đặt sẵn trong gói cài; gói không đặt thì null
+const logoOff = () => Boolean(logoCurrent && logoCurrent.off === true);
+const logoOwn = () => Boolean(logoCurrent && !logoOff() && (logoCurrent.dataUrl || logoCurrent.name));
 
 function logoSay(html, cls = '') {
   const el = $('logoMsg');
@@ -209,8 +217,9 @@ function logoSay(html, cls = '') {
 }
 
 /* Xem thử đúng như sẽ hiện ở đầu thanh điều hướng, cạnh đó là ảnh trên nền ca-rô để thấy vùng trong suốt. */
-function logoShow(dataUrl, caption) {
+function logoShow(dataUrl, caption, fixedName = '') {
   const box = $('logoPreview');
+  box.dataset.name = fixedName;                      // tên gọi của logo đặt sẵn: hiện khi ô "Tên công ty" còn trống
   if (!dataUrl) { box.classList.add('hidden'); box.innerHTML = ''; return; }
   box.classList.remove('hidden');
   box.innerHTML = `<div class="brand-sample"><span class="ws-brand-logo keep-colors"><img alt=""></span><span class="ws-brand-text"><b></b><small>Giáo Sư Cùi Bắp</small></span></div>`
@@ -222,7 +231,7 @@ async function logoName() {
   const target = $('logoPreview').querySelector('.ws-brand-text b');
   if (!target) return;
   const { shortName } = await import('./lib/company-brand.js');
-  target.textContent = shortName($('brandName').value) || 'Tên công ty';
+  target.textContent = shortName($('brandName').value) || $('logoPreview').dataset.name || 'Tên công ty';
 }
 $('brandName').addEventListener('input', logoName);
 
@@ -249,7 +258,7 @@ $('logoFile').onchange = async (ev) => {
     logoSay('Xem thử ở trên. Ưng thì bấm <b>Lưu logo và tên</b>.', 'ok');
   } catch (e) {
     logoPending = null;
-    logoShow(logoCurrent?.dataUrl || null, 'Logo đang dùng.');
+    logoPaint();
     logoSay(`❌ ${esc(e.message || e)}`, 'error');
   }
 };
@@ -257,37 +266,74 @@ $('logoFile').onchange = async (ev) => {
 $('logoSave').onclick = async () => {
   const { cleanName, makeThumb } = await import('./lib/company-brand.js');
   const name = cleanName($('brandName').value);
-  const source = logoPending?.dataUrl || logoCurrent?.dataUrl || '';
+  const own = logoOwn() ? logoCurrent : null;                 // mục { off: true } không phải logo của máy: không kế thừa gì từ nó
+  const source = logoPending?.dataUrl || own?.dataUrl || '';
   if (!source && !name) return logoSay('Chọn tệp logo hoặc nhập tên công ty trước đã.', 'error');
-  const entry = { ...(logoCurrent || {}), name, savedAt: Date.now() };
+  const entry = { ...(own || {}), name, savedAt: Date.now() };
   if (logoPending) { entry.dataUrl = logoPending.dataUrl; entry.thumb = await makeThumb(logoPending.dataUrl); }
   else if (source && !entry.thumb) entry.thumb = await makeThumb(source);
   if (!entry.thumb) delete entry.thumb;
   try {
     await chrome.storage.local.set({ [LOGO_KEY]: entry });
     logoCurrent = entry; logoPending = null; $('logoFile').value = '';
+    logoPaint();
     logoSay(`✅ Đã lưu. ${entry.dataUrl ? 'Logo' : 'Tên công ty'} hiện ở đầu thanh điều hướng, trang chủ và đầu bản in ngay bây giờ, và <b>không mất khi cập nhật phần mềm</b>.`, 'ok');
   } catch (e) {
     logoSay(`❌ Không lưu được: ${esc(e.message || e)}`, 'error');
   }
 };
 
+/* "Gỡ logo và tên" / "Bỏ logo của tôi…" / "Hiện lại logo đặt sẵn": đều là bỏ mục lưu của máy này. */
 $('logoRemove').onclick = async () => {
+  const wasOff = logoOff();
   await chrome.storage.local.remove(LOGO_KEY);
   logoPending = null; logoCurrent = null;
   $('logoFile').value = ''; $('brandName').value = '';
-  logoShow(null);
-  logoSay('Đã gỡ logo và tên công ty. Khung phần mềm trở về dấu Giáo Sư Cùi Bắp.', '');
+  logoPaint();
+  if (logoBuiltin) logoSay(wasOff ? `Đã hiện lại logo đặt sẵn: <b>${esc(logoBuiltin.name || 'logo trong bản cài')}</b>.` : `Đã bỏ logo của máy này. Phần mềm dùng lại logo đặt sẵn: <b>${esc(logoBuiltin.name || 'logo trong bản cài')}</b>.`, 'ok');
+  else logoSay('Đã gỡ logo và tên công ty. Khung phần mềm trở về dấu Giáo Sư Cùi Bắp.', '');
 };
 
+/* "Không hiện logo công ty": máy này không vẽ logo nào — kể cả logo đặt sẵn trong bản cài. */
+$('logoOff').onclick = async () => {
+  try {
+    await chrome.storage.local.set({ [LOGO_KEY]: { off: true, savedAt: Date.now() } });
+    logoPending = null; logoCurrent = { off: true };
+    $('logoFile').value = ''; $('brandName').value = '';
+    logoPaint();
+    logoSay('Đã tắt logo công ty trên máy này. Khung phần mềm dùng dấu Giáo Sư Cùi Bắp.', 'ok');
+  } catch (e) { logoSay(`❌ Không lưu được: ${esc(e.message || e)}`, 'error'); }
+};
+
+/* Vẽ lại phần xem thử, dòng ghi chú và nhãn nút theo trạng thái hiện tại (xem ba trạng thái ở đầu mục). */
+function logoPaint() {
+  const own = logoOwn(), off = logoOff(), preset = logoBuiltin;
+  const note = $('logoBuiltin');
+  note.classList.toggle('hidden', !preset);
+  if (preset) note.innerHTML = off ? `Bản cài này có sẵn logo của <b>${esc(preset.name || 'một công ty')}</b>, nhưng máy này đang <b>tắt</b> logo công ty.`
+    : own ? `Bản cài này có sẵn logo của <b>${esc(preset.name || 'một công ty')}</b>; máy này đang dùng logo riêng nạp ở dưới.`
+      : `Bản cài này <b>có sẵn logo</b> của <b>${esc(preset.name || 'một công ty')}</b> — máy này đang dùng logo đó, anh không phải nạp gì. Muốn dùng logo khác: chọn tệp rồi bấm Lưu.`;
+  $('logoRemove').textContent = off ? 'Hiện lại logo đặt sẵn' : preset ? 'Bỏ logo của tôi, dùng logo đặt sẵn' : 'Gỡ logo và tên';
+  $('logoRemove').classList.toggle('hidden', !(own || off));
+  $('logoOff').classList.toggle('hidden', !preset || off);
+  $('brandName').placeholder = preset && !own ? preset.name || 'Tên công ty' : 'Ví dụ: Công ty TNHH Xây lắp An Bình';
+  if (own && logoCurrent.dataUrl) { logoShow(logoCurrent.dataUrl, 'Logo đang dùng (của máy này).'); return; }
+  if (!own && !off && preset && preset.logo) { logoShow(preset.logo, 'Logo đặt sẵn trong bản cài — đang dùng.', preset.short); return; }
+  logoShow(null);
+}
+
 (async () => {
+  const { builtinBrand } = await import('./lib/company-brand.js');
+  logoBuiltin = builtinBrand();
   const s = await chrome.storage.local.get({ [LOGO_KEY]: null });
   const cur = s[LOGO_KEY];
   logoCurrent = cur && typeof cur === 'object' ? cur : null;
-  if (logoCurrent?.name) $('brandName').value = String(logoCurrent.name).slice(0, 80);
-  if (!logoCurrent || !logoCurrent.dataUrl) { logoSay(logoCurrent?.name ? 'Đang dùng tên công ty này, chưa có logo. Chọn tệp để thêm logo.' : 'Chưa có logo. Chọn tệp để bắt đầu.'); return; }
-  logoShow(logoCurrent.dataUrl, 'Logo đang dùng.');
-  logoSay('Đang dùng logo này. Chọn tệp khác để thay, hoặc sửa tên rồi bấm <b>Lưu logo và tên</b>.');
+  if (logoOwn() && logoCurrent.name) $('brandName').value = String(logoCurrent.name).slice(0, 80);
+  logoPaint();
+  if (logoOff()) { logoSay('Đang tắt logo công ty trên máy này.'); return; }
+  if (logoOwn() && logoCurrent.dataUrl) { logoSay('Đang dùng logo này. Chọn tệp khác để thay, hoặc sửa tên rồi bấm <b>Lưu logo và tên</b>.'); return; }
+  if (logoOwn()) { logoSay('Đang dùng tên công ty này, chưa có logo. Chọn tệp để thêm logo.'); return; }
+  logoSay(logoBuiltin ? 'Đang dùng logo đặt sẵn trong bản cài.' : 'Chưa có logo. Chọn tệp để bắt đầu.');
 })();
 
 $('bulletin-test')?.addEventListener('click',async()=>{

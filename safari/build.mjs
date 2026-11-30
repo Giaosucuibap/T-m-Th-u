@@ -109,11 +109,14 @@ export function releaseNotes() {
   return lf(fs.readFileSync(file, 'utf8')).split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#')).slice(0, 8).map((line) => line.slice(0, 160));
 }
 
-export function buildPack() {
+/** `overrides`: { 'đường/dẫn/tệp.js': nội dung } — thay nội dung vài tệp văn bản khi dựng (bài thử dùng để dựng một gói
+ *  mang thương hiệu đặt sẵn GIẢ mà không đụng tới tệp trong kho). Bản phát hành không bao giờ dùng tham số này. */
+export function buildPack({ overrides = {} } = {}) {
   const manifest = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
   const all = walk(EXT).filter((rel) => !SKIP(rel) && (TEXT.has(path.extname(rel)) || BINARY.has(path.extname(rel))));
   const have = new Set(all);
-  const read = (rel) => lf(fs.readFileSync(path.join(EXT, rel), 'utf8'));
+  for (const rel of Object.keys(overrides)) if (!have.has(rel) || !TEXT.has(path.extname(rel))) throw new Error(`overrides: ${rel} không phải một tệp văn bản của tiện ích.`);
+  const read = (rel) => lf(Object.prototype.hasOwnProperty.call(overrides, rel) ? String(overrides[rel]) : fs.readFileSync(path.join(EXT, rel), 'utf8'));
 
   // Tệp nào là mô-đun ES: được thẻ <script type="module"> gọi, hoặc tự có import/export.
   const modules = new Set(['background.js']);
@@ -171,12 +174,29 @@ export function buildPack() {
   // "Chép mã dấu trang đời 2" trong Tuỳ chọn có thứ mà chép). Cả hai đi vào dấu vân tay.
   const urls = REFS.map((ref) => bundleUrl(ref));
   const mark2 = bookmarklet2(urls);
+  // Thương hiệu đặt sẵn trong gói cài (GiaoSuCuiBap/lib/brand-default.js): lớp vỏ cần bản nhỏ của nó (ảnh nhỏ + tên) để
+  // màn chờ có logo ngay ở LẦN MỞ ĐẦU TIÊN trên một máy, trước khi trang nào của tiện ích kịp ghi bản sao vào localStorage.
+  const brand = presetBrand(files['lib/brand-default.js'] ? files['lib/brand-default.js'].s : '');
   const digest = createHash('sha256').update(JSON.stringify(files)).update(shell).update(JSON.stringify(notes)).update(JSON.stringify([NAP_VERSION, urls, mark2])).digest('hex');
-  const pack = { version: manifest.version, build: digest.slice(0, 12), notes, nap: NAP_VERSION, urls, mark2, id, manifest, files };
+  const pack = { version: manifest.version, build: digest.slice(0, 12), notes, nap: NAP_VERSION, urls, mark2, brand, id, manifest, files };
   const banner = `/* Giáo Sư Cùi Bắp ${manifest.version} — bản chạy thẳng trên Safari (iPad/iPhone). Bản dựng ${pack.build}.\n`
     + ' * TỆP SINH TỰ ĐỘNG bởi safari/build.mjs — đừng sửa tay. Mã nguồn: thư mục GiaoSuCuiBap và safari/src. */\n';
   const code = `${banner};(function(PACK){\n"use strict";\n${shell}\n})(${JSON.stringify(pack)});\n`;
   return { code, pack, stats, digest };
+}
+
+/**
+ * Đọc thương hiệu đặt sẵn từ MÃ NGUỒN của lib/brand-default.js (tệp sinh tự động, giá trị là null hoặc một đối tượng
+ * JSON thuần trong Object.freeze(…)). Trả { name, short, thumb } hoặc null. Sai dạng thì báo lỗi ngay lúc dựng.
+ */
+export function presetBrand(source) {
+  const m = /export const DEFAULT_BRAND = (null|Object\.freeze\((\{[^\n]*\})\));/.exec(String(source || ''));
+  if (!m) { if (source) throw new Error('lib/brand-default.js không đúng dạng do tools/release/dat-thuong-hieu.mjs sinh ra.'); return null; }
+  if (m[1] === 'null') return null;
+  const value = JSON.parse(m[2]);
+  const ok = (url) => typeof url === 'string' && url.length <= 400000 && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(url);
+  const name = String(value.name || '').slice(0, 80), short = String(value.short || name).slice(0, 80), thumb = ok(value.thumb) ? value.thumb : '';
+  return name || thumb ? { name, short, thumb } : null;
 }
 
 /* Kho và nhánh mà dấu trang tải tệp về. Thử lần lượt: nhánh đang phát triển trước (bản mới

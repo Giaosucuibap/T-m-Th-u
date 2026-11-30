@@ -19,6 +19,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startMapProxy } from '../../tools/test/map-proxy.mjs';
@@ -47,12 +48,23 @@ const stage = (title) => console.log(`\n■ ${title}`);
 stage('Chuẩn bị tệp kèm theo app (dựng từ mã nguồn hiện tại) và chứng chỉ cho máy chủ giả lập');
 must(process.execPath, [path.join(HERE, 'chuan-bi.mjs'), '--tu-ma-nguon', '--thu'], { stdio: 'inherit' });
 const seed = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'CuiBap/Resources/Web/kem-theo.json'), 'utf8'));
+/* Chứng chỉ cho máy chủ giả lập. Lượt chạy đầu trên CI (30/11/2026) dùng một chứng chỉ tự ký như các bài thử trên Linux
+   và hỏng ngay ở bước bắt tay TLS (NSURLErrorDomain -1200), TRƯỚC khi app kịp nhận lời hỏi "có tin chứng chỉ này không".
+   iOS đòi chứng chỉ máy chủ đúng chuẩn hơn các trình duyệt trên Linux, nên ở đây dựng một bộ đủ chuẩn: một gốc thử
+   (CA) và một chứng chỉ máy chủ do gốc đó ký — không phải CA, có mục đích serverAuth, ghi đủ các tên miền được ánh xạ.
+   Gốc thử được đưa vào kho tin cậy CỦA MÁY MÔ PHỎNG (không đụng tới máy thật nào) ở bước bật máy. */
 const certs = path.join(ROOT, 'tools/test/certs');
-if (!fs.existsSync(path.join(certs, 'key.pem'))) {
-  fs.mkdirSync(certs, { recursive: true });
-  must('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-keyout', path.join(certs, 'key.pem'), '-out', path.join(certs, 'cert.pem'),
-    '-subj', '/CN=muasamcong.mpi.gov.vn', '-addext', 'subjectAltName=DNS:muasamcong.mpi.gov.vn,DNS:muasamcong.mof.gov.vn,IP:127.0.0.1']);
-}
+fs.mkdirSync(certs, { recursive: true });
+const pki = fs.mkdtempSync(path.join(os.tmpdir(), 'gscb-pki-'));
+const HOSTS_ALL = ['muasamcong.mof.gov.vn', 'muasamcong.mpi.gov.vn', 'raw.githubusercontent.com', 'api.telegram.org'];
+must('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '3', '-keyout', path.join(pki, 'goc-key.pem'), '-out', path.join(pki, 'goc.pem'),
+  '-subj', '/CN=Goc thu Giao Su Cui Bap (chi dung tren may mo phong)', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign']);
+must('openssl', ['req', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-keyout', path.join(certs, 'key.pem'), '-out', path.join(pki, 'may-chu.csr'), '-subj', `/CN=${HOSTS_ALL[0]}`]);
+fs.writeFileSync(path.join(pki, 'ext.cnf'), `basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=${HOSTS_ALL.map((host) => `DNS:${host}`).join(',')}\n`);
+must('openssl', ['x509', '-req', '-in', path.join(pki, 'may-chu.csr'), '-CA', path.join(pki, 'goc.pem'), '-CAkey', path.join(pki, 'goc-key.pem'), '-CAcreateserial',
+  '-days', '2', '-sha256', '-extfile', path.join(pki, 'ext.cnf'), '-out', path.join(pki, 'may-chu.pem')]);
+fs.writeFileSync(path.join(certs, 'cert.pem'), fs.readFileSync(path.join(pki, 'may-chu.pem'), 'utf8') + fs.readFileSync(path.join(pki, 'goc.pem'), 'utf8'));
+console.log(`Chứng chỉ thử: gốc + chứng chỉ máy chủ cho ${HOSTS_ALL.join(', ')} (${must('openssl', ['version']).trim()}).`);
 
 stage('Sinh dự án Xcode (xcodegen) và chọn máy mô phỏng');
 must('xcodegen', ['generate'], { cwd: APP_DIR, stdio: 'inherit' });
@@ -94,6 +106,8 @@ console.log(`Gói app: ${(Number(must('du', ['-sk', APP]).split(/\s/)[0]) / 1024
 stage('Bật máy mô phỏng và cài app');
 sh('xcrun', ['simctl', 'boot', UDID]);
 must('xcrun', ['simctl', 'bootstatus', UDID, '-b'], { stdio: 'inherit', timeout: 600_000 });
+must('xcrun', ['simctl', 'keychain', UDID, 'add-root-cert', path.join(pki, 'goc.pem')]);
+console.log('Đã đưa gốc thử vào kho tin cậy của máy mô phỏng.');
 sh('xcrun', ['simctl', 'uninstall', UDID, BUNDLE_ID]);
 must('xcrun', ['simctl', 'install', UDID, APP]);
 const container = must('xcrun', ['simctl', 'get_app_container', UDID, BUNDLE_ID, 'data']).trim();
@@ -170,9 +184,10 @@ try {
     assert.deepEqual([first.src && first.src.kieu, first.src && first.src.ref, first.src && first.src.cached, first.src && first.src.hong], ['app', 'ban kem theo app', false, '']);
   });
   await check('Tìm "Lâm Đồng · Xây lắp" trên e-GP giả lập ra đúng 137 · khớp 115, chế độ đầy đủ, không lỗi', () => assertRun(first));
-  await check('Không yêu cầu nào đi ra ngoài: proxy chỉ từ chối GitHub (đang bị chặn cho lượt này), không có tên miền lạ', () => {
+  await check('Không yêu cầu nào đi ra ngoài: mọi kết nối của app đi qua proxy tới máy chủ giả lập; proxy chỉ từ chối GitHub (đang bị chặn cho lượt này), không có tên miền lạ', () => {
     const strange = [...proxy.refused].filter((host) => host !== 'raw.githubusercontent.com');
     assert.deepEqual(strange, []);
+    assert.ok(proxy.connected.has('muasamcong.mof.gov.vn'), `proxy đã nối: ${[...proxy.connected].join(', ')}`);
   });
 
   stage('Lượt 2 — tắt hẳn app rồi mở lại (GitHub giả lập đã vào được)');
@@ -189,7 +204,7 @@ try {
   console.log(`\nHỎNG: ${String(error && error.stack || error).slice(0, 3000)}`);
   screenshot('luc-hong');
   console.log(`\n── 40 dòng cuối của máy chủ giả lập ──\n${mockLog().trimEnd().split('\n').slice(-40).join('\n')}`);
-  console.log(`── tên miền bị proxy từ chối: ${[...proxy.refused].join(', ') || '(không)'}`);
+  console.log(`── tên miền bị proxy từ chối: ${[...proxy.refused].join(', ') || '(không)'} · tên miền proxy đã nối: ${[...proxy.connected].join(', ') || '(KHÔNG CÓ — app chưa hề đi qua proxy)'}`);
 } finally {
   for (const [name, jpg] of shots) {
     console.log(`\n-----ANH ${name} BAT-DAU-----`);

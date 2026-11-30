@@ -9,12 +9,13 @@
 import http from 'node:http';
 import net from 'node:net';
 
-/** map: { 'muasamcong.mof.gov.vn': 9443, … } → { port, url, refused:Set, map, close() }.
+/** map: { 'muasamcong.mof.gov.vn': 9443, … } → { port, url, refused:Set, connected:Set, map, close() }.
+ *  connected: các tên miền đã thật sự được nối tới máy chủ giả lập (để bài thử biết trình duyệt CÓ đi qua proxy).
  *  block(tên miền): giữa bài thử, giả lập "tên miền đó không vào được nữa" (mất mạng tới
  *  GitHub chẳng hạn). */
 export function startMapProxy(map) {
   map = { ...map };
-  const refused = new Set();
+  const refused = new Set(), connected = new Set();
   const server = http.createServer((req, res) => {
     try { refused.add(new URL(req.url).host); } catch { refused.add(String(req.url).slice(0, 80)); }
     res.writeHead(502, { 'content-type': 'text/plain' });
@@ -30,6 +31,7 @@ export function startMapProxy(map) {
       return;
     }
     const upstream = net.connect(target, '127.0.0.1', () => {
+      connected.add(host.toLowerCase());
       client.write('HTTP/1.1 200 Connection Established\r\n\r\n');
       if (head && head.length) upstream.write(head);
       upstream.pipe(client); client.pipe(upstream);
@@ -42,7 +44,7 @@ export function startMapProxy(map) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({
     port: server.address().port,
     url: `http://127.0.0.1:${server.address().port}`,
-    refused, map, block,
+    refused, connected, map, block,
     close: () => new Promise((done) => { for (const s of sockets) s.destroy(); server.close(() => done()); })
   })));
 }

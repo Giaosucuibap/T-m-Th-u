@@ -418,7 +418,8 @@ html[data-touch] .ws-result:not(.open) [data-brief] .lbl-short{display:inline}
 
 /* Thẻ trong Kho gói đã lưu. */
 html[data-touch] .result-title a,html[data-touch] .pkg-heading h3 a{display:block;padding:11px 0}
-html[data-touch] .result-card .card-more{display:inline-flex;margin-top:10px}
+html[data-touch] .result-card .card-quick{display:flex}
+html[data-touch] .result-card .card-more{display:inline-flex}
 html[data-touch] .result-card:not(.open) .result-side,html[data-touch] .result-card:not(.open) .confidence,html[data-touch] .result-card:not(.open) .tag-row .tag:nth-child(n+4){display:none}
 
 /* Điện thoại: thẻ thu gọn chỉ còn phần để quyết định — ô So sánh và nút Khung BPTC nằm trong
@@ -1010,6 +1011,31 @@ html[data-density="compact"]:not([data-touch]) .ws-result:not(.open) .result-lin
 /* Cửa sổ hẹp (phần nội dung dưới 780 px): hàng nút được xuống dòng, nhãn chiếm cả hàng riêng. */
 html[data-density="compact"][data-room="xs"]:not([data-touch]) .ws-result:not(.open) .result-links,html[data-density="compact"][data-room="s"]:not([data-touch]) .ws-result:not(.open) .result-links{flex-wrap:wrap}
 html[data-density="compact"][data-room="xs"]:not([data-touch]) .ws-result:not(.open) .reason-chips,html[data-density="compact"][data-room="s"]:not([data-touch]) .ws-result:not(.open) .reason-chips{flex:1 1 100%}
+
+/* ---- 4.25.0 — THẺ KHO GÓI THU GỌN TRÊN MÁY TÍNH (mật độ "Gọn", mặc định) ----
+   Đo 1/12/2026 trên Chromium 1366×768: thẻ ở Kho gói đã lưu cao khoảng 430 px vì mỗi thẻ mang cả bảng quyết định (trạng
+   thái, người phụ trách, ghi chú, năm nút) — hơn một thẻ mỗi màn hình. Ở mật độ "Gọn" thẻ chỉ còn phần để lướt; bảng quyết
+   định mở bằng nút "Chi tiết và quyết định" của từng thẻ. Hàng nút nhanh giữ hai việc hay làm nhất mà không phải mở thẻ:
+   Hồ sơ quyết định và Theo dõi. "Thoáng" thì thẻ hiện đủ như các bản trước. Máy cảm ứng giữ nguyên cách của 4.22.0. */
+.result-card .card-quick{display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.result-card .card-quick .quick-only{display:none}
+.tag.state{background:var(--brand-50);color:var(--brand-800);border:1px solid var(--brand-100)}
+html[data-density="compact"]:not([data-touch]) .result-card .card-quick{display:flex}
+html[data-density="compact"]:not([data-touch]) .result-card .card-more{display:inline-flex;border-color:var(--brand-100);background:var(--brand-50);color:var(--brand-800)}
+html[data-density="compact"]:not([data-touch]) .result-card:not(.open){padding-top:13px;padding-bottom:13px}
+html[data-density="compact"]:not([data-touch]) .result-card:not(.open) .card-quick .quick-only{display:inline-flex}
+html[data-density="compact"]:not([data-touch]) .result-card:not(.open) .result-side,
+html[data-density="compact"]:not([data-touch]) .result-card:not(.open) .confidence,
+html[data-density="compact"]:not([data-touch]) .result-card:not(.open) .tag-row .tag:nth-child(n+5){display:none}
+html[data-density="compact"]:not([data-touch]) .result-card:not(.open) .result-layout{grid-template-columns:64px minmax(0,1fr)}
+/* Giá · hạn · địa điểm · chủ đầu tư lên MỘT hàng. Giá và hạn KHÔNG BAO GIỜ bị cắt (cột rộng ít nhất bằng chữ của nó);
+   địa điểm và tên chủ đầu tư dài thì cắt bằng dấu ba chấm — mở thẻ là thấy đủ. */
+html[data-density="compact"]:not([data-touch]) .result-card:not(.open) .result-meta{grid-template-columns:minmax(max-content,.8fr) minmax(max-content,.9fr) minmax(0,1.1fr) minmax(0,1.5fr);margin:8px 0}
+html[data-density="compact"]:not([data-touch]) .result-card:not(.open) .result-meta>div>b{white-space:nowrap}
+html[data-density="compact"]:not([data-touch]) .result-card:not(.open) .result-meta>div>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Cửa sổ hẹp (phần nội dung dưới 780 px): bốn mục về lại hai hàng. */
+html[data-density="compact"][data-room="xs"]:not([data-touch]) .result-card:not(.open) .result-meta,html[data-density="compact"][data-room="s"]:not([data-touch]) .result-card:not(.open) .result-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media print{.result-card .card-quick{display:none!important}}
 
 /* ---- Tương phản: ba nhãn còn màu của bảng cũ (đo bằng tools/test/ui-shots.mjs, 30/11/2026: 2,85–4,15:1) ---- */
 .pagination,.history-label{color:var(--muted)}

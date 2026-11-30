@@ -1,5 +1,7 @@
 /* ============================================================================
  *  KỊCH BẢN: thẻ gói thầu THU GỌN trên bản máy tính (4.24.1) — Chromium + tiện ích thật, e-GP GIẢ LẬP
+ *  Từ 4.25.0 kiểm thêm trang KHO GÓI ĐÃ LƯU: thẻ ở đó cũng thu gọn khi mật độ là "Gọn" (bảng quyết định mở bằng nút
+ *  "Chi tiết và quyết định"), có hàng nút nhanh Hồ sơ quyết định · Theo dõi, nhãn trạng thái quyết định đứng đầu.
  *
  *  Đo ngày 30/11/2026 ở 1366×768: thẻ ở trang Tìm gói thầu cao 524 px (4.23.0: 550), tức 1,3 thẻ mỗi
  *  màn hình. Từ 4.24.1, khi nút mật độ đang là "Gọn" (mặc định), thẻ trên máy tính thu gọn như trên
@@ -90,6 +92,38 @@ const measure = () => page.evaluate(() => {
   return { soThe: cards.length, caoGiua: mid, caoLon: hs[hs.length - 1], theMoiManHinh: Math.round((innerHeight - sticky) / (mid + gap) * 10) / 10,
     tranNgang: document.documentElement.scrollWidth - document.documentElement.clientWidth, matDo: document.documentElement.dataset.density, the: rows };
 });
+/* 4.25.0 — số đo của danh sách ở Kho gói đã lưu (dashboard.html). */
+const measureKho = () => page.evaluate(() => {
+  const cards = [...document.querySelectorAll('#list .result-card')];
+  const shown = (el) => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  const rows = cards.slice(0, 10).map((card) => {
+    const r = card.getBoundingClientRect();
+    const quick = [...card.querySelectorAll('.card-quick > *')].filter(shown);
+    const metas = [...card.querySelectorAll('.result-meta > div')].filter(shown);
+    const inside = [...card.querySelectorAll('.result-layout *')].filter(shown);
+    return {
+      cao: Math.round(r.height), open: card.classList.contains('open'),
+      bang: shown(card.querySelector('.result-side')), doTinCay: shown(card.querySelector('.confidence')),
+      nut: quick.map((b) => b.textContent.trim()), hangNut: new Set(quick.map((b) => Math.round(b.getBoundingClientRect().top))).size,
+      nutBang: [...card.querySelectorAll('.result-side .actions-row > *')].filter(shown).map((b) => b.textContent.trim()),
+      hangMuc: new Set(metas.map((d) => Math.round(d.getBoundingClientRect().top))).size,
+      gia: shown(metas[0] && metas[0].querySelector('b')), han: shown(metas[1] && metas[1].querySelector('b')),
+      soCat: metas.slice(0, 2).some((d) => { const b = d.querySelector('b'); return b && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > d.getBoundingClientRect().right + 1); }),
+      diem: shown(card.querySelector('.result-score')), ten: shown(card.querySelector('.result-title a')),
+      nhan: [...card.querySelectorAll('.tag-row .tag')].filter(shown).length,
+      tran: inside.some((el) => el.getBoundingClientRect().right > r.right + 1 || el.getBoundingClientRect().left < r.left - 1)
+    };
+  });
+  const hs = rows.filter((row) => !row.open).map((row) => row.cao).sort((a, b) => a - b);
+  const closed = cards.filter((card) => !card.classList.contains('open'));
+  const gap = closed.length > 1 && closed[1].previousElementSibling === closed[0] ? Math.round(closed[1].getBoundingClientRect().top - closed[0].getBoundingClientRect().bottom) : 11;
+  const head = document.querySelector('body > header');
+  const sticky = head && getComputedStyle(head).position === 'sticky' ? head.getBoundingClientRect().height : 0;
+  const mid = hs[Math.floor(hs.length / 2)] || 0;
+  return { soThe: cards.length, caoGiua: mid, caoLon: hs[hs.length - 1] || 0, theMoiManHinh: mid ? Math.round((innerHeight - sticky) / (mid + gap) * 10) / 10 : 0,
+    tranNgang: document.documentElement.scrollWidth - document.documentElement.clientWidth, matDo: document.documentElement.dataset.density, the: rows };
+});
+const toKho = () => page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; const first = document.querySelector('#list .result-card'); window.scrollTo(0, Math.max(0, first.getBoundingClientRect().top + scrollY - 150)); });
 const shot = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`) }); };
 const toList = () => page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; const first = document.querySelector('#list .ws-result'); window.scrollTo(0, Math.max(0, first.getBoundingClientRect().top + scrollY - 150)); });
 
@@ -210,6 +244,88 @@ try {
     await until(() => document.querySelectorAll('#list .ws-result').length > 0, 'danh sách sau khi tải lại', 30000);
     m = await measure();
     assert.deepEqual([m.matDo, m.the[0].chiTiet], ['compact', 'Chi tiết']);
+  });
+
+  /* ---------------------------------------------------------------- 4.25.0 — KHO GÓI ĐÃ LƯU */
+  await page.goto(`chrome-extension://${ID}/dashboard.html`);
+  await until(() => document.querySelectorAll('#list .result-card').length > 0, 'thẻ trong Kho gói', 30000);
+  await page.waitForTimeout(600);
+  await toKho();
+  let k;
+
+  await step('Kho gói · "Gọn" ở 1366×768: thẻ thu gọn, mỗi màn hình thấy từ ba thẻ; bảng quyết định nằm sau nút "Chi tiết và quyết định"', async () => {
+    k = await measureKho();
+    console.log(`        Kho gói 1366×768 · Gọn: thẻ cao ${k.caoGiua} px (lớn nhất ${k.caoLon}) · ${k.theMoiManHinh} thẻ mỗi màn hình · ${k.soThe} thẻ`);
+    assert.equal(k.matDo, 'compact');
+    assert.ok(k.soThe >= 10, `${k.soThe} thẻ`);
+    assert.ok(k.caoLon <= 215, `thẻ thu gọn cao nhất ${k.caoLon} px`);
+    assert.ok(k.theMoiManHinh >= 3, `${k.theMoiManHinh} thẻ mỗi màn hình`);
+    assert.equal(k.tranNgang, 0);
+    for (const c of k.the) {
+      assert.deepEqual([c.open, c.bang, c.doTinCay], [false, false, false], 'bảng quyết định và thanh độ tin cậy nằm trong phần mở rộng');
+      assert.deepEqual(c.nut, ['Chi tiết và quyết định', 'Hồ sơ quyết định · E-HSMT', '☆ Theo dõi']);
+      assert.equal(c.hangNut, 1, 'ba nút nhanh nằm một hàng');
+      assert.equal(c.hangMuc, 1, 'giá · hạn · địa điểm · chủ đầu tư nằm một hàng');
+      assert.deepEqual([c.gia, c.han, c.diem, c.ten], [true, true, true, true]);
+      assert.equal(c.soCat, false, 'giá và hạn hiện đủ, không bị cắt bằng dấu ba chấm');
+      assert.ok(c.nhan >= 1 && c.nhan <= 4, `${c.nhan} nhãn`);
+      assert.equal(c.tran, false, 'không phần nào tràn khỏi thẻ');
+    }
+    await shot('kho-1366-gon');
+  });
+
+  await step('Kho gói · mở một thẻ: đủ bảng quyết định; lưu trạng thái "Sàng lọc" → thẻ vẫn mở sau khi vẽ lại; thu gọn thì nhãn trạng thái đứng đầu hàng nhãn', async () => {
+    await page.click('#list .result-card:nth-of-type(1) [data-more]');
+    k = await measureKho();
+    const [a, b] = k.the;
+    assert.deepEqual([a.open, b.open], [true, false], 'chỉ thẻ được bấm mở ra');
+    assert.deepEqual([a.bang, a.doTinCay], [true, true]);
+    assert.deepEqual(a.nut, ['Thu gọn'], 'thẻ mở: hàng nút nhanh chỉ còn nút Thu gọn (các nút đầy đủ nằm trong bảng quyết định)');
+    assert.ok(a.nutBang.includes('Lưu quyết định') && a.nutBang.includes('Xóa') && a.nutBang.some((n) => /Theo dõi/.test(n)), a.nutBang.join(' | '));
+    assert.ok(a.cao > b.cao + 100, `thẻ mở ${a.cao} px, thẻ gọn ${b.cao} px`);
+    await shot('kho-1366-mo-mot-the');
+    const label = await page.evaluate(() => { const sel = document.querySelector('#list .result-card:nth-of-type(1) [data-decision-state]'); const opt = [...sel.options].find((o) => o.value === 'REVIEW'); sel.value = 'REVIEW'; return opt.textContent.trim(); });
+    await page.click('#list .result-card:nth-of-type(1) [data-save-decision]');
+    await until((text) => { const tag = document.querySelector('#list .result-card.open .tag.state'); return tag && tag.textContent.trim() === text; }, 'trạng thái đã lưu và thẻ vẫn mở', 15000, label);
+    const key = await page.evaluate(() => document.querySelector('#list .result-card.open').dataset.key);
+    await page.click(`#list .result-card[data-key="${key}"] [data-more]`);
+    const after = await page.evaluate((cardKey) => { const card = document.querySelector(`#list .result-card[data-key="${cardKey}"]`); const first = [...card.querySelectorAll('.tag-row .tag')].find((t) => t.getClientRects().length); return { open: card.classList.contains('open'), first: first.textContent.trim(), state: first.classList.contains('state') }; }, key);
+    assert.deepEqual(after, { open: false, first: label, state: true });
+  });
+
+  await step('Kho gói · nút nhanh "Theo dõi" trên thẻ thu gọn đổi trạng thái theo dõi; "Hồ sơ quyết định" trỏ đúng gói', async () => {
+    const card = '#list .result-card:not(.open)';
+    const key = await page.evaluate((sel) => document.querySelectorAll(sel)[1].dataset.key, card);
+    const quick = `#list .result-card[data-key="${key}"] .card-quick`;
+    const was = await page.getAttribute(`${quick} [data-watch]`, 'aria-pressed');
+    assert.equal(await page.getAttribute(`${quick} a.quick-only`, 'href'), `brief.html?key=${encodeURIComponent(key)}`);
+    await page.click(`${quick} [data-watch]`);
+    await until(([sel, before]) => { const b = document.querySelector(sel); return b && b.getAttribute('aria-pressed') !== before; }, 'trạng thái theo dõi đổi', 15000, [`${quick} [data-watch]`, was]);
+    await page.click(`${quick} [data-watch]`);
+    await until(([sel, before]) => { const b = document.querySelector(sel); return b && b.getAttribute('aria-pressed') === before; }, 'trả lại trạng thái theo dõi', 15000, [`${quick} [data-watch]`, was]);
+  });
+
+  await step('Kho gói · cửa sổ 1280 và 1920 px: vẫn gọn, không tràn; "Thoáng": mọi thẻ hiện đủ bảng quyết định như bản trước', async () => {
+    for (const [w, h] of [[1280, 720], [1920, 1080]]) {
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500);
+      k = await measureKho();
+      console.log(`        Kho gói ${w}×${h} · Gọn: thẻ cao ${k.caoGiua} px · ${k.theMoiManHinh} thẻ mỗi màn hình`);
+      assert.equal(k.tranNgang, 0, `${w}px tràn ngang`);
+      for (const c of k.the) { assert.equal(c.tran, false); assert.equal(c.hangNut, 1); assert.equal(c.soCat, false, `${w}px: giá hoặc hạn bị cắt`); }
+      assert.ok(k.caoLon <= 215, `${w}px: thẻ cao nhất ${k.caoLon}`);
+      if (w === 1920) await shot('kho-1920-gon');
+    }
+    await page.setViewportSize({ width: 1366, height: 768 }); await page.waitForTimeout(400);
+    await page.click('.density-toggle');
+    await until(() => document.documentElement.dataset.density === 'comfortable', 'mật độ Thoáng');
+    await toKho();
+    k = await measureKho();
+    console.log(`        Kho gói 1366×768 · Thoáng: thẻ cao ${k.caoGiua} px · ${k.theMoiManHinh} thẻ mỗi màn hình`);
+    for (const c of k.the) { assert.deepEqual([c.bang, c.doTinCay], [true, true]); assert.deepEqual(c.nut, [], 'Thoáng: không có hàng nút nhanh'); assert.equal(c.tran, false); }
+    assert.ok(k.caoGiua > 300, `Thoáng: thẻ cao ${k.caoGiua} px`);
+    await shot('kho-1366-thoang');
+    await page.click('.density-toggle');
+    await until(() => document.documentElement.dataset.density === 'compact', 'mật độ Gọn');
   });
 
   await step('Không lỗi script trên trang', async () => { assert.deepEqual(errors, []); });

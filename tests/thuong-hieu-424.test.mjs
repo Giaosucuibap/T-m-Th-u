@@ -61,6 +61,8 @@ test('mục lưu → thông tin để vẽ: thiếu ảnh nhỏ thì dùng ảnh
   assert.equal(normalizeBrand({ opacity: 0.04, size: 560 }), null);
 });
 
+/* Hai bài dưới đây kiểm cơ chế bản sao KHI GÓI CÀI KHÔNG ĐẶT SẴN THƯƠNG HIỆU (tham số cuối là null). Phần thương hiệu đặt sẵn
+   (4.25.0) nằm ở tests/thuong-hieu-dat-san-425.test.mjs. */
 test('bản sao trong localStorage: ghi, đọc lại, gỡ; ảnh quá lớn thì chỉ ghi tên; localStorage hỏng không làm hỏng trang', () => {
   const s = store();
   const brand = normalizeBrand({ dataUrl: PNG, name: 'Công ty TNHH Xây lắp An Bình' });
@@ -68,31 +70,31 @@ test('bản sao trong localStorage: ghi, đọc lại, gỡ; ảnh quá lớn th
   const saved = JSON.parse(s.getItem(MIRROR_KEY));
   assert.deepEqual(Object.keys(saved).sort(), ['name', 'short', 'thumb']);
   assert.equal(saved.short, 'Xây lắp An Bình', 'lớp vỏ Safari đọc sẵn tên gọi ngắn');
-  assert.deepEqual(readMirror(s), brand);
+  assert.deepEqual(readMirror(s, null), brand);
   assert.equal(writeMirror(null, s), 'removed');
-  assert.equal(readMirror(s), null);
+  assert.equal(readMirror(s, null), null);
   // Ảnh vượt mức: bản sao chỉ mang tên (logo vẫn hiện sau khi đọc xong chrome.storage).
   const big = { ...brand, thumb: `data:image/png;base64,${'A'.repeat(MIRROR_MAX + 8)}` };
   assert.equal(writeMirror(big, s), 'name-only');
-  assert.deepEqual(readMirror(s), { logo: '', thumb: '', name: brand.name, short: brand.short });
+  assert.deepEqual(readMirror(s, null), { logo: '', thumb: '', name: brand.name, short: brand.short });
   // localStorage ném lỗi (Safari duyệt riêng tư, hết chỗ).
   const broken = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
-  assert.equal(readMirror(broken), null);
+  assert.equal(readMirror(broken, null), null);
   assert.equal(writeMirror(brand, broken), 'failed');
   // Bản sao bị sửa tay thành thứ khác: không tin.
   assert.equal(readMirror(store({ [MIRROR_KEY]: '{"thumb":"javascript:alert(1)","name":""}' })), null);
-  assert.equal(readMirror(store({ [MIRROR_KEY]: 'không phải JSON' })), null);
+  assert.equal(readMirror(store({ [MIRROR_KEY]: 'không phải JSON' }), null), null);
 });
 
 test('đọc từ chrome.storage cập nhật bản sao; nghe thay đổi để mọi trang đang mở đổi logo ngay', async () => {
   const s = store();
   const listeners = [];
   const api = { storage: { local: { get: async () => ({ [BRAND_KEY]: { dataUrl: PNG, name: 'Công ty CP An Phát' } }) }, onChanged: { addListener: (fn) => listeners.push(fn) } } };
-  const brand = await loadBrand(api, s);
+  const brand = await loadBrand(api, s, null);
   assert.equal(brand.short, 'An Phát');
   assert.ok(s.getItem(MIRROR_KEY).includes('An Phát'));
   const seen = [];
-  watchBrand((b) => seen.push(b), api, s);
+  watchBrand((b) => seen.push(b), api, s, null);
   listeners[0]({ other: { newValue: 1 } }, 'local');
   listeners[0]({ [BRAND_KEY]: { newValue: { name: 'Công ty TNHH Bình Minh' } } }, 'sync');
   assert.equal(seen.length, 0, 'khoá khác và vùng lưu khác thì bỏ qua');
@@ -103,7 +105,7 @@ test('đọc từ chrome.storage cập nhật bản sao; nghe thay đổi để 
   assert.equal(s.getItem(MIRROR_KEY), null, 'gỡ logo thì gỡ luôn bản sao');
   // chrome.storage hỏng: dùng bản sao, không ném lỗi.
   writeMirror(brand, s);
-  assert.equal((await loadBrand({ storage: { local: { get: async () => { throw new Error('hỏng'); } } } }, s)).short, 'An Phát');
+  assert.equal((await loadBrand({ storage: { local: { get: async () => { throw new Error('hỏng'); } } } }, s, null)).short, 'An Phát');
 });
 
 test('ảnh nhỏ: giữ tỉ lệ, không phóng to; vùng nội dung bỏ lề trắng và lề trong suốt', () => {

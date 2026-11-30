@@ -36,6 +36,8 @@ import zlib from 'node:zlib';
 import https from 'node:https';
 import { appBootstrap, buildPack, bookmarklet, bookmarklet2, bundleUrl, bundleInfo, userscriptFiles, NAP_VERSION, REFS } from '../../safari/build.mjs';
 import { competitionBrief, competitionLines } from '../../GiaoSuCuiBap/lib/competition.js';
+import { brandModuleSource } from '../release/dat-thuong-hieu.mjs';
+import { encodeRgbPng } from '../../ios-app/scripts/tao-bieu-tuong.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'test-results', 'safari-app');
@@ -1680,6 +1682,102 @@ numbered('APP iOS (phần chạy trong trang): tự mở bằng tệp kèm theo 
       const inFrame = await s.wk.exec(`const f = document.createElement('iframe'); document.body.appendChild(f); f.contentWindow.eval(arguments[0]); const out = typeof f.contentWindow.__GSCB_APP__; f.remove(); return out;`, [`${HOST}\n${BOOT}`]);
       assert.equal(inFrame, 'undefined');
       assert.match(BOOT, /if \(!\/\^muasamcong\\\.\(mof\|mpi\)\\\.gov\\\.vn\$\/\.test\(location\.hostname\)\) return;/);
+    });
+  });
+});
+
+/* ============================================================================
+ *  4.25.0 — THƯƠNG HIỆU ĐẶT SẴN TRONG GÓI CÀI
+ *
+ *  Dựng một gói mang thương hiệu GIẢ (công ty không có thật, logo là một ô màu) bằng tham số `overrides` của bộ dựng —
+ *  bài thử không phụ thuộc gói trong kho đang đặt thương hiệu nào, và không đụng tới tệp nào trong kho.
+ * ========================================================================== */
+numbered('LOGO ĐẶT SẴN trong gói cài: có ngay từ lần mở đầu, không ai phải nạp; mỗi máy vẫn tắt được hoặc nạp logo riêng', async (index) => {
+  const pixels = Buffer.alloc(120 * 60 * 3);
+  for (let i = 0; i < pixels.length; i += 3) { pixels[i] = 29; pixels[i + 1] = 78; pixels[i + 2] = 216; }
+  const THUMB = `data:image/png;base64,${encodeRgbPng({ width: 120, height: 60, channels: 3, pixels }).toString('base64')}`;
+  const PRESET = { name: 'Công ty TNHH Xây lắp An Bình', short: 'Xây lắp An Bình', thumb: THUMB, dataUrl: THUMB };
+  const branded = buildPack({ overrides: { 'lib/brand-default.js': brandModuleSource(PRESET) } });
+  assert.deepEqual(branded.pack.brand, { name: PRESET.name, short: PRESET.short, thumb: THUMB });
+  const file = path.join(OUT, `goi-thuong-hieu-${index}.js`);
+  fs.writeFileSync(file, branded.code);
+  const OPT = { updateFirstMs: 600000 };
+  await session({ chaos: 'autoload', label: 'thuong-hieu', boot: false, bundleFile: file, opts: OPT }, async (s) => {
+    const t = relTools(s);
+    const shellBrand = () => s.shell('const logo = R.querySelector(\'[data-el="splash-logo"]\'); return { name: R.querySelector(\'[data-el="brand-name"]\').textContent, splashLogo: !logo.hidden && !!logo.querySelector("img") ? logo.querySelector("img").getAttribute("src") : "", splashTitle: R.querySelector(".splash b").textContent };');
+    const side = () => s.ui('const b = D.querySelector(".ws-sidebar .ws-brand"); if (!b) return null; const img = b.querySelector(".ws-brand-logo img"); return { logo: img ? img.getAttribute("src") : "", mark: !!b.querySelector(".ws-brand-mark"), text: [b.querySelector(".ws-brand-text b").textContent, b.querySelector(".ws-brand-text small").textContent].join(" / ") };');
+    const mirror = () => s.wk.exec('const raw = localStorage.getItem("gscb_brand_v1"); return raw ? JSON.parse(raw) : null;');
+    const stored = () => s.ui('return W.chrome.storage.local.get({ brandLogo: null }).then((r) => r.brandLogo);');
+
+    await step('Lần mở ĐẦU TIÊN trên một máy sạch: màn chờ, thanh trên cùng và thanh điều hướng đã mang logo và tên công ty đặt sẵn; máy không lưu gì riêng', async () => {
+      assert.equal(await mirror(), null, 'máy sạch: chưa có bản sao nào');
+      await s.tap2();
+      // Màn chờ còn hiện (trước khi giao diện lên) đã có logo: đọc ngay khi lớp vỏ vừa dựng.
+      const early = await s.until(() => s.wk.exec('const h = document.getElementById("gscb-safari"); if (!h) return null; const R = h.shadowRoot, logo = R.querySelector(\'[data-el="splash-logo"]\'); return { src: logo.querySelector("img") ? logo.querySelector("img").getAttribute("src") : "", hidden: logo.hidden, title: R.querySelector(".splash b").textContent };'), 20000, 'lớp vỏ dựng xong');
+      assert.deepEqual(early, { src: THUMB, hidden: false, title: PRESET.name });
+      await t.up();
+      assert.deepEqual(await shellBrand(), { name: PRESET.short, splashLogo: THUMB, splashTitle: PRESET.name });
+      assert.deepEqual(await side(), { logo: THUMB, mark: false, text: `${PRESET.short} / Giáo Sư Cùi Bắp` });
+      assert.equal(await stored(), null, 'thương hiệu đặt sẵn không chiếm mục lưu của máy');
+      assert.deepEqual(await mirror(), { thumb: THUMB, name: PRESET.name, short: PRESET.short }, 'bản sao mang thương hiệu đang vẽ (cho nút nổi của bản tự mở)');
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('Cấu hình › Logo và tên công ty: nói rõ đang dùng logo đặt sẵn; "Không hiện logo công ty" tắt được ngay ở mọi chỗ, lần mở sau màn chờ cũng không còn logo', async () => {
+      await s.open('options.html');
+      const ui = () => s.ui('const q = (id) => D.getElementById(id); return { note: q("logoBuiltin").innerText, noteHidden: q("logoBuiltin").classList.contains("hidden"), remove: q("logoRemove").classList.contains("hidden") ? "" : q("logoRemove").textContent, off: !q("logoOff").classList.contains("hidden"), preview: !!D.querySelector("#logoPreview:not(.hidden) img"), msg: q("logoMsg").innerText, holder: q("brandName").placeholder };');
+      await s.until(async () => (await ui()).msg.length > 0, 10000, 'mục logo đọc xong');
+      const first = await ui();
+      assert.match(first.note, /Bản cài này có sẵn logo của Công ty TNHH Xây lắp An Bình — máy này đang dùng logo đó, anh không phải nạp gì\./);
+      assert.deepEqual([first.noteHidden, first.remove, first.off, first.preview, first.holder], [false, '', true, true, PRESET.name]);
+      await s.ui('D.getElementById("logoOff").click(); return true;');
+      await s.until(async () => (await stored())?.off === true, 5000, 'ghi dấu tắt');
+      await s.until(async () => (await side())?.mark === true, 5000, 'thanh điều hướng về dấu Cùi Bắp');
+      assert.deepEqual(await side(), { logo: '', mark: true, text: 'Giáo Sư Cùi Bắp / KHÔNG GIAN TÌM THẦU' });
+      assert.deepEqual(await mirror(), { off: true });
+      await s.until(async () => (await shellBrand()).name === 'Giáo Sư Cùi Bắp', 5000, 'thanh trên cùng của lớp vỏ đổi theo');
+      const off = await ui();
+      assert.deepEqual([off.remove, off.off, off.preview], ['Hiện lại logo đặt sẵn', false, false]);
+      assert.match(off.note, /nhưng máy này đang tắt logo công ty/);
+      await s.wk.goto(START_URL);
+      await s.tap2(); await t.up();
+      assert.deepEqual(await shellBrand(), { name: 'Giáo Sư Cùi Bắp', splashLogo: '', splashTitle: 'Giáo Sư Cùi Bắp' });
+      assert.equal((await side()).mark, true);
+    });
+    await step('"Hiện lại logo đặt sẵn" → về logo đặt sẵn; máy tự nạp tên riêng thì tên của máy thắng; "Bỏ logo của tôi" đưa máy về logo đặt sẵn', async () => {
+      await s.open('options.html');
+      await s.until(() => s.ui('return D.getElementById("logoRemove").textContent === "Hiện lại logo đặt sẵn" && !D.getElementById("logoRemove").classList.contains("hidden");'), 10000, 'nút hiện lại');
+      await s.ui('D.getElementById("logoRemove").click(); return true;');
+      await s.until(async () => (await side())?.logo === THUMB, 5000, 'logo đặt sẵn trở lại');
+      assert.equal(await stored(), null);
+      await s.ui('const n = D.getElementById("brandName"); n.value = "Công ty Cổ phần Thuỷ lợi Sông Hinh"; n.dispatchEvent(new W.Event("input", { bubbles: true })); D.getElementById("logoSave").click(); return true;');
+      await s.until(async () => (await side())?.text === 'Thuỷ lợi Sông Hinh / Giáo Sư Cùi Bắp', 5000, 'tên riêng của máy');
+      assert.equal((await side()).logo, '', 'máy chỉ nạp tên: không mượn logo đặt sẵn của công ty khác');
+      assert.equal(await s.ui('return D.getElementById("logoRemove").textContent'), 'Bỏ logo của tôi, dùng logo đặt sẵn');
+      await s.ui('D.getElementById("logoRemove").click(); return true;');
+      await s.until(async () => (await side())?.logo === THUMB, 5000, 'về logo đặt sẵn');
+      assert.deepEqual(await mirror(), { thumb: THUMB, name: PRESET.name, short: PRESET.short });
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('Nút nổi của bản tự mở mang logo công ty (đọc từ bản sao); bản in / PDF có logo và tên công ty ở đầu trang', async () => {
+      await s.shell('R.querySelector(\'[data-act="hide"]\').click(); return true;');
+      await s.wk.goto(START_URL);
+      await s.wk.exec('sessionStorage.setItem("gscb.tu-mo.nghi", "1"); return true;');
+      await s.userscript(OPT);
+      const nut = await s.until(() => s.wk.exec('const h = document.getElementById("gscb-nut"); if (!h) return null; const img = h.shadowRoot.querySelector(".go img"); return { src: img ? img.getAttribute("src") : "", w: img ? Math.round(img.getBoundingClientRect().width) : 0 };'), 5000, 'nút nổi');
+      assert.deepEqual(nut, { src: THUMB, w: 34 });
+      await s.wk.exec('document.getElementById("gscb-nut").shadowRoot.querySelector(".go").click(); return true;');
+      await t.up();
+      // Bản in: bấm đúng nút "In / Lưu PDF" của một trang báo cáo; tab mới được thay bằng một cửa sổ giả để đọc nội dung nó nhận.
+      await s.open('forecast.html');
+      await s.until(() => s.ui('return !!D.querySelector(".print-btn")'), 10000, 'nút in');
+      await sleep(500);
+      const printed = await s.wk.exec(`const HUB = window.__GSCB_SAFARI__._hub; const W = HUB.ui.currentFrame().contentWindow; const D = W.document;
+        const real = window.open; let html = '';
+        window.open = () => ({ document: { open() {}, write(x) { html += x; }, close() {}, getElementById: () => null }, focus() {}, print() {}, close() {} });
+        D.querySelector('.print-btn').click();
+        return new Promise((done) => setTimeout(() => { window.open = real; done(html.slice(html.indexOf('<body'))); }, 1200));`);
+      assert.match(printed, /<div class="print-brand"><img src="data:image\/png;base64,[^"]+" alt=""><b>Công ty TNHH Xây lắp An Bình<\/b><\/div><div class="print-head">/);
+      assert.deepEqual((await s.state()).errors, []);
     });
   });
 });

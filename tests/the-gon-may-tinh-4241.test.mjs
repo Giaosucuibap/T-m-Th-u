@@ -15,7 +15,8 @@ const root = new URL('../', import.meta.url);
 const read = (...parts) => fs.readFileSync(new URL(parts.join('/'), root), 'utf8').replace(/\r\n/g, '\n');
 const search = read('GiaoSuCuiBap', 'search.js');
 const css = read('GiaoSuCuiBap', 'theme.css');
-const BLOCK = css.slice(css.indexOf('/* ---- 4.24.1 — THẺ GÓI THU GỌN TRÊN MÁY TÍNH'), css.indexOf('/* ---- Tương phản: ba nhãn còn màu của bảng cũ'));
+// Khối 4.24.1 kết thúc ở chỗ khối 4.25.0 (thẻ Kho gói thu gọn — tests/kho-goi-thu-gon-425.test.mjs) bắt đầu.
+const BLOCK = css.slice(css.indexOf('/* ---- 4.24.1 — THẺ GÓI THU GỌN TRÊN MÁY TÍNH'), css.indexOf('/* ---- 4.25.0 — THẺ KHO GÓI THU GỌN TRÊN MÁY TÍNH'));
 const DESK = 'html[data-density="compact"]:not([data-touch])';
 
 test('search.js: mọi máy nhận mã thẻ thu gọn — nhãn đã đánh dấu, ô +N, nút "Chi tiết"; số nhãn của máy cảm ứng giữ nguyên', () => {

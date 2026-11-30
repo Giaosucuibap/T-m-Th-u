@@ -85,13 +85,14 @@
     <div class="card" id="thuong-hieu" style="margin-top:14px">
       <h2>Logo và tên công ty</h2>
       <p class="muted small">Hiện ở đầu thanh điều hướng, trang chủ, cửa sổ bật lên và đầu bản in / PDF. Lưu trên máy này và không mất khi cập nhật; không nằm trong tệp sao lưu hay tệp chẩn đoán.</p>
+      <p id="logoBuiltin" class="small hidden" role="note"></p>
       <div class="form-grid">
         <div class="full"><label for="brandName">Tên công ty</label><input id="brandName" maxlength="80" placeholder="Ví dụ: Công ty TNHH Xây lắp An Bình" autocomplete="organization"></div>
         <div class="full"><label for="logoFile">Tệp logo (PNG, JPG hoặc WEBP)</label><input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,image/*"></div>
         <div class="full"><label class="checkline"><input id="logoStripWhite" type="checkbox" checked aria-describedby="logoStripWhiteHelp"><b>Xóa nền trắng</b></label><div id="logoStripWhiteHelp" class="muted small">Nên bật khi ảnh logo có nền trắng, để logo nằm gọn trên nền của phần mềm; tắt nếu nền trắng là một phần của logo.</div></div>
       </div>
       <div id="logoPreview" class="brand-preview hidden"></div><div id="logoMsg" class="small" style="margin-top:8px" role="status"></div>
-      <div class="row" style="margin-top:10px"><button id="logoSave" class="btn" type="button">Lưu logo và tên</button><button id="logoRemove" class="btn light" type="button">Gỡ logo và tên</button></div>
+      <div class="row" style="margin-top:10px"><button id="logoSave" class="btn" type="button">Lưu logo và tên</button><button id="logoRemove" class="btn light" type="button">Gỡ logo và tên</button><button id="logoOff" class="btn light hidden" type="button">Không hiện logo công ty</button></div>
     </div>
 
     <div class="card" style="margin-top:14px">

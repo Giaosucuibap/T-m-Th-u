@@ -256,6 +256,10 @@ function decisionOptions(selected) {
 /* 4.22.0: bốn dòng thông tin của thẻ dùng bộ biểu tượng nét của phần mềm thay cho emoji — cùng kiểu với thẻ ở
    trang Tìm gói, và không bị đổi màu lạ khi bật giao diện tối trên Safari. */
 const DEADLINE_GLYPH = { CLOSED: 'stop', PLAN: 'plan', UNKNOWN: 'info' };
+/* THẺ THU GỌN. Máy cảm ứng thu gọn thẻ từ 4.22.0 (nút "Chi tiết và quyết định" mở bảng quyết định). Từ 4.25.0 máy tính
+   cũng vậy khi nút mật độ ở góc trên là "Gọn" (mặc định): thẻ chỉ còn phần để lướt — điểm, tên gói, giá · hạn · địa điểm ·
+   chủ đầu tư trên một hàng, vài nhãn (nhãn đầu là trạng thái quyết định), và một hàng nút nhanh. Mã của thẻ giống nhau
+   trên mọi máy; theme.css quyết định cái gì hiện theo data-touch / data-density. */
 function resultCard(tender) {
   const status = statusOf(tender);
   const action = actionFor(tender);
@@ -284,13 +288,19 @@ function resultCard(tender) {
           <div>${icon('building', 16)}<span>${esc(tender.investorName || tender.procuringEntityName || 'Chưa xác định chủ đầu tư')}</span></div>
         </div>
         <div class="tag-row">
+          ${decision === 'NEW' ? '' : `<span class="tag state" title="Trạng thái quyết định">${esc(DECISION_STATE_LABEL[decision])}</span>`}
           <span class="tag ${action.className === 'go' ? 'good' : action.className === 'watch' ? 'warn' : 'info'}">${esc(action.label)}</span>
           ${tender.matched ? '<span class="tag good">Đạt ngưỡng</span>' : ''}
           ${risks.map((risk) => `<span class="tag ${riskClass(risk.level)}">${esc(risk.label)}</span>`).join('')}
           ${changed.changed ? `<span class="tag info">${changed.count} thay đổi</span>` : ''}
           ${reasons.map((reason) => `<span class="tag">${esc(reason)}</span>`).join('')}
         </div>
-        ${TOUCH ? `<button type="button" class="btn light sm card-more" data-more aria-expanded="${isOpen}">${isOpen ? 'Thu gọn' : 'Chi tiết và quyết định'}</button>` : ''}
+        <div class="card-quick">
+          <button type="button" class="btn light sm card-more" data-more aria-expanded="${isOpen}">${isOpen ? 'Thu gọn' : 'Chi tiết và quyết định'}</button>
+          <a class="btn light sm quick-only" href="brief.html?key=${encodeURIComponent(tender.key)}">Hồ sơ quyết định · E-HSMT</a>
+          <button class="btn light sm quick-only" type="button" data-watch aria-pressed="${Boolean(tender.watchlisted)}"
+            aria-label="${tender.watchlisted ? 'Bỏ theo dõi' : 'Theo dõi'} ${esc(tender.bidName || code)}">${tender.watchlisted ? '★ Theo dõi' : '☆ Theo dõi'}</button>
+        </div>
         <div class="confidence" style="margin-top:10px">
           <span>${esc(confidence.label)} ${confidence.value}%</span>
           <span class="confidence-bar" aria-hidden="true"><i style="width:${confidence.value}%"></i></span>

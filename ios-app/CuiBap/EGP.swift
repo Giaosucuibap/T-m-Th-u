@@ -102,12 +102,26 @@ struct TestMode {
     /// Chứng chỉ của máy chủ giả lập là chứng chỉ tự ký: chỉ ở chế độ thử mới chấp nhận.
     static func handle(_ challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         #if DEBUG
-        if current != nil, challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust, let trust = challenge.protectionSpace.serverTrust {
-            completionHandler(.useCredential, URLCredential(trust: trust))
-            return
+        if current != nil {
+            log("hoi xac thuc: \(challenge.protectionSpace.host) \(challenge.protectionSpace.authenticationMethod)")
+            if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust, let trust = challenge.protectionSpace.serverTrust {
+                completionHandler(.useCredential, URLCredential(trust: trust))
+                return
+            }
         }
         #endif
         completionHandler(.performDefaultHandling, nil)
+    }
+
+    /** Mô tả đầy đủ một lỗi mạng (kèm lỗi gốc bên dưới) — chỉ để ghi nhật ký của lượt thử. */
+    static func describe(_ error: Error) -> String {
+        let failure = error as NSError
+        var parts = ["\(failure.domain) \(failure.code) \(failure.localizedDescription)"]
+        for key in ["_kCFStreamErrorCodeKey", "_kCFStreamErrorDomainKey", "NSErrorFailingURLStringKey"] {
+            if let value = failure.userInfo[key] { parts.append("\(key)=\(value)") }
+        }
+        if let under = failure.userInfo[NSUnderlyingErrorKey] as? NSError { parts.append("goc: \(under.domain) \(under.code) \(under.localizedDescription)") }
+        return parts.joined(separator: " | ")
     }
 
     /// Nhật ký từng chặng của một lượt thử, ghi vào thư mục Documents của app để kịch bản trên máy thử đọc.

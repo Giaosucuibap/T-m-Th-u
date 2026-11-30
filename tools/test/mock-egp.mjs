@@ -543,4 +543,8 @@ const server = https.createServer(
   }
 );
 
+/* Bắt tay TLS hỏng (trình duyệt không tin chứng chỉ thử, sai giao thức…): yêu cầu không bao giờ tới phần xử lý ở trên, nên
+   không ghi lại thì nhật ký trống trơn — đúng thứ đã xảy ra ở lượt chạy đầu của app iOS trên máy mô phỏng. */
+server.on('tlsClientError', (error, socket) => console.log(`[mock] BẮT TAY TLS HỎNG từ ${socket && socket.remoteAddress}: ${error && (error.code || '')} ${error && error.message}`));
+
 server.listen(PORT, '127.0.0.1', () => console.log(`[mock] e-GP giả lập chạy ở https://127.0.0.1:${PORT} (${REAL ? REAL_TENDERS.length : ALL.length} gói thầu${REAL ? ', dữ liệu giống thật' : ''})`));
