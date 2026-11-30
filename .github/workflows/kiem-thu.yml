@@ -300,6 +300,16 @@ jobs:
           MOCK_CHAOS=autoload node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
           for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
           xvfb-run -a node tools/test/ui-shots.mjs "$PWD/GiaoSuCuiBap" "${{ runner.temp }}/ui-shots" 1366x768,1920x1080
+      - name: Thẻ gói thu gọn trên máy tính (4.24.1) — đo chiều cao ở 1366/1280/1920 px, bấm Chi tiết và ô +N, chuyển Gọn/Thoáng
+        env:
+          MOCK_PORT: '9443'
+          MOCK_LOG: ${{ runner.temp }}/mock.log
+        run: |
+          pkill -f "node tools/test/mock-egp.mjs" || true; sleep 1
+          : > "$MOCK_LOG"
+          MOCK_CHAOS=autoload node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
+          for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
+          xvfb-run -a node tools/test/the-gon.mjs "$PWD/GiaoSuCuiBap"
       - name: Kết quả tức thì từ kho + Tìm nhanh (Ctrl K) dưới e-GP chậm
         env:
           MOCK_PORT: '9443'

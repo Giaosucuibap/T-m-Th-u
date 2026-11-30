@@ -99,7 +99,7 @@ test('thẻ gói thầu: hạn đóng thầu thành nhãn màu ở hàng đầu;
   const meta = search.match(/<div class="ws-result-meta">[\s\S]*?<\/div><\/div><\/div>/)[0];
   assert.doesNotMatch(meta, /deadline-left|icon\('clock'/, 'hạn đóng thầu không còn lặp ở hàng số liệu');
   assert.match(meta, /<div class="ws-price">\$\{icon\('wallet',14\)\}<strong>\$\{esc\(formatMoney\(t\.price\)\)\}<\/strong><\/div>/);
-  assert.match(search, /TOUCH\?capChipHtml\(allChips,innerWidth<=540\?2:1\):allChips/);
+  assert.match(search, /capChipHtml\(allChips,TOUCH\?\(innerWidth<=540\?2:1\):\(innerWidth>=1600\?2:1\)\)/);
   for (const level of ['danger', 'warn', 'good']) assert.match(V2, new RegExp(`\\.ws-due\\.${level}\\{background:var\\(--[a-z]+-bg\\);color:var\\(--[a-z]+\\)\\}`));
   assert.match(V2, /html\[data-touch\] \.ws-result:not\(\.open\) \.reason-chips\{flex:1 1 0;flex-wrap:nowrap;overflow:hidden\}/);
   // Chỗ chạm trên máy cảm ứng vẫn ≥ 44 px (quy tắc của 4.22.0 còn nguyên, lớp 2.0 không hạ xuống).

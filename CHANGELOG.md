@@ -2,6 +2,55 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.24.1] — 2026-11-30
+
+**Bản máy tính: thẻ gói thầu thu gọn.** Khi soát gói cài 4.24.0, phép đo trên Chromium cho thấy phần "thẻ gói gọn"
+của 4.24.0 mới có tác dụng trên máy cảm ứng: ở 1366×768 thẻ trên máy tính vẫn cao 524 px (4.23.0: 550), tức 1,3 thẻ
+mỗi màn hình. Bản này đưa cơ chế thu gọn đã dùng trên iPad từ 4.22.0 sang máy tính.
+
+**Kênh ổn định của bản Safari giữ nguyên 4.24.0 · `645c660e5b8e`.** Trên iPad và iPhone không có gì đổi (thẻ ở đó
+đã thu gọn sẵn), nên không phát hành lại để máy đã cập nhật khỏi bị hỏi thêm một lần. Mã nguồn đi trước bản ổn định
+là trạng thái bình thường (`node safari/build.mjs --check` vẫn đạt).
+
+### Đổi
+
+- **Trang Tìm gói thầu trên máy tính, mật độ "Gọn" (mặc định):** thẻ thu gọn còn hàng trạng thái · mã · nhãn hạn
+  đóng thầu, tên gói, giá · chủ đầu tư · địa điểm, điểm phù hợp, một nhãn ưu tiên (nhãn cảnh báo trước) và ô **+N**
+  (hai nhãn khi cửa sổ từ 1600 px), cùng hàng nút Theo dõi · E-HSMT · Xem e-GP · Hồ sơ quyết định · **Chi tiết**.
+  Bấm **Chi tiết** hoặc ô **+N** thì thẻ đó mở đủ nhãn, checklist hồ sơ, phần giải thích điểm, nút Khung BPTC; thẻ
+  đã mở giữ nguyên khi danh sách vẽ lại.
+- **Nút mật độ ở góc trên** nay có thêm nghĩa trên trang này: **Gọn** = thẻ thu gọn, **Thoáng** = thẻ đầy đủ như các
+  bản trước. Lựa chọn được nhớ. Việc ẩn/hiện do `theme.css` làm theo `<html data-density>`, không phải vẽ lại.
+- `search.js`: mọi máy nhận cùng một mã thẻ (nhãn đã đánh dấu, ô +N, nút Chi tiết); trước đây chỉ máy cảm ứng.
+
+### Số đo (Chromium với tiện ích thật, e-GP giả lập, trang Tìm gói thầu)
+
+| Cửa sổ | 4.23.0 | 4.24.0 | 4.24.1 · Gọn | 4.24.1 · Thoáng |
+|---|---|---|---|---|
+| 1366×768 — chiều cao thẻ (trung vị) | 550 px | 524 px | **187 px** | 557 px |
+| 1366×768 — thẻ mỗi màn hình | 1,4 | 1,3 | **3,5** | 1,2 |
+| 1920×1080 — chiều cao thẻ | 487 px | 426 px | **187 px** | — |
+| 1920×1080 — thẻ mỗi màn hình | 2,2 | 2,3 | **5,1** | — |
+
+1280×720 ở mật độ Gọn: 3,3 thẻ mỗi màn hình.
+
+### Không đổi
+
+- Máy cảm ứng (iPad, iPhone, máy tính bảng) và bản Safari: như 4.24.0. Mọi quy tắc mới đều mang
+  `:not([data-touch])`; có bài kiểm giữ ranh giới đó.
+- Trang Kho gói đã lưu trên máy tính: thẻ ở đó có bảng quyết định (trạng thái, người phụ trách, ghi chú) dùng để
+  làm việc, nên chưa thu gọn.
+
+### Kiểm thử
+
+Bài mới `tools/test/the-gon.mjs` (có trên CI, việc Chromium): đo ở 1366, 1280, 1920 px; bấm Chi tiết, ô +N; chuyển
+Gọn/Thoáng; nhớ lựa chọn sau khi tải lại — 7/7. `tests/the-gon-may-tinh-4241` (5 bài).
+
+Chạy lại tại chỗ ngày 30/11/2026 (e-GP giả lập): `npm test` 1.043 bài — 1.031 đạt, 0 hỏng, 12 chỉ chạy trên
+Windows; 4 múi giờ; bản Safari đầu-cuối 21 kịch bản, 96/96 (máy cảm ứng không đổi); bài đo bảng 46/46 · 150 lượt đo ·
+0 vi phạm; Chromium: nạp 27 trang, chụp và đo ở 1366 và 1920 px, tìm gói dưới e-GP khó tính và khi bị cắt 6 yêu cầu
+đầu, kết quả tức thì, nhãn Mới/Đổi, tab mở sẵn — đều đạt.
+
 ## [4.24.0] — 2026-11-30
 
 **Giao diện mới trên máy tính và iPad, logo công ty của người dùng trong khung, mở bằng một chạm.** Ngày 30/11/2026

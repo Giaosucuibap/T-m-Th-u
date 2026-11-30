@@ -987,6 +987,30 @@ html[data-touch] .ws-result:not(.open) .reason-chip.top{max-width:300px}
    một khoảng dưới ba ô còn lại (đo 30/11/2026 ở 1366 px). Hàng trên: Tỉnh · Loại gói · Chủ đầu tư; hàng dưới: Xã/phường · hai ô từ khóa. */
 @media (min-width:1151px){html[data-page="search"] .search-grid.has-category>div:has(#investor){grid-column:span 2}}
 
+/* ---- 4.24.1 — THẺ GÓI THU GỌN TRÊN MÁY TÍNH (mật độ "Gọn", mặc định) ----
+   Đo 30/11/2026 trên Chromium 1366×768: thẻ ở trang Tìm gói thầu cao 524 px (4.23.0: 550), tức 1,3 thẻ mỗi màn
+   hình — máy tính hiện mọi nhãn, hai mục mở rộng, dòng ghi nhận và nút checklist cho TỪNG gói. Từ 4.22.0 máy cảm
+   ứng đã thu gọn thẻ và mở bằng nút "Chi tiết"; ở đây máy tính dùng chung cơ chế đó khi nút mật độ ở góc trên đang
+   là "Gọn". Bấm sang "Thoáng" thì thẻ hiện đủ như các bản trước (không có quy tắc nào dưới đây áp dụng). */
+/* Nút "Chi tiết" nay có trong mã của mọi máy; quy tắc nút của hàng thao tác mạnh hơn `.card-more{display:none}` nên phải
+   ẩn lại ở đây — nó chỉ hiện trên máy cảm ứng (mục 4.22.0) và trên máy tính ở mật độ "Gọn" (ngay dưới). */
+.result-links .card-more{display:none}
+html[data-density="compact"]:not([data-touch]) .ws-result:not(.open) .reason-chip:not(.top){display:none}
+html[data-density="compact"]:not([data-touch]) .ws-result:not(.open) .reason-more{display:inline-block;border:1px solid var(--line-strong);background:var(--surface);font-weight:700;cursor:pointer}
+html[data-density="compact"]:not([data-touch]) .ws-result:not(.open)>details.explain,
+html[data-density="compact"]:not([data-touch]) .ws-result:not(.open)>.fresh-stamp,
+html[data-density="compact"]:not([data-touch]) .ws-result:not(.open)>p{display:none}
+html[data-density="compact"]:not([data-touch]) .ws-result:not(.open) [data-outline]{display:none}
+html[data-density="compact"]:not([data-touch]) .ws-result .card-more{display:inline-flex;border-color:var(--brand-100);background:var(--brand-50);color:var(--brand-800)}
+html[data-density="compact"]:not([data-touch]) .ws-result:not(.open) .reason-chips{flex:1 1 0;flex-wrap:nowrap;overflow:hidden}
+/* display:block — nhãn vốn là inline-flex, mà dấu ba chấm (text-overflow) không hiện trên chữ nằm trực tiếp trong khung flex. */
+html[data-density="compact"]:not([data-touch]) .ws-result:not(.open) .reason-chip.top{display:block;flex:0 1 auto;min-width:0;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-density="compact"]:not([data-touch]) .ws-result:not(.open) .reason-chip.reason-more{display:inline-block;flex:none;max-width:none}
+html[data-density="compact"]:not([data-touch]) .ws-result:not(.open) .result-links{flex-wrap:nowrap;flex-shrink:0}
+/* Cửa sổ hẹp (phần nội dung dưới 780 px): hàng nút được xuống dòng, nhãn chiếm cả hàng riêng. */
+html[data-density="compact"][data-room="xs"]:not([data-touch]) .ws-result:not(.open) .result-links,html[data-density="compact"][data-room="s"]:not([data-touch]) .ws-result:not(.open) .result-links{flex-wrap:wrap}
+html[data-density="compact"][data-room="xs"]:not([data-touch]) .ws-result:not(.open) .reason-chips,html[data-density="compact"][data-room="s"]:not([data-touch]) .ws-result:not(.open) .reason-chips{flex:1 1 100%}
+
 /* ---- Tương phản: ba nhãn còn màu của bảng cũ (đo bằng tools/test/ui-shots.mjs, 30/11/2026: 2,85–4,15:1) ---- */
 .pagination,.history-label{color:var(--muted)}
 body:has(.popup-launch) .group.g-open{color:#2f5a27}
