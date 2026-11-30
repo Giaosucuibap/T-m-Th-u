@@ -5,6 +5,11 @@
  *  node safari/build.mjs --check         (CI) bản ổn định còn nguyên vẹn, dấu trang khớp
  *  node safari/build.mjs --phat-hanh     PHÁT HÀNH: dựng từ mã nguồn hiện tại vào safari/dist
  *  node safari/build.mjs --out <thư-mục> dựng thử vào chỗ khác (không đụng bản ổn định)
+ *  node safari/build.mjs --app <thư-mục> [--tu-ma-nguon]  tệp web cho app iOS (xem ios-app/README.md)
+ *
+ *  Sáu tệp của một bản phát hành: cuibap.js (phần mềm), phien-ban.json (số bản, mã băm), dau-trang.txt (mã dấu trang
+ *  đời 1 — tải tệp mỗi lần chạm), dau-trang-2.txt (đời 2 — mở từ bản lưu sẵn trong máy), cuibap.user.js và
+ *  cuibap.meta.js (bản tự mở cho ứng dụng Userscripts).
  *
  *  Gói NGUYÊN VĂN tiện ích (thư mục GiaoSuCuiBap) cùng lớp mô phỏng trong safari/src
  *  thành MỘT tệp safari/dist/cuibap.js. Dấu trang (bookmarklet) trên Safari nạp tệp
@@ -162,8 +167,12 @@ export function buildPack() {
   const shell = fs.readdirSync(SRC).filter((f) => f.endsWith('.js')).sort().map((f) => `/* ---- safari/src/${f} ---- */\n${lf(fs.readFileSync(path.join(SRC, f), 'utf8'))}`).join('\n');
   // Dấu vân tay của NỘI DUNG (không có ngày giờ): hai lần dựng cùng mã nguồn cho cùng một tệp.
   const notes = releaseNotes();
-  const digest = createHash('sha256').update(JSON.stringify(files)).update(shell).update(JSON.stringify(notes)).digest('hex');
-  const pack = { version: manifest.version, build: digest.slice(0, 12), notes, id, manifest, files };
+  // Từ 4.25.0 gói còn mang: địa chỉ của chính nó trên kho (để tự hỏi bản mới ở nền) và mã dấu trang đời 2 (để nút
+  // "Chép mã dấu trang đời 2" trong Tuỳ chọn có thứ mà chép). Cả hai đi vào dấu vân tay.
+  const urls = REFS.map((ref) => bundleUrl(ref));
+  const mark2 = bookmarklet2(urls);
+  const digest = createHash('sha256').update(JSON.stringify(files)).update(shell).update(JSON.stringify(notes)).update(JSON.stringify([NAP_VERSION, urls, mark2])).digest('hex');
+  const pack = { version: manifest.version, build: digest.slice(0, 12), notes, nap: NAP_VERSION, urls, mark2, id, manifest, files };
   const banner = `/* Giáo Sư Cùi Bắp ${manifest.version} — bản chạy thẳng trên Safari (iPad/iPhone). Bản dựng ${pack.build}.\n`
     + ' * TỆP SINH TỰ ĐỘNG bởi safari/build.mjs — đừng sửa tay. Mã nguồn: thư mục GiaoSuCuiBap và safari/src. */\n';
   const code = `${banner};(function(PACK){\n"use strict";\n${shell}\n})(${JSON.stringify(pack)});\n`;
@@ -216,11 +225,272 @@ export function bookmarklet(urls = REFS.map((ref) => bundleUrl(ref))) {
   return `javascript:void${code}`;
 }
 
-/** Ba tệp của safari/dist, dựng từ mã nguồn hiện tại: [tên, nội dung]. */
+/* ============================================================================
+ *  BỘ NẠP ĐỜI 2 (4.25.0) — mở từ bản lưu sẵn trong máy, không chờ GitHub
+ *
+ *  Dấu trang đời 1 (hàm bookmarklet ở trên) tải tệp cuibap.js từ GitHub ở MỖI lần chạm rồi mới chạy;
+ *  mạng tới GitHub chậm hay nghẽn thì người dùng ngồi chờ, dù bản cần dùng đã nằm sẵn trong máy.
+ *  Bộ nạp đời 2 làm ngược lại:
+ *
+ *    1. Chạy ngay bản lưu sẵn trong IndexedDB của trang muasamcong (ngăn `goi`, khoá `js` — bản mới
+ *       nhất đã tải về; chính bản đó quyết định có hỏi "Có bản mới" hay trao quyền cho bản đang dùng,
+ *       y như trước — xem safari/src/80-phat-hanh.js).
+ *    2. Bản ở khoá `js` không khởi động được (tệp hỏng, cú pháp Safari này không đọc được) → chạy
+ *       bản đang dùng ở khoá `dung`, và đánh dấu để phần mềm tự tải lại bản mới.
+ *    3. Máy chưa có bản nào → bản kèm theo app (nếu chạy trong app) → tải từ GitHub như đời 1,
+ *       có hạn chờ 45 giây thay vì treo vô hạn.
+ *
+ *  Việc hỏi GitHub có bản mới không được chuyển cho chính phần mềm, làm ở nền SAU khi đã mở xong.
+ *
+ *  Cùng một đoạn mã dùng cho ba cách mở: dấu trang đời 2 (người dùng chạm), bản tự mở (userscript
+ *  chạy mỗi khi trang muasamcong mở) và app. Vì nó nằm cả trong một địa chỉ javascript: nên giữ
+ *  RÀNG BUỘC của dấu trang: một dòng, chỉ ASCII, không có ký tự %, # và dấu nháy kép.
+ *
+ *  loaderCore() trả về MÃ NGUỒN của một biểu thức hàm `function(O){…}`:
+ *    O.k    — cách mở, ghi vào chẩn đoán: 'dau-trang' | 'tu-mo' | 'app';
+ *    O.seed — (app) hàm trả về Promise<chuỗi>: tệp cuibap.js kèm theo app.
+ * ========================================================================== */
+/** Phiên bản của bộ nạp đời 2. CHỈ tăng khi mã do loaderCore() sinh ra thay đổi (tests/safari-nap2-425.test.mjs
+ *  ghim mã băm của từng phiên bản): dấu trang đã cài trên máy người dùng không tự đổi được. */
+export const NAP_VERSION = '2.0.0';
+
+export function loaderCore(urls = REFS.map((ref) => bundleUrl(ref))) {
+  const loading = ascii('Đang mở Giáo Sư Cùi Bắp…');
+  const ask = ascii('Cùi Bắp chạy trên trang muasamcong. Bấm OK để mở trang đó; mở xong thì chạm lại dấu trang này.');
+  const failed = ascii('Không nạp được Cùi Bắp (');
+  const retry = ascii('). Kiểm tra mạng rồi mở lại.');
+  const blocked = ascii('trang này không cho chạy mã của Cùi Bắp');
+  const code = `function(O){var w=window,d=document,N='__GSCB_SAFARI__',T=Date.now(),U=[${urls.map((u) => `'${u}'`).join(',')}];O=O||{};`
+    + 'if(w[N]){w[N].show();return}'
+    + `if(!/^muasamcong\\.(mof|mpi)\\.gov\\.vn$/.test(location.hostname)){if(confirm(${ask}))location.href='https://muasamcong.mof.gov.vn/vi/web/guest/contractor-selection?render=search';return}`
+    + 'if(w.__GSCB_LOADING__)return;w.__GSCB_LOADING__=1;'
+    + `var b=d.createElement('div');b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483647;background:rgb(15,118,110);color:white;font:600 16px -apple-system,system-ui,sans-serif;padding:14px 16px;text-align:center';b.textContent=${loading};d.documentElement.appendChild(b);`
+    + 'function fin(){w.__GSCB_LOADING__=0;b.remove()}'
+    + `function bad(e){w.__GSCB_LOADING__=0;b.style.background='rgb(185,28,28)';b.textContent=${failed}+(e&&e.message||e)+${retry};setTimeout(function(){b.remove()},9000)}`
+    // Chạy một tệp cuibap.js: eval trước; trang cấm eval (CSP) thì thẻ script nội tuyến. Trả true khi phần mềm đã vào chỗ.
+    + `function go(t,u,c,h){if(typeof t!='string'||t.indexOf(N)<0)return false;w.__GSCB_SRC__={ref:u,cached:!!c,text:c?null:t,nap:'${NAP_VERSION}',kieu:O.k||'dau-trang',hong:h||'',ms:Date.now()-T};`
+    + "try{(0,eval)(t)}catch(e){if(!w[N]){var s=d.createElement('script');s.textContent=t;d.documentElement.appendChild(s);s.remove()}}return !!w[N]}"
+    // Đọc một bản đã cất: mở kho mà KHÔNG tạo mới (kho chưa có thì huỷ ngay, để lớp vỏ tự tạo đủ ngăn sau).
+    + "function slot(k){return new Promise(function(y){try{var q=indexedDB.open('gscb-safari');q.onupgradeneeded=function(){q.transaction.abort()};q.onerror=function(){y(null)};"
+    + "q.onsuccess=function(){var D=q.result;try{var g=D.transaction('goi').objectStore('goi').get(k);g.onsuccess=function(){y(g.result||null);D.close()};g.onerror=function(){y(null);D.close()}}catch(e){y(null);D.close()}}}catch(e){y(null)}})}"
+    + "function net(i){var A=new AbortController(),X=setTimeout(function(){A.abort()},45000);return fetch(U[i],{cache:'no-cache',signal:A.signal}).then(function(r){if(!r.ok){clearTimeout(X);if(i+1<U.length)return net(i+1);throw new Error('HTTP '+r.status)}"
+    + "return r.text().then(function(t){clearTimeout(X);if(t.indexOf(N)<0)throw new Error('tep hong');return[t,U[i]]})},function(e){clearTimeout(X);throw e})}"
+    + "slot('js').then(function(t){if(go(t,'ban luu san',1))return 1;return slot('dung').then(function(v){return v&&v!==t&&go(v,'ban dang dung',1,t?'js':'')?1:0})})"
+    + ".then(function(k){if(k)return fin();var p=O.seed?O.seed().then(function(t){return go(t,'ban kem theo app',0)},function(){return false}):Promise.resolve(false);"
+    + `return p.then(function(k){if(k)return fin();return net(0).then(function(x){if(go(x[0],x[1],0))fin();else bad(new Error(${blocked}))})})}).catch(bad)}`;
+  if (/[%#"\n]/.test(code) || /[^\x20-\x7e]/.test(code)) throw new Error('Mã bộ nạp đời 2 chứa ký tự không an toàn cho địa chỉ javascript:.');
+  return code;
+}
+
+/** Mã của DẤU TRANG ĐỜI 2: bộ nạp đời 2, chạy khi người dùng chạm. */
+export function bookmarklet2(urls = REFS.map((ref) => bundleUrl(ref))) {
+  return `javascript:void(${loaderCore(urls)})({k:'dau-trang'})`;
+}
+
+/* ============================================================================
+ *  BẢN TỰ MỞ (4.25.0) — một userscript cho ứng dụng Userscripts của Safari (iPad, iPhone, Mac)
+ *
+ *  Trình quản lý userscript chạy đoạn mã này MỖI KHI một trang muasamcong mở ra — thay cho cú chạm
+ *  dấu trang. Đoạn mã chỉ làm ba việc, rồi giao hết cho bộ nạp đời 2:
+ *    - đặt một nút "Cùi Bắp" nhỏ ở góc dưới bên trái trang (mở lại sau khi bấm Ẩn);
+ *    - tự mở Cùi Bắp nếu người dùng để chế độ "tự mở" (mặc định) — nhưng KHÔNG giành khi Cùi Bắp đang
+ *      chạy ở một tab khác (mở một gói thầu ra tab mới thì tab cũ không bị dừng), và không mở lại
+ *      trong tab mà người dùng vừa bấm Ẩn;
+ *    - mở ngay khi địa chỉ có đuôi #cuibap (biểu tượng trên Màn hình chính) hoặc khi phần mềm vừa tự
+ *      tải lại trang để đổi bản.
+ *  Không gửi gì đi đâu; lựa chọn "tự mở / chỉ hiện nút" nằm trong localStorage của trang muasamcong
+ *  và đổi ở Tuỳ chọn của Cùi Bắp.
+ *
+ *  userscriptFiles() trả về { user, meta }: tệp cài (.user.js) và tệp để trình quản lý hỏi bản mới
+ *  (.meta.js — chỉ có khối khai báo).
+ * ========================================================================== */
+export const userscriptUrl = (ref, file = 'cuibap.user.js', repo = REPO) => `https://raw.githubusercontent.com/${repo}/${ref}/safari/dist/${file}`;
+
+export function userscriptFiles(urls = REFS.map((ref) => bundleUrl(ref)), ref = REFS[0]) {
+  const header = [
+    '// ==UserScript==',
+    '// @name         Giao Su Cui Bap',
+    '// @namespace    https://github.com/Giaosucuibap/T-m-Th-u',
+    `// @version      ${NAP_VERSION}`,
+    '// @description  Mở trang muasamcong là Giáo Sư Cùi Bắp tự mở, hoặc hiện nút Cùi Bắp ở góc trang. Chạy từ bản lưu sẵn trong máy; dữ liệu không gửi đi đâu.',
+    '// @match        https://muasamcong.mof.gov.vn/*',
+    '// @match        https://muasamcong.mpi.gov.vn/*',
+    '// @inject-into  auto',
+    '// @run-at       document-start',
+    '// @noframes',
+    '// @grant        none',
+    `// @updateURL    ${userscriptUrl(ref, 'cuibap.meta.js')}`,
+    `// @downloadURL  ${userscriptUrl(ref, 'cuibap.user.js')}`,
+    '// ==/UserScript=='
+  ].join('\n');
+  const body = `
+/* Giáo Sư Cùi Bắp — bản tự mở (bộ nạp đời ${NAP_VERSION}). TỆP SINH TỰ ĐỘNG bởi safari/build.mjs — đừng sửa tay.
+   Việc tệp này làm được viết ở đầu hàm userscriptFiles() của safari/build.mjs trong kho mã. */
+(function () {
+  'use strict';
+
+  /* Phần chạy TRONG trang muasamcong. Là một hàm tự đủ (không dùng biến bên ngoài) để khi trình quản lý
+     userscript chạy mã ở "thế giới riêng" của tiện ích, cả hàm được chuyển nguyên văn sang trang. */
+  function main(startHref) {
+    var w = window, d = document;
+    if (w.top !== w) return;                       // không chạy trong khung: Cùi Bắp tự dựng nhiều khung e-GP
+    if (w.__GSCB_TU_MO__) return;                  // trang này đã có rồi
+    var KEY = { policy: 'gscb.tu-mo', rest: 'gscb.tu-mo.nghi', again: 'gscb.mo-lai', brand: 'gscb_brand_v1' };
+    var LOCK = 'gscb-safari-dang-chay';
+    var nap = ${loaderCore(urls)};
+    var read = function (store, key) { try { return w[store].getItem(key); } catch (e) { return null; } };
+    var drop = function (store, key) { try { w[store].removeItem(key); } catch (e) { /* bị khoá */ } };
+    /** 'luon' = tự mở (mặc định); 'nut' = chỉ hiện nút. Đổi ở Tuỳ chọn của Cùi Bắp. */
+    var policy = function () { return read('localStorage', KEY.policy) === 'nut' ? 'nut' : 'luon'; };
+    var open = function () { nap({ k: 'tu-mo' }); };
+    w.__GSCB_TU_MO__ = { nap: '${NAP_VERSION}', open: open, policy: policy };
+    try { d.documentElement.setAttribute('data-gscb-tu-mo', '${NAP_VERSION}'); } catch (e) { /* trang chưa có gốc */ }
+
+    /* Nút nổi. Nằm NGAY DƯỚI lớp phủ của Cùi Bắp (z-index nhỏ hơn 1): khi phần mềm hiện thì nút bị che,
+       khi bấm Ẩn thì nút lộ ra — không cần hai bên báo cho nhau. */
+    function button() {
+      if (d.getElementById('gscb-nut')) return;
+      var host = d.createElement('div');
+      host.id = 'gscb-nut';
+      host.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483646;margin:0;padding:0;border:0;background:none';
+      var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+      var style = d.createElement('style');
+      style.textContent = ':host{all:initial}'
+        + '.w{display:flex;align-items:center;gap:2px;font:600 15px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}'
+        + 'button{font:inherit;cursor:pointer;border:0;margin:0}'
+        + '.go{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:6px 16px 6px 8px;border-radius:999px;background:rgb(15,118,110);color:white;box-shadow:0 6px 20px rgba(2,32,29,.35)}'
+        + '.go:active{filter:brightness(.9)}'
+        + '.go img,.go i{flex:none;width:34px;height:34px;border-radius:50%;background:white;object-fit:contain}'
+        + '.go i{display:inline-flex;align-items:center;justify-content:center;font:700 13px/1 -apple-system,system-ui,sans-serif;font-style:normal;color:rgb(15,118,110)}'
+        + '.x{width:44px;height:44px;border-radius:50%;background:rgba(15,23,42,.55);color:white;font-size:20px;line-height:1;opacity:.8}'
+        + '@media (prefers-reduced-motion:no-preference){.w{animation:gscb-len .25s ease-out}}@keyframes gscb-len{from{transform:translateY(12px);opacity:0}}';
+      var wrap = d.createElement('div'); wrap.className = 'w';
+      var go = d.createElement('button'); go.type = 'button'; go.className = 'go'; go.setAttribute('aria-label', 'Mở Giáo Sư Cùi Bắp');
+      // Logo công ty (bản sao nhỏ mà Cùi Bắp cất trong localStorage) nếu có; không thì hai chữ CB.
+      var thumb = '';
+      try { var saved = JSON.parse(read('localStorage', KEY.brand) || 'null'); if (saved && typeof saved.thumb === 'string' && saved.thumb.length < 400000 && /^data:image\\/(?:png|jpeg|webp);base64,[A-Za-z0-9+\\/]+=*$/.test(saved.thumb)) thumb = saved.thumb; } catch (e) { /* không có logo */ }
+      var mark;
+      if (thumb) { mark = d.createElement('img'); mark.alt = ''; mark.src = thumb; } else { mark = d.createElement('i'); mark.textContent = 'CB'; }
+      var label = d.createElement('span'); label.textContent = 'Cùi Bắp';
+      go.appendChild(mark); go.appendChild(label);
+      go.addEventListener('click', function () { drop('sessionStorage', KEY.rest); open(); });
+      var x = d.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Giấu nút Cùi Bắp cho tới lần mở trang sau');
+      x.addEventListener('click', function () { host.remove(); });
+      wrap.appendChild(go); wrap.appendChild(x);
+      root.appendChild(style); root.appendChild(wrap);
+      d.documentElement.appendChild(host);
+    }
+
+    /** Cùi Bắp có đang chạy ở một tab khác không (tab đang chạy giữ khoá Web Locks này). */
+    function heldElsewhere() {
+      try {
+        if (!w.navigator.locks || typeof w.navigator.locks.query !== 'function') return Promise.resolve(false);
+        return w.navigator.locks.query().then(function (all) { return (all.held || []).some(function (l) { return l.name === LOCK; }); }, function () { return false; });
+      } catch (e) { return Promise.resolve(false); }
+    }
+    function whenVisible(run) {
+      if (d.visibilityState !== 'hidden') { run(); return; }
+      var once = function () { if (d.visibilityState === 'hidden') return; d.removeEventListener('visibilitychange', once); run(); };
+      d.addEventListener('visibilitychange', once);
+    }
+
+    function start() {
+      button();
+      // 1) Phần mềm vừa tự tải lại trang để đổi bản (dấu có hạn 2 phút, dùng một lần).
+      var again = Number(read('sessionStorage', KEY.again)) || 0;
+      drop('sessionStorage', KEY.again);
+      var must = again > 0 && Date.now() - again < 120000;
+      // 2) Địa chỉ có đuôi #cuibap (biểu tượng trên Màn hình chính): mở, rồi gỡ đuôi để tải lại trang không mở lần nữa.
+      var hash = '';
+      try { hash = new URL(startHref).hash; } catch (e) { hash = w.location.hash; }
+      if (/^#cuibap$/i.test(hash)) {
+        must = true;
+        try { if (/^#cuibap$/i.test(w.location.hash)) w.history.replaceState(w.history.state, '', w.location.pathname + w.location.search); } catch (e) { /* trang cấm ghi lịch sử */ }
+      }
+      if (!must && (policy() !== 'luon' || read('sessionStorage', KEY.rest))) return;
+      whenVisible(function () {
+        if (w.__GSCB_SAFARI__) return;
+        if (must) { drop('sessionStorage', KEY.rest); open(); return; }
+        heldElsewhere().then(function (held) { if (!held && !w.__GSCB_SAFARI__) open(); });
+      });
+    }
+    if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
+  }
+
+  /* Trình quản lý userscript có thể chạy mã ở "thế giới riêng" của tiện ích (khi trang chặn chèn mã). Cùi Bắp phải chạy
+     TRONG trang (nó tiêm mã vào các khung e-GP), nên khi đó chuyển cả hàm main sang trang bằng một thẻ script. */
+  var isolated = false;
+  try { isolated = typeof browser === 'object' && !!browser && !!browser.runtime && typeof browser.runtime.id === 'string'; } catch (e) { /* không phải */ }
+  if (!isolated) { try { isolated = typeof chrome === 'object' && !!chrome && !!chrome.runtime && typeof chrome.runtime.id === 'string'; } catch (e) { /* không phải */ } }
+  if (!isolated) { main(location.href); return; }
+  var hop = function () {
+    var s = document.createElement('script');
+    s.textContent = '(' + main.toString() + ')(' + JSON.stringify(location.href) + ')';
+    (document.head || document.documentElement).appendChild(s);
+    s.remove();
+    if (document.documentElement.getAttribute('data-gscb-tu-mo')) return;
+    // Trang chặn cả thẻ script nội tuyến: bản tự mở không làm được gì ở đây — nói rõ, một lần mỗi tab.
+    try {
+      if (sessionStorage.getItem('gscb.tu-mo.chan')) return;
+      sessionStorage.setItem('gscb.tu-mo.chan', '1');
+      var tip = document.createElement('div');
+      tip.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483646;background:rgb(120,53,15);color:white;font:600 15px/1.4 -apple-system,system-ui,sans-serif;padding:12px 16px;border-radius:12px';
+      tip.textContent = 'Trang này chặn bản tự mở của Cùi Bắp. Hãy chạm dấu trang Cùi Bắp như trước.';
+      document.documentElement.appendChild(tip);
+      setTimeout(function () { tip.remove(); }, 9000);
+    } catch (e) { /* không báo được */ }
+  };
+  if (document.documentElement) hop(); else document.addEventListener('DOMContentLoaded', hop);
+})();
+`;
+  return { user: `${header}\n${body}`, meta: `${header}\n` };
+}
+
+/* ============================================================================
+ *  APP iOS (4.25.0) — đoạn mã app tiêm vào mỗi trang muasamcong
+ *
+ *  App (thư mục ios-app) là một vỏ gốc quanh WKWebView — cùng nhân với Safari — mở trang muasamcong rồi chạy
+ *  ĐÚNG tệp cuibap.js của bản Safari trong đó. Đoạn mã dưới đây được app tiêm vào cuối mỗi trang (khung chính):
+ *    - chỉ chạy trên trang muasamcong và chỉ ở CỬA SỔ CHÍNH của app (cửa sổ phụ — bản in, trang mở thêm — thì không);
+ *    - gọi bộ nạp đời 2 với cách mở 'app'; máy chưa có bản lưu sẵn thì xin app TỆP KÈM THEO (cuibap.js nằm trong
+ *      gói app) trước khi nghĩ tới GitHub — app mở được ngay cả khi GitHub không vào được ở lần chạy đầu.
+ *  Nói chuyện với phần gốc của app qua window.webkit.messageHandlers.gscb (app chỉ nhận tin từ khung chính của
+ *  trang muasamcong): 'vai-tro' → 'chinh' | 'phu'; 'seed' → nội dung cuibap.js; 'san-sang'; 'giu-thuc'.
+ * ========================================================================== */
+export function appBootstrap(urls = REFS.map((ref) => bundleUrl(ref))) {
+  return `/* Giáo Sư Cùi Bắp — đoạn mã app iOS tiêm vào trang muasamcong (bộ nạp đời ${NAP_VERSION}). TỆP SINH TỰ ĐỘNG bởi safari/build.mjs. */
+(function () {
+  'use strict';
+  if (window.top !== window) return;
+  if (!/^muasamcong\\.(mof|mpi)\\.gov\\.vn$/.test(location.hostname)) return;
+  if (window.__GSCB_APP__) return;
+  var host = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.gscb;
+  if (!host || typeof host.postMessage !== 'function') return;
+  /** Hỏi phần gốc của app; trả Promise. */
+  var ask = function (type, more) { var message = more || {}; message.type = type; try { return Promise.resolve(host.postMessage(message)); } catch (e) { return Promise.reject(e); } };
+  window.__GSCB_APP__ = { nap: '${NAP_VERSION}', ask: ask };
+  var nap = ${loaderCore(urls)};
+  var start = function () {
+    ask('vai-tro').then(function (role) {
+      if (role !== 'chinh') return;
+      nap({ k: 'app', seed: function () { return ask('seed'); } });
+    }, function () { /* phần gốc không trả lời: để yên trang muasamcong */ });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+`;
+}
+
+/** Các tệp của safari/dist, dựng từ mã nguồn hiện tại: [tên, nội dung]. Thứ tự ba tệp đầu là cố định (cuibap.js,
+ *  phien-ban.json, dau-trang.txt); từ 4.25.0 thêm mã dấu trang đời 2 và hai tệp của bản tự mở. */
 export function distFiles() {
   const { code, pack, stats } = buildPack();
-  const meta = `${JSON.stringify({ version: pack.version, build: pack.build, bytes: Buffer.byteLength(code), sha256: createHash('sha256').update(code).digest('hex'), ghiChu: pack.notes }, null, 2)}\n`;
-  return { pack, stats, files: [['cuibap.js', code], ['phien-ban.json', meta], ['dau-trang.txt', `${bookmarklet()}\n`]] };
+  const sha = (text) => createHash('sha256').update(text).digest('hex');
+  const script = userscriptFiles();
+  const extra = [['dau-trang-2.txt', `${pack.mark2}\n`], ['cuibap.user.js', script.user], ['cuibap.meta.js', script.meta]];
+  const meta = `${JSON.stringify({ version: pack.version, build: pack.build, bytes: Buffer.byteLength(code), sha256: sha(code), ghiChu: pack.notes,
+    nap: NAP_VERSION, tep: Object.fromEntries(extra.map(([name, text]) => [name, sha(text)])) }, null, 2)}\n`;
+  return { pack, stats, files: [['cuibap.js', code], ['phien-ban.json', meta], ['dau-trang.txt', `${bookmarklet()}\n`], ...extra] };
 }
 
 /** Phiên bản và mã bản dựng ghi ở dòng đầu của một tệp cuibap.js (lớp vỏ cũng đọc đúng dòng này). */
@@ -254,13 +524,32 @@ export function stableStatus(dir = path.join(ROOT, 'safari', 'dist')) {
     if (!info || info.version !== meta.version || info.build !== meta.build) problems.push('dòng đầu của cuibap.js không ghi đúng phiên bản / bản dựng trong phien-ban.json');
     if (!code.includes('__GSCB_SAFARI__')) problems.push('cuibap.js không phải tệp của Cùi Bắp');
     if (lf(fs.readFileSync(file('dau-trang.txt'), 'utf8')) !== fresh.files[2][1]) problems.push('dau-trang.txt lệch mã dấu trang hiện tại (dấu trang đã cài trên máy người dùng không tự đổi được — đừng sửa bookmarklet() nếu không thật cần)');
+    // Từ 4.25.0: bản ổn định còn có mã dấu trang đời 2 và bản tự mở. Chúng là TỆP ĐÃ PHÁT HÀNH (mã nguồn bộ nạp được
+    // phép đi trước), nên chỉ đòi đúng mã băm ghi trong phien-ban.json — không ai sửa tay, không ghi dở.
+    for (const [name, want] of Object.entries(meta.tep || {})) {
+      if (!fs.existsSync(file(name))) { problems.push(`thiếu tệp ${name} (phien-ban.json có ghi)`); continue; }
+      if (createHash('sha256').update(lf(fs.readFileSync(file(name), 'utf8'))).digest('hex') !== want) problems.push(`${name} không khớp mã băm ghi trong phien-ban.json`);
+    }
   }
   return { problems, stable, source, inSync: Boolean(stable) && stable.sha256 === source.sha256 };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const explicitOut = args.includes('--out');
-  if (RELEASE || explicitOut) {
+  if (args.includes('--app')) {
+    // Tệp web cho app iOS: đoạn mã tiêm (nap-app.js) và TỆP KÈM THEO cuibap.js. Mặc định kèm BẢN ỔN ĐỊNH trong kho
+    // (thứ người dùng nhận qua TestFlight); --tu-ma-nguon kèm bản dựng từ mã nguồn hiện tại (để CI thử chính mã đang sửa).
+    const dir = path.resolve(opt('--app'));
+    fs.mkdirSync(dir, { recursive: true });
+    const fromSource = args.includes('--tu-ma-nguon');
+    const code = fromSource ? distFiles().files[0][1] : lf(fs.readFileSync(path.join(ROOT, 'safari', 'dist', 'cuibap.js'), 'utf8'));
+    const info = bundleInfo(code);
+    if (!info) throw new Error('Tệp cuibap.js để kèm theo app không phải tệp của Cùi Bắp.');
+    fs.writeFileSync(path.join(dir, 'cuibap.js'), code);
+    fs.writeFileSync(path.join(dir, 'nap-app.js'), appBootstrap());
+    fs.writeFileSync(path.join(dir, 'kem-theo.json'), `${JSON.stringify({ version: info.version, build: info.build, nguon: fromSource ? 'mã nguồn hiện tại' : 'bản ổn định trong kho', nap: NAP_VERSION }, null, 2)}\n`);
+    console.log(`Đã ghi tệp web cho app iOS vào ${path.relative(ROOT, dir)}: cuibap.js ${info.version} (${info.build}, ${fromSource ? 'dựng từ mã nguồn' : 'bản ổn định'}), nap-app.js (bộ nạp ${NAP_VERSION}).`);
+  } else if (RELEASE || explicitOut) {
     const { pack, stats, files } = distFiles();
     fs.mkdirSync(OUT, { recursive: true });
     for (const [name, text] of files) fs.writeFileSync(path.join(OUT, name), text);

@@ -175,9 +175,10 @@ function createUi() {
       <section><h3>Giao diện</h3><div class="seg" role="radiogroup" aria-label="Giao diện sáng hay tối"><button role="radio" data-theme="auto">Theo máy</button><button role="radio" data-theme="light">Sáng</button><button role="radio" data-theme="dark">Tối</button></div></section>
       <section><h3>Trang mở đầu</h3><div class="seg" role="radiogroup" aria-label="Trang hiện ra khi mở Cùi Bắp"><button role="radio" data-start="home">Hôm nay</button><button role="radio" data-start="search">Tìm gói thầu</button></div><p>“Hôm nay” cho thấy ngay gói sắp đóng thầu và có ô tìm nhanh.</p></section>
       <section><h3>Giữ máy thức</h3><label class="sw"><input type="checkbox" data-el="wake"><span>Không tắt màn hình khi Cùi Bắp đang mở</span></label><p data-el="wake-note">Để bộ săn và lượt quét không dừng giữa chừng. Tốn pin hơn.</p></section>
-      <section><h3>Mở bằng một chạm</h3><p style="margin-top:0">Vào Cài đặt của iPad › Ứng dụng › Safari, bật “Hiển thị thanh Mục ưa thích” (máy để tiếng Anh: “Show Favorites Bar”; tên mục có thể khác đôi chút tuỳ bản iPadOS). Dấu trang Cùi Bắp sẽ nằm sẵn ngay dưới thanh địa chỉ: mở trang muasamcong rồi chạm một lần là vào, không phải mở cột Dấu trang.</p></section>
+      <section data-el="auto-sec" hidden><h3>Khi mở trang muasamcong</h3><div class="seg" role="radiogroup" aria-label="Khi mở trang muasamcong"><button role="radio" data-auto="luon">Tự mở Cùi Bắp</button><button role="radio" data-auto="nut">Chỉ hiện nút Cùi Bắp</button></div><p data-el="auto-note"></p></section>
+      <section><h3>Mở nhanh hơn</h3><p data-el="fast-now" style="margin-top:0"></p><div class="seg" style="margin-top:10px"><button data-act="mark2-copy" data-el="mark2-copy" hidden>Chép mã dấu trang đời 2</button></div><p data-el="mark2-how" hidden>Chép xong: mở cột Dấu trang của Safari › nhấn giữ dấu trang Cùi Bắp › Sửa › xoá hết ô địa chỉ rồi Dán › Xong. Làm một lần; dữ liệu và bản đang dùng giữ nguyên.</p><p>Một chạm: vào Cài đặt của iPad › Ứng dụng › Safari, bật “Hiển thị thanh Mục ưa thích” (máy để tiếng Anh: “Show Favorites Bar”; tên mục có thể khác đôi chút tuỳ bản iPadOS). Dấu trang Cùi Bắp sẽ nằm sẵn ngay dưới thanh địa chỉ: mở trang muasamcong rồi chạm một lần là vào, không phải mở cột Dấu trang.</p></section>
       <section><h3>Công cụ</h3><div class="seg"><button data-act="peek">Xem trang e-GP thật</button><button data-act="diag">Chẩn đoán</button></div></section>
-      <section><h3>Phiên bản</h3><p data-el="rel-text" style="margin-top:0">Bản ${PACK.version} · bản dựng ${PACK.build}</p><div class="seg" style="margin-top:10px"><button data-act="rel-previous" data-el="rel-previous" hidden>Quay về bản trước</button><button data-act="rel-newest" data-el="rel-newest" hidden>Dùng bản mới</button></div><label class="sw" style="margin-top:6px"><input type="checkbox" data-el="rel-ask" checked><span>Hỏi trước khi cập nhật</span></label></section>
+      <section><h3>Phiên bản</h3><p data-el="rel-text" style="margin-top:0">Bản ${PACK.version} · bản dựng ${PACK.build}</p><div class="seg" style="margin-top:10px"><button data-act="rel-previous" data-el="rel-previous" hidden>Quay về bản trước</button><button data-act="rel-newest" data-el="rel-newest" hidden>Dùng bản mới</button></div><label class="sw" style="margin-top:6px"><input type="checkbox" data-el="rel-ask" checked><span>Hỏi trước khi cập nhật</span></label><p data-el="upd-text">Chưa kiểm bản mới lần nào.</p><div class="seg" style="margin-top:10px"><button data-act="upd-check" data-el="upd-check">Kiểm tra bản mới</button></div></section>
     </div><div class="row"><button class="main" data-act="menu-close">Xong</button></div></div></div>
   </div>
 </div>`;
@@ -202,6 +203,34 @@ function createUi() {
   /* ------------------------------------------------------ tuỳ chọn hiển thị và vận hành */
   const prefs = { zoom: TOUCH && TOP.innerWidth >= 700 ? 1.1 : 1, theme: 'auto', wake: false, start: 'home' };
   let release = { state: {}, hand: null };          // tình trạng phát hành (80-phat-hanh.js), làm mới mỗi khi mở Tuỳ chọn / Chẩn đoán
+  let update = null, updateBusy = false;            // lần hỏi kho gần nhất (cập nhật ngầm, 4.25.0)
+  /* CÁCH MỞ (4.25.0): bộ nạp ghi lại nó là gì — dấu trang đời 1 không ghi gì (tải tệp mỗi lần chạm); bộ nạp đời 2 ghi
+     `nap` và `kieu` ('dau-trang' | 'tu-mo' | 'app'). */
+  const opener = () => { const src = TOP.__GSCB_SRC__ || {}; return !src.nap ? 'doi-1' : src.kieu === 'app' ? 'app' : src.kieu === 'tu-mo' ? 'tu-mo' : 'doi-2'; };
+  const OPENER_TEXT = {
+    'doi-1': 'Anh đang dùng dấu trang đời 1: mỗi lần chạm, dấu trang tải lại cả phần mềm từ GitHub (khoảng 1 MB) rồi mới mở — mạng chậm thì chờ lâu. Dấu trang đời 2 mở ngay từ bản lưu sẵn trong máy, và phần mềm tự hỏi bản mới sau khi đã mở xong.',
+    'doi-2': 'Anh đang dùng dấu trang đời 2: mở ngay từ bản lưu sẵn trong máy, không chờ GitHub. Bản mới được tải ở nền và chỉ thay khi anh đồng ý.',
+    'tu-mo': 'Bản tự mở đang chạy: mở trang muasamcong là Cùi Bắp có mặt, không cần chạm dấu trang. Mở từ bản lưu sẵn trong máy.',
+    app: 'Anh đang dùng app Cùi Bắp. Phần mềm mở từ bản lưu sẵn trong máy; bản mới được tải ở nền và chỉ thay khi anh đồng ý.'
+  };
+  const AUTO_KEY = 'gscb.tu-mo', REST_KEY = 'gscb.tu-mo.nghi';
+  const autoMode = () => { try { return TOP.localStorage.getItem(AUTO_KEY) === 'nut' ? 'nut' : 'luon'; } catch { return 'luon'; } };
+  const hasAutoScript = () => { try { return Boolean(TOP.__GSCB_TU_MO__); } catch { return false; } };
+  const when = (at) => { try { return new Date(at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); } catch { return '?'; } };
+  /** Một câu về lần hỏi kho gần nhất. */
+  function updateText() {
+    if (updateBusy) return 'Đang hỏi kho có bản mới không…';
+    if (!update || !update.at) return 'Chưa kiểm bản mới lần nào (phần mềm tự kiểm vài giây sau khi mở, rồi 6 giờ một lần).';
+    // Bản trên kho không chạy được trên Safari này: đã kiểm xong, chỉ là không dùng được bản đó.
+    if (update.bad) return `Kiểm lúc ${when(update.at)}: ${clampText(update.error || 'bản trên kho không chạy được trên máy này', 200)}`;
+    if (!update.ok) return `Lần kiểm ${when(update.at)} chưa xong: ${clampText(update.error || 'không rõ lý do', 160)}`;
+    const s = release.state || {};
+    if (update.build && s.dung && update.build !== s.dung.build) {
+      const same = update.version === s.dung.version;                // cùng số bản, khác bản dựng: ghi thêm mã bản dựng cho khỏi lẫn
+      return `Kiểm lúc ${when(update.at)}: kho có bản ${update.version}${same ? ` (bản dựng ${update.build})` : ''}, đã tải về máy; máy đang dùng bản ${s.dung.version}${same ? ` (bản dựng ${s.dung.build})` : ''}.`;
+    }
+    return `Kiểm lúc ${when(update.at)}: máy đang dùng bản mới nhất${update.version ? ` (${update.version})` : ''}.`;
+  }
   let darkQuery = null;
   try { darkQuery = TOP.matchMedia('(prefers-color-scheme: dark)'); } catch { /* Safari quá cũ */ }
   const isDark = () => (prefs.theme === 'auto' ? Boolean(darkQuery && darkQuery.matches) : prefs.theme === 'dark');
@@ -237,6 +266,7 @@ function createUi() {
     if (['home', 'search'].includes(OPTS.start)) prefs.start = OPTS.start;
     // Tình trạng phát hành mà đoạn chọn bản vừa ghi (đọc từ kho vừa mở): để Chẩn đoán có ngay.
     release = { state: hub.store?.getMeta(REL.state) || {}, hand: TOP.__GSCB_HANDOVER__ || null };
+    update = hub.store?.getMeta(UPD.meta) || update;             // lần hỏi kho gần nhất của các phiên trước
     repaint();
     void applyWake();
   }
@@ -244,10 +274,12 @@ function createUi() {
 
   /* Giữ máy thức: màn hình không tự tắt khi Cùi Bắp đang hiện, để lịch săn không dừng. Safari tự
      nhả khoá mỗi khi tab bị che; quay lại thì xin lại. */
-  let wakeSentinel = null, wakeError = '';
-  const wakeSupported = () => { try { return Boolean(TOP.navigator.wakeLock && TOP.navigator.wakeLock.request); } catch { return false; } };
-  const wakeHeld = () => Boolean(wakeSentinel && !wakeSentinel.released);
+  let wakeSentinel = null, wakeError = '', wakeByApp = false;
+  const wakeSupported = () => { try { return inApp() || Boolean(TOP.navigator.wakeLock && TOP.navigator.wakeLock.request); } catch { return false; } };
+  const wakeHeld = () => wakeByApp || Boolean(wakeSentinel && !wakeSentinel.released);
   async function applyWake() {
+    // Trong app: nhờ hệ điều hành giữ màn hình sáng (chắc chắn hơn khoá của trang web, không bị nhả khi đổi tab).
+    if (inApp()) { const want = Boolean(prefs.wake && !hub.retired); wakeByApp = (await hostNotify('giu-thuc', { on: want })) === true && want; renderMenu(); return; }
     if (!prefs.wake || hub.retired) { const old = wakeSentinel; wakeSentinel = null; try { await old?.release(); } catch { /* đã nhả */ } renderMenu(); return; }
     if (wakeHeld() || !wakeSupported() || TOP.document.visibilityState !== 'visible') { renderMenu(); return; }
     try { wakeSentinel = await TOP.navigator.wakeLock.request('screen'); wakeError = ''; }
@@ -275,11 +307,37 @@ function createUi() {
     el('rel-newest').hidden = !hand;
     if (hand) el('rel-newest').textContent = `Dùng bản ${hand.fromVersion}`;
     el('rel-ask').checked = s.tuDong !== true;
+    el('upd-text').textContent = updateText();
+    el('upd-check').disabled = updateBusy;
+    const how = opener();
+    el('fast-now').textContent = OPENER_TEXT[how];
+    const offer = how === 'doi-1' && typeof PACK.mark2 === 'string' && PACK.mark2.startsWith('javascript:');
+    el('mark2-copy').hidden = !offer; el('mark2-how').hidden = !offer;
+    el('auto-sec').hidden = !hasAutoScript();
+    for (const bt of shadow.querySelectorAll('[data-auto]')) bt.setAttribute('aria-checked', String(bt.dataset.auto === autoMode()));
+    el('auto-note').textContent = autoMode() === 'luon'
+      ? 'Mở trang muasamcong là Cùi Bắp tự mở. Bấm Ẩn thì trong tab đó phần mềm không tự mở lại; nút Cùi Bắp ở góc dưới bên trái để mở khi cần. Mở gói thầu ra tab mới thì tab đang chạy không bị giành quyền.'
+      : 'Trang muasamcong mở ra như thường, có thêm nút Cùi Bắp ở góc dưới bên trái — chạm nút mới mở phần mềm.';
   }
   function openMenu() {
     renderMenu();
     el('menu').classList.add('open');
     readRelease().then((value) => { release = value; renderMenu(); }, () => {});
+    readUpdate().then((value) => { update = value; renderMenu(); }, () => {});
+  }
+  /** Nút "Kiểm tra bản mới": hỏi kho ngay, báo kết quả bằng một dòng dễ hiểu. */
+  function checkNow() {
+    if (updateBusy) return;
+    updateBusy = true; renderMenu();
+    checkForUpdate({ force: true }).then((result) => {
+      updateBusy = false; update = result && result.at ? result : update;
+      return readRelease().then((value) => { release = value; }, () => {}).then(() => {
+        renderMenu();
+        if (result && result.fresh) { el('menu').classList.remove('open'); announceUpdate({ ...result, pinned: false }, api); }
+        else if (result && result.ok) toast({ id: 'kiem-ban', title: 'Đã kiểm kho', message: updateText() });
+        else toast({ id: 'kiem-ban', title: 'Chưa kiểm được bản mới', message: clampText((result && result.error) || 'Không rõ lý do.', 240) });
+      });
+    }, (error) => { updateBusy = false; renderMenu(); toast({ id: 'kiem-ban', title: 'Chưa kiểm được bản mới', message: String(error?.message || error) }); });
   }
   function setPeek(on) {
     stage.classList.toggle('peek', on);
@@ -551,7 +609,9 @@ function createUi() {
       `Trình duyệt: ${TOP.navigator.userAgent}`,
       `Màn hình: ${TOP.innerWidth}×${TOP.innerHeight} · ${TOUCH ? `cảm ứng (${TOP.navigator.maxTouchPoints || 0} điểm chạm)` : 'chuột'} · cỡ hiển thị ${Math.round(prefs.zoom * 100)}% · giao diện ${isDark() ? 'tối' : 'sáng'}${prefs.theme === 'auto' ? ' (theo máy)' : ''}`,
       `Chế độ: ${t.mode === 'top' ? 'HẠN CHẾ (dùng trang cấp cao nhất)' : 'đầy đủ (khung ẩn)'}`,
-      `Nạp từ: ${source.ref || '(không rõ)'}${source.cached ? ' — BẢN LƯU SẴN TRÊN MÁY (không tải được bản mới)' : ''}`,
+      `Nạp từ: ${source.ref || '(không rõ)'}${source.cached ? (source.nap ? ' — bản lưu sẵn trong máy' : ' — BẢN LƯU SẴN TRÊN MÁY (không tải được bản mới)') : ''}${source.hong ? ' — BẢN MỚI NHẤT TRONG MÁY KHÔNG KHỞI ĐỘNG ĐƯỢC' : ''}`,
+      `Cách mở: ${{ 'doi-1': 'dấu trang đời 1 (tải tệp mỗi lần chạm)', 'doi-2': `dấu trang đời 2 (bộ nạp ${source.nap})`, 'tu-mo': `bản tự mở (bộ nạp ${source.nap})`, app: `app (bộ nạp ${source.nap})` }[opener()]}${typeof source.ms === 'number' ? ` · bộ nạp mất ${source.ms} ms` : ''}${hasAutoScript() ? ` · khi mở trang: ${autoMode() === 'luon' ? 'tự mở' : 'chỉ hiện nút'}` : ''}`,
+      `Kiểm bản mới: ${updateText()}`,
       `Phát hành: ${hand ? `được bản ${hand.fromVersion} trao quyền (${hand.why === 'ghim' ? 'người dùng quay về bản này' : hand.why === 'cuu' ? 'bản mới mở chưa xong' : 'để sau'})` : 'chính bản này'} · bản trước ${s.truoc ? `${s.truoc.version} (${s.truoc.build})` : '(chưa có)'} · ${s.tuDong === true ? 'tự cập nhật' : 'hỏi trước khi cập nhật'}`,
       `Navigation API: ${t.navigationApi ? `có · trong khung e-GP: ${t.navigationLive === null ? 'chưa dùng' : t.navigationLive ? 'hoạt động' : 'KHÔNG hoạt động'}` : 'không (Safari đời cũ)'}`,
       `e-GP trả về: ${t.lastHeaders ? `HTTP ${t.lastHeaders.status} · X-Frame-Options: ${t.lastHeaders.xfo || '(không)'} · CSP: ${t.lastHeaders.csp || '(không)'}` : '(chưa tải trang nào)'}`,
@@ -575,6 +635,7 @@ function createUi() {
     el('diag-text').textContent = diagnosticsText();
     el('modal').classList.add('open');
     readRelease().then((value) => { release = value; if (el('modal').classList.contains('open')) el('diag-text').textContent = diagnosticsText(); }, () => {});
+    readUpdate().then((value) => { update = value; if (el('modal').classList.contains('open')) el('diag-text').textContent = diagnosticsText(); }, () => {});
   }
 
   function setStatus(kind, text) {
@@ -599,6 +660,8 @@ function createUi() {
     if (theme) { prefs.theme = theme; savePrefs(); repaint(); return; }
     const start = event.target?.closest?.('[data-start]')?.dataset.start;
     if (start) { prefs.start = start === 'search' ? 'search' : 'home'; savePrefs(); renderMenu(); return; }
+    const auto = event.target?.closest?.('[data-auto]')?.dataset.auto;
+    if (auto) { try { if (auto === 'nut') TOP.localStorage.setItem(AUTO_KEY, 'nut'); else TOP.localStorage.removeItem(AUTO_KEY); } catch { toast({ title: 'Chưa lưu được lựa chọn', message: 'Safari đang chặn lưu trữ của trang này.' }); } renderMenu(); return; }
     const act = event.target?.closest?.('[data-act]')?.dataset.act;
     if (!act) return;
     if (act === 'back') back();
@@ -611,13 +674,17 @@ function createUi() {
     else if (act === 'peek-off') setPeek(false);
     else if (act === 'diag' || act === 'diag-refresh') openDiagnostics();
     else if (act === 'diag-close') el('modal').classList.remove('open');
-    else if (act === 'reload') TOP.location.reload();
+    else if (act === 'reload') reloadTop();
     else if (act === 'bell') { renderInbox(); el('inbox').classList.add('open'); }
     else if (act === 'inbox-close') el('inbox').classList.remove('open');
     else if (act === 'inbox-clear') { for (const id of [...inboxItems.keys()]) inboxHandlers.close(id); }
     else if (act === 'rel-previous') { el('menu').classList.remove('open'); switchRelease('previous').then((state) => reloadForRelease(api, `Đã chọn quay về bản ${state.dung.version}`), fail('Chưa quay về được bản trước')); }
     else if (act === 'rel-newest') { el('menu').classList.remove('open'); switchRelease('newest').then((state) => reloadForRelease(api, `Đã chọn bản ${state.dung.version}`), fail('Chưa đổi được sang bản mới')); }
-    else if (act === 'diag-copy') {
+    else if (act === 'upd-check') checkNow();
+    else if (act === 'mark2-copy') {
+      Promise.resolve().then(() => TOP.navigator.clipboard.writeText(PACK.mark2)).then(() => toast({ id: 'chep-dau-trang', title: 'Đã chép mã dấu trang đời 2', seconds: 20, message: 'Mở cột Dấu trang › nhấn giữ dấu trang Cùi Bắp › Sửa › xoá hết ô địa chỉ rồi Dán › Xong.' }),
+        () => toast({ id: 'chep-dau-trang', title: 'Chưa chép được', message: 'Safari không cho chép lúc này. Mã dấu trang đời 2 cũng có trong trang hướng dẫn cài đặt.' }));
+    } else if (act === 'diag-copy') {
       const text = diagnosticsText();
       Promise.resolve().then(() => TOP.navigator.clipboard.writeText(text)).then(() => toast({ title: 'Đã chép chẩn đoán', message: 'Dán vào tin nhắn gửi người bảo trì.' }),
         () => toast({ title: 'Chưa chép được', message: 'Hãy chụp màn hình bảng chẩn đoán.' }));
@@ -647,10 +714,13 @@ function createUi() {
       meta.setAttribute('content', VIEWPORT);
     }
     if (wasHidden && trapOn) pushTrap(false);                 // lúc ẩn, mục bẫy có thể đã bị lùi mất
+    try { TOP.sessionStorage.removeItem(REST_KEY); } catch { /* sessionStorage bị khoá */ }
     void applyWake();
   }
   function hide() {
     host.style.display = 'none';
+    // Người dùng muốn dùng trang muasamcong: bản tự mở không mở lại Cùi Bắp trong tab này cho tới khi họ chạm nút.
+    try { TOP.sessionStorage.setItem(REST_KEY, '1'); } catch { /* sessionStorage bị khoá */ }
     if (savedOverflow !== null) { doc.documentElement.style.overflow = savedOverflow; savedOverflow = null; }
     if (savedViewport !== null) {
       const meta = doc.querySelector('meta[name="viewport"]');
@@ -659,11 +729,20 @@ function createUi() {
     }
     toastOutside();
   }
+  /** Phần mềm tự tải lại trang muasamcong (đổi bản, nút "Tải lại trang"). Chốt chuyển trang của chính phần mềm (90-main.js)
+   *  chặn mọi lệnh chuyển trang không do người dùng bấm khi Cùi Bắp đang hiện — nên mở hạn cho mình, và ẩn giao diện trước. */
+  function reloadTop() {
+    hub.guard.letUntil = Date.now() + 8000;
+    try { host.style.display = 'none'; } catch { /* đã gỡ */ }
+    try { TOP.location.reload(); } catch { /* trang đang đóng */ }
+  }
   /** Sau khi ẩn: một dòng nhắc nhỏ trên trang e-GP để người dùng biết cách mở lại. */
   function toastOutside() {
     const tip = doc.createElement('div');
-    tip.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483646;background:#0b3b36;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3)';
-    tip.textContent = 'Cùi Bắp đang ẩn — chạm lại dấu trang để mở.';
+    // Có nút nổi của bản tự mở (góc dưới bên trái) thì dòng nhắc nằm phía trên nút và chỉ vào nút.
+    const launcher = Boolean(doc.getElementById('gscb-nut'));
+    tip.style.cssText = `position:fixed;left:12px;bottom:${launcher ? 72 : 12}px;z-index:2147483646;background:#0b3b36;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3)`;
+    tip.textContent = launcher ? 'Cùi Bắp đang ẩn — chạm nút Cùi Bắp bên dưới để mở lại.' : TOP.__GSCB_APP__ ? 'Cùi Bắp đang ẩn.' : 'Cùi Bắp đang ẩn — chạm lại dấu trang để mở.';
     doc.documentElement.appendChild(tip);
     setTimeout(() => tip.remove(), 5000);
   }
@@ -674,7 +753,9 @@ function createUi() {
 
   const api = {
     tabId: UI_TAB_ID, host, shadow, egpLayer,
-    show, hide, navigate, back, toast, setInbox, refreshStatus, diagnosticsText, applyPrefs, trapBack, visible, paintBrand,
+    show, hide, navigate, back, toast, setInbox, refreshStatus, diagnosticsText, applyPrefs, trapBack, visible, paintBrand, checkNow, reloadTop,
+    /** Kết quả một lần hỏi kho (cập nhật ngầm) — để Tuỳ chọn và Chẩn đoán hiện ngay. */
+    setUpdate(value) { if (value && value.at) { update = value; if (el('menu').classList.contains('open')) renderMenu(); } },
     /** Trang hiện ra khi mở phần mềm (Tuỳ chọn › Trang mở đầu). */
     startPage: () => (prefs.start === 'search' ? 'search.html' : 'home.html'),
     splash(text) { el('splash-text').textContent = text; },

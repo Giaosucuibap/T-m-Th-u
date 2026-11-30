@@ -22,6 +22,13 @@
  *  Tình trạng nằm ở ngăn `meta`, khoá `phat-hanh`:
  *    { dung: {version, build, at}, truoc: {version, build}, moi: {version, build, notes},
  *      ghim: true|false, hoan: {build, until}, tuDong: true|false }
+ *
+ *  TỪ 4.25.0 — BỘ NẠP ĐỜI 2. Dấu trang đời 2, bản tự mở và app KHÔNG tải tệp từ GitHub mỗi lần mở:
+ *  chúng chạy ngay bản ở ngăn `js` (xem loaderCore trong safari/build.mjs). Quy tắc "tệp mới nhất chạy
+ *  trước và quyết định" giữ nguyên — chỉ khác là "mới nhất" nay nghĩa là mới nhất ĐÃ TẢI VỀ MÁY. Việc
+ *  đưa bản mới về máy chuyển sang phần "CẬP NHẬT NGẦM" ở cuối tệp này: phần mềm mở xong mới hỏi kho,
+ *  tải bản mới ở nền, kiểm mã băm và cú pháp rồi mới cất vào ngăn `js`. Dấu trang đời 1 vẫn chạy
+ *  như cũ (tải mỗi lần chạm).
  * ========================================================================== */
 const REL = Object.freeze({ state: 'phat-hanh', kept: 'goi-ban', tried: 'khoi-dong-thu', ok: 'khoi-dong-ok',
   newest: 'js', use: 'dung', prev: 'truoc', deferMs: 3 * 24 * 3600 * 1000 });
@@ -108,7 +115,12 @@ async function markBootOk(build) {
  * Chạy trước boot(). Trả true khi đã trao quyền cho một bản khác (bản này KHÔNG khởi động),
  * false khi chính bản này được dùng.
  */
+/* Những gì BỘ NẠP ghi lại về lần mở này (nạp từ đâu, từ bản lưu sẵn hay vừa tải, ngăn `js` có hỏng không). Giữ riêng một
+   bản: khi trao quyền, TOP.__GSCB_SRC__ được thay bằng lời giới thiệu cho bản kia, còn phần cập nhật ngầm của tệp này
+   vẫn phải biết bộ nạp đã làm gì. */
+let loaderSrc = {};
 async function chooseRelease() {
+  loaderSrc = TOP.__GSCB_SRC__ || {};
   const hand = TOP.__GSCB_HANDOVER__;
   if (hand && hand.to === ME.build) return false;                  // mình là bản được trao quyền
   if (OPTS.noRelease) return false;
@@ -147,7 +159,9 @@ async function decideRelease(db) {
     await idbWrite(db, 'meta', { puts: [[REL.tried, { build: info.build, at: now }]] });
     const placeholder = TOP.__GSCB_SAFARI__;
     TOP.__GSCB_HANDOVER__ = { from: ME.build, fromVersion: ME.version, to: info.build, why, at: now };
-    TOP.__GSCB_SRC__ = { ref: `bản đang dùng ${info.version} (${info.build}), do bản ${ME.version} trao quyền`, cached: Boolean(src.cached), text: null };
+    // `cached` làm các bản trước 4.25.0 hiện lời báo "không tải được bản mới nhất". Với bộ nạp đời 2, mở từ bản lưu
+    // sẵn là việc bình thường chứ không phải sự cố — không chuyển cờ đó cho bản được trao quyền.
+    TOP.__GSCB_SRC__ = { ref: `bản đang dùng ${info.version} (${info.build}), do bản ${ME.version} trao quyền`, cached: Boolean(src.cached) && !src.nap, text: null, nap: src.nap, kieu: src.kieu };
     delete TOP.__GSCB_SAFARI__;                                   // bỏ chỗ giữ tạm để bản kia khởi động như thường
     let failure = '';
     try { runBundleText(text); if (!TOP.__GSCB_SAFARI__) failure = 'bản đó không khởi động'; } catch (error) { failure = String(error && error.message || error); }
@@ -241,6 +255,7 @@ async function afterHandOver(info, why) {
   }
   if (!hubOther) return;
   void markBootOk(info.build);
+  startUpdateWatch(() => hubOther.ui, () => Boolean(hubOther.retired));
   const toNewest = () => { void switchRelease('newest').then(() => reloadForRelease(hubOther.ui, `Đã chọn bản ${ME.version}`)); };
   try {
     if (why === 'hoan') hubOther.ui.toast({ id: 'ban-moi', title: `Có bản mới ${ME.version}`, message: (PACK.notes || []).join(' ') || 'Chạm Cập nhật khi anh sẵn sàng.', buttons: ['Cập nhật'], onButton: toNewest });
@@ -248,10 +263,24 @@ async function afterHandOver(info, why) {
   } catch (error) { note('info', 'phát hành', `Không hiện được lời nhắc bản mới: ${error.message}`); }
 }
 
-/** Trang phải tải lại thì bản vừa chọn mới chạy (dấu trang quyết định lại từ đầu). */
+/* Có thứ gì tự mở lại Cùi Bắp sau khi trang tải lại không: bản tự mở (userscript) hoặc app. */
+const AGAIN_KEY = 'gscb.mo-lai';
+const autoOpener = () => { try { return Boolean(TOP.__GSCB_TU_MO__ || TOP.__GSCB_APP__); } catch { return false; } };
+
+/** Trang phải tải lại thì bản vừa chọn mới chạy (bộ nạp quyết định lại từ đầu). */
 function reloadForRelease(ui, title) {
-  try { ui.toast({ id: 'tai-lai', title, message: 'Trang sẽ tự tải lại. Xong thì chạm lại dấu trang Cùi Bắp.', sticky: true }); } catch { /* giao diện đã gỡ */ }
-  setTimeout(() => { try { TOP.location.reload(); } catch { /* trang đang đóng */ } }, OPTS.noReload ? 1e9 : 1800);
+  const auto = autoOpener();
+  // Dấu "mở lại ngay": bản tự mở đọc dấu này sau khi trang tải lại và mở Cùi Bắp dù đang để "chỉ hiện nút".
+  if (auto) { try { TOP.sessionStorage.setItem(AGAIN_KEY, String(Date.now())); } catch { /* sessionStorage bị khoá: người dùng tự mở lại */ } }
+  try { ui.toast({ id: 'tai-lai', title, message: auto ? 'Trang sẽ tự tải lại rồi Cùi Bắp tự mở lại.' : 'Trang sẽ tự tải lại. Xong thì chạm lại dấu trang Cùi Bắp.', sticky: true }); } catch { /* giao diện đã gỡ */ }
+  setTimeout(() => {
+    // `ui` có thể là giao diện của một bản CŨ được trao quyền (4.22.0–4.24.1), mà chốt chuyển trang của các bản đó chặn
+    // mọi lệnh tải lại khi giao diện đang hiện. Bản từ 4.25.0 có reloadTop(); bản cũ thì ẩn giao diện trước rồi mới tải lại
+    // (chốt của bản nào cũng bỏ qua khi giao diện đang ẩn).
+    try { if (typeof ui.reloadTop === 'function') { ui.reloadTop(); return; } } catch { /* thử cách dưới */ }
+    try { ui.hide(); } catch { /* giao diện đã gỡ */ }
+    try { TOP.location.reload(); } catch { /* trang đang đóng */ }
+  }, OPTS.noReload ? 1e9 : 1800);
 }
 
 /**
@@ -297,4 +326,196 @@ async function setReleaseAsk(ask) {
   if (!db) return;
   try { const state = (await idbGet(db, 'meta', REL.state)) || {}; state.tuDong = !ask; await idbWrite(db, 'meta', { puts: [[REL.state, state]] }); }
   finally { try { db.close(); } catch { /* đã đóng */ } }
+}
+
+/* ============================================================================
+ *  CẬP NHẬT NGẦM (4.25.0) — phần mềm mở xong mới hỏi kho có bản mới không
+ *
+ *  Với bộ nạp đời 2, không ai tải tệp từ GitHub lúc mở nữa, nên chính phần mềm làm việc đó ở nền:
+ *
+ *    1. Đọc phien-ban.json (khoảng 1 KB) trên kho: số bản, mã bản dựng, số byte, mã băm SHA-256.
+ *    2. Mã bản dựng trùng bản đang nằm ở ngăn `js` → xong, không tải gì.
+ *    3. Khác → tải cuibap.js, rồi CHỈ cất vào ngăn `js` khi đủ ba điều:
+ *         - dòng đầu của tệp ghi đúng số bản và mã bản dựng của phien-ban.json;
+ *         - đúng số byte và đúng mã băm (tệp tải dở, hai tệp chưa đồng bộ trên máy chủ → bỏ, lần sau thử lại);
+ *         - Safari của máy này ĐỌC ĐƯỢC cú pháp của tệp (`new Function` — chỉ phân tích, không chạy). Một bản
+ *           viết bằng cú pháp mà Safari đời cũ chưa hiểu sẽ không bao giờ thay được bản đang chạy tốt.
+ *    4. Cất xong thì báo "Có bản mới" với hai nút Cập nhật / Để sau — vẫn đúng nguyên tắc: bản mới chỉ thay
+ *       khi người dùng đồng ý. Bỏ qua lời báo thì lần mở sau hộp "Có bản mới" hiện như trước nay.
+ *
+ *  Đoạn này chạy trong tệp CHẠY ĐẦU TIÊN (bản ở ngăn `js`), kể cả khi nó đã trao quyền cho một bản cũ —
+ *  nên máy đang ghim bản cũ vẫn nhận được bản mới về máy. Kết quả lần kiểm gần nhất nằm ở ngăn `meta`,
+ *  khoá `cap-nhat`: { at, ok, version, build, error, bad }.
+ * ========================================================================== */
+const UPD = Object.freeze({ meta: 'cap-nhat', firstMs: 8000, everyMs: 6 * 3600 * 1000, gapMs: 20 * 60 * 1000, manifestMs: 25_000, bundleMs: 240_000, maxBytes: 12 * 1024 * 1024 });
+
+/** Tải một tệp văn bản có hạn chờ. Lỗi HTTP mang theo `status`. */
+async function fetchText(url, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await TOP.fetch(url, { cache: 'no-cache', signal: ctl.signal });
+    if (!res.ok) { const error = new Error(`HTTP ${res.status}`); error.status = res.status; throw error; }
+    return await res.text();
+  } catch (error) {
+    if (error && error.name === 'AbortError') throw new Error(`quá ${Math.round(ms / 1000)} giây không có trả lời`);
+    throw error;
+  } finally { clearTimeout(timer); }
+}
+
+async function sha256Hex(bytes) {
+  try {
+    if (!TOP.crypto || !TOP.crypto.subtle) return '';
+    return [...new Uint8Array(await TOP.crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch { return ''; }
+}
+
+/** Safari này có đọc được cú pháp của tệp không: true / false (lỗi cú pháp) / null (trang cấm kiểm — CSP). */
+function parsesHere(text) {
+  try { new TOP.Function(text); return true; }                    // chỉ phân tích cú pháp, không chạy
+  catch (error) { return error && error.name === 'SyntaxError' ? false : null; }
+}
+
+function tidyManifest(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const version = String(raw.version || ''), build = String(raw.build || ''), sha256 = String(raw.sha256 || '').toLowerCase(), bytes = Number(raw.bytes) || 0;
+  if (!/^\d+\.\d+\.\d+$/.test(version) || !/^[0-9a-f]{12}$/.test(build) || !/^[0-9a-f]{64}$/.test(sha256)) return null;
+  if (bytes < 100_000 || bytes > UPD.maxBytes) return null;
+  const notes = Array.isArray(raw.ghiChu) ? raw.ghiChu.slice(0, 8).map((line) => String(line).slice(0, 200)) : [];
+  return { version, build, sha256, bytes, notes };
+}
+
+let updRunning = null;
+/**
+ * Hỏi kho một lần. `force`: bỏ qua quãng nghỉ 20 phút (người dùng bấm "Kiểm tra bản mới").
+ * Trả { ok, skipped?, fresh?, version, build, notes?, error?, at }.
+ *   fresh = vừa đưa về máy một bản KHÁC bản đang dùng (đáng báo cho người dùng).
+ */
+function checkForUpdate({ force = false } = {}) {
+  if (updRunning) return updRunning;
+  updRunning = (async () => {
+    const db = await idbOpen();
+    if (!db) return { ok: false, error: 'Không mở được kho dữ liệu của Safari.' };
+    try { return await runUpdateCheck(db, force); }
+    catch (error) { const text = String(error && error.message || error); note('info', 'cập nhật', `Chưa kiểm được bản mới: ${text}`); return { ok: false, error: text }; }
+    finally { try { db.close(); } catch { /* đã đóng */ } }
+  })().finally(() => { updRunning = null; });
+  return updRunning;
+}
+
+async function runUpdateCheck(db, force) {
+  const now = Date.now();
+  const last = (await idbGet(db, 'meta', UPD.meta)) || {};
+  const gap = Number.isFinite(OPTS.updateGapMs) && OPTS.updateGapMs >= 0 ? OPTS.updateGapMs : UPD.gapMs;      // chỉ đổi khi kiểm thử
+  if (!force && last.at && now - last.at < gap && now >= last.at) return { ...last, skipped: true };
+  const urls = Array.isArray(PACK.urls) ? PACK.urls.filter((u) => typeof u === 'string' && /^https:\/\/[^\s]+\/cuibap\.js$/.test(u)) : [];
+  const record = async (patch) => { const value = { at: now, ...patch }; await idbWrite(db, 'meta', { puts: [[UPD.meta, value]] }); return value; };
+  if (!urls.length) return record({ ok: false, error: 'Bản này không ghi địa chỉ kho.' });
+
+  // 1) phien-ban.json. Nhánh phát triển không còn (HTTP 404) thì hỏi nhánh kế — như dấu trang vẫn làm.
+  let manifest = null, base = '', why = '';
+  for (const url of urls) {
+    try {
+      manifest = tidyManifest(JSON.parse(await fetchText(url.replace(/cuibap\.js$/, 'phien-ban.json'), Number.isFinite(OPTS.updateTimeoutMs) ? OPTS.updateTimeoutMs : UPD.manifestMs)));
+      if (manifest) { base = url; break; }
+      why = 'phien-ban.json trên kho không đúng dạng';
+    } catch (error) {
+      why = String(error && error.message || error);
+      if (!(error && error.status === 404)) break;
+    }
+  }
+  if (!manifest) { note('info', 'cập nhật', `Chưa hỏi được kho: ${why}`); return record({ ok: false, error: why || 'không đọc được phien-ban.json', version: last.version, build: last.build }); }
+
+  const brokenSlot = loaderSrc.hong === 'js';                  // bộ nạp báo: bản ở ngăn `js` không khởi động được
+  const kept = await idbGet(db, 'meta', REL.kept);             // mã bản dựng đang nằm ở ngăn `js`
+  const seen = { version: manifest.version, build: manifest.build };
+  if (manifest.build === kept && !brokenSlot) return record({ ok: true, ...seen });
+  if (last.bad === manifest.build && !force) return record({ ok: true, ...seen, bad: last.bad, error: last.error });
+
+  // 2) Tải tệp và kiểm đủ ba điều trước khi cất.
+  const text = await fetchText(base, UPD.bundleMs);
+  const info = bundleInfo(text);
+  const bytes = new TextEncoder().encode(text);
+  const hash = await sha256Hex(bytes);
+  if (!info || info.build !== manifest.build || info.version !== manifest.version || bytes.length !== manifest.bytes || (hash && hash !== manifest.sha256)) {
+    note('info', 'cập nhật', `Tệp cuibap.js trên kho chưa khớp phien-ban.json (${info ? `${info.version} ${info.build}` : 'không phải tệp Cùi Bắp'}, ${bytes.length} byte) — lần sau thử lại.`);
+    return record({ ok: false, error: 'Kho đang đồng bộ bản mới (tệp và mã băm chưa khớp). Lần kiểm sau sẽ thử lại.', version: last.version, build: last.build });
+  }
+  if (parsesHere(text) === false) {
+    // Ngăn `js` đang hỏng mà bản trên kho cũng không đọc được: đặt chính bản đang chạy vào ngăn `js`, để lần mở sau
+    // bộ nạp không vấp bản hỏng nữa.
+    if (brokenSlot) {
+      const mine = await idbGet(db, 'goi', REL.use);
+      const mineInfo = bundleInfo(mine);
+      if (mineInfo && mineInfo.build === ME.build) { await idbWrite(db, 'goi', { puts: [[REL.newest, mine]] }); await idbWrite(db, 'meta', { puts: [[REL.kept, ME.build]] }); }
+    }
+    const error = `Bản ${manifest.version} trên kho không chạy được trên Safari của máy này (lỗi cú pháp). Máy tiếp tục dùng bản hiện tại.`;
+    note('error', 'cập nhật', error);
+    return record({ ok: false, ...seen, bad: manifest.build, error });
+  }
+  await idbWrite(db, 'goi', { puts: [[REL.newest, text]] });
+  await idbWrite(db, 'meta', { puts: [[REL.kept, manifest.build]] });
+  const state = (await idbGet(db, 'meta', REL.state)) || {};
+  const fresh = !state.dung || state.dung.build !== manifest.build;
+  if (fresh) { state.moi = { ...seen, notes: manifest.notes }; await idbWrite(db, 'meta', { puts: [[REL.state, state]] }); }
+  note('info', 'cập nhật', `Đã đưa bản ${manifest.version} (${manifest.build}) về máy${fresh ? '' : ' — sửa lại bản lưu sẵn bị hỏng'}.`);
+  return { ...(await record({ ok: true, ...seen })), fresh, repaired: !fresh, notes: manifest.notes, pinned: Boolean(state.ghim), auto: state.tuDong === true };
+}
+
+/** "Để sau": 3 ngày tới không hỏi lại bản này (giống nút Để sau của hộp "Có bản mới"). */
+async function deferRelease(build) {
+  const db = await idbOpen();
+  if (!db) return;
+  try { const state = (await idbGet(db, 'meta', REL.state)) || {}; state.hoan = { build, until: Date.now() + REL.deferMs }; await idbWrite(db, 'meta', { puts: [[REL.state, state]] }); }
+  finally { try { db.close(); } catch { /* đã đóng */ } }
+}
+
+/** Báo cho người dùng một bản mới vừa về máy. `ui`: giao diện đang hiện (của bản này hoặc của bản được trao quyền). */
+function announceUpdate(result, ui) {
+  if (!result || !result.fresh || !ui || typeof ui.toast !== 'function') return;
+  try {
+    if (result.pinned) return;                                   // người dùng đã chọn ở lại bản cũ: không nhắc mỗi lần có bản mới
+    if (result.auto) { ui.toast({ id: 'ban-moi', title: `Đã tải bản ${result.version} về máy`, message: 'Bản mới sẽ được dùng từ lần mở Cùi Bắp kế tiếp.', seconds: 12 }); return; }
+    ui.toast({ id: 'ban-moi', sticky: true, title: `Có bản mới ${result.version}`,
+      message: `${(result.notes || []).slice(0, 3).join(' ') || 'Bản mới đã tải về máy.'} Bản mới chỉ thay khi anh đồng ý.`,
+      buttons: ['Cập nhật', 'Để sau'],
+      onButton: (index) => {
+        if (index === 0) void switchRelease('newest').then(() => reloadForRelease(ui, `Đã chọn bản ${result.version}`), (error) => ui.toast({ title: 'Chưa đổi được sang bản mới', message: String(error && error.message || error) }));
+        else void deferRelease(result.build);
+      } });
+  } catch (error) { note('info', 'cập nhật', `Không hiện được lời báo bản mới: ${error.message}`); }
+}
+
+let updWatching = false;
+/**
+ * Bắt đầu hỏi kho ở nền: lần đầu sau khi mở vài giây, rồi 6 giờ một lần và mỗi khi tab được mở lại (mỗi lần
+ * đều tôn trọng quãng nghỉ 20 phút). `getUi` trả giao diện đang hiện; `isRetired` cho biết tab này đã nhường
+ * quyền cho tab khác chưa.
+ */
+function startUpdateWatch(getUi, isRetired) {
+  if (updWatching || OPTS.noUpdate) return;
+  updWatching = true;
+  const src = loaderSrc;
+  // Giao diện giữ kết quả lần kiểm gần nhất để Tuỳ chọn và Chẩn đoán có ngay (giao diện của bản cũ không có hàm này).
+  const tell = (result) => { try { const ui = getUi(); if (ui && typeof ui.setUpdate === 'function') ui.setUpdate(result); } catch { /* giao diện đã gỡ */ } };
+  const run = (force) => { if (isRetired()) return; checkForUpdate({ force }).then((result) => { tell(result); announceUpdate(result, getUi()); }, () => {}); };
+  const wait = (name, def) => (Number.isFinite(OPTS[name]) && OPTS[name] >= 0 ? OPTS[name] : def);
+  // Bộ nạp vừa tải tệp từ kho (dấu trang đời 1, hoặc lần cài đầu): tệp đó chính là bản mới nhất, khỏi hỏi lại ngay.
+  if (src.cached === false && !src.hong) void markChecked().then(tell, () => {});
+  else setTimeout(() => run(src.hong === 'js'), wait('updateFirstMs', UPD.firstMs));
+  setInterval(() => run(false), wait('updateEveryMs', UPD.everyMs));
+  try { TOP.document.addEventListener('visibilitychange', () => { if (TOP.document.visibilityState === 'visible') run(false); }); } catch { /* không nghe được: vẫn còn lịch 6 giờ */ }
+}
+async function markChecked() {
+  const value = { at: Date.now(), ok: true, version: ME.version, build: ME.build };
+  const db = await idbOpen();
+  if (!db) return value;
+  try { await idbWrite(db, 'meta', { puts: [[UPD.meta, value]] }); } catch { /* không ghi được cũng không sao */ } finally { try { db.close(); } catch { /* đã đóng */ } }
+  return value;
+}
+/** Lần kiểm gần nhất, để hiện ở Tuỳ chọn và Chẩn đoán. */
+async function readUpdate() {
+  const db = await idbOpen();
+  if (!db) return null;
+  try { return (await idbGet(db, 'meta', UPD.meta)) || null; } finally { try { db.close(); } catch { /* đã đóng */ } }
 }

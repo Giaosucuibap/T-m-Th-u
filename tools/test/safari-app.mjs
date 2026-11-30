@@ -33,7 +33,8 @@ import { fileURLToPath } from 'node:url';
 import { openWebKit, webkitAvailable } from './webkit-driver.mjs';
 import { startMapProxy } from './map-proxy.mjs';
 import zlib from 'node:zlib';
-import { buildPack, bookmarklet, bundleUrl, bundleInfo, REFS } from '../../safari/build.mjs';
+import https from 'node:https';
+import { appBootstrap, buildPack, bookmarklet, bookmarklet2, bundleUrl, bundleInfo, userscriptFiles, NAP_VERSION, REFS } from '../../safari/build.mjs';
 import { competitionBrief, competitionLines } from '../../GiaoSuCuiBap/lib/competition.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -61,13 +62,32 @@ const CHROME_APIS = [...new Set(Object.entries(PACK.files).filter(([file, entry]
   .map((api) => api.replace(/\.(?:addListener|removeListener|hasListener)$/, '')))].sort();
 /* Mã dấu trang, đúng từng ký tự như tệp safari/dist/dau-trang.txt (bỏ tiền tố javascript:). */
 const MARK = bookmarklet().replace(/^javascript:/, '');
+/* Từ 4.25.0: mã dấu trang đời 2 và tệp của bản tự mở, cũng đúng từng ký tự như tệp sẽ phát hành. */
+const MARK2 = bookmarklet2().replace(/^javascript:/, '');
+const USERSCRIPT = userscriptFiles().user;
 const HOSTS = ['muasamcong.mof.gov.vn', 'muasamcong.mpi.gov.vn', 'raw.githubusercontent.com', 'api.telegram.org'];
 
 const results = [];
+let current = null;                 // phiên đang chạy — để khi một bước hỏng còn chụp được tình trạng lúc đó
 async function step(name, fn) {
   const t0 = Date.now();
   try { await fn(); results.push({ name, ok: true }); console.log(`  ĐẠT  ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s)`); }
-  catch (error) { results.push({ name, ok: false, error: String(error?.stack || error).slice(0, 1500) }); console.log(`  HỎNG ${name}\n       ${String(error?.message || error).slice(0, 700)}`); }
+  catch (error) {
+    results.push({ name, ok: false, error: String(error?.stack || error).slice(0, 1500) });
+    console.log(`  HỎNG ${name}\n       ${String(error?.message || error).slice(0, 700)}`);
+    // Bước hỏng: ghi bảng chẩn đoán và chụp màn hình NGAY LÚC ĐÓ (cuối phiên thì trang đã đổi) — tệp nằm trong test-results/safari-app.
+    if (current) {
+      const base = path.join(OUT, `hong-${results.length}-${current.label}`);
+      const dump = await current.wk.exec('const g = window.__GSCB_SAFARI__; let d = ""; try { d = g && g.diagnostics ? g.diagnostics() : "(Cùi Bắp chưa chạy trong trang này)"; } catch (e) { d = "(không đọc được chẩn đoán: " + e.message + ")"; } return location.href + "\\n" + d;').catch((e) => `(không chạy được lệnh trong trang: ${e.message})`);
+      try { fs.writeFileSync(`${base}.txt`, `${name}\n${String(error?.stack || error)}\n\n${dump}\n`); } catch { /* không ghi được */ }
+      await current.wk.screenshot(`${base}.png`).catch(() => {});
+      // In luôn vào nhật ký (CI chỉ giữ nhật ký): 45 dòng đầu của bảng chẩn đoán và các dòng cuối của máy chủ giả lập.
+      console.log(`       ┌ tình trạng lúc hỏng (${path.relative(ROOT, base)}.txt / .png)`);
+      for (const line of String(dump).split('\n').slice(0, 45)) console.log(`       │ ${line}`);
+      try { for (const line of current.mockLog().trimEnd().split('\n').slice(-12)) console.log(`       │ [máy chủ thử] ${line.slice(0, 220)}`); } catch { /* không đọc được nhật ký máy chủ thử */ }
+      console.log('       └');
+    }
+  }
 }
 
 /** Một phiên: máy chủ giả lập + proxy + WebKit. `boot: false` thì kịch bản tự chạm dấu trang. */
@@ -89,6 +109,14 @@ async function session({ chaos = 'autoload', opts = {}, label, device = 'ipad', 
     state: () => wk.exec('const h = window.__GSCB_SAFARI__._hub; return { tabs: h.tabs.list(), mode: h.tabs.state, guard: h.guard.blocked, timing: h.timing, src: window.__GSCB_SRC__ || null, errors: window.__GSCB_SAFARI__._journal.filter(e => e.level === "error").map(e => e.where + ": " + e.text) };'),
     /** Chạm dấu trang: chạy đúng mã dấu trang trong trang đang mở. */
     tap: (other) => wk.exec(`window.__GSCB_OPTS__ = arguments[0]; ${MARK}; return true;`, [other || opts]),
+    /** Chạm DẤU TRANG ĐỜI 2 (4.25.0). */
+    tap2: (other) => wk.exec(`window.__GSCB_OPTS__ = arguments[0]; ${MARK2}; return true;`, [other || opts]),
+    /** Việc trình quản lý userscript làm mỗi khi một trang muasamcong mở ra: chạy tệp cuibap.user.js trong trang. */
+    userscript: (other, before = '') => wk.exec(`window.__GSCB_OPTS__ = arguments[0]; ${before}\n${USERSCRIPT}\n; return true;`, [other || opts]),
+    /** Đổi "thời tiết" của GitHub giả giữa bài thử (rawhang=1, rawskew=1, rawms=…; =0 là tắt). */
+    github: (query) => new Promise((resolve, reject) => { const req = https.request({ host: '127.0.0.1', port, path: `/__mock/github?${query}`, rejectUnauthorized: false, headers: { host: 'muasamcong.mof.gov.vn' } }, (res) => { res.resume(); res.on('end', resolve); }); req.on('error', reject); req.end(); }),
+    /** Số yêu cầu tới GitHub giả khớp biểu thức (đếm từ nhật ký của máy chủ thử). */
+    raws: (re) => (fs.readFileSync(logFile, 'utf8').match(/\[mock\] RAW [^\n]*/g) || []).filter((line) => re.test(line)).length,
     /** Chạy một đoạn trong lớp vỏ: R = shadow root của Cùi Bắp, HUB = trung tâm. */
     shell: (script, args = []) => wk.exec(`const HUB = window.__GSCB_SAFARI__._hub, R = HUB.ui.shadow; ${script}`, args),
     /** Lùi một bước trong lịch sử của tab — đúng việc cử chỉ vuốt quay lại / nút ‹ của Safari làm. */
@@ -117,11 +145,13 @@ async function session({ chaos = 'autoload', opts = {}, label, device = 'ipad', 
       return run;
     }
   };
+  current = api;
   try {
     await wk.goto(startUrl);
     if (boot) await api.inject();
     await body(api);
   } finally {
+    current = null;
     await wk.screenshot(path.join(OUT, `cuoi-${label}.png`)).catch(() => {});
     await wk.close();
     await proxy.close();
@@ -767,9 +797,14 @@ for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028
 
     await step(`Bấm "Cập nhật" trên lời nhắc → lần chạm sau chạy bản mới; bản ${V} thành "bản trước"; dữ liệu còn nguyên`, async () => {
       await s.until(() => s.shell('return !!R.querySelector(\'.toast[data-id="ban-moi"] .row button\')'), 15000, 'nút Cập nhật');
+      // Từ 4.25.0 bước này để trang TỰ TẢI LẠI THẬT (trước đây mọi bài thử đều tắt việc đó). Giao diện đang hiện là của bản
+      // CŨ, và chốt chuyển trang của bản cũ chặn mọi lệnh tải lại khi giao diện đang hiện — bản mới phải ẩn giao diện đó
+      // trước rồi mới tải lại, nếu không lời báo "Trang sẽ tự tải lại" hiện mãi mà trang đứng yên.
+      await s.wk.exec('window.__GSCB_OPTS__.noReload = false; window.__truocKhiTaiLai = 1; return true;');
       await s.shell('R.querySelector(\'.toast[data-id="ban-moi"] .row button\').click(); return true;');
       await s.until(async () => (await meta('phat-hanh'))?.dung?.build === newInfo.build, 10000, 'đã ghi lựa chọn');
-      await again(); await up();
+      await s.until(() => s.wk.exec('return window.__truocKhiTaiLai === undefined && document.readyState === "complete" && !window.__GSCB_SAFARI__'), 20000, `trang muasamcong tự tải lại (giao diện đang hiện là của bản ${V})`);
+      await s.tap(NO); await up();
       const r = await running();
       assert.deepEqual([r.version, r.build, r.hand], [newInfo.version, newInfo.build, null]);
       const st = await meta('phat-hanh');
@@ -1163,6 +1198,490 @@ numbered('TÍNH NĂNG 4.22.0 — tìm bằng câu thường, sao lưu Telegram v
       });
     });
   }
+});
+
+/* ============================================================================
+ *  4.25.0 — BỘ NẠP ĐỜI 2: dấu trang đời 2, cập nhật ngầm, bản tự mở
+ * ========================================================================== */
+const relTools = (s) => ({
+  up: () => s.until(() => s.wk.exec('const g = window.__GSCB_SAFARI__; return !!(g && g._hub && g._hub.ui && g._hub.ui.hasPage() && g._hub.tabs && g._hub.tabs.list().some(t => t.content));'), 60000, 'phần mềm khởi động'),
+  shown: () => s.until(() => s.wk.exec('const g = window.__GSCB_SAFARI__; return !!(g && g._hub && g._hub.ui && g._hub.ui.hasPage());'), 30000, 'giao diện hiện ra'),
+  running: () => s.wk.exec('const g = window.__GSCB_SAFARI__; if (!g || !g._hub) return null; const x = window.__GSCB_SRC__ || {}; return { version: g.version, build: g.build, hand: window.__GSCB_HANDOVER__ || null, src: { ref: x.ref, cached: x.cached, nap: x.nap, kieu: x.kieu, hong: x.hong, text: x.text === null ? null : typeof x.text } };'),
+  meta: (key) => s.wk.exec('return new Promise((y) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const g = q.result.transaction("meta").objectStore("meta").get(arguments[0]); g.onsuccess = () => { q.result.close(); y(g.result === undefined ? null : g.result); }; }; q.onerror = () => y(null); })', [key]),
+  slotBuild: (slot) => s.wk.exec('return new Promise((y) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const g = q.result.transaction("goi").objectStore("goi").get(arguments[0]); g.onsuccess = () => { q.result.close(); const m = /Bản dựng ([0-9a-f]{12})/.exec(String(g.result || "").slice(0, 600)); y(m ? m[1] : null); }; }; q.onerror = () => y(null); })', [slot]),
+  toasts: () => s.wk.exec('const g = window.__GSCB_SAFARI__; if (!g || !g._hub) return []; return [...g._hub.ui.shadow.querySelectorAll(".toast")].map(t => ({ id: t.dataset.id || "", title: t.querySelector("b").textContent, msg: (t.querySelector(".msg") || {}).textContent || "", buttons: [...t.querySelectorAll(".row button")].map(b => b.textContent) }));'),
+  clickToast: (id, label) => s.wk.exec('const R = window.__GSCB_SAFARI__._hub.ui.shadow; const t = R.querySelector(\'.toast[data-id="\' + arguments[0] + \'"]\'); const b = t && [...t.querySelectorAll(".row button")].find(x => x.textContent === arguments[1]); if (!b) return false; b.click(); return true;', [id, label]),
+  /** Mở Tuỳ chọn rồi đọc các dòng của mục "Mở nhanh hơn", "Khi mở trang muasamcong", "Phiên bản". */
+  async menu() {
+    await s.shell('R.querySelector(\'[data-act="menu"]\').click(); return true;');
+    await sleep(700);
+    const read = await s.shell('const q = (n) => R.querySelector(\'[data-el="\' + n + \'"]\'); return { fast: q("fast-now").textContent, copy: !q("mark2-copy").hidden, how: !q("mark2-how").hidden, auto: !q("auto-sec").hidden, mode: (R.querySelector(\'[data-auto][aria-checked="true"]\') || { dataset: {} }).dataset.auto || "", autoNote: q("auto-note").textContent, upd: q("upd-text").textContent, rel: q("rel-text").textContent };');
+    return read;
+  },
+  closeMenu: () => s.shell('R.querySelector(\'[data-act="menu-close"]\').click(); return true;')
+});
+/** Một "bản phát hành khác" của đúng mã đang thử: chỉ đổi mã bản dựng (ở dòng đầu tệp và trong gói). */
+const variantOf = (build) => { const text = BUNDLE.split(`Bản dựng ${PACK.build}`).join(`Bản dựng ${build}`).split(`"build":"${PACK.build}"`).join(`"build":"${build}"`); assert.deepEqual(bundleInfo(text), { version: PACK.version, build }); return text; };
+
+numbered('DẤU TRANG ĐỜI 2: mở từ bản lưu sẵn trong máy, không chờ GitHub; hỏi bản mới ở nền sau khi đã mở', async (index) => {
+  const file = path.join(OUT, `goi-doi-2-${index}.js`);
+  fs.writeFileSync(file, BUNDLE);
+  const OPT = { noReload: true, updateFirstMs: 900, updateGapMs: 0, updateTimeoutMs: 1500 };
+  await session({ chaos: 'autoload', label: 'doi-2', boot: false, bundleFile: file, opts: OPT }, async (s) => {
+    const t = relTools(s);
+    await step('Máy chưa có gì: dấu trang đời 2 tải tệp từ GitHub (như đời 1), phần mềm cất tệp vào máy; vừa tải xong thì không hỏi kho lần nữa', async () => {
+      await s.tap2(); await t.up();
+      const r = await t.running();
+      assert.deepEqual([r.version, r.build], [PACK.version, PACK.build]);
+      assert.deepEqual(r.src, { ref: bundleUrl(REFS[0]), cached: false, nap: NAP_VERSION, kieu: 'dau-trang', hong: '', text: null });
+      await s.until(async () => (await t.slotBuild('js')) === PACK.build, 10000, 'tệp vừa tải được cất vào ngăn js');
+      assert.equal(s.raws(/cuibap\.js -> 200/), 1);
+      await sleep(2500);
+      assert.equal(s.raws(/phien-ban\.json/), 0, 'tệp vừa tải chính là bản mới nhất: chưa cần hỏi kho');
+      assert.deepEqual((await s.state()).errors, []);
+      assertFullRun(facts(await s.tbmt()));
+    });
+    await step('Lần sau: KHÔNG có yêu cầu nào tới GitHub trước khi mở; không báo nhầm "không tải được bản mới"; mở xong mới hỏi kho (chỉ tệp phien-ban.json)', async () => {
+      await s.wk.goto(START_URL);
+      const before = s.raws(/./);
+      await s.tap2(); await t.shown();
+      assert.equal(s.raws(/./), before, 'giao diện đã hiện mà chưa có yêu cầu nào tới GitHub');
+      await t.up();
+      const r = await t.running();
+      assert.deepEqual(r.src, { ref: 'ban luu san', cached: true, nap: NAP_VERSION, kieu: 'dau-trang', hong: '', text: null });
+      assert.ok(!(await t.toasts()).some((x) => /bản lưu sẵn|bị hỏng/.test(x.title)), 'mở từ bản lưu sẵn là việc bình thường, không báo');
+      await s.until(async () => s.raws(/phien-ban\.json -> 200/) === 1, 10000, 'phần mềm hỏi kho ở nền');
+      await sleep(600);
+      assert.equal(s.raws(/cuibap\.js/), 1, 'kho vẫn là bản đang dùng: không tải lại tệp 1 MB');
+      const up = await t.meta('cap-nhat');
+      assert.ok(up && up.ok === true && up.build === PACK.build, JSON.stringify(up));
+      const diag = await s.diagnostics();
+      assert.match(diag, new RegExp(`Cách mở: dấu trang đời 2 \\(bộ nạp ${NAP_VERSION.replace(/\./g, '\\.')}\\)`));
+      assert.match(diag, /Nạp từ: ban luu san — bản lưu sẵn trong máy/);
+      assert.match(diag, /Kiểm bản mới: Kiểm lúc .*máy đang dùng bản mới nhất/);
+      assertFullRun(facts(await s.tbmt()));
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('Tuỳ chọn › Mở nhanh hơn: nói rõ đang dùng dấu trang đời 2; không mời chép mã nữa; mục Phiên bản ghi lần kiểm gần nhất', async () => {
+      const m = await t.menu();
+      assert.match(m.fast, /dấu trang đời 2: mở ngay từ bản lưu sẵn trong máy/);
+      assert.equal(m.copy, false); assert.equal(m.how, false);
+      assert.equal(m.auto, false, 'không có bản tự mở thì không hiện mục "Khi mở trang muasamcong"');
+      assert.match(m.upd, /Kiểm lúc .*máy đang dùng bản mới nhất \(/);
+      await t.closeMenu();
+    });
+    await step('Đường tới GitHub NGHẼN HẲN (không trả lời): vẫn mở ngay từ bản lưu sẵn, tìm vẫn đúng; lần hỏi kho hỏng thì ghi lại chứ không làm phiền', async () => {
+      await s.github('rawhang=1');
+      await s.wk.goto(START_URL);
+      const t0 = Date.now();
+      await s.tap2(); await t.shown();
+      const took = Date.now() - t0;
+      assert.ok(took < 8000, `giao diện hiện sau ${took} ms`);
+      await t.up();
+      assertFullRun(facts(await s.tbmt()));
+      await s.until(async () => { const up = await t.meta('cap-nhat'); return up && up.ok === false; }, 12000, 'lần hỏi kho hết hạn chờ');
+      assert.match((await t.meta('cap-nhat')).error, /quá 2 giây không có trả lời/);
+      assert.ok(!(await t.toasts()).some((x) => /bản mới|kho/i.test(x.title)), 'không có lời báo nào về việc này');
+      const m = await t.menu();
+      assert.match(m.upd, /chưa xong: quá 2 giây không có trả lời/);
+      await t.closeMenu();
+      console.log(`        GitHub không trả lời: giao diện hiện sau ${(took / 1000).toFixed(1)} s (dấu trang đời 1 ở tình huống này chờ vô hạn)`);
+      await s.github('rawhang=0');
+    });
+    await step('Người còn giữ dấu trang đời 1: Tuỳ chọn mời "Chép mã dấu trang đời 2" kèm cách dán; mã chép ra đúng từng ký tự', async () => {
+      await s.wk.goto(START_URL);
+      await s.tap(); await t.up();
+      const r = await t.running();
+      assert.ok(!r.src.nap, 'dấu trang đời 1 không ghi gì về bộ nạp'); assert.equal(r.src.cached, false);
+      const m = await t.menu();
+      assert.match(m.fast, /dấu trang đời 1: mỗi lần chạm, dấu trang tải lại cả phần mềm từ GitHub/);
+      assert.equal(m.copy, true); assert.equal(m.how, true);
+      await s.wk.exec('Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text) => { window.__chep = text; return Promise.resolve(); } } }); return true;');
+      await s.shell('R.querySelector(\'[data-act="mark2-copy"]\').click(); return true;');
+      await s.until(() => s.wk.exec('return typeof window.__chep === "string"'), 5000, 'mã được chép');
+      assert.equal(await s.wk.exec('return window.__chep'), `javascript:${MARK2}`);
+      assert.ok((await t.toasts()).some((x) => x.id === 'chep-dau-trang' && /Đã chép mã dấu trang đời 2/.test(x.title) && /Sửa › xoá hết ô địa chỉ rồi Dán/.test(x.msg)));
+      assert.match(await s.diagnostics(), /Cách mở: dấu trang đời 1 \(tải tệp mỗi lần chạm\)/);
+    });
+  });
+});
+
+numbered('CẬP NHẬT NGẦM: bản mới về máy ở nền, kiểm mã băm và cú pháp trước khi cất, chỉ thay khi người dùng đồng ý', async (index) => {
+  const file = path.join(OUT, `goi-cap-nhat-${index}.js`);
+  const serve = (text) => fs.writeFileSync(file, text);
+  const B2 = 'aaaaaaaaaaa2', B3 = 'aaaaaaaaaaa3', B4 = 'aaaaaaaaaaa4', BAD = 'bbbbbbbbbbbb';
+  const NEW2 = variantOf(B2), NEW3 = variantOf(B3), NEW4 = variantOf(B4), BROKEN = `${variantOf(BAD)}\n}}}\n`;
+  serve(BUNDLE);
+  const OPT = { noReload: true, updateFirstMs: 600000, updateGapMs: 0 };
+  await session({ chaos: 'autoload', label: 'cap-nhat', boot: false, bundleFile: file, opts: OPT }, async (s) => {
+    const t = relTools(s);
+    const check = (force) => s.wk.exec('return window.__GSCB_SAFARI__._update(arguments[0]).then((r) => JSON.parse(JSON.stringify(r)));', [force]);
+    const again = async () => { await s.wk.goto(START_URL); await s.tap2(); };
+    await step('Kho có bản mới trong lúc đang dùng: tải ở nền, cất vào máy rồi BÁO với hai nút Cập nhật / Để sau — bản đang chạy không bị đổi', async () => {
+      await s.tap2(); await t.up();
+      assertFullRun(facts(await s.tbmt()));
+      serve(NEW2);
+      await s.shell('HUB.ui.checkNow(); return true;');
+      await s.until(async () => (await t.toasts()).some((x) => x.id === 'ban-moi'), 20000, 'lời báo "Có bản mới"');
+      const toast = (await t.toasts()).find((x) => x.id === 'ban-moi');
+      assert.match(toast.title, new RegExp(`^Có bản mới ${PACK.version.replace(/\./g, '\\.')}$`));
+      assert.match(toast.msg, /Bản mới chỉ thay khi anh đồng ý\.$/);
+      assert.deepEqual(toast.buttons, ['Cập nhật', 'Để sau']);
+      assert.equal(await t.slotBuild('js'), B2, 'bản mới nằm ở ngăn js');
+      assert.equal(await t.slotBuild('dung'), PACK.build, 'bản đang dùng còn nguyên');
+      const st = await t.meta('phat-hanh');
+      assert.equal(st.dung.build, PACK.build); assert.equal(st.moi.build, B2);
+      assert.equal((await t.running()).build, PACK.build, 'phần mềm đang chạy không bị thay giữa chừng');
+      assert.match(s.mockLog(), /RAW [^\n]*phien-ban\.json -> 200/);
+    });
+    await step('"Để sau": lần mở kế tiếp bản đang dùng chạy tiếp (bản mới chạy trước rồi trao quyền), không hỏi lại, có lời nhắc còn bản mới', async () => {
+      assert.equal(await t.clickToast('ban-moi', 'Để sau'), true);
+      await s.until(async () => (await t.meta('phat-hanh'))?.hoan?.build === B2, 5000, 'ghi "để sau"');
+      await again(); await t.up();
+      const r = await t.running();
+      assert.equal(r.build, PACK.build);
+      assert.equal(r.hand?.from, B2); assert.equal(r.hand?.why, 'hoan');
+      assert.equal(r.src.cached, false, 'bản được trao quyền không bị báo nhầm là "không tải được bản mới"');
+      assert.ok(!(await t.toasts()).some((x) => /bản lưu sẵn/.test(x.title)));
+      await s.until(async () => (await t.toasts()).some((x) => x.id === 'ban-moi' && x.buttons.includes('Cập nhật')), 15000, 'lời nhắc còn bản mới');
+      assert.equal(await s.wk.exec('return document.getElementById("gscb-chon-ban") === null'), true, 'không có hộp hỏi nào chen vào');
+    });
+    await step('"Cập nhật": bản mới thành bản đang dùng, bản cũ thành bản trước; dữ liệu còn nguyên', async () => {
+      // Bước này KHÔNG tắt việc tải lại trang: trang phải tự tải lại thật. (Trước 4.25.0 mọi bài thử đều tắt bước đó, nên
+      // không ai thấy chốt chuyển trang của chính phần mềm chặn luôn lệnh tải lại này trên Safari có Navigation API.)
+      await s.wk.exec('window.__GSCB_OPTS__.noReload = false; window.__truocKhiTaiLai = 1; return true;');
+      assert.equal(await t.clickToast('ban-moi', 'Cập nhật'), true);
+      await s.until(async () => (await t.meta('phat-hanh'))?.dung?.build === B2, 10000, 'đã ghi lựa chọn');
+      assert.ok((await t.toasts()).some((x) => x.id === 'tai-lai' && /chạm lại dấu trang Cùi Bắp/.test(x.msg)), 'dấu trang không tự mở lại được: nhắc người dùng chạm');
+      await s.until(() => s.wk.exec('return window.__truocKhiTaiLai === undefined && document.readyState === "complete" && !window.__GSCB_SAFARI__'), 20000, 'trang muasamcong TỰ tải lại sau khi chọn Cập nhật');
+      await s.tap2(); await t.up();
+      const r = await t.running();
+      assert.equal(r.build, B2); assert.equal(r.hand, null);
+      const st = await t.meta('phat-hanh');
+      assert.equal(st.truoc.build, PACK.build);
+      const runs = (await s.send('GET_SEARCH_STATE'))?.runs || [];
+      assert.ok(runs.some((run) => run.status === 'SUCCESS' && run.matchCount === 115), 'lịch sử lượt tìm còn nguyên sau khi đổi bản');
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('Hai tệp trên kho CHƯA ĐỒNG BỘ (mã băm lệch): không cất, ghi rõ "đang đồng bộ"; đồng bộ xong thì lần kiểm sau nhận', async () => {
+      serve(NEW3);
+      await s.github('rawskew=1');
+      const r1 = await check(true);
+      assert.equal(r1.ok, false); assert.match(r1.error, /đang đồng bộ/);
+      assert.equal(await t.slotBuild('js'), B2, 'ngăn js không bị đụng tới');
+      await s.github('rawskew=0');
+      const r2 = await check(false);
+      assert.equal(r2.ok, true); assert.equal(r2.fresh, true); assert.equal(r2.build, B3);
+      assert.equal(await t.slotBuild('js'), B3);
+    });
+    await step('Bản mới trên kho có LỖI CÚ PHÁP (Safari này không đọc được): không bao giờ được cất; không tải lại ở mỗi lần kiểm; Tuỳ chọn nói rõ', async () => {
+      serve(BROKEN);
+      const before = s.raws(/cuibap\.js -> 200/);
+      const r1 = await check(true);
+      assert.equal(r1.ok, false); assert.equal(r1.bad, BAD);
+      assert.match(r1.error, /không chạy được trên Safari của máy này \(lỗi cú pháp\)\. Máy tiếp tục dùng bản hiện tại\./);
+      assert.equal(await t.slotBuild('js'), B3, 'bản hỏng không vào được ngăn js');
+      assert.equal(s.raws(/cuibap\.js -> 200/), before + 1);
+      const r2 = await check(false);
+      assert.equal(r2.bad, BAD);
+      assert.equal(s.raws(/cuibap\.js -> 200/), before + 1, 'lần kiểm thường không tải lại bản đã biết là hỏng');
+      const m = await t.menu();
+      assert.match(m.upd, /không chạy được trên Safari của máy này/);
+      await t.closeMenu();
+      assert.equal((await t.running()).build, B2, 'phần mềm vẫn chạy bản đang dùng');
+    });
+    await step('Bản mới nhất cất trong máy bị HỎNG (ghi dở): bộ nạp chạy bản đang dùng và báo rõ; phần mềm tự tải lại; lần mở sau trở lại bình thường', async () => {
+      serve(NEW2);                                                       // kho đang phát đúng bản máy đang dùng
+      const CORRUPT = '/* Giáo Sư Cùi Bắp 9.9.9 — tệp ghi dở. Bản dựng eeeeeeeeeeee. */\n;(function(PACK){ window.__GSCB_SAFARI__ = 1; function (';
+      await s.wk.exec('return new Promise((y, n) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const tx = q.result.transaction(["goi", "meta"], "readwrite"); tx.objectStore("goi").put(arguments[0], "js"); tx.objectStore("meta").put("eeeeeeeeeeee", "goi-ban"); tx.oncomplete = () => { q.result.close(); y(true); }; tx.onerror = () => n(tx.error); }; })', [CORRUPT]);
+      await s.wk.goto(START_URL);
+      await s.tap2({ ...OPT, updateFirstMs: 800 }); await t.up();
+      const r = await t.running();
+      assert.equal(r.build, B2);
+      assert.deepEqual([r.src.ref, r.src.cached, r.src.hong], ['ban dang dung', true, 'js']);
+      assert.ok((await t.toasts()).some((x) => /Bản mới tải về bị hỏng/.test(x.title)));
+      assert.match(await s.diagnostics(), /BẢN MỚI NHẤT TRONG MÁY KHÔNG KHỞI ĐỘNG ĐƯỢC/);
+      await s.until(async () => (await t.slotBuild('js')) === B2, 20000, 'phần mềm tự tải lại bản mới vào ngăn js');
+      assert.ok(!(await t.toasts()).some((x) => x.id === 'ban-moi'), 'sửa bản lưu sẵn thì không báo "Có bản mới"');
+      await again(); await t.up();
+      const r2 = await t.running();
+      assert.deepEqual([r2.build, r2.src.ref, r2.src.hong], [B2, 'ban luu san', '']);
+    });
+    await step('Đã bật "tự cập nhật": bản mới về máy thì chỉ báo một dòng, dùng từ lần mở sau', async () => {
+      await s.shell('R.querySelector(\'[data-act="menu"]\').click(); return true;');
+      await sleep(400);
+      await s.shell('const c = R.querySelector(\'[data-el="rel-ask"]\'); c.checked = false; c.dispatchEvent(new Event("change", { bubbles: true })); return true;');
+      await s.until(async () => (await t.meta('phat-hanh'))?.tuDong === true, 10000, 'bật tự cập nhật');
+      await t.closeMenu();
+      serve(NEW4);
+      await s.shell('HUB.ui.checkNow(); return true;');
+      await s.until(async () => (await t.toasts()).some((x) => x.id === 'ban-moi'), 20000, 'lời báo đã tải');
+      const toast = (await t.toasts()).find((x) => x.id === 'ban-moi');
+      assert.match(toast.title, /^Đã tải bản .* về máy$/); assert.deepEqual(toast.buttons, []);
+      await again(); await t.up();
+      assert.equal((await t.running()).build, B4, 'lần mở sau dùng luôn bản mới, không hỏi');
+      assert.equal(await s.wk.exec('return document.getElementById("gscb-chon-ban") === null'), true);
+    });
+    await step('Đang GHIM bản trước (Quay về bản trước): bản mới vẫn được đưa về máy ở nền, nhưng không nhắc "Có bản mới" mỗi lần', async () => {
+      const B5 = 'aaaaaaaaaaa5';
+      await s.shell('R.querySelector(\'[data-act="menu"]\').click(); return true;');
+      await sleep(600);
+      await s.shell('R.querySelector(\'[data-act="rel-previous"]\').click(); return true;');
+      await s.until(async () => (await t.meta('phat-hanh'))?.ghim === true, 10000, 'đã ghim bản trước');
+      serve(variantOf(B5));
+      await s.wk.goto(START_URL);
+      await s.tap2({ ...OPT, updateFirstMs: 700 }); await t.up();
+      const r = await t.running();
+      assert.equal(r.hand?.why, 'ghim'); assert.equal(r.build, B2, 'đang chạy bản đã ghim');
+      await s.until(async () => (await t.slotBuild('js')) === B5, 20000, 'bản mới về máy ở nền dù đang ghim bản cũ');
+      await sleep(800);
+      assert.ok(!(await t.toasts()).some((x) => x.id === 'ban-moi'), 'không nhắc "Có bản mới" khi người dùng đã chọn ở lại bản cũ');
+      assert.equal((await t.meta('phat-hanh')).dung.build, B2);
+    });
+  });
+});
+
+/** Giả lập trình quản lý userscript trong `ms` mili giây: hễ thấy một trang muasamcong MỚI (chưa chạy tệp) là chạy. Trả số lần đã chạy. */
+async function userscriptManager(s, opts, ms, stopWhen) {
+  let runs = 0;
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const fresh = await s.wk.exec('return document.readyState !== "loading" && /^muasamcong\\./.test(location.hostname) && !window.__GSCB_TU_MO__;').catch(() => false);
+    if (fresh) { await s.userscript(opts).then(() => { runs++; }, () => {}); }
+    if (stopWhen && await stopWhen(runs).catch(() => false)) break;
+    await sleep(150);
+  }
+  return runs;
+}
+
+numbered('BẢN TỰ MỞ (userscript): mở trang muasamcong là Cùi Bắp có mặt; không giành quyền của tab đang chạy; Ẩn thì để yên', async (index) => {
+  const file = path.join(OUT, `goi-tu-mo-${index}.js`);
+  const serve = (text) => fs.writeFileSync(file, text);
+  serve(BUNDLE);
+  const OPT = { updateFirstMs: 600000, updateGapMs: 0 };
+  const HOME = `${EGP}/web/guest/home`;
+  await session({ chaos: 'autoload', label: 'tu-mo', boot: false, bundleFile: file, opts: OPT }, async (s) => {
+    const t = relTools(s);
+    const opened = () => s.wk.exec('return !!window.__GSCB_SAFARI__');
+    const button = () => s.wk.exec('const h = document.getElementById("gscb-nut"); if (!h) return null; const b = h.shadowRoot.querySelector(".go"), r = b.getBoundingClientRect(), x = h.shadowRoot.querySelector(".x").getBoundingClientRect(); return { left: Math.round(r.left), bottom: Math.round(innerHeight - r.bottom), w: Math.round(r.width), h: Math.round(r.height), text: b.innerText.trim(), label: b.getAttribute("aria-label"), xw: Math.round(x.width), xh: Math.round(x.height), z: h.style.zIndex, hit: (() => { const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e ? e.id : ""; })() };');
+    const tapButton = () => s.wk.exec('document.getElementById("gscb-nut").shadowRoot.querySelector(".go").click(); return true;');
+    const visit = async (url, before) => { await s.wk.goto(url); await s.userscript(OPT, before); };
+
+    await step('Mở trang muasamcong: Cùi Bắp TỰ MỞ, không ai chạm gì; ghi đúng cách mở; nút nổi nằm dưới lớp phủ', async () => {
+      await s.userscript();
+      await t.up();
+      const r = await t.running();
+      assert.deepEqual([r.src.kieu, r.src.nap, r.src.cached], ['tu-mo', NAP_VERSION, false]);
+      assert.equal(await s.wk.exec('return document.documentElement.getAttribute("data-gscb-tu-mo")'), NAP_VERSION);
+      const b = await button();
+      assert.ok(b, 'nút nổi đã có');
+      assert.equal(b.hit, 'gscb-safari', 'khi Cùi Bắp hiện, nút nổi bị lớp phủ che (bấm không tới)');
+      assert.match(await s.diagnostics(), /Cách mở: bản tự mở \(bộ nạp [\d.]+\).* · khi mở trang: tự mở/);
+      assert.ok((await t.toasts()).some((x) => x.id === 'chao' && /Mở trang muasamcong là Cùi Bắp tự mở\./.test(x.msg)), 'lời chào lần đầu không còn bảo "chạm dấu trang"');
+      assertFullRun(facts(await s.tbmt()));
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('Bấm Ẩn: nút Cùi Bắp lộ ra (đủ lớn cho ngón tay), dòng nhắc chỉ vào nút; sang trang khác của muasamcong trong cùng tab thì KHÔNG tự mở lại; chạm nút mới mở — từ bản lưu sẵn', async () => {
+      await s.shell('R.querySelector(\'[data-act="hide"]\').click(); return true;');
+      assert.equal(await s.wk.exec('return sessionStorage.getItem("gscb.tu-mo.nghi")'), '1');
+      const b = await button();
+      assert.equal(b.hit, 'gscb-nut', 'nút nổi bấm được');
+      assert.ok(b.h >= 44 && b.w >= 44 && b.xw >= 44 && b.xh >= 44, JSON.stringify(b));
+      assert.ok(b.left >= 8 && b.left <= 24 && b.bottom >= 8 && b.bottom <= 24, `góc dưới bên trái: ${JSON.stringify(b)}`);
+      assert.equal(b.text, 'CB\nCùi Bắp'.replace('\n', b.text.includes('\n') ? '\n' : ''), b.text);
+      assert.equal(b.label, 'Mở Giáo Sư Cùi Bắp');
+      assert.ok(await s.wk.exec('return [...document.documentElement.children].some(el => /chạm nút Cùi Bắp bên dưới để mở lại/.test(el.textContent || ""))'), 'dòng nhắc sau khi ẩn chỉ vào nút');
+      await visit(HOME);
+      await sleep(2500);
+      assert.equal(await opened(), false, 'người dùng đã bấm Ẩn: tab này không tự mở lại');
+      assert.ok(await button());
+      const before = s.raws(/cuibap\.js/);
+      await tapButton();
+      await t.up();
+      assert.equal(s.raws(/cuibap\.js/), before, 'mở từ bản lưu sẵn, không tải lại');
+      assert.equal(await s.wk.exec('return sessionStorage.getItem("gscb.tu-mo.nghi")'), null, 'đã mở lại thì bỏ dấu "đang nghỉ"');
+      assert.equal((await t.running()).src.cached, true);
+    });
+    await step('Tuỳ chọn › Khi mở trang muasamcong › "Chỉ hiện nút Cùi Bắp": trang mở ra như thường, chạm nút mới mở; chọn lại "Tự mở" thì tự mở', async () => {
+      const m = await t.menu();
+      assert.equal(m.auto, true); assert.equal(m.mode, 'luon');
+      assert.match(m.fast, /Bản tự mở đang chạy/);
+      assert.match(m.autoNote, /Mở gói thầu ra tab mới thì tab đang chạy không bị giành quyền/);
+      await s.shell('R.querySelector(\'[data-auto="nut"]\').click(); return true;');
+      assert.equal(await s.wk.exec('return localStorage.getItem("gscb.tu-mo")'), 'nut');
+      assert.equal(await s.shell('return R.querySelector(\'[data-auto][aria-checked="true"]\').dataset.auto'), 'nut');
+      await t.closeMenu();
+      await visit(START_URL);
+      await sleep(2500);
+      assert.equal(await opened(), false);
+      await tapButton(); await t.up();
+      await t.menu();
+      await s.shell('R.querySelector(\'[data-auto="luon"]\').click(); return true;');
+      assert.equal(await s.wk.exec('return localStorage.getItem("gscb.tu-mo")'), null);
+      await t.closeMenu();
+      await visit(START_URL);
+      await t.up();
+    });
+    await step('Cùi Bắp đang chạy ở TAB KHÁC: tab mới không tự mở (mở một gói thầu ra tab mới không làm tab đang chạy bị dừng); chạm nút thì mở ở đây', async () => {
+      await s.wk.goto(HOME);
+      // Một ngữ cảnh cùng nguồn khác giữ khoá — đúng như tab kia đang chạy Cùi Bắp.
+      await s.wk.exec('const f = document.createElement("iframe"); f.id = "tab-kia"; document.body.appendChild(f); window.__giu = f.contentWindow.navigator.locks.request("gscb-safari-dang-chay", { steal: true }, () => new Promise(() => {})); return true;');
+      await sleep(400);
+      await s.userscript(OPT);
+      await sleep(3000);
+      assert.equal(await opened(), false, 'không giành quyền của tab đang chạy');
+      assert.ok(await button());
+      await tapButton(); await t.up();
+    });
+    await step('Biểu tượng trên Màn hình chính (địa chỉ có đuôi #cuibap): mở ngay cả khi đang để "chỉ hiện nút", rồi gỡ đuôi khỏi địa chỉ', async () => {
+      await s.wk.exec('localStorage.setItem("gscb.tu-mo", "nut"); return true;');
+      await visit(`${START_URL}#cuibap`);
+      await t.up();
+      assert.equal(await s.wk.exec('return location.hash'), '');
+      assert.equal(await s.wk.url(), START_URL);
+    });
+    await step('Cập nhật khi dùng bản tự mở: bấm Cập nhật → trang TỰ tải lại → Cùi Bắp TỰ MỞ LẠI bằng bản mới (dù đang để "chỉ hiện nút")', async () => {
+      const B2 = 'cccccccccccc';
+      serve(variantOf(B2));
+      await s.shell('HUB.ui.checkNow(); return true;');
+      await s.until(async () => (await t.toasts()).some((x) => x.id === 'ban-moi'), 20000, 'lời báo "Có bản mới"');
+      await s.wk.exec('window.__dauTrangCu = 1; return true;');
+      assert.equal(await t.clickToast('ban-moi', 'Cập nhật'), true);
+      await s.until(async () => (await t.toasts()).some((x) => x.id === 'tai-lai'), 5000, 'lời báo tải lại');
+      assert.match((await t.toasts()).find((x) => x.id === 'tai-lai').msg, /Trang sẽ tự tải lại rồi Cùi Bắp tự mở lại\./);
+      const runs = await userscriptManager(s, OPT, 40000, async () => (await t.running().catch(() => null))?.build === B2 && await s.wk.exec('return window.__dauTrangCu === undefined'));
+      assert.equal(runs, 1, 'trang tải lại đúng một lần');
+      await t.up();
+      const r = await t.running();
+      assert.equal(r.build, B2); assert.equal(r.src.kieu, 'tu-mo');
+      assert.equal(await s.wk.exec('return sessionStorage.getItem("gscb.mo-lai")'), null, 'dấu "mở lại" dùng một lần');
+      assert.equal((await t.meta('phat-hanh')).truoc.build, PACK.build);
+      await s.wk.exec('localStorage.removeItem("gscb.tu-mo"); return true;');
+    });
+    await step('Trong KHUNG thì không làm gì (Cùi Bắp tự dựng nhiều khung e-GP); trình quản lý chạy mã ở "thế giới riêng" thì cả đoạn được chuyển sang trang và vẫn tự mở', async () => {
+      const inFrame = await s.wk.exec('const f = document.createElement("iframe"); document.body.appendChild(f); f.contentWindow.eval(arguments[0]); const out = { mark: typeof f.contentWindow.__GSCB_TU_MO__, nut: !!f.contentDocument.getElementById("gscb-nut") }; f.remove(); return out;', [USERSCRIPT]);
+      assert.deepEqual(inFrame, { mark: 'undefined', nut: false });
+      await s.wk.goto(START_URL);
+      await s.userscript(OPT, 'window.browser = { runtime: { id: "tien-ich-gia" } }; window.__scripts = document.scripts.length;');
+      await t.up();
+      assert.equal(await s.wk.exec('return typeof window.__GSCB_TU_MO__.open'), 'function');
+      assert.equal((await t.running()).src.kieu, 'tu-mo');
+      assert.deepEqual((await s.state()).errors, []);
+    });
+  });
+  await session({ chaos: 'autoload', label: 'tu-mo-iphone', boot: false, bundleFile: file, opts: OPT, device: 'iphone' }, async (s) => {
+    const t = relTools(s);
+    await step('iPhone 390×844: tự mở; bấm Ẩn thì nút nổi nằm gọn trong màn hình, không che quá một góc', async () => {
+      await s.userscript(); await t.up();
+      await s.shell('R.querySelector(\'[data-act="hide"]\').click(); return true;');
+      const b = await s.wk.exec('const h = document.getElementById("gscb-nut"), r = h.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: innerWidth, hh: innerHeight };');
+      assert.ok(b.left >= 0 && b.right <= b.w && b.bottom <= b.hh && b.right - b.left <= b.w * 0.6 && b.bottom - b.top <= 60, JSON.stringify(b));
+    });
+  });
+});
+
+numbered('BẢN TỰ MỞ trên Safari ĐỜI CŨ khi e-GP có mã chống nhúng khung: trang bị tải lại MỘT lần rồi vào chế độ hạn chế — không lặp', async () => {
+  const OPT = { noNavigationApi: true, updateFirstMs: 600000 };
+  await session({ chaos: 'autoload,bust', label: 'tu-mo-doi-cu', boot: false, opts: OPT }, async (s) => {
+    await step('Tự mở → trang e-GP trong khung "nhảy ra" làm tải lại trang → tự mở lần hai nhận ra và vào chế độ hạn chế; sau đó trang đứng yên', async () => {
+      const restricted = () => s.wk.exec('const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.tabs && h.tabs.list().some(t => t.kind === "top" && t.content));');
+      const runs = await userscriptManager(s, OPT, 90000, restricted);
+      assert.equal(runs, 2, 'tệp tự mở chạy đúng hai lần: lần đầu và sau MỘT lần tải lại');
+      assert.equal(await restricted(), true);
+      const more = await userscriptManager(s, OPT, 8000);
+      assert.equal(more, 0, 'không còn lần tải lại nào nữa');
+      assert.match(await s.diagnostics(), /HẠN CHẾ/);
+      assertFullRun(facts(await s.tbmt()));
+    });
+  });
+});
+
+/* ============================================================================
+ *  4.25.0 — APP iOS, PHẦN CHẠY TRONG TRANG
+ *
+ *  App (thư mục ios-app) là vỏ gốc quanh WKWebView. Phần Swift chỉ dựng được trên máy Mac (CI có một lượt chạy trên máy
+ *  mô phỏng iPad — .github/workflows/app-ios.yml); còn MỌI thứ chạy trong trang thì thử được ngay ở đây, trong nhân
+ *  WebKit: đoạn mã app tiêm vào trang (nap-app.js), tệp kèm theo app, lời nhắn giữa trang và phần gốc, và chính kịch
+ *  bản thử mà máy mô phỏng sẽ chạy (ios-app/scripts/thu-nghiem.js). Phần gốc được thay bằng một bản giả ghi lại
+ *  mọi lời nhắn nó nhận.
+ * ========================================================================== */
+numbered('APP iOS (phần chạy trong trang): tự mở bằng tệp kèm theo app khi GitHub không vào được; lần sau mở từ bản lưu sẵn; cửa sổ phụ không mở Cùi Bắp', async () => {
+  const BOOT = appBootstrap();
+  const PROBE = fs.readFileSync(path.join(ROOT, 'ios-app/scripts/thu-nghiem.js'), 'utf8');
+  /* Phần gốc giả: window.webkit.messageHandlers.gscb. `role`: vai trò cửa sổ mà nó trả lời. */
+  const HOST = `window.__tin = []; window.webkit = { messageHandlers: { gscb: { postMessage(message) {
+      window.__tin.push(JSON.parse(JSON.stringify(message)));
+      if (message.type === 'vai-tro') return Promise.resolve(window.__vaiTro || 'chinh');
+      if (message.type === 'seed') return window.__kemTheo ? Promise.resolve(window.__kemTheo) : Promise.reject(new Error('app không kèm tệp'));
+      if (message.type === 'san-sang' || message.type === 'giu-thuc') return Promise.resolve(true);
+      return Promise.reject(new Error('không hiểu'));
+    } } } };`;
+  const OPT = { updateFirstMs: 600000 };
+  const launch = (s, { seed = true, role = 'chinh' } = {}) => s.wk.exec(`window.__GSCB_OPTS__ = arguments[0]; window.__vaiTro = arguments[2]; window.__kemTheo = arguments[1]; ${HOST}\n${BOOT}\n; return true;`, [OPT, seed ? BUNDLE : null, role]);
+  const tin = (s, type) => s.wk.exec('return (window.__tin || []).filter(m => m.type === arguments[0]);', [type]);
+  await session({ chaos: 'autoload', label: 'app-ios', boot: false, opts: OPT, hosts: HOSTS.filter((h) => h !== 'raw.githubusercontent.com') }, async (s) => {
+    const t = relTools(s);
+    await step('Lần chạy đầu, GitHub KHÔNG vào được: app đưa tệp kèm theo, Cùi Bắp tự mở, báo "sẵn sàng" cho phần gốc, cất tệp vào máy; lời chào viết cho app', async () => {
+      await launch(s);
+      await t.up();
+      const r = await t.running();
+      assert.deepEqual(r.src, { ref: 'ban kem theo app', cached: false, nap: NAP_VERSION, kieu: 'app', hong: '', text: null });
+      assert.equal((await tin(s, 'seed')).length, 1, 'xin tệp kèm theo đúng một lần');
+      assert.equal(s.proxy.refused.has('raw.githubusercontent.com'), false, 'có tệp kèm theo thì không cần hỏi GitHub lúc mở');
+      await s.until(async () => (await tin(s, 'san-sang')).length === 1, 10000, 'lời báo sẵn sàng');
+      assert.deepEqual(await tin(s, 'san-sang'), [{ type: 'san-sang', version: PACK.version, build: PACK.build }]);
+      await s.until(async () => (await t.slotBuild('js')) === PACK.build, 10000, 'tệp kèm theo được cất vào ngăn js');
+      const hello = (await t.toasts()).find((x) => x.id === 'chao');
+      assert.ok(hello && /app Cùi Bắp/.test(hello.title) && /lưu trong app trên máy này/.test(hello.msg) && !/dấu trang|Safari/.test(hello.msg), JSON.stringify(hello));
+      assert.match(await s.diagnostics(), new RegExp(`Cách mở: app \\(bộ nạp ${NAP_VERSION.replace(/\./g, '\\.')}\\)`));
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('Giữ máy thức trong app: nhờ hệ điều hành (lời nhắn "giu-thuc"), không phụ thuộc khoá màn hình của trang web', async () => {
+      await s.shell('R.querySelector(\'[data-act="menu"]\').click(); return true;');
+      await sleep(400);
+      assert.equal(await s.shell('return R.querySelector(\'[data-el="wake"]\').disabled'), false);
+      await s.shell('const c = R.querySelector(\'[data-el="wake"]\'); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); return true;');
+      await s.until(async () => (await tin(s, 'giu-thuc')).some((m) => m.on === true), 5000, 'lời nhờ giữ máy thức');
+      await s.until(() => s.shell('return /Đang giữ màn hình sáng/.test(R.querySelector(\'[data-el="wake-note"]\').textContent)'), 5000, 'ghi chú "đang giữ"');
+      await s.shell('const c = R.querySelector(\'[data-el="wake"]\'); c.checked = false; c.dispatchEvent(new Event("change", { bubbles: true })); return true;');
+      await s.until(async () => (await tin(s, 'giu-thuc')).at(-1)?.on === false, 5000, 'lời nhờ thôi giữ');
+      const m = await t.menu();
+      assert.match(m.fast, /Anh đang dùng app Cùi Bắp/);
+      assert.equal(m.copy, false);
+      await t.closeMenu();
+    });
+    await step('Kịch bản thử của máy mô phỏng (ios-app/scripts/thu-nghiem.js) chạy trọn: tìm "Lâm Đồng · Xây lắp" ra 137 · 115, không lỗi', async () => {
+      const out = JSON.parse(await s.wk.exec('const f = new (Object.getPrototypeOf(async function () {}).constructor)(arguments[0]); return f();', [PROBE]));
+      assert.equal(out.ok, true, JSON.stringify(out).slice(0, 600));
+      assert.deepEqual(out.run, { status: 'SUCCESS', source: 137, matched: 115, partial: false });
+      assert.deepEqual([out.src.kieu, out.src.ref, out.app, out.mode], ['app', 'ban kem theo app', true, 'frame']);
+      assert.deepEqual(out.errors, []);
+      assert.ok(out.bar.scroll <= out.bar.client + 1, JSON.stringify(out.bar));
+    });
+    await step('Mở lại app: Cùi Bắp mở từ bản lưu sẵn, KHÔNG xin tệp kèm theo nữa; bấm Ẩn thì dòng nhắc không nói tới dấu trang', async () => {
+      await s.wk.goto(START_URL);
+      await launch(s);
+      await t.up();
+      const r = await t.running();
+      assert.deepEqual([r.src.ref, r.src.cached, r.src.kieu], ['ban luu san', true, 'app']);
+      assert.equal((await tin(s, 'seed')).length, 0);
+      assert.ok(!(await t.toasts()).some((x) => /bản lưu sẵn/.test(x.title)));
+      await s.shell('R.querySelector(\'[data-act="hide"]\').click(); return true;');
+      assert.ok(await s.wk.exec('return [...document.documentElement.children].some(el => (el.textContent || "").trim() === "Cùi Bắp đang ẩn.")'), 'dòng nhắc của app');
+    });
+    await step('Cửa sổ PHỤ của app (bản in, trang mở thêm): đoạn mã tiêm hỏi vai trò rồi đứng yên — cửa sổ chính không bị giành quyền', async () => {
+      await s.wk.goto(START_URL);
+      await launch(s, { role: 'phu' });
+      await sleep(2500);
+      assert.equal(await s.wk.exec('return typeof window.__GSCB_SAFARI__'), 'undefined');
+      assert.deepEqual((await s.wk.exec('return window.__tin.map(m => m.type)')), ['vai-tro']);
+    });
+    await step('Trang KHÔNG phải muasamcong, và trang nằm trong khung: đoạn mã tiêm không làm gì', async () => {
+      const inFrame = await s.wk.exec(`const f = document.createElement('iframe'); document.body.appendChild(f); f.contentWindow.eval(arguments[0]); const out = typeof f.contentWindow.__GSCB_APP__; f.remove(); return out;`, [`${HOST}\n${BOOT}`]);
+      assert.equal(inFrame, 'undefined');
+      assert.match(BOOT, /if \(!\/\^muasamcong\\\.\(mof\|mpi\)\\\.gov\\\.vn\$\/\.test\(location\.hostname\)\) return;/);
+    });
+  });
 });
 
 const picked = ONLY.length ? ONLY.map((n) => scenarios[n - 1]).filter(Boolean) : QUICK ? scenarios.slice(0, 2) : scenarios;

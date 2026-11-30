@@ -1,6 +1,14 @@
 /* ============================================================================
  *  KHỞI ĐỘNG
  * ========================================================================== */
+/* APP iOS (4.25.0). Khi chạy trong app (thư mục ios-app), đoạn mã app tiêm vào trang đặt sẵn __GSCB_APP__.ask() để nói
+   chuyện với phần gốc của app: 'san-sang' (giao diện đã lên — app gỡ màn chờ của nó), 'giu-thuc' (giữ màn hình sáng
+   bằng lệnh của hệ điều hành). Ngoài app thì không có gì để gọi và hàm này trả undefined. */
+const inApp = () => { try { return Boolean(TOP.__GSCB_APP__ && typeof TOP.__GSCB_APP__.ask === 'function'); } catch { return false; } };
+function hostNotify(type, more) {
+  if (!inApp()) return Promise.resolve(undefined);
+  try { return Promise.resolve(TOP.__GSCB_APP__.ask(type, more)).catch(() => undefined); } catch { return Promise.resolve(undefined); }
+}
 function startBackground() {
   return new Promise((resolve, reject) => {
     const frame = TOP.document.createElement('iframe');
@@ -67,6 +75,10 @@ function guardTopNavigation() {
     TOP.navigation.addEventListener('navigate', (event) => {
       if (!hub.ui.visible() || event.userInitiated || !event.cancelable) return;
       if (event.hashChange || event.destination?.sameDocument || event.downloadRequest != null) return;
+      // Chính phần mềm vừa ra lệnh tải lại trang (đổi bản, nút "Tải lại trang"): không tự chặn mình. Lỗi có từ 4.22.0,
+      // lộ ra khi bài thử lần đầu KHÔNG tắt bước tải lại (30/11/2026): lệnh location.reload() của phần mềm không được
+      // tính là "người dùng tự bấm", nên chốt này chặn luôn — lời báo "Trang sẽ tự tải lại" hiện mãi mà trang đứng yên.
+      if (Date.now() < hub.guard.letUntil) return;
       event.preventDefault();
       hub.guard.blocked++;
       note('info', 'trang chính', `Đã chặn trang muasamcong tự chuyển sang ${clampText(String(event.destination?.url || '').split('?')[1] || event.destination?.url, 120)} để Cùi Bắp không bị đóng.`);
@@ -146,7 +158,8 @@ async function boot() {
     version: PACK.version, build: PACK.build,
     show: () => hub.ui.show(), hide: () => hub.ui.hide(),
     diagnostics: () => hub.ui.diagnosticsText(),
-    _hub: hub, _journal: journal, _timing: hub.timing
+    _hub: hub, _journal: journal, _timing: hub.timing,
+    _update: (force) => checkForUpdate({ force: Boolean(force) })          // cho bài kiểm thử: hỏi kho ngay
   };
   try {
     hub.store = createStore();
@@ -177,11 +190,19 @@ async function boot() {
     hub.timing.ui = Date.now() - started;
     // Giao diện đã lên: ghi nhận bản này mở được trên máy này (xem 80-phat-hanh.js).
     void hub.store.setMeta(REL.ok, { build: PACK.build, at: Date.now() });
+    void hostNotify('san-sang', { version: PACK.version, build: PACK.build });
     // Lần đầu trên máy này: các trang của tiện ích viết cho Chrome, nói rõ một lần cho khỏi hiểu lầm.
-    if (!installed) hub.ui.toast({ id: 'chao', title: 'Cùi Bắp đang chạy ngay trên Safari', seconds: 20,
-      message: 'Dữ liệu lưu trong Safari của máy này, không gửi đi đâu. Mỗi lần mở lại trang muasamcong, chạm dấu trang Cùi Bắp một lần. Cỡ chữ và giao diện tối nằm ở nút Tuỳ chọn.' });
+    if (!installed) hub.ui.toast({ id: 'chao', title: inApp() ? 'Chào anh đến với app Cùi Bắp' : 'Cùi Bắp đang chạy ngay trên Safari', seconds: 20,
+      message: inApp() ? 'Dữ liệu lưu trong app trên máy này, không gửi đi đâu. Cỡ chữ và giao diện tối nằm ở nút Tuỳ chọn.'
+        : `Dữ liệu lưu trong Safari của máy này, không gửi đi đâu. ${autoOpener() ? 'Mở trang muasamcong là Cùi Bắp tự mở.' : 'Mỗi lần mở lại trang muasamcong, chạm dấu trang Cùi Bắp một lần.'} Cỡ chữ và giao diện tối nằm ở nút Tuỳ chọn.` });
     if (!hub.store.isPersistent()) hub.ui.toast({ title: 'Dữ liệu chưa lưu được xuống máy', message: 'Safari đang chặn lưu trữ (duyệt riêng tư?). Kết quả vẫn xem được nhưng sẽ mất khi đóng tab.', sticky: true });
-    if (TOP.__GSCB_SRC__?.cached) hub.ui.toast({ title: 'Đang dùng bản lưu sẵn trên máy', message: 'Không tải được bản mới nhất (mạng yếu hoặc GitHub không vào được). Phần mềm vẫn chạy bằng bản lần trước.' });
+    // Dấu trang đời 1 phải tải được tệp mới chạy; nó dùng bản lưu sẵn nghĩa là mạng có chuyện → báo. Bộ nạp đời 2
+    // (dấu trang đời 2, bản tự mở, app) LUÔN mở từ bản lưu sẵn — đó là việc bình thường, không báo.
+    if (TOP.__GSCB_SRC__?.cached && !TOP.__GSCB_SRC__.nap) hub.ui.toast({ title: 'Đang dùng bản lưu sẵn trên máy', message: 'Không tải được bản mới nhất (mạng yếu hoặc GitHub không vào được). Phần mềm vẫn chạy bằng bản lần trước.' });
+    if (TOP.__GSCB_SRC__?.hong) hub.ui.toast({ title: 'Bản mới tải về bị hỏng', sticky: true, message: 'Bản mới nhất cất trong máy không khởi động được, nên phần mềm đang chạy bằng bản trước đó. Phần mềm sẽ tự tải lại bản mới; anh không phải làm gì.' });
+    // Hỏi kho có bản mới không — ở nền, sau khi đã mở xong (xem "CẬP NHẬT NGẦM" trong 80-phat-hanh.js). Bản được trao
+    // quyền thì không tự hỏi: bản trao quyền (bản mới nhất trong máy) đã lo việc đó.
+    if (!TOP.__GSCB_HANDOVER__) startUpdateWatch(() => hub.ui, () => Boolean(hub.retired));
     if (TOP.location.hostname !== EGP_HOSTS[0]) hub.ui.toast({ title: 'Anh đang ở địa chỉ cũ của e-GP', sticky: true, link: `https://${EGP_HOSTS[0]}/vi/web/guest/contractor-selection?render=search`,
       message: `Phần mềm chạy đúng nhất ở ${EGP_HOSTS[0]}. Chạm "Mở" để sang địa chỉ mới, rồi chạm lại dấu trang Cùi Bắp.` });
 

@@ -1,0 +1,46 @@
+# Dự án Xcode của app iOS "Cùi Bắp", viết cho XcodeGen (https://github.com/yonaskolb/XcodeGen):
+#   brew install xcodegen && node ios-app/scripts/chuan-bi.mjs && (cd ios-app && xcodegen generate)
+# Tệp .xcodeproj KHÔNG nằm trong kho: nó được sinh lại từ tệp này mỗi lần dựng (CI cũng làm vậy).
+name: CuiBap
+options:
+  bundleIdPrefix: vn.giaosucuibap
+  deploymentTarget:
+    iOS: "16.4"          # cùng mức tối thiểu với bản Safari (xem safari/README.md)
+  createIntermediateGroups: true
+  developmentLanguage: vi
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "4.25.0"       # chuan-bi.mjs ghi lại theo số bản của phần mềm
+    CURRENT_PROJECT_VERSION: "1"      # quy trình TestFlight đặt theo số lượt chạy
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    GENERATE_INFOPLIST_FILE: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  CuiBap:
+    type: application
+    platform: iOS
+    sources:
+      - path: CuiBap
+        excludes:
+          - "Resources/**"
+          - "Info.plist"
+      - path: CuiBap/Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: vn.giaosucuibap.app
+        PRODUCT_NAME: CuiBap
+        INFOPLIST_FILE: CuiBap/Info.plist
+        CODE_SIGN_STYLE: Automatic
+schemes:
+  CuiBap:
+    build:
+      targets:
+        CuiBap: all
+    run:
+      config: Debug
+    archive:
+      config: Release

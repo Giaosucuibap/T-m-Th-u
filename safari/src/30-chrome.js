@@ -12,7 +12,7 @@ const hub = {
   ui: null,               // khung giao diện + thanh trên cùng (50-ui.js)
   alarms: null,
   notifications: null,
-  guard: { blocked: 0 },  // số lần chặn trang muasamcong tự chuyển trang (90-main.js)
+  guard: { blocked: 0, letUntil: 0 },  // số lần chặn trang muasamcong tự chuyển trang; hạn cho chính phần mềm tải lại trang (90-main.js)
   timing: {},             // mốc khởi động (ms): nền, giao diện, nối e-GP
   retired: false          // tab này đã nhường quyền chạy cho một tab Safari khác
 };

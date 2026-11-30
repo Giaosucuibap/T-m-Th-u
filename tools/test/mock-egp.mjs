@@ -4,6 +4,8 @@
 import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -238,6 +240,11 @@ function datasetFor(env) {
  *                 (vẫn cho script nội tuyến và blob:).
  *   nobranch    : raw.githubusercontent.com giả báo 404 cho mọi nhánh trừ `main`
  *                 (nhánh phát triển đã bị xoá sau khi gộp).
+ *   rawms=N     : mỗi phản hồi của GitHub giả về chậm N ms (đường truyền quốc tế xa, bắt tay lâu).
+ *   rawkbps=N   : thân phản hồi của GitHub giả nhỏ giọt N kilobit/giây (4G yếu ở công trường).
+ *   rawhang     : GitHub giả nhận kết nối rồi IM LẶNG (đường truyền nghẽn hẳn, không báo lỗi).
+ *   rawskew     : phien-ban.json ghi mã băm của một bản KHÁC tệp cuibap.js đang phát (hai tệp
+ *                 chưa kịp đồng bộ trên máy chủ phân phối).
  *   real        : dữ liệu giống thật (mock-real.mjs): tên dài, 34 tỉnh/thành kèm tên cũ, lọc thật theo mã tỉnh. */
 const SHAPE = (String(process.env.MOCK_CHAOS || '').match(/shape=([a-z]+)/) || [])[1] || '';
 const CHAOS = Object.fromEntries(String(process.env.MOCK_CHAOS || '').split(',').filter(Boolean)
@@ -253,6 +260,36 @@ const PAGE_HTML = fs.readFileSync(path.join(HERE, 'mock-page.html'), 'utf8')
 const pageHeaders = () => ({ 'content-type': 'text/html;charset=UTF-8', ...(CHAOS.xfo ? { 'x-frame-options': CHAOS.xfo === 2 ? 'SAMEORIGIN' : 'DENY' } : {}),
   ...(CHAOS.csp ? { 'content-security-policy': "script-src 'self' 'unsafe-inline' blob:" } : {}) });
 
+/* GitHub giả (raw.githubusercontent.com) cho bản Safari: bài thử ánh xạ tên miền đó về đây, để DẤU TRANG THẬT tải
+   safari/dist/cuibap.js đúng như trên iPad. MOCK_BUNDLE = tệp cuibap.js cần phát (đọc lại ở MỖI yêu cầu — bài thử
+   chép đè tệp là "phát hành bản mới"). phien-ban.json tính từ chính tệp đó, trừ khi có MOCK_MANIFEST. Các tệp khác
+   của safari/dist (cuibap.user.js, cuibap.meta.js, dau-trang-2.txt) lấy ở thư mục MOCK_DIST. */
+const gzipCache = new Map();
+function rawGzip(etag, body) {
+  if (!gzipCache.has(etag)) { if (gzipCache.size > 6) gzipCache.clear(); gzipCache.set(etag, zlib.gzipSync(body, { level: 6 })); }
+  return gzipCache.get(etag);
+}
+function rawFile(name) {
+  try {
+    if (name === 'cuibap.js') return process.env.MOCK_BUNDLE ? fs.readFileSync(process.env.MOCK_BUNDLE) : null;
+    if (name === 'phien-ban.json') {
+      if (process.env.MOCK_MANIFEST) return fs.readFileSync(process.env.MOCK_MANIFEST);
+      if (!process.env.MOCK_BUNDLE) return null;
+      const code = fs.readFileSync(process.env.MOCK_BUNDLE);
+      const head = code.subarray(0, 600).toString('utf8');
+      const m = /Giáo Sư Cùi Bắp (\d+\.\d+\.\d+)[^\n]*?Bản dựng ([0-9a-f]{12})/.exec(head);
+      if (!m) return null;
+      let notes = [];
+      // Gói dữ liệu PACK nằm ở CUỐI hàm bao: })({"version":…,"build":…,"notes":[…],…
+      const text = code.toString('utf8'), at = text.indexOf('\n})({"version":');
+      try { notes = JSON.parse((/"notes":(\[(?:"(?:[^"\\]|\\.)*",?)*\])/.exec(at >= 0 ? text.slice(at, at + 8000) : '') || [])[1] || '[]'); } catch { /* không có ghi chú */ }
+      const sha256 = CHAOS.rawskew ? createHash('sha256').update('một bản khác').digest('hex') : createHash('sha256').update(code).digest('hex');
+      return Buffer.from(`${JSON.stringify({ version: m[1], build: m[2], bytes: code.length, sha256, ghiChu: notes }, null, 2)}\n`);
+    }
+    return process.env.MOCK_DIST ? fs.readFileSync(path.join(process.env.MOCK_DIST, name)) : null;
+  } catch { return null; }
+}
+
 const server = https.createServer(
   {
     key: fs.readFileSync(path.join(HERE, 'certs/key.pem')),
@@ -265,10 +302,43 @@ const server = https.createServer(
        TRANG THẬT tải safari/dist/cuibap.js đúng như trên iPad (văn bản thuần, cho mọi nguồn
        đọc). MOCK_BUNDLE = đường dẫn tệp cần phát. */
     if (/^raw\.githubusercontent\.com(?::\d+)?$/i.test(req.headers.host || '')) {
-      const ok = /\/safari\/dist\/cuibap\.js$/.test(url.pathname) && process.env.MOCK_BUNDLE && (!CHAOS.nobranch || /\/main\/safari\//.test(url.pathname));
-      console.log(`[mock] RAW ${url.pathname} -> ${ok ? 200 : 'KHÔNG CÓ'}`);
-      res.writeHead(ok ? 200 : 404, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', 'cache-control': 'max-age=300' });
-      res.end(ok ? fs.readFileSync(process.env.MOCK_BUNDLE) : '404: Not Found');
+      const name = (/\/safari\/dist\/(cuibap\.js|phien-ban\.json|cuibap\.user\.js|cuibap\.meta\.js|dau-trang-2\.txt)$/.exec(url.pathname) || [])[1];
+      const body = name && (!CHAOS.nobranch || /\/main\/safari\//.test(url.pathname)) ? rawFile(name) : null;
+      if (CHAOS.rawhang) { console.log(`[mock] RAW ${url.pathname} -> IM LẶNG`); return; }
+      const send = () => {
+        const base = { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', 'cache-control': 'max-age=300' };
+        if (!body) { console.log(`[mock] RAW ${url.pathname} -> KHÔNG CÓ`); res.writeHead(404, base); res.end('404: Not Found'); return; }
+        // Như GitHub thật: có ETag (trình duyệt hỏi lại bằng If-None-Match → 304 không kèm thân) và nén gzip.
+        const etag = `W/"${createHash('sha256').update(body).digest('hex').slice(0, 32)}"`;
+        if (req.headers['if-none-match'] === etag) { console.log(`[mock] RAW ${url.pathname} -> 304`); res.writeHead(304, { ...base, etag }); res.end(); return; }
+        const gzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+        const wire = gzip ? rawGzip(etag, body) : body;
+        console.log(`[mock] RAW ${url.pathname} -> 200 (${wire.length} byte${gzip ? ', gzip' : ''})`);
+        res.writeHead(200, { ...base, etag, ...(gzip ? { 'content-encoding': 'gzip' } : {}), 'content-length': wire.length });
+        if (!CHAOS.rawkbps) { res.end(wire); return; }
+        // Nhỏ giọt: mỗi 100 ms một mẩu, đúng tốc độ đã cho.
+        const chunk = Math.max(256, Math.round(Number(CHAOS.rawkbps) * 1000 / 8 / 10));
+        let at = 0;
+        const timer = setInterval(() => {
+          if (res.destroyed) { clearInterval(timer); return; }
+          res.write(wire.subarray(at, at + chunk)); at += chunk;
+          if (at >= wire.length) { clearInterval(timer); res.end(); }
+        }, 100);
+      };
+      if (CHAOS.rawms) setTimeout(send, Number(CHAOS.rawms)); else send();
+      return;
+    }
+
+    /* Đổi "thời tiết" của GitHub giả GIỮA bài thử: /__mock/github?rawhang=1 · ?rawhang=0&rawms=800 … Chỉ nhận các
+       khoá raw* (xem danh sách ở trên); giá trị rỗng hoặc 0 là tắt. */
+    if (url.pathname === '/__mock/github') {
+      for (const [key, value] of url.searchParams) {
+        if (!/^raw[a-z]+$/.test(key)) continue;
+        if (value === '' || value === '0') delete CHAOS[key]; else CHAOS[key] = Number(value) || true;
+      }
+      console.log(`[mock] GITHUB GIẢ đổi chế độ: ${JSON.stringify(Object.fromEntries(Object.entries(CHAOS).filter(([key]) => key.startsWith('raw'))))}`);
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{"ok":true}');
       return;
     }
 

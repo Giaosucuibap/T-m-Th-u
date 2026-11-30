@@ -1,0 +1,6 @@
+# Sinh lại mỗi lần dựng: dự án Xcode (từ project.yml) và tệp web kèm theo app (từ safari/build.mjs).
+*.xcodeproj
+CuiBap/Resources/Web/
+build/
+DerivedData/
+ket-qua/
