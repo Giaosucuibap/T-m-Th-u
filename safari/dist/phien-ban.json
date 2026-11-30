@@ -1,16 +1,16 @@
 {
-  "version": "4.23.0",
-  "build": "dae03b85bb4d",
-  "bytes": 3208761,
-  "sha256": "12e024f1a886756fd3ea10c51872aff919579e4426d32ebeaf9b0b8ccab7347f",
+  "version": "4.24.0",
+  "build": "645c660e5b8e",
+  "bytes": 3282711,
+  "sha256": "cf601b1bbf5b76520da159707549d1081df4f86f358a137b38871e0894dfcd00",
   "ghiChu": [
-    "Sửa bảng bị bóp cột: tên nhà thầu, tên gói nay đọc được trên 2–3 dòng; cột số chỉ rộng bằng con số.",
-    "Bảng nhiều cột cuộn ngang trong khung riêng, cột tên đứng yên; chạm tiêu đề cột để sắp xếp.",
-    "Ô Tỉnh/thành phố có danh sách riêng: gõ \"dong nai\", \"tp\", \"hcm\" hay tên tỉnh cũ đều ra, không cần dấu.",
-    "Danh mục tỉnh, thành lấy thẳng từ e-GP nên theo tên mới: đã có Thành phố Đồng Nai.",
-    "Ô Xã/phường và Ban QLDA cũng có danh sách cuộn được, gõ không dấu.",
-    "iPad cầm dọc: biểu mẫu xếp lại hai cột, không còn ô bị cắt chữ.",
-    "iPhone: bảng thành thẻ, không phải vuốt ngang.",
+    "Trang chủ \"Hôm nay\": mở ra là thấy gói sắp đóng thầu, gói mới ghi nhận và bộ săn; có ô tìm nhanh.",
+    "Logo và tên công ty của anh: nạp một lần ở Cấu hình › Logo và tên công ty; hiện ở khung, trang chủ và bản in.",
+    "iPad cầm dọc: thanh bên thu thành dải biểu tượng, phần nội dung rộng thêm khoảng 20%.",
+    "Thẻ gói thầu gọn: hạn đóng thầu thành nhãn màu ở đầu thẻ; mỗi màn hình thấy 3–4 gói thay vì 2.",
+    "Biểu mẫu tìm: Tỉnh/thành và Loại gói lên hàng đầu; nút Tìm gói thầu nằm ngay màn hình đầu.",
+    "Mở bằng một chạm: bật \"Hiển thị thanh Mục ưa thích\" trong Cài đặt › Ứng dụng › Safari của iPad.",
+    "Muốn mở ra vẫn là biểu mẫu tìm như trước: Tuỳ chọn › Trang mở đầu › Tìm gói thầu.",
     "Bản mới chỉ thay khi anh đồng ý, và quay về bản trước được bằng một nút."
   ]
 }

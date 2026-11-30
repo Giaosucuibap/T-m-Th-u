@@ -133,7 +133,9 @@ Kiểm thử ngày 30/11/2026, tất cả trong phòng thử với e-GP giả l�
 
 - `npm test`: 1.038 bài — 1.026 đạt, 0 hỏng, 12 bài bỏ qua vì chỉ chạy được trên Windows (hệ thống kiểm thử tự động
   trên GitHub chạy chúng).
-- Bản Safari, đầu-cuối trong nhân Safari cỡ iPad và iPhone: 20 kịch bản, 88/88 phép kiểm đạt.
+- Bản Safari, đầu-cuối trong nhân Safari cỡ iPad và iPhone: 21 kịch bản, 96/96 phép kiểm đạt — trong đó có nâng cấp
+  từ **đúng tệp 4.23.0 đang nằm trên iPad của anh** lên 4.24.0: hỏi trước, để sau, cập nhật, quay về bản cũ, dữ
+  liệu còn nguyên.
 - Bài đo bảng: 46/46 phép kiểm, 150 lượt đo trên iPad dọc, iPad ngang, iPhone, 0 vi phạm.
 - Bản máy tính (Chromium với tiện ích thật): nạp 27 trang không lỗi; chụp và đo 27 trang ở 1366 và 1920 px — không
   tràn ngang, không vượt khung, không lỗi trang; 23 bước tra cứu của bộ kiểm thử Chromium đều đạt.

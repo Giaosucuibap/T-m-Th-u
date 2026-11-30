@@ -8,6 +8,13 @@ Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi B�
 chủ phần mềm báo bản Safari chạy ổn định và tìm nhanh, nhưng mỗi lần mở phải bấm nhiều bước, và muốn giao diện
 chuyên nghiệp hơn, có logo công ty. Hướng dẫn, số đo trước/sau và mười ý tưởng của tổ kỹ sư: `HUONG-DAN-4.24.0.md`.
 
+**Kênh ổn định của bản Safari:** 4.24.0 · bản dựng `645c660e5b8e` (3.282.711 byte, SHA-256 `cf601b1b…cd00` — đủ
+trong `safari/dist/phien-ban.json`), đưa lên ngày 30/11/2026 sau khi mọi phép kiểm tại chỗ và CI đạt (9/9 việc ở cả
+hai lượt chạy trên `d87f85b`; bài đo bảng trên CI chạy đúng bản dựng này: 31/31 phép kiểm, 100 lượt đo, 0 vi phạm).
+Tệp phát hành trùng từng byte với tệp mà bài đầu-cuối 96/96 đã chạy. Dấu trang đã cài không đổi; máy đang dùng
+4.23.0 được **hỏi trước** khi cập nhật và giữ 4.23.0 để quay về — bước nâng cấp này đã thử với đúng tệp 4.23.0
+đang phát hành.
+
 ### Thêm
 
 - **Trang chủ "Hôm nay"** (`home.html`, `lib/home-summary.js`, lệnh `HOME_SUMMARY`): gói sắp đóng thầu (gói đang theo
@@ -74,7 +81,8 @@ cuộn.
 ### Kiểm thử (30/11/2026, phòng thử, e-GP giả lập)
 
 `npm test` 1.038 bài: 1.026 đạt, 0 hỏng, 12 bỏ qua (chỉ chạy trên Windows). Bản Safari đầu-cuối trong WebKitGTK
-2.52.6: 20 kịch bản, 88/88. Bài đo bảng: 46/46 phép kiểm, 150 lượt đo ở ba cỡ máy, 0 vi phạm. Chromium: nạp 27 trang
+2.52.6: 21 kịch bản, 96/96 — thêm kịch bản nâng cấp từ đúng tệp 4.23.0 đang phát hành
+(`tools/test/fixtures/cuibap-4.23.0-dae03b85bb4d.js.gz`, SHA-256 của tệp gốc `12e024f1…347f`). Bài đo bảng: 46/46 phép kiểm, 150 lượt đo ở ba cỡ máy, 0 vi phạm. Chromium: nạp 27 trang
 không lỗi; chụp và đo 27 trang ở 1366 và 1920 px không tràn ngang; 23 bước của bộ tra cứu đều đạt. Bài mới:
 `tests/thuong-hieu-424`, `tests/trang-chu-424`, `tests/khung-giao-dien-424` (31 bài).
 
