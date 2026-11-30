@@ -324,34 +324,23 @@ export function bookmarklet2(urls = REFS.map((ref) => bundleUrl(ref))) {
  *  userscriptFiles() trả về { user, meta }: tệp cài (.user.js) và tệp để trình quản lý hỏi bản mới
  *  (.meta.js — chỉ có khối khai báo).
  * ========================================================================== */
-export const userscriptUrl = (ref, file = 'cuibap.user.js', repo = REPO) => `https://raw.githubusercontent.com/${repo}/${ref}/safari/dist/${file}`;
-
-export function userscriptFiles(urls = REFS.map((ref) => bundleUrl(ref)), ref = REFS[0]) {
-  const header = [
-    '// ==UserScript==',
-    '// @name         Giao Su Cui Bap',
-    '// @namespace    https://github.com/Giaosucuibap/T-m-Th-u',
-    `// @version      ${NAP_VERSION}`,
-    '// @description  Mở trang muasamcong là Giáo Sư Cùi Bắp tự mở, hoặc hiện nút Cùi Bắp ở góc trang. Chạy từ bản lưu sẵn trong máy; dữ liệu không gửi đi đâu.',
-    '// @match        https://muasamcong.mof.gov.vn/*',
-    '// @match        https://muasamcong.mpi.gov.vn/*',
-    '// @inject-into  auto',
-    '// @run-at       document-start',
-    '// @noframes',
-    '// @grant        none',
-    `// @updateURL    ${userscriptUrl(ref, 'cuibap.meta.js')}`,
-    `// @downloadURL  ${userscriptUrl(ref, 'cuibap.user.js')}`,
-    '// ==/UserScript=='
-  ].join('\n');
-  const body = `
-/* Giáo Sư Cùi Bắp — bản tự mở (bộ nạp đời ${NAP_VERSION}). TỆP SINH TỰ ĐỘNG bởi safari/build.mjs — đừng sửa tay.
-   Việc tệp này làm được viết ở đầu hàm userscriptFiles() của safari/build.mjs trong kho mã. */
-(function () {
-  'use strict';
-
-  /* Phần chạy TRONG trang muasamcong. Là một hàm tự đủ (không dùng biến bên ngoài) để khi trình quản lý
-     userscript chạy mã ở "thế giới riêng" của tiện ích, cả hàm được chuyển nguyên văn sang trang. */
-  function main(startHref) {
+/* ============================================================================
+ *  NÚT NỔI + TỰ MỞ — phần dùng chung của bản tự mở (userscript) và app iOS
+ *
+ *  launcherMain(urls, kind) trả về MÃ NGUỒN của `function main(startHref, extra) {…}` chạy trong trang muasamcong:
+ *    - đặt nút "Cùi Bắp" ở góc dưới bên trái (mở lại sau khi bấm Ẩn);
+ *    - tự mở Cùi Bắp theo lựa chọn của người dùng ("tự mở" — mặc định — hoặc "chỉ hiện nút"), nhưng KHÔNG giành khi
+ *      Cùi Bắp đang chạy ở một tab khác, và không mở lại trong tab / cửa sổ mà người dùng vừa bấm Ẩn — để họ dùng
+ *      trang muasamcong (đăng nhập, tải hồ sơ) mà không bị phần mềm phủ lên sau mỗi lần chuyển trang;
+ *    - mở ngay khi địa chỉ có đuôi #cuibap, hoặc khi phần mềm vừa tự tải lại trang để đổi bản.
+ *  kind: 'tu-mo' | 'app' — cách mở ghi vào chẩn đoán.
+ * ========================================================================== */
+function launcherMain(urls, kind) {
+  if (kind !== 'tu-mo' && kind !== 'app') throw new Error(`Cách mở lạ: ${kind}`);
+  return `  /* Phần chạy TRONG trang muasamcong: nút nổi + tự mở. Là một hàm tự đủ (không dùng biến bên ngoài) để khi trình quản lý
+     userscript chạy mã ở "thế giới riêng" của tiện ích, cả hàm được chuyển nguyên văn sang trang.
+     extra.seed — (app) hàm trả Promise<chuỗi>: tệp cuibap.js kèm theo app. */
+  function main(startHref, extra) {
     var w = window, d = document;
     if (w.top !== w) return;                       // không chạy trong khung: Cùi Bắp tự dựng nhiều khung e-GP
     if (w.__GSCB_TU_MO__) return;                  // trang này đã có rồi
@@ -362,7 +351,7 @@ export function userscriptFiles(urls = REFS.map((ref) => bundleUrl(ref)), ref = 
     var drop = function (store, key) { try { w[store].removeItem(key); } catch (e) { /* bị khoá */ } };
     /** 'luon' = tự mở (mặc định); 'nut' = chỉ hiện nút. Đổi ở Tuỳ chọn của Cùi Bắp. */
     var policy = function () { return read('localStorage', KEY.policy) === 'nut' ? 'nut' : 'luon'; };
-    var open = function () { nap({ k: 'tu-mo' }); };
+    var open = function () { var o = { k: '${kind}' }; if (extra && typeof extra.seed === 'function') o.seed = extra.seed; nap(o); };
     w.__GSCB_TU_MO__ = { nap: '${NAP_VERSION}', open: open, policy: policy };
     try { d.documentElement.setAttribute('data-gscb-tu-mo', '${NAP_VERSION}'); } catch (e) { /* trang chưa có gốc */ }
 
@@ -435,7 +424,35 @@ export function userscriptFiles(urls = REFS.map((ref) => bundleUrl(ref)), ref = 
       });
     }
     if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
-  }
+  }`;
+}
+
+export const userscriptUrl = (ref, file = 'cuibap.user.js', repo = REPO) => `https://raw.githubusercontent.com/${repo}/${ref}/safari/dist/${file}`;
+
+export function userscriptFiles(urls = REFS.map((ref) => bundleUrl(ref)), ref = REFS[0]) {
+  const header = [
+    '// ==UserScript==',
+    '// @name         Giao Su Cui Bap',
+    '// @namespace    https://github.com/Giaosucuibap/T-m-Th-u',
+    `// @version      ${NAP_VERSION}`,
+    '// @description  Mở trang muasamcong là Giáo Sư Cùi Bắp tự mở, hoặc hiện nút Cùi Bắp ở góc trang. Chạy từ bản lưu sẵn trong máy; dữ liệu không gửi đi đâu.',
+    '// @match        https://muasamcong.mof.gov.vn/*',
+    '// @match        https://muasamcong.mpi.gov.vn/*',
+    '// @inject-into  auto',
+    '// @run-at       document-start',
+    '// @noframes',
+    '// @grant        none',
+    `// @updateURL    ${userscriptUrl(ref, 'cuibap.meta.js')}`,
+    `// @downloadURL  ${userscriptUrl(ref, 'cuibap.user.js')}`,
+    '// ==/UserScript=='
+  ].join('\n');
+  const body = `
+/* Giáo Sư Cùi Bắp — bản tự mở (bộ nạp đời ${NAP_VERSION}). TỆP SINH TỰ ĐỘNG bởi safari/build.mjs — đừng sửa tay.
+   Việc tệp này làm được viết ở đầu hàm userscriptFiles() của safari/build.mjs trong kho mã. */
+(function () {
+  'use strict';
+
+${launcherMain(urls, 'tu-mo')}
 
   /* Trình quản lý userscript có thể chạy mã ở "thế giới riêng" của tiện ích (khi trang chặn chèn mã). Cùi Bắp phải chạy
      TRONG trang (nó tiêm mã vào các khung e-GP), nên khi đó chuyển cả hàm main sang trang bằng một thẻ script. */
@@ -489,14 +506,14 @@ export function appBootstrap(urls = REFS.map((ref) => bundleUrl(ref))) {
   /** Hỏi phần gốc của app; trả Promise. */
   var ask = function (type, more) { var message = more || {}; message.type = type; try { return Promise.resolve(host.postMessage(message)); } catch (e) { return Promise.reject(e); } };
   window.__GSCB_APP__ = { nap: '${NAP_VERSION}', ask: ask };
-  var nap = ${loaderCore(urls)};
-  var start = function () {
-    ask('vai-tro').then(function (role) {
-      if (role !== 'chinh') return;
-      nap({ k: 'app', seed: function () { return ask('seed'); } });
-    }, function () { /* phần gốc không trả lời: để yên trang muasamcong */ });
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+${launcherMain(urls, 'app')}
+
+  // Chỉ CỬA SỔ CHÍNH của app mới mở Cùi Bắp; cửa sổ phụ (bản in, trang mở thêm) để yên.
+  ask('vai-tro').then(function (role) {
+    if (role !== 'chinh') return;
+    main(location.href, { seed: function () { return ask('seed'); } });
+  }, function () { /* phần gốc không trả lời: để yên trang muasamcong */ });
 })();
 `;
 }

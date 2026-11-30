@@ -135,11 +135,24 @@ const SAFARI_WORDS = [
   [/Chrome\/máy/g, 'Safari/máy'],
   [/\bChrome\b/g, 'Safari']
 ];
+/* Trong APP (4.25.0) không có Safari nào trước mắt người dùng: các câu vừa đổi ở trên được đổi thêm một lượt. */
+const APP_WORDS = [
+  [/Cùi Bắp cần đang mở trên Safari/g, 'App Cùi Bắp cần đang mở'],
+  [/Cùi Bắp đang mở trên Safari/g, 'app Cùi Bắp đang mở'],
+  [/Giữ Safari mở ở tab muasamcong này/g, 'Giữ app Cùi Bắp mở'],
+  [/Safari không tự đánh thức được máy/g, 'App không tự đánh thức được máy'],
+  [/Safari\/máy/g, 'app/máy'],
+  [/trong Safari\b/g, 'trong app'],
+  [/\bSafari\b/g, 'app']
+];
 const SAFARI_WORD_HINT = /Chrome|trên máy/;
 function safariWording(text) {
   if (!SAFARI_WORD_HINT.test(text)) return text;
   let out = text;
   for (const [pattern, to] of SAFARI_WORDS) out = out.replace(pattern, to);
+  let inApp = false;
+  try { inApp = Boolean(TOP.__GSCB_APP__); } catch { /* không đọc được: coi như Safari */ }
+  if (inApp) for (const [pattern, to] of APP_WORDS) out = out.replace(pattern, to);
   return out;
 }
 /** Đổi chữ trong một nhánh DOM (nút chữ + ba thuộc tính người dùng đọc được). */

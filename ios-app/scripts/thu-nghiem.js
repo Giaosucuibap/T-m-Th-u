@@ -25,6 +25,8 @@ try {
   out.mode = hub.tabs.state.mode;
   out.navigationApi = Boolean(hub.tabs.state.navigationApi);
   out.navigationLive = hub.tabs.state.navigationLive;
+  // Mốc "nối e-GP" được ghi ngay sau khi trang e-GP đầu tiên vào chỗ: chờ nó một nhịp rồi mới đọc.
+  try { await until(() => typeof hub.timing.egp === 'number', 15000, 'mốc nối e-GP'); } catch (late) { /* để trống */ }
   out.timing = { background: hub.timing.background, ui: hub.timing.ui, egp: hub.timing.egp, persisted: hub.timing.persisted };
   const frame = hub.ui.currentFrame().contentWindow;
   out.page = frame.location.pathname.split('/').pop();
@@ -41,6 +43,18 @@ try {
   const bar = hub.ui.shadow.querySelector('.bar');
   out.bar = { scroll: bar.scrollWidth, client: bar.clientWidth };
   out.wake = await window.__GSCB_APP__.ask('giu-thuc', { on: false });
+  out.label = hub.ui.shadow.querySelector('.brand small').textContent;
+  // Ẩn rồi quay lại bằng NÚT NỔI — trong app không có dấu trang, đây là đường quay về.
+  hub.ui.hide();
+  await sleep(400);
+  const nut = document.getElementById('gscb-nut');
+  const box = nut ? nut.getBoundingClientRect() : null;
+  out.launcher = { exists: Boolean(nut), hidden: !hub.ui.visible(), inView: Boolean(box && box.width >= 44 && box.left >= 0 && box.bottom <= innerHeight + 1), back: false };
+  if (nut) {
+    nut.shadowRoot.querySelector('.go').click();
+    await until(() => hub.ui.visible(), 8000, 'Cùi Bắp hiện lại sau khi chạm nút nổi');
+    out.launcher.back = true;
+  }
   out.errors = app._journal.filter((entry) => entry.level === 'error').map((entry) => entry.where + ': ' + entry.text);
   out.diagnostics = app.diagnostics().split('\n').slice(0, 26);
   out.ok = true;

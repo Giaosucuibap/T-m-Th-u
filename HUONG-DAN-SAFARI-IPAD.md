@@ -6,7 +6,9 @@ iPad và iPhone. Từ **4.22.0** giao diện được làm lại cho ngón tay v
 `HUONG-DAN-4.22.0.md`. Bản **4.23.0** sửa hai lỗi anh thấy trên iPad (bảng bị bóp cột tên, ô Tỉnh/thành phố không
 gợi ý được Đồng Nai) — xem `HUONG-DAN-4.23.0.md`. Bản **4.24.0** làm lại giao diện (khung sáng, dải điều hướng hẹp
 khi cầm dọc, thẻ gói thầu gọn), thêm trang chủ **Hôm nay** và chỗ đặt **logo, tên công ty của anh** — xem
-`HUONG-DAN-4.24.0.md`; trong đó mục A chỉ cách để mở Cùi Bắp bằng **một chạm** thay vì ba.
+`HUONG-DAN-4.24.0.md`; trong đó mục A chỉ cách để mở Cùi Bắp bằng **một chạm** thay vì ba. Bản **4.25.0** thêm ba
+cách mở nhanh hơn — **dấu trang đời 2** (mở từ bản lưu sẵn trong máy), **bản tự mở** (không phải chạm dấu trang) và
+**app** — xem mục J ở cuối tệp này và `HUONG-DAN-4.25.0.md`.
 
 - Không cần máy tính công ty đang bật. Không quét mã QR. Không cài thêm app nào.
 - Dữ liệu vẫn do **chính trang muasamcong** trả về cho máy của anh, đúng cơ chế của tiện ích trên Chrome —
@@ -85,7 +87,8 @@ Nếu anh chạm **Cùi Bắp** khi đang ở trang khác (báo, Google…), nó
 trang mở xong rồi **chạm lại** dấu trang.
 
 **Mỗi lần mở lại Safari hoặc tải lại trang thì chạm dấu trang một lần** — Safari không cho trang web tự khởi
-động phần mềm. Dữ liệu đã lưu (kết quả, gói theo dõi, cấu hình) vẫn còn nguyên.
+động phần mềm (muốn bỏ cú chạm này: cài **bản tự mở**, mục J). Dữ liệu đã lưu (kết quả, gói theo dõi, cấu hình) vẫn
+còn nguyên.
 
 ### Thanh trên cùng của Cùi Bắp
 
@@ -96,7 +99,7 @@ trang mở xong rồi **chạm lại** dấu trang.
 | **Chuông + số** | Các thông báo của phần mềm (nhắc hạn bảo đảm dự thầu, gói mới, động thái đối thủ…). Trên Chrome chúng là thông báo của Windows; ở đây gom vào một chỗ để không che màn hình. |
 | **Tuỳ chọn** | Cỡ hiển thị A−/A+, giao diện Sáng/Tối, **trang mở đầu** (Hôm nay hoặc Tìm gói thầu — từ 4.24.0), giữ máy thức, xem trang e-GP đang điều khiển, phiên bản (cập nhật, quay về bản trước). |
 | **Chẩn đoán** | Bảng tình trạng kỹ thuật. Có nút **Chép chẩn đoán** để gửi cho em khi cần. (iPhone: nằm trong Tuỳ chọn.) |
-| **Ẩn** | Tạm ẩn Cùi Bắp để dùng trang muasamcong như thường. Chạm lại dấu trang để hiện lại — không phải nạp lại. |
+| **Ẩn** | Tạm ẩn Cùi Bắp để dùng trang muasamcong như thường. Chạm lại dấu trang (hoặc nút nổi **Cùi Bắp** nếu đã cài bản tự mở) để hiện lại — không phải nạp lại. |
 
 Bấm vào **tên gói thầu** thì Safari mở trang gói đó trên e-GP ở **tab mới**; đóng tab đó là về lại Cùi Bắp.
 Trên thẻ gói, bấm **Chi tiết** để mở đủ thông tin; chạm vào **điểm phù hợp** hay một nhãn để đọc chú thích ở
@@ -143,6 +146,9 @@ Anh **không phải cài lại dấu trang**. Từ 4.22.0, bản mới **chỉ t
 - **Tuỳ chọn → Phiên bản**: xem bản đang dùng, **quay về bản trước**, hoặc bật "tự cập nhật, không hỏi".
 - Nếu một lần mở bị dở dang, lần chạm sau phần mềm tự hỏi "thử lại hay dùng bản trước".
 - Mất mạng tới GitHub thì nó chạy **bản đã lưu sẵn trên máy** và báo "Đang dùng bản lưu sẵn".
+- Từ 4.25.0 phần mềm **tự kiểm bản mới ở nền**: 8 giây sau khi mở rồi 6 giờ một lần nó đọc một tệp nhỏ trên kho;
+  có bản mới thì tải về, kiểm đúng kích thước và mã băm rồi mới cất, và hiện lời nhắc **Có bản mới** với nút
+  **Cập nhật** / **Để sau**. Nó không tự đổi bản đang dùng. **Tuỳ chọn → Phiên bản → Kiểm tra bản mới** để hỏi ngay.
 
 Em chỉ đưa một bản lên kênh này sau khi nó qua toàn bộ kiểm thử; mã đang làm dở không còn tự vào máy anh như
 trước.
@@ -175,6 +181,10 @@ lỗi gì — **không có** mật khẩu hay dữ liệu gói thầu của anh.
 | "Cùi Bắp đang chạy ở một tab Safari khác" | Anh đã mở Cùi Bắp ở tab khác. | Về tab kia; hoặc tải lại trang này rồi chạm dấu trang để dùng ở đây. |
 | "Anh đang ở địa chỉ cũ của e-GP" | Tab đang ở `muasamcong.mpi.gov.vn`. | Chạm **Mở** để sang `muasamcong.mof.gov.vn`, rồi chạm lại dấu trang. |
 | Chữ nhỏ / phải cuộn ngang trên iPhone | Vài bảng nhiều cột của phần mềm vốn làm cho màn hình rộng. | Xoay ngang iPhone, hoặc dùng iPad. |
+| Bấm *Quay về bản trước* / *Dùng bản mới* mà trang đứng yên | Lỗi của các bản 4.22.0–4.24.1 trên Safari đời mới: phần mềm tự chặn lệnh tải lại của chính nó. | Tự tải lại trang rồi chạm dấu trang — bản vừa chọn sẽ chạy. Đã sửa trong 4.25.0. |
+| Thông báo **"Bản mới tải về bị hỏng"** (từ 4.25.0) | Tệp bản mới cất trong máy không chạy được; phần mềm đã tự chạy bản đang dùng. | Không phải làm gì — nó tự tải lại bản mới ở nền. Lặp lại nhiều lần thì gửi em bảng Chẩn đoán. |
+| Dải nâu **"Trang này chặn bản tự mở của Cùi Bắp"** | Trang muasamcong không cho tiện ích chèn mã. | Chạm dấu trang như trước, và chụp màn hình gửi em. |
+| Đã cài bản tự mở mà mở muasamcong không thấy gì | Userscripts chưa được phép chạy trên trang này, hoặc anh đang để "Chỉ hiện nút". | Chạm nút tiện ích mở rộng trên thanh địa chỉ → Userscripts → cho phép trên trang này. Xem **Tuỳ chọn → Khi mở trang muasamcong**. |
 
 ## H. Về an toàn — ba điều anh nên biết
 
@@ -190,8 +200,38 @@ lỗi gì — **không có** mật khẩu hay dữ liệu gói thầu của anh.
 
 ## I. Con đường lâu dài
 
-Dấu trang là cách **duy nhất không cần tài khoản trả phí, không cần máy Mac, dùng được ngay hôm nay**. Hạn chế
-gốc của nó: phải chạm mỗi lần mở trang, không chạy nền, chung nhà với trang e-GP. Bản "chính thống" là **tiện
-ích Safari** (Safari Web Extension) phát hành qua App Store: tự chạy mỗi khi mở muasamcong, có ngăn dữ liệu
-riêng. Việc đó cần tài khoản Apple Developer (99 USD/năm) và một máy Mac để đóng gói — phần mã thì dùng lại
-được gần hết từ bản này. Khi nào anh muốn, em làm tiếp.
+Dấu trang là cách **không cần tài khoản trả phí, không cần máy Mac, dùng được ngay**. Hạn chế gốc của nó: chung nhà
+với trang e-GP, không chạy nền, và — nếu không cài gì thêm — phải chạm mỗi lần mở trang. Từ 4.25.0 có hai bước đi
+tiếp, đều dùng **đúng phần mềm này**:
+
+- **Bản tự mở** (mục J2): bỏ cú chạm, không tốn tiền, cần cài ứng dụng Userscripts.
+- **App** (mục J3, thư mục `ios-app/` trong kho): biểu tượng riêng trên Màn hình chính, mở được ngay cả khi GitHub
+  không vào được ở lần đầu. Cần tài khoản Apple Developer (99 USD/năm) để đưa lên iPad thật.
+
+Thứ vẫn chưa làm: **tiện ích Safari** phát hành qua App Store (có ngăn dữ liệu riêng, tách khỏi trang e-GP). Việc đó
+cũng cần tài khoản Apple Developer; khi anh có tài khoản, em làm tiếp từ `ios-app/`.
+
+## J. Ba cách mở nhanh hơn (từ 4.25.0)
+
+Chi tiết từng bước, số đo và những gì chưa kiểm được: `HUONG-DAN-4.25.0.md`, mục B–F. Tóm tắt:
+
+### J1. Dấu trang đời 2 — mở từ bản lưu sẵn trong máy (2 phút)
+
+Dấu trang ở mục A ("đời 1") tải lại cả phần mềm từ GitHub mỗi lần chạm. Dấu trang đời 2 chạy ngay bản đã lưu trong
+máy. Đổi: trong Cùi Bắp vào **Tuỳ chọn → Mở nhanh hơn → Chép mã dấu trang đời 2**, rồi sửa ô địa chỉ của dấu trang
+như Bước 3 ở mục A. Mã đời 2 nằm trong kho ở `safari/dist/dau-trang-2.txt`. Trục trặc thì dán lại mã đời 1.
+
+Người cài mới: cứ cài theo mục A (mã đời 1 — mã đã chạy trên iPad thật), mở được rồi thì đổi sang đời 2.
+
+### J2. Bản tự mở — mở muasamcong là Cùi Bắp có mặt (5 phút)
+
+Cài ứng dụng **Userscripts** từ App Store, bật nó trong **Cài đặt → Ứng dụng → Safari → Tiện ích mở rộng**, rồi mở
+tệp `safari/dist/cuibap.user.js` của kho trong Safari và cài qua cửa sổ của Userscripts. Từ đó mở trang muasamcong
+là Cùi Bắp tự mở; góc dưới bên trái có nút nổi **Cùi Bắp** để quay lại sau khi bấm Ẩn. **Tuỳ chọn → Khi mở trang
+muasamcong** chọn "Tự mở" hoặc "Chỉ hiện nút". Thêm biểu tượng trên Màn hình chính: dùng ứng dụng Phím tắt, tác vụ
+**Mở URL**, địa chỉ muasamcong có đuôi `#cuibap`.
+
+### J3. App Cùi Bắp
+
+Thư mục `ios-app/` — vỏ gốc chạy đúng phần mềm của bản Safari. Dựng và chạy thử tự động trên máy mô phỏng iPad;
+đưa lên iPad thật qua TestFlight cần tài khoản Apple Developer. Xem `ios-app/README.md`.

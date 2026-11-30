@@ -163,7 +163,7 @@ function createUi() {
 <div class="root" part="root">
   <div class="bar">
     <button data-act="back" aria-label="Quay lại màn hình trước" disabled>${ICON_BACK}</button>
-    <span class="brand"><span class="bname" data-el="brand-name">Giáo Sư Cùi Bắp</span><small>${PACK.version} · Safari</small></span>
+    <span class="brand"><span class="bname" data-el="brand-name">Giáo Sư Cùi Bắp</span><small>${PACK.version} · ${TOP.__GSCB_APP__ ? 'App' : 'Safari'}</small></span>
     <button class="chip busy" data-act="diag" data-el="chip" aria-label="Tình trạng — chạm để xem chẩn đoán"><i></i><span data-el="chip-text" role="status">Đang khởi động…</span></button>
     <span class="grow"></span>
     <button class="bell" data-act="bell" data-el="bell" aria-label="Thông báo của Cùi Bắp">${ICON_BELL}<b data-el="bell-count">0</b></button>
@@ -185,7 +185,7 @@ function createUi() {
       <section><h3>Trang mở đầu</h3><div class="seg" role="radiogroup" aria-label="Trang hiện ra khi mở Cùi Bắp"><button role="radio" data-start="home">Hôm nay</button><button role="radio" data-start="search">Tìm gói thầu</button></div><p>“Hôm nay” cho thấy ngay gói sắp đóng thầu và có ô tìm nhanh.</p></section>
       <section><h3>Giữ máy thức</h3><label class="sw"><input type="checkbox" data-el="wake"><span>Không tắt màn hình khi Cùi Bắp đang mở</span></label><p data-el="wake-note">Để bộ săn và lượt quét không dừng giữa chừng. Tốn pin hơn.</p></section>
       <section data-el="auto-sec" hidden><h3>Khi mở trang muasamcong</h3><div class="seg" role="radiogroup" aria-label="Khi mở trang muasamcong"><button role="radio" data-auto="luon">Tự mở Cùi Bắp</button><button role="radio" data-auto="nut">Chỉ hiện nút Cùi Bắp</button></div><p data-el="auto-note"></p></section>
-      <section><h3>Mở nhanh hơn</h3><p data-el="fast-now" style="margin-top:0"></p><div class="seg" style="margin-top:10px"><button data-act="mark2-copy" data-el="mark2-copy" hidden>Chép mã dấu trang đời 2</button></div><p data-el="mark2-how" hidden>Chép xong: mở cột Dấu trang của Safari › nhấn giữ dấu trang Cùi Bắp › Sửa › xoá hết ô địa chỉ rồi Dán › Xong. Làm một lần; dữ liệu và bản đang dùng giữ nguyên.</p><p>Một chạm: vào Cài đặt của iPad › Ứng dụng › Safari, bật “Hiển thị thanh Mục ưa thích” (máy để tiếng Anh: “Show Favorites Bar”; tên mục có thể khác đôi chút tuỳ bản iPadOS). Dấu trang Cùi Bắp sẽ nằm sẵn ngay dưới thanh địa chỉ: mở trang muasamcong rồi chạm một lần là vào, không phải mở cột Dấu trang.</p></section>
+      <section><h3>Mở nhanh hơn</h3><p data-el="fast-now" style="margin-top:0"></p><div class="seg" style="margin-top:10px"><button data-act="mark2-copy" data-el="mark2-copy" hidden>Chép mã dấu trang đời 2</button></div><p data-el="mark2-how" hidden>Chép xong: mở cột Dấu trang của Safari › nhấn giữ dấu trang Cùi Bắp › Sửa › xoá hết ô địa chỉ rồi Dán › Xong. Làm một lần; dữ liệu và bản đang dùng giữ nguyên.</p><p data-el="mark-tip">Một chạm: vào Cài đặt của iPad › Ứng dụng › Safari, bật “Hiển thị thanh Mục ưa thích” (máy để tiếng Anh: “Show Favorites Bar”; tên mục có thể khác đôi chút tuỳ bản iPadOS). Dấu trang Cùi Bắp sẽ nằm sẵn ngay dưới thanh địa chỉ: mở trang muasamcong rồi chạm một lần là vào, không phải mở cột Dấu trang.</p></section>
       <section><h3>Công cụ</h3><div class="seg"><button data-act="peek">Xem trang e-GP thật</button><button data-act="diag">Chẩn đoán</button></div></section>
       <section><h3>Phiên bản</h3><p data-el="rel-text" style="margin-top:0">Bản ${PACK.version} · bản dựng ${PACK.build}</p><div class="seg" style="margin-top:10px"><button data-act="rel-previous" data-el="rel-previous" hidden>Quay về bản trước</button><button data-act="rel-newest" data-el="rel-newest" hidden>Dùng bản mới</button></div><label class="sw" style="margin-top:6px"><input type="checkbox" data-el="rel-ask" checked><span>Hỏi trước khi cập nhật</span></label><p data-el="upd-text">Chưa kiểm bản mới lần nào.</p><div class="seg" style="margin-top:10px"><button data-act="upd-check" data-el="upd-check">Kiểm tra bản mới</button></div></section>
     </div><div class="row"><button class="main" data-act="menu-close">Xong</button></div></div></div>
@@ -322,11 +322,16 @@ function createUi() {
     el('fast-now').textContent = OPENER_TEXT[how];
     const offer = how === 'doi-1' && typeof PACK.mark2 === 'string' && PACK.mark2.startsWith('javascript:');
     el('mark2-copy').hidden = !offer; el('mark2-how').hidden = !offer;
+    el('mark-tip').hidden = how === 'app';                    // mẹo về dấu trang không có nghĩa trong app
     el('auto-sec').hidden = !hasAutoScript();
     for (const bt of shadow.querySelectorAll('[data-auto]')) bt.setAttribute('aria-checked', String(bt.dataset.auto === autoMode()));
-    el('auto-note').textContent = autoMode() === 'luon'
-      ? 'Mở trang muasamcong là Cùi Bắp tự mở. Bấm Ẩn thì trong tab đó phần mềm không tự mở lại; nút Cùi Bắp ở góc dưới bên trái để mở khi cần. Mở gói thầu ra tab mới thì tab đang chạy không bị giành quyền.'
-      : 'Trang muasamcong mở ra như thường, có thêm nút Cùi Bắp ở góc dưới bên trái — chạm nút mới mở phần mềm.';
+    el('auto-note').textContent = how === 'app'
+      ? (autoMode() === 'luon'
+        ? 'Mở app là Cùi Bắp có mặt. Bấm Ẩn để dùng trang muasamcong như thường (đăng nhập, tải hồ sơ): phần mềm không tự mở lại cho tới khi anh chạm nút Cùi Bắp ở góc dưới bên trái.'
+        : 'App mở trang muasamcong như thường, có thêm nút Cùi Bắp ở góc dưới bên trái — chạm nút mới mở phần mềm.')
+      : autoMode() === 'luon'
+        ? 'Mở trang muasamcong là Cùi Bắp tự mở. Bấm Ẩn thì trong tab đó phần mềm không tự mở lại; nút Cùi Bắp ở góc dưới bên trái để mở khi cần. Mở gói thầu ra tab mới thì tab đang chạy không bị giành quyền.'
+        : 'Trang muasamcong mở ra như thường, có thêm nút Cùi Bắp ở góc dưới bên trái — chạm nút mới mở phần mềm.';
   }
   function openMenu() {
     renderMenu();
@@ -612,7 +617,7 @@ function createUi() {
     const source = TOP.__GSCB_SRC__ || {};
     const s = release.state || {}, hand = TOP.__GSCB_HANDOVER__;
     const lines = [
-      `Giáo Sư Cùi Bắp ${PACK.version} · bản dựng ${PACK.build} · Safari`,
+      `Giáo Sư Cùi Bắp ${PACK.version} · bản dựng ${PACK.build} · ${TOP.__GSCB_APP__ ? 'App iOS' : 'Safari'}`,
       `Lúc: ${new Date().toLocaleString('vi-VN')}`,
       `Trang: ${TOP.location.origin}${TOP.location.pathname}`,
       `Trình duyệt: ${TOP.navigator.userAgent}`,

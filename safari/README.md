@@ -65,6 +65,7 @@ node safari/build.mjs              # xem tình trạng: bản ổn định trong
 node safari/build.mjs --check      # CI: safari/dist còn nguyên vẹn (mã băm, số byte, mã dấu trang)
 node safari/build.mjs --phat-hanh  # ĐƯA mã nguồn hiện tại lên kênh ổn định (ghi safari/dist)
 node safari/build.mjs --out <thư mục>   # dựng ra chỗ khác để thử
+node safari/build.mjs --app <thư mục> [--tu-ma-nguon]   # tệp web kèm theo app iOS (cuibap.js, nap-app.js, kem-theo.json)
 node --test tests/safari-ban-dung.test.mjs
 node --test tests/safari-toi-thieu-422.test.mjs   # không dùng hàm / CSS chỉ có ở Safari mới hơn 16.4
 node tools/test/cu-phap-safari.mjs      # mọi tệp được gói đọc được ở mức cú pháp Safari 16.4 (cần npm ci trong mobile-app)
@@ -98,6 +99,44 @@ iPad Pro 13" trong Safari (1032×1244, 1376×900) và iPhone: ô chữ dưới 1
 thấy trên iPad thật ngày 21/11/2026 lọt qua `safari-app.mjs` vì dữ liệu thử quá sạch — bài này sinh ra để chặn
 đúng loại lỗi đó.
 
+## Bốn cách mở, một bộ nạp (4.25.0)
+
+| Cách mở | Tệp | Chạy khi | Ghi vào `__GSCB_SRC__` |
+|---|---|---|---|
+| Dấu trang đời 1 | `dist/dau-trang.txt` (`bookmarklet()`) | người dùng chạm | không có `nap` |
+| Dấu trang đời 2 | `dist/dau-trang-2.txt` (`bookmarklet2()`) | người dùng chạm | `nap: '2.0.0'`, `kieu: 'dau-trang'` |
+| Bản tự mở | `dist/cuibap.user.js` + `cuibap.meta.js` (`userscriptFiles()`) | trình quản lý userscript, ở đầu mỗi trang muasamcong | `kieu: 'tu-mo'` |
+| App iOS | `nap-app.js` (`appBootstrap()`, ghi bởi `--app`) | app tiêm vào cuối trang | `kieu: 'app'` |
+
+Ba cách sau dùng chung **`loaderCore()`** — "bộ nạp đời 2". Đời 1 tải `cuibap.js` từ GitHub ở mỗi lần chạm rồi mới
+chạy. Đời 2 chạy ngay bản đã cất: khoá `js` (bản mới nhất đã tải về) → không khởi động được thì khoá `dung` (và ghi
+`hong: 'js'` để phần mềm tự tải lại) → `O.seed()` (tệp kèm theo app) → GitHub, hạn chờ 45 giây. Nguyên tắc "tệp mới
+nhất chạy trước và quyết định" không đổi, nên `80-phat-hanh.js` không cần biết ai đã gọi nó.
+
+**`NAP_VERSION` chỉ tăng khi mã do `loaderCore()` sinh ra thay đổi.** Dấu trang đã cài trên máy người dùng không tự
+đổi được; `tests/safari-nap2-425.test.mjs` ghim mã băm của bộ nạp từng phiên bản và của dấu trang đời 1.
+
+**Cập nhật ngầm** (`80-phat-hanh.js`, `startUpdateWatch`). Vì bộ nạp đời 2 không hỏi GitHub nữa, phần mềm tự hỏi:
+8 giây sau khi mở rồi 6 giờ một lần đọc `phien-ban.json`; số bản dựng khác `meta.goi-ban` mới tải `cuibap.js`; chỉ
+cất vào khoá `js` khi đúng số bản ở dòng đầu, đúng số byte, đúng SHA-256 **và** `new Function(text)` phân tích được
+trên Safari này; rồi hiện lời nhắc. Không bao giờ tự đổi khoá `dung`. Kết quả lần hỏi gần nhất nằm ở `meta.cap-nhat`.
+Tuỳ chọn thử: `noUpdate`, `updateFirstMs`, `updateEveryMs`, `updateGapMs`, `updateTimeoutMs`; móc thử
+`__GSCB_SAFARI__._update(force)`.
+
+**Bản tự mở** giữ các dấu sau trong trang muasamcong: `localStorage['gscb.tu-mo']` (`'nut'` = chỉ hiện nút; mặc định
+tự mở), `sessionStorage['gscb.tu-mo.nghi']` (tab này vừa bấm Ẩn), `sessionStorage['gscb.mo-lai']` (phần mềm vừa tự
+tải lại trang để đổi bản — mở lại ngay, hạn 2 phút, dùng một lần), đuôi địa chỉ `#cuibap` (biểu tượng Màn hình
+chính). Nó không giành khoá Web Locks `gscb-safari-dang-chay` của tab khác. Nút nổi `#gscb-nut` có `z-index` nhỏ hơn
+lớp phủ của phần mềm đúng 1: phần mềm hiện thì nút bị che, bấm Ẩn thì nút lộ ra.
+
+**Tự tải lại trang** (`reloadForRelease`, `ui.reloadTop()`): chốt chuyển trang (`guardTopNavigation`, 4.22.0) từng
+chặn cả lệnh tải lại của chính phần mềm. Nay phần mềm đặt `hub.guard.letUntil` (8 giây) trước khi gọi
+`location.reload()`; với giao diện của một bản cũ được trao quyền thì ẩn giao diện trước.
+
+`tools/test/mock-egp.mjs` đóng vai máy chủ tệp của GitHub cho các bài này (ETag / 304, gzip, `phien-ban.json` tính từ
+tệp đang phục vụ; `rawms`, `rawkbps`, `rawhang`, `rawskew` để làm chậm, bóp băng thông, treo, lệch số bản).
+`tools/test/do-mo-may.mjs` đo thời gian mở theo cách mở và kiểu mạng.
+
 ## Lớp vỏ cho màn cảm ứng (4.22.0)
 
 - **Cờ cho trang**: lớp vỏ đặt `__GSCB_TOUCH__`, `__GSCB_PLATFORM__ = 'safari'` trước khi trang chạy;
@@ -120,9 +159,9 @@ thấy trên iPad thật ngày 21/11/2026 lọt qua `safari-app.mjs` vì dữ li
 
 - **Không sửa `content.js`, `page-hook.js` cho riêng Safari.** Bộ dựng gói hai tệp đó nguyên văn và có bài
   kiểm chặn. Khác biệt của Safari xử lý ở lớp vỏ.
-- **Mã dấu trang**: một dòng, chỉ ASCII, không có `%`, `#`, `"`. Người dùng không cài lại dấu trang khi cập
-  nhật, nên mọi thứ thay đổi được phải nằm trong `cuibap.js`, không nằm trong dấu trang. Tên kho IndexedDB,
-  ngăn `goi`, khoá `js` là "hợp đồng" giữa dấu trang và `20-storage.js`.
+- **Mã dấu trang** (cả hai đời): một dòng, chỉ ASCII, không có `%`, `#`, `"`. Người dùng không cài lại dấu trang
+  khi cập nhật, nên mọi thứ thay đổi được phải nằm trong `cuibap.js`, không nằm trong dấu trang. Tên kho IndexedDB,
+  ngăn `goi`, hai khoá `js` và `dung` là "hợp đồng" giữa bộ nạp và `20-storage.js`.
 - **`safari/dist` nằm trong git** (ngoại lệ trong `.gitignore`) vì dấu trang tải thẳng từ
   `raw.githubusercontent.com`. Nhánh thử trước là nhánh phát triển, không có thì `main` (`REFS` trong
   `build.mjs`).
@@ -132,8 +171,10 @@ thấy trên iPad thật ngày 21/11/2026 lọt qua `safari-app.mjs` vì dữ li
 
 ## Giới hạn đã biết
 
-Không chạy nền; phải chạm dấu trang sau mỗi lần tải trang; không có native messaging (Tải E-HSMT, Link điện
-thoại); thông báo là chuông trong trang; dữ liệu nằm cùng nguồn với trang e-GP; Safari có thể dọn dữ liệu của
+Không chạy nền; phải chạm dấu trang sau mỗi lần tải trang (trừ khi cài bản tự mở hoặc dùng app); không có native
+messaging (Tải E-HSMT, Link điện thoại); thông báo là chuông trong trang; dữ liệu nằm cùng nguồn với trang e-GP; Safari có thể dọn dữ liệu của
 trang lâu không mở (đã có sao lưu tự động lên Telegram). Người dùng đã chạy 4.22.0 trên iPad thật với e-GP thật
 (ảnh ngày 21/11/2026) nhưng chưa có bảng Chẩn đoán; 4.23.0 chưa được kiểm trên thiết bị thật, và phòng thử không
-có bàn phím ảo nên phần "danh sách gợi ý tránh bàn phím" chưa được thấy chạy thật.
+có bàn phím ảo nên phần "danh sách gợi ý tránh bàn phím" chưa được thấy chạy thật. Ba cách mở của 4.25.0 (dấu
+trang đời 2, bản tự mở, app) **chưa chạy trên thiết bị thật**; bản tự mở chưa được thử với ứng dụng Userscripts thật
+(bộ thử giả lập cách nó chạy mã, kể cả khi mã bị đẩy sang thế giới riêng của tiện ích).

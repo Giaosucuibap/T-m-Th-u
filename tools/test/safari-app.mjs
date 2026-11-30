@@ -932,10 +932,13 @@ numbered('TUỲ CHỌN trên máy cảm ứng: nút của lớp vỏ từ 44 px,
       await s.shell('R.querySelector(\'[data-theme="dark"]\').click(); return true;');
       const v = await look();
       assert.equal(v.dark, true); assert.match(v.filter, /invert\(1\) hue-rotate\(180deg\)/); assert.equal(v.shellDark, true);
-      const inside = await s.ui('const cs = (sel) => { const el = D.querySelector(sel); return el ? W.getComputedStyle(el).filter : "(không có)"; }; return { sidebar: cs(".ws-sidebar"), logo: cs(".ws-sidebar img"), bg: W.getComputedStyle(D.documentElement).getPropertyValue("--bg").trim(), surface: W.getComputedStyle(D.documentElement).getPropertyValue("--surface").trim() };');
+      // Đầu thanh trái là DẤU phần mềm (một ảnh), hoặc — khi gói mang logo công ty hay máy đã nạp logo — một ô logo (lớp
+      // keep-colors). Thứ được đảo lại là ảnh dấu, hoặc cả ô logo; ảnh nằm trong ô logo thì KHÔNG đảo thêm (đảo ba lần = một lần).
+      const inside = await s.ui('const cs = (el) => (el ? W.getComputedStyle(el).filter : "(không có)"); const box = D.querySelector(".ws-sidebar .ws-brand-logo"); return { sidebar: cs(D.querySelector(".ws-sidebar")), logo: cs(box || D.querySelector(".ws-sidebar img")), inner: box ? cs(box.querySelector("img")) : null, bg: W.getComputedStyle(D.documentElement).getPropertyValue("--bg").trim(), surface: W.getComputedStyle(D.documentElement).getPropertyValue("--surface").trim() };');
       // 4.24.0: thanh trái nền sáng nên KHÔNG đảo lại — nó tối theo cả trang như mọi bề mặt; riêng ảnh (dấu phần mềm, logo công ty) đảo lại để giữ màu thật.
       assert.equal(inside.sidebar, 'none', 'thanh trái theo bảng màu tối của trang');
-      assert.match(inside.logo, /invert/, 'dấu ở đầu thanh trái giữ màu thật');
+      assert.match(inside.logo, /invert/, 'dấu (hoặc ô logo) ở đầu thanh trái giữ màu thật');
+      assert.ok(inside.inner === null || inside.inner === 'none', `ảnh trong ô logo không được đảo thêm: ${inside.inner}`);
       assert.deepEqual([inside.bg, inside.surface], ['#ebeff5', '#dee4ec']);
       await s.wk.screenshot(path.join(OUT, 'tuy-chon-toi.png'));
       await s.shell('R.querySelector(\'[data-theme="light"]\').click(); return true;');
@@ -1651,6 +1654,11 @@ numbered('APP iOS (phần chạy trong trang): tự mở bằng tệp kèm theo 
       const m = await t.menu();
       assert.match(m.fast, /Anh đang dùng app Cùi Bắp/);
       assert.equal(m.copy, false);
+      // Trong app không có Safari nào trước mắt người dùng: nhãn ghi "App", mẹo về dấu trang không hiện, mục "tự mở" viết cho app.
+      const look = await s.shell('const q = (n) => R.querySelector(\'[data-el="\' + n + \'"]\'); return { label: R.querySelector(".brand small").textContent, tip: q("mark-tip").hidden, auto: !q("auto-sec").hidden };');
+      assert.deepEqual(look, { label: `${PACK.version} · App`, tip: true, auto: true });
+      assert.deepEqual([m.mode, /^Mở app là Cùi Bắp có mặt\. Bấm Ẩn để dùng trang muasamcong như thường/.test(m.autoNote)], ['luon', true]);
+      assert.match(await s.diagnostics(), new RegExp(`bản dựng ${PACK.build} · App iOS`));
       await t.closeMenu();
     });
     await step('Kịch bản thử của máy mô phỏng (ios-app/scripts/thu-nghiem.js) chạy trọn: tìm "Lâm Đồng · Xây lắp" ra 137 · 115, không lỗi', async () => {
@@ -1659,6 +1667,9 @@ numbered('APP iOS (phần chạy trong trang): tự mở bằng tệp kèm theo 
       assert.deepEqual(out.run, { status: 'SUCCESS', source: 137, matched: 115, partial: false });
       assert.deepEqual([out.src.kieu, out.src.ref, out.app, out.mode], ['app', 'ban kem theo app', true, 'frame']);
       assert.deepEqual(out.errors, []);
+      assert.equal(out.label, `${PACK.version} · App`);
+      assert.deepEqual(out.launcher, { exists: true, hidden: true, inView: true, back: true }, 'Ẩn → nút nổi → chạm → hiện lại');
+      assert.equal(typeof out.timing.egp, 'number');
       assert.ok(out.bar.scroll <= out.bar.client + 1, JSON.stringify(out.bar));
     });
     await step('Mở lại app: Cùi Bắp mở từ bản lưu sẵn, KHÔNG xin tệp kèm theo nữa; bấm Ẩn thì dòng nhắc không nói tới dấu trang', async () => {
@@ -1670,7 +1681,28 @@ numbered('APP iOS (phần chạy trong trang): tự mở bằng tệp kèm theo 
       assert.equal((await tin(s, 'seed')).length, 0);
       assert.ok(!(await t.toasts()).some((x) => /bản lưu sẵn/.test(x.title)));
       await s.shell('R.querySelector(\'[data-act="hide"]\').click(); return true;');
-      assert.ok(await s.wk.exec('return [...document.documentElement.children].some(el => (el.textContent || "").trim() === "Cùi Bắp đang ẩn.")'), 'dòng nhắc của app');
+      assert.ok(await s.wk.exec('return [...document.documentElement.children].some(el => (el.textContent || "").trim() === "Cùi Bắp đang ẩn — chạm nút Cùi Bắp bên dưới để mở lại.")'), 'dòng nhắc của app chỉ vào nút nổi, không nói tới dấu trang');
+    });
+    await step('Trong app, bấm Ẩn rồi CHUYỂN TRANG muasamcong (đăng nhập, xem hồ sơ): Cùi Bắp không tự phủ lại; nút nổi còn đó; chạm nút thì mở lại từ bản lưu sẵn', async () => {
+      const nut = () => s.wk.exec('const h = document.getElementById("gscb-nut"); if (!h) return null; const r = h.getBoundingClientRect(); return { left: Math.round(r.left), fromBottom: Math.round(window.innerHeight - r.bottom), label: h.shadowRoot.querySelector(".go span").textContent };');
+      assert.deepEqual(await nut(), { left: 12, fromBottom: 12, label: 'Cùi Bắp' }, 'nút nổi có ngay khi vừa ẩn');
+      for (const page of [START_URL, START_URL.replace('render=search', 'render=index')]) {
+        await s.wk.goto(page);
+        await launch(s);
+        await sleep(2500);
+        assert.equal(await s.wk.exec('return typeof window.__GSCB_SAFARI__'), 'undefined', `trang ${page} không bị Cùi Bắp phủ lên`);
+        assert.deepEqual((await s.wk.exec('return window.__tin.map(m => m.type)')), ['vai-tro'], 'chỉ hỏi vai trò, chưa xin tệp, chưa mở');
+        assert.deepEqual(await nut(), { left: 12, fromBottom: 12, label: 'Cùi Bắp' });
+      }
+      await s.wk.exec('document.getElementById("gscb-nut").shadowRoot.querySelector(".go").click(); return true;');
+      await t.up();
+      const r = await t.running();
+      assert.deepEqual([r.src.ref, r.src.cached, r.src.kieu], ['ban luu san', true, 'app']);
+      // Đã mở lại thì lần chuyển trang sau lại tự mở như thường.
+      await s.wk.goto(START_URL);
+      await launch(s);
+      await t.up();
+      assert.deepEqual((await s.state()).errors, []);
     });
     await step('Cửa sổ PHỤ của app (bản in, trang mở thêm): đoạn mã tiêm hỏi vai trò rồi đứng yên — cửa sổ chính không bị giành quyền', async () => {
       await s.wk.goto(START_URL);
@@ -1678,6 +1710,7 @@ numbered('APP iOS (phần chạy trong trang): tự mở bằng tệp kèm theo 
       await sleep(2500);
       assert.equal(await s.wk.exec('return typeof window.__GSCB_SAFARI__'), 'undefined');
       assert.deepEqual((await s.wk.exec('return window.__tin.map(m => m.type)')), ['vai-tro']);
+      assert.equal(await s.wk.exec('return !!document.getElementById("gscb-nut")'), false, 'cửa sổ phụ không có nút nổi');
     });
     await step('Trang KHÔNG phải muasamcong, và trang nằm trong khung: đoạn mã tiêm không làm gì', async () => {
       const inFrame = await s.wk.exec(`const f = document.createElement('iframe'); document.body.appendChild(f); f.contentWindow.eval(arguments[0]); const out = typeof f.contentWindow.__GSCB_APP__; f.remove(); return out;`, [`${HOST}\n${BOOT}`]);

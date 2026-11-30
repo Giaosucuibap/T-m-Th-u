@@ -56,12 +56,15 @@ const seed = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'CuiBap/Resources/Web
 
    Hai lượt chạy đầu trên CI (30/11/2026) đều hỏng ở bước này với NSURLErrorDomain -1200 / -9802:
      lượt 1 — chứng chỉ tự ký như các bài thử trên Linux;
-     lượt 2 — đã có gốc + chứng chỉ máy chủ, nhưng tạo bằng `openssl req -x509 -addext …`. Máy macOS của CI có OpenSSL 1.1.1,
-              mà ở đời đó -addext CỘNG THÊM vào các trường của tệp cấu hình mặc định: chứng chỉ gốc mang HAI trường
-              basicConstraints, sai chuẩn X.509, và bộ thẩm định của Apple loại bỏ.
-   Từ lượt 3: mọi trường ghi trong tệp cấu hình RIÊNG (không dùng openssl.cnf của máy, không dùng -addext), rồi TỰ KIỂM trước
-   khi mở máy mô phỏng — không trường nào lặp, chuỗi khớp, và trên macOS thì hỏi chính bộ thẩm định của Apple
-   (`security verify-cert`, chính sách ssl, đúng tên miền). Hỏng ở đâu dừng ở đó, không chờ 5 phút mới biết. */
+     lượt 2 — đã có gốc + chứng chỉ máy chủ, nhưng tạo bằng `openssl req -x509 -addext …`, và app tự nhận chứng chỉ.
+   Lượt 3 ĐẠT sau khi đổi hai thứ cùng lúc: (a) mọi trường của chứng chỉ ghi trong tệp cấu hình RIÊNG (không dùng openssl.cnf
+   của máy, không dùng -addext); (b) app thôi tự nhận chứng chỉ, giao hẳn cho hệ điều hành. Nguyên nhân NHIỀU KHẢ NĂNG NHẤT
+   là (a): máy macOS của CI có OpenSSL 1.1.1, mà ở đời đó -addext cộng thêm vào các trường của tệp cấu hình mặc định, nên
+   chứng chỉ gốc mang HAI trường basicConstraints — sai chuẩn X.509, bộ thẩm định của Apple loại bỏ. Vì hai thứ đổi cùng
+   lúc nên chưa tách bạch được bằng thí nghiệm; dòng "đối chứng" in ra ở dưới cho thấy OpenSSL của máy đang chạy có nhân
+   đôi trường hay không.
+   Bộ chứng chỉ được TỰ KIỂM trước khi mở máy mô phỏng — không trường nào lặp, chuỗi khớp, và trên macOS thì hỏi chính bộ
+   thẩm định của Apple (`security verify-cert`, chính sách ssl, đúng tên miền). Hỏng ở đâu dừng ở đó, không chờ 5 phút. */
 const certs = path.join(ROOT, 'tools/test/certs');
 fs.mkdirSync(certs, { recursive: true });
 const pki = fs.mkdtempSync(path.join(os.tmpdir(), 'gscb-pki-'));
@@ -100,6 +103,14 @@ function verifyTestPki() {
   for (const host of HOSTS_ALL) assert.equal(leaf.checkHost(host), host, `chứng chỉ máy chủ phải ghi tên miền ${host}`);
   assert.match(leaf.keyUsage ? leaf.keyUsage.join(',') : '', /1\.3\.6\.1\.5\.5\.7\.3\.1/, 'chứng chỉ máy chủ phải có mục đích serverAuth');
   assert.match(must('openssl', ['verify', '-CAfile', pem('goc.pem'), pem('may-chu.pem')]), /: OK/);
+  // ĐỐI CHỨNG (chỉ ghi nhận, không ảnh hưởng bài thử): tạo một chứng chỉ gốc theo cách CŨ của lượt 2 rồi đếm trường
+  // basicConstraints — để nhật ký của mỗi lượt cho thấy OpenSSL của máy này có nhân đôi trường hay không.
+  const control = sh('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '1', '-keyout', pem('doi-chung-key.pem'), '-out', pem('doi-chung.pem'),
+    '-subj', '/CN=doi chung', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign']);
+  if (control.status === 0) {
+    const count = (must('openssl', ['x509', '-in', pem('doi-chung.pem'), '-noout', '-text']).match(/X509v3 Basic Constraints/g) || []).length;
+    lines.push(`đối chứng — cách tạo cũ (-addext, openssl.cnf của máy) cho chứng chỉ gốc có ${count} trường Basic Constraints${count > 1 ? ': SAI CHUẨN — khớp với nguyên nhân nêu ở trên' : ': không lặp trên OpenSSL này'}`);
+  } else lines.push(`đối chứng — cách tạo cũ (-addext) không chạy được trên OpenSSL này: ${String(control.stderr || '').trim().split('\n').pop()}`);
   // Bộ thẩm định của Apple (chỉ có trên macOS): đúng chính sách và tên miền mà WKWebView sẽ hỏi.
   if (process.platform === 'darwin') {
     for (const host of HOSTS_ALL.slice(0, 2)) {
@@ -224,6 +235,9 @@ const assertRun = (r) => {
   assert.equal(r.app, true);
   assert.equal(r.wake, true, 'phần gốc của app trả lời lời nhờ giữ máy thức');
   assert.ok(r.bar.scroll <= r.bar.client + 1, `thanh trên cùng tràn: ${JSON.stringify(r.bar)}`);
+  assert.equal(r.label, `${seed.version} · App`, 'thanh trên cùng ghi đây là app');
+  assert.deepEqual(r.launcher, { exists: true, hidden: true, inView: true, back: true }, 'bấm Ẩn thì có nút nổi trong màn hình; chạm nút thì Cùi Bắp hiện lại');
+  assert.equal(typeof r.timing.egp, 'number', 'có mốc thời gian nối e-GP');
 };
 
 let failed = null;

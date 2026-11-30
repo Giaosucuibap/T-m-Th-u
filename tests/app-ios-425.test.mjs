@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NAP_VERSION, appBootstrap, loaderCore } from '../safari/build.mjs';
+import { NAP_VERSION, appBootstrap, loaderCore, userscriptFiles } from '../safari/build.mjs';
 import { decodePng, encodeRgbPng } from '../ios-app/scripts/tao-bieu-tuong.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,8 +33,19 @@ test('đoạn mã app tiêm vào trang: chỉ chạy ở khung chính của tran
   for (const guard of guards) { const next = boot.indexOf(guard); assert.ok(next > at, `thiếu hoặc sai thứ tự: ${guard}`); at = next; }
   assert.ok(boot.indexOf('window.__GSCB_APP__ = {') > at, 'đặt dấu của app SAU ba chốt');
   assert.ok(boot.includes(loaderCore()), 'dùng đúng bộ nạp đời 2');
-  assert.match(boot, /ask\('vai-tro'\)\.then\(function \(role\) \{\s+if \(role !== 'chinh'\) return;\s+nap\(\{ k: 'app', seed: function \(\) \{ return ask\('seed'\); \} \}\);/);
+  assert.match(boot, /ask\('vai-tro'\)\.then\(function \(role\) \{\s+if \(role !== 'chinh'\) return;\s+main\(location\.href, \{ seed: function \(\) \{ return ask\('seed'\); \} \}\);/);
   assert.ok(boot.includes(`nap: '${NAP_VERSION}'`));
+  // App dùng CHUNG phần "nút nổi + tự mở" với bản tự mở: cách mở ghi là 'app', có tệp kèm theo; bấm Ẩn rồi thì không tự mở lại
+  // sau mỗi lần chuyển trang (người dùng cần dùng được trang muasamcong), và có nút nổi để quay lại.
+  const { user } = userscriptFiles();
+  const mainOf = (text) => text.slice(text.indexOf('function main(startHref, extra) {'), text.indexOf("if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();"));
+  assert.ok(mainOf(boot).length > 4000 && mainOf(user).length > 4000);
+  assert.equal(mainOf(boot).replace("{ k: 'app' }", "{ k: 'tu-mo' }"), mainOf(user), 'hai nơi khác nhau đúng một chỗ: cách mở');
+  assert.match(mainOf(boot), /var open = function \(\) \{ var o = \{ k: 'app' \}; if \(extra && typeof extra\.seed === 'function'\) o\.seed = extra\.seed; nap\(o\); \};/);
+  assert.match(mainOf(boot), /if \(!must && \(policy\(\) !== 'luon' \|\| read\('sessionStorage', KEY\.rest\)\)\) return;/, 'tôn trọng "vừa bấm Ẩn" và "chỉ hiện nút"');
+  assert.match(mainOf(boot), /host\.id = 'gscb-nut';/);
+  assert.ok(boot.indexOf("ask('vai-tro')") > boot.indexOf('function main(startHref, extra) {'), 'hỏi vai trò cửa sổ TRƯỚC khi gọi main');
+  assert.equal((boot.match(/\bmain\(/g) || []).length, 2, 'main chỉ được gọi ở một chỗ (sau khi biết là cửa sổ chính)');
 });
 
 test('phần gốc chỉ nghe khung chính của trang muasamcong; tệp kèm theo, "sẵn sàng", giữ máy thức chỉ dành cho cửa sổ chính', () => {
@@ -125,7 +136,7 @@ test('quy trình chạy thử trên máy mô phỏng: không cần bí mật nà
   assert.match(run, /must\('xcrun', \['simctl', 'keychain', UDID, 'add-root-cert', path\.join\(pki, 'goc\.pem'\)\]\);/);
   // Chứng chỉ thử: mọi trường nằm trong tệp cấu hình riêng (không -addext — OpenSSL 1.1.1 trên máy macOS của CI nhân đôi
   // trường basicConstraints), và được tự kiểm TRƯỚC khi dựng app.
-  assert.doesNotMatch(run, /'-addext'/);
+  assert.deepEqual(run.split('\n').filter((line) => line.includes("'-addext'")).map((line) => line.includes("'/CN=doi chung'")), [true], 'chỉ dòng ĐỐI CHỨNG còn dùng -addext');
   assert.match(run, /'req', '-x509', '-config', pem\('goc\.cnf'\)/);
   assert.match(run, /'-extfile', pem\('may-chu\.cnf'\), '-extensions', 'v3_may_chu'/);
   assert.match(run, /'security', \['verify-cert', '-c', pem\('may-chu\.pem'\), '-r', pem\('goc\.pem'\), '-p', 'ssl', '-n', host, '-L'\]/);
