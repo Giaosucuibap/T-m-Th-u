@@ -6,12 +6,15 @@ import { enhanceSuggest } from './lib/suggest.js';
 /* Máy cảm ứng và bản Safari: gắn data-touch / data-platform lên <html> để theme.css chỉnh
    nút, thẻ, danh sách cho ngón tay (xem lib/device.js). Máy tính dùng chuột: không gắn gì. */
 markDocument();
+import { brandBlockHtml, brandLabel, readMirror, loadBrand, watchBrand, ensureThumb } from './lib/company-brand.js';
 
 /* Điều hướng nhóm theo CÔNG VIỆC của người làm thầu, không theo lịch sử tính
    năng. Bốn trang tra cứu e-GP đứng đầu — trước đây ba trong số đó nằm lẫn
    trong mục "Nâng cao" thu gọn. Nhóm có `fold` thu gọn được để thanh trái vừa
    màn hình 1366×768 mà không phải cuộn. */
 export const NAV_GROUPS = [
+  { id: 'tong-quan', label: 'Tổng quan', items: [
+    ['home.html', 'home', 'Hôm nay']] },
   { id: 'tra-cuu', label: 'Tra cứu e-GP', items: [
     ['search.html', 'search', 'Tìm gói thầu'],
     ['plans.html', 'plan', 'Kế hoạch lựa chọn NT'],
@@ -41,10 +44,23 @@ export const NAV_GROUPS = [
     ['diagnostics.html', 'shield', 'Kiểm tra dữ liệu']] }
 ];
 export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items.map((item) => [...item, g.label]));
+/* DẢI ĐIỀU HƯỚNG HẸP (4.24.0). Cửa sổ rộng 720–1179 px — đúng cỡ iPad cầm dọc — không đủ chỗ cho thanh trái 256 px:
+   nhãn xuống hai dòng, phần nội dung chỉ còn chừng 680 px. Ở cỡ đó thanh trái thu thành một dải 88 px gồm các
+   trang dùng hằng ngày; nút "Tất cả" mở toàn bộ danh mục dạng ngăn kéo. Nhãn ngắn để vừa một dòng dưới biểu tượng. */
+export const RAIL_ITEMS = [
+  ['home.html', 'home', 'Hôm nay'],
+  ['search.html', 'search', 'Tìm gói'],
+  ['plans.html', 'plan', 'Kế hoạch'],
+  ['bidopen.html', 'clock', 'Mở thầu'],
+  ['winners.html', 'trophy', 'Trúng thầu'],
+  ['dashboard.html', 'archive', 'Kho gói'],
+  ['hunts.html', 'radar', 'Bộ săn']
+];
 /* Trang không nằm trong thanh trái nhưng vẫn dùng khung chung. */
 const EXTRA_TITLES = { 'onboarding.html': ['check', 'Bắt đầu sử dụng'], 'privacy.html': ['shield', 'Chính sách bảo mật'] };
 
 const file = location.pathname.split('/').pop();
+if (file) document.documentElement.dataset.page = file.replace(/\.html$/, '');
 // Màn hình nào sẽ hỏi e-GP thì mở sẵn trang tra cứu e-GP ở tab nền ngay khi mở
 // (người dùng còn đang nhập tiêu chí). Tắt được ở Cấu hình. Hỏng thì bỏ qua —
 // lượt tra cứu vẫn tự mở tab như cũ.
@@ -87,16 +103,55 @@ function adoptLegacyHeader() {
   if (b) b.replaceWith(title); else header.prepend(title);
 }
 
+/* Trang đời mới có thanh .ws-topbar (đường dẫn + liên kết nguồn) nằm TRONG <main>, kèm một khối giới thiệu lớn.
+   Từ 4.24.0 mọi trang dùng chung một thanh tiêu đề dính ở trên: thanh .ws-topbar được đưa ra ngoài <main> thành
+   <header>, mang tên trang lấy từ danh mục; những gì không phải đường dẫn (liên kết nguồn, nút quay lại) đi theo. */
+function adoptTopbar() {
+  const main = document.querySelector('main');
+  const bar = main && main.querySelector(':scope > .ws-topbar');
+  if (!bar || document.querySelector('body > header')) return;
+  const item = NAV_ITEMS.find((n) => n[0] === file);
+  const extra = EXTRA_TITLES[file];
+  const header = document.createElement('header');
+  header.className = 'ws-head';
+  const title = document.createElement('h1');
+  title.className = 'ws-pagetitle';
+  title.innerHTML = `${icon(item?.[1] || extra?.[0] || 'grid', 24)}<span><span class="ws-crumb"></span></span>`;
+  title.querySelector('.ws-crumb').textContent = item ? item[3] : 'Giáo Sư Cùi Bắp';
+  const fallback = bar.querySelector('.breadcrumb b')?.textContent.trim() || document.title.split('·')[0].trim();
+  title.querySelector('span > span').after(document.createTextNode(item?.[2] || extra?.[1] || fallback));
+  header.append(title);
+  for (const child of [...bar.children]) if (!child.classList.contains('breadcrumb')) header.append(child);
+  bar.remove();
+  main.before(header);
+}
+
+/* THƯƠNG HIỆU CÔNG TY (4.24.0): logo và tên công ty người dùng nạp ở Cấu hình hiện ở đầu thanh điều hướng.
+   Vẽ ngay từ bản sao trong localStorage, rồi đối chiếu với chrome.storage (lib/company-brand.js). */
+const escAttr = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let brand = null;
+try { brand = readMirror(); } catch { brand = null; }
+const railBrandHtml = () => (brand?.thumb
+  ? `<span class="ws-brand-logo keep-colors"><img src="${escAttr(brand.thumb)}" alt="" decoding="async"></span>`
+  : '<img class="ws-brand-mark" src="icons/brand-mark.svg" width="36" height="36" alt="">');
+function paintBrand() {
+  const link = document.querySelector('.ws-sidebar .ws-brand');
+  if (link) { link.classList.toggle('has-logo', Boolean(brand?.thumb)); link.setAttribute('aria-label', brandLabel(brand)); link.innerHTML = brandBlockHtml(brand); }
+  const mini = document.querySelector('.ws-rail .rail-brand');
+  if (mini) { mini.setAttribute('aria-label', brandLabel(brand)); mini.innerHTML = railBrandHtml(); }
+}
+
 function renderSidebar(shell) {
   const link = ([href, glyph, label]) => `<a href="${href}" ${file === href ? 'aria-current="page"' : ''}>${icon(glyph, 19)}<span>${label}</span></a>`;
   const groups = NAV_GROUPS.map((g) => {
     const links = g.items.map(link).join('');
+    if (g.id === 'tong-quan') return links;                     // một mục duy nhất, không cần tiêu đề nhóm
     if (!g.fold) return `<div class="nav-caption">${g.label}</div>${links}`;
     const here = g.items.some((n) => n[0] === file);
     const open = here || store.get(`gscb_nav_${g.id}`) === 'open';
     return `<details class="nav-group" data-group="${g.id}" ${open ? 'open' : ''}><summary>${g.label}</summary>${links}</details>`;
   }).join('');
-  shell.innerHTML = `<a class="ws-brand" href="search.html"><img src="icons/brand-mark.svg" width="40" height="40" alt=""><span>Giáo Sư Cùi Bắp<small>KHÔNG GIAN TÌM THẦU</small></span></a>`
+  shell.innerHTML = `<a class="ws-brand${brand?.thumb ? ' has-logo' : ''}" href="home.html" aria-label="${escAttr(brandLabel(brand))}">${brandBlockHtml(brand)}</a>`
     + `<button type="button" class="ws-quick" aria-keyshortcuts="Control+K" title="Tìm trang, mã TBMT/KHLCNT, gói trong kho">${icon('search', 17)}<span>Tìm nhanh…</span><kbd>Ctrl K</kbd></button>`
     + `<div class="ws-nav"><nav aria-label="Chức năng">${groups}</nav></div>`
     + `<div class="ws-side-bottom">${icon('shield', 18)}<div>Dữ liệu trên máy bạn<small>Không lưu mật khẩu e-GP</small></div></div>`
@@ -112,13 +167,30 @@ function renderSidebar(shell) {
   shell.addEventListener('keydown', (event) => { if (event.key === 'Escape' && document.body.classList.contains('nav-open')) closeMenu(); });
 }
 
-/* Màn hình hẹp: thanh trái thành ngăn kéo, mở bằng nút ☰. */
-function closeMenu() { document.body.classList.remove('nav-open'); }
+/* Dải hẹp (xem RAIL_ITEMS). Trang đang xem không nằm trong dải thì nút "Tất cả" được đánh dấu. */
+function renderRail(shell) {
+  const rail = document.createElement('div');
+  rail.className = 'ws-rail'; rail.id = 'workspace-rail';
+  const inRail = RAIL_ITEMS.some((n) => n[0] === file);
+  rail.innerHTML = `<a class="rail-brand" href="home.html" aria-label="${escAttr(brandLabel(brand))}">${railBrandHtml()}</a>`
+    + `<nav aria-label="Lối tắt">${RAIL_ITEMS.map(([href, glyph, label]) => `<a href="${href}" ${file === href ? 'aria-current="page"' : ''}>${icon(glyph, 22)}<span>${label}</span></a>`).join('')}</nav>`
+    + `<button type="button" class="rail-more${inRail ? '' : ' here'}" aria-label="Mở toàn bộ danh mục chức năng" aria-controls="workspace-nav" aria-expanded="false">${icon('grid', 22)}<span>Tất cả</span></button>`;
+  shell.before(rail);
+  rail.querySelector('.rail-more').addEventListener('click', (event) => { event.stopPropagation(); setMenu(!document.body.classList.contains('nav-open')); });
+}
+
+/* Cửa sổ dưới 1180 px: thanh trái thành ngăn kéo — mở bằng nút "Tất cả" của dải hẹp, hoặc nút ☰ khi cửa sổ dưới 720 px. */
+function setMenu(open) {
+  document.body.classList.toggle('nav-open', open);
+  for (const button of document.querySelectorAll('.ws-menu-btn, .rail-more')) button.setAttribute('aria-expanded', String(open));
+  if (open) (document.querySelector('.ws-sidebar nav a[aria-current]') || document.querySelector('.ws-sidebar nav a'))?.focus({ preventScroll: true });
+}
+function closeMenu() { setMenu(false); }
 function addMenuButton(host) {
   const btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'ws-menu-btn'; btn.setAttribute('aria-label', 'Mở danh mục chức năng');
-  btn.innerHTML = icon('grid', 20);
-  btn.addEventListener('click', (event) => { event.stopPropagation(); document.body.classList.toggle('nav-open'); });
+  btn.type = 'button'; btn.className = 'ws-menu-btn'; btn.setAttribute('aria-label', 'Mở danh mục chức năng'); btn.setAttribute('aria-controls', 'workspace-nav'); btn.setAttribute('aria-expanded', 'false');
+  btn.innerHTML = icon('menu', 20);
+  btn.addEventListener('click', (event) => { event.stopPropagation(); setMenu(!document.body.classList.contains('nav-open')); });
   host.prepend(btn);
   document.addEventListener('click', (event) => {
     if (document.body.classList.contains('nav-open') && !event.target.closest('.ws-sidebar')) closeMenu();
@@ -134,8 +206,27 @@ async function openQuickFind() {
   } catch (error) { console.warn('Tìm nhanh chưa mở được', error); }
 }
 
+/* Cửa sổ bật lên: logo và tên công ty thay cho dấu mặc định ở đầu cửa sổ (bố cục 420 px giữ nguyên). */
+if (IS_POPUP) {
+  const paintPopupBrand = (b) => {
+    const header = document.querySelector('body > header');
+    const img = header?.querySelector('img.logo'), h1 = header?.querySelector('h1'), sub = header?.querySelector('.sub');
+    if (!img || !h1 || !sub) return;
+    // Giữ lại đường dẫn gốc của dấu mặc định (đã có trong popup.html) thay vì viết lại đường dẫn ở đây.
+    if (!img.dataset.mark) img.dataset.mark = img.getAttribute('src') || '';
+    img.src = b?.thumb || img.dataset.mark;
+    img.classList.toggle('brand-logo', Boolean(b?.thumb));
+    h1.textContent = b?.short || 'Giáo Sư Cùi Bắp';
+    sub.textContent = b?.short ? 'Giáo Sư Cùi Bắp' : 'Radar đấu thầu & thị trường';
+  };
+  paintPopupBrand(brand);
+  loadBrand().then((fresh) => { brand = fresh; paintPopupBrand(fresh); if (fresh?.logo && fresh.thumb === fresh.logo) void ensureThumb(); });
+  watchBrand((fresh) => { brand = fresh; paintPopupBrand(fresh); });
+}
+
 if (!IS_POPUP) {
   adoptLegacyHeader();
+  adoptTopbar();
   /* 4.23.0 — hai việc dùng chung cho MỌI màn hình (sửa hai lỗi thấy trên iPad thật):
      bảng nào cũng được đo và chia cột lại cho đọc được (lib/table-fit.js); ô tỉnh/thành, xã/phường nào
      cũng dùng danh sách gợi ý riêng của phần mềm thay cho danh sách có sẵn của trình duyệt (lib/suggest.js). */
@@ -152,7 +243,19 @@ if (!IS_POPUP) {
     new ResizeObserver((entries) => { last = entries[0].contentRect.width; if (!pending) pending = requestAnimationFrame(mark); }).observe(roomOf);
   }
   const shell = document.getElementById('workspace-nav');
-  if (shell) renderSidebar(shell);
+  if (shell) {
+    renderSidebar(shell);
+    renderRail(shell);
+    loadBrand().then((fresh) => {
+      // Chỉ vẽ lại khi cái ĐANG HIỆN đổi (ảnh nhỏ, tên). Bản sao trong localStorage không mang ảnh gốc, nên so cả
+      // đối tượng thì lần mở trang nào cũng vẽ lại và logo nháy một nhịp.
+      const changed = (fresh?.thumb || '') !== (brand?.thumb || '') || (fresh?.name || '') !== (brand?.name || '');
+      brand = fresh;                                                       // bản đầy đủ, kèm ảnh gốc cho đầu bản in
+      if (changed) paintBrand();
+      if (fresh?.logo && fresh.thumb === fresh.logo) void ensureThumb();   // logo nạp từ bản cũ: tạo ảnh nhỏ một lần
+    });
+    watchBrand((fresh) => { brand = fresh; paintBrand(); });
+  }
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') { event.preventDefault(); openQuickFind(); }
   });
@@ -175,7 +278,7 @@ if (!IS_POPUP) {
     import('./lib/print.js').then((m) => { printModule = m; }).catch((error) => console.warn('Chưa nạp được phần in', error));
     print.addEventListener('click', () => {
       if (!printModule) return;
-      printModule.printPage({ title: main.getAttribute('data-print') })
+      printModule.printPage({ title: main.getAttribute('data-print'), brand })
         .then((how) => { if (how === 'blocked') alert('Safari đã chặn tab mới. Hãy cho phép cửa sổ bật lên cho trang muasamcong rồi bấm lại.'); })
         .catch((error) => console.warn('Chưa in được', error));
     });

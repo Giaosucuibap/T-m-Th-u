@@ -1,10 +1,12 @@
 # Cùi Bắp chạy thẳng trên Safari của iPad / iPhone — không cần máy tính
 
-**Điểm mới.** Toàn bộ phần mềm Giáo Sư Cùi Bắp (đủ 25 màn hình: Tìm gói thầu, Kế hoạch LCNT, Mở thầu, Nhà
-thầu trúng thầu, Kho gói đã lưu, Hồ sơ quyết định, Bộ săn, Phân tích, Cấu hình…) chạy **ngay trong Safari** trên
+**Điểm mới.** Toàn bộ phần mềm Giáo Sư Cùi Bắp (đủ 26 màn hình: Hôm nay, Tìm gói thầu, Kế hoạch LCNT, Mở thầu,
+Nhà thầu trúng thầu, Kho gói đã lưu, Hồ sơ quyết định, Bộ săn, Phân tích, Cấu hình…) chạy **ngay trong Safari** trên
 iPad và iPhone. Từ **4.22.0** giao diện được làm lại cho ngón tay và có thêm tám tính năng — xem
 `HUONG-DAN-4.22.0.md`. Bản **4.23.0** sửa hai lỗi anh thấy trên iPad (bảng bị bóp cột tên, ô Tỉnh/thành phố không
-gợi ý được Đồng Nai) — xem `HUONG-DAN-4.23.0.md`.
+gợi ý được Đồng Nai) — xem `HUONG-DAN-4.23.0.md`. Bản **4.24.0** làm lại giao diện (khung sáng, dải điều hướng hẹp
+khi cầm dọc, thẻ gói thầu gọn), thêm trang chủ **Hôm nay** và chỗ đặt **logo, tên công ty của anh** — xem
+`HUONG-DAN-4.24.0.md`; trong đó mục A chỉ cách để mở Cùi Bắp bằng **một chạm** thay vì ba.
 
 - Không cần máy tính công ty đang bật. Không quét mã QR. Không cài thêm app nào.
 - Dữ liệu vẫn do **chính trang muasamcong** trả về cho máy của anh, đúng cơ chế của tiện ích trên Chrome —
@@ -19,11 +21,16 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > (hai ảnh anh gửi ngày 21/11/2026, trạng thái "Đã nối e-GP") — và chính hai ảnh đó cho thấy hai lỗi trình bày mà
 > phòng thử của em không bắt được. Bản **4.23.0** sửa hai lỗi đó; em mới thử nó trong **nhân của Safari (WebKit)**
 > ở đúng cỡ màn hình iPad của anh (1032×1244 trong Safari) và iPhone, với trang muasamcong **giả lập** và dữ liệu
-> giống thật: 20 kịch bản, 89 phép kiểm đầu-cuối; riêng phần bảng và ô tỉnh/thành: 46 phép kiểm, 150 lượt đo bảng ở ba cỡ máy, 0 vi phạm (chi tiết ở `BAO-CAO-THAM-DINH-SAFARI.md`,
+> giống thật: 20 kịch bản, 88 phép kiểm đầu-cuối; riêng phần bảng và ô tỉnh/thành: 46 phép kiểm, 150 lượt đo bảng ở ba cỡ máy, 0 vi phạm (chi tiết ở `BAO-CAO-THAM-DINH-SAFARI.md`,
 > mục 10). Về phần em thì vẫn như trước: em **chưa chạy thử trên iPad thật** và **chưa thử với trang muasamcong
 > thật** — em không có iPad và môi trường làm việc của em không vào được muasamcong. Vì vậy **4.23.0 chưa được thử
 > trên thiết bị thật**, và em chưa thử được với **bàn phím ảo** của iPad. Em cũng chưa nhận được bảng Chẩn đoán từ
 > máy anh, nên chưa có số đo tốc độ thật và chưa biết máy đang chạy chế độ đầy đủ hay hạn chế.
+>
+> **Cập nhật 30/11/2026 — bản 4.24.0.** Anh báo bản 4.23.0 trên iPad chạy ổn định và tìm nhanh. Bản 4.24.0 (giao
+> diện mới, trang chủ Hôm nay, logo công ty) mới được thử **trong phòng thử**: nhân Safari cỡ iPad dọc, iPad ngang
+> và iPhone với muasamcong giả lập — 20 kịch bản, 88/88 phép kiểm đầu-cuối; bảng: 46 phép kiểm, 150 lượt đo, 0 vi
+> phạm. **4.24.0 chưa chạy trên iPad thật**; nếu có gì lạ, anh quay về bản trước ở **Tuỳ chọn → Phiên bản** rồi báo em.
 
 ## A. Cài một lần (khoảng 3 phút)
 
@@ -67,7 +74,9 @@ thanh địa chỉ của Safari. (Trên iPhone: chạm vào thanh địa chỉ, 
 1. Mở Safari, vào **muasamcong.mof.gov.vn** (trang nào của muasamcong cũng được; anh có thể lưu luôn trang đó
    làm một dấu trang thứ hai, đặt cạnh "Cùi Bắp").
 2. Chạm **Cùi Bắp**. Dòng xanh "Đang nạp Giáo Sư Cùi Bắp…" hiện ra một, hai giây rồi phần mềm phủ lên trang.
-3. Dùng như trên máy tính: **Tìm gói thầu**, chọn tỉnh, lĩnh vực, bấm **Tìm gói thầu**…
+3. Trang chủ **Hôm nay** hiện ra (từ 4.24.0): gói sắp đóng thầu, gói mới ghi nhận, bộ săn và một ô tìm nhanh. Biểu
+   mẫu tìm đầy đủ nằm ở **Tìm gói** trên dải bên trái. Muốn mở ra là biểu mẫu tìm như trước: **Tuỳ chọn → Trang
+   mở đầu → Tìm gói thầu**.
 
 Nếu anh chạm **Cùi Bắp** khi đang ở trang khác (báo, Google…), nó hỏi "mở trang muasamcong?". Bấm **OK**, chờ
 trang mở xong rồi **chạm lại** dấu trang.
@@ -82,7 +91,7 @@ trang mở xong rồi **chạm lại** dấu trang.
 | **‹** | Quay lại màn hình trước của Cùi Bắp. **Vuốt từ mép trái** hoặc nút ‹ của Safari cũng làm đúng việc này (từ 4.22.0). |
 | Ô trạng thái | **Đã nối e-GP** (xanh) là sẵn sàng. Vàng: đang mở trang e-GP. Cam: có ghi chú lỗi. Chạm vào ô này để mở Chẩn đoán. |
 | **Chuông + số** | Các thông báo của phần mềm (nhắc hạn bảo đảm dự thầu, gói mới, động thái đối thủ…). Trên Chrome chúng là thông báo của Windows; ở đây gom vào một chỗ để không che màn hình. |
-| **Tuỳ chọn** | Cỡ hiển thị A−/A+, giao diện Sáng/Tối, giữ máy thức, xem trang e-GP đang điều khiển, phiên bản (cập nhật, quay về bản trước). |
+| **Tuỳ chọn** | Cỡ hiển thị A−/A+, giao diện Sáng/Tối, **trang mở đầu** (Hôm nay hoặc Tìm gói thầu — từ 4.24.0), giữ máy thức, xem trang e-GP đang điều khiển, phiên bản (cập nhật, quay về bản trước). |
 | **Chẩn đoán** | Bảng tình trạng kỹ thuật. Có nút **Chép chẩn đoán** để gửi cho em khi cần. (iPhone: nằm trong Tuỳ chọn.) |
 | **Ẩn** | Tạm ẩn Cùi Bắp để dùng trang muasamcong như thường. Chạm lại dấu trang để hiện lại — không phải nạp lại. |
 
@@ -99,6 +108,7 @@ Trên thẻ gói, bấm **Chi tiết** để mở đủ thông tin; chạm vào 
 | Kho gói đã lưu, **Hồ sơ quyết định**, Checklist hồ sơ, Phân tích thị trường, **Theo dõi đối thủ**, **Gói lặp lại hằng năm**, Năng lực công ty, Cấu hình | **Có.** |
 | **Đọc E-HSMT bằng AI** và bảng đối chiếu năng lực | **Có** — anh dùng ChatGPT / Gemini của anh, phần mềm soạn câu lệnh và lập bảng (hướng dẫn 4.22.0, mục C6). |
 | **In / Lưu PDF** | **Có** — bản in mở ở tab mới, in hoặc lưu PDF bằng nút Chia sẻ của Safari. |
+| **Logo và tên công ty** trong phần mềm (từ 4.24.0) | **Có** — **Cấu hình → Logo và tên công ty**. Lưu trên máy này; mỗi máy nạp một lần. Ở giao diện **Tối**, màu logo hơi nhạt đi (giới hạn của cách đảo màu trong Safari) — giao diện Sáng giữ đúng màu. |
 | Xuất CSV / Excel, sao lưu dữ liệu | **Có.** Safari hỏi thì chọn Tải về; tệp nằm trong app **Tệp › Tải về**. |
 | Gửi Telegram (gửi thử, bản tin, cảnh báo, **tệp sao lưu hằng ngày**) | **Có**, nhưng chỉ khi Cùi Bắp đang mở (xem dòng dưới). |
 | Bộ săn tự động, quét theo lịch, bản tin 7 giờ sáng, tự kiểm tra đối thủ | **Chỉ chạy khi tab muasamcong đang mở và Cùi Bắp đang bật.** iPad khoá màn hình hoặc anh đóng tab thì dừng; lượt lỡ chạy bù khi anh mở lại. Bật **Tuỳ chọn → Giữ máy thức** và cắm sạc nếu muốn để máy chạy lâu. Muốn chạy 24/7 thật sự thì vẫn cần máy tính công ty. |

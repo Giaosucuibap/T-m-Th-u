@@ -740,3 +740,255 @@ html[data-room="s"] .scope>div:last-child:not(:has(input,select,textarea)),html[
 html[data-room="s"] .scope .btn,html[data-room="xs"] .scope .btn,html[data-room="m"] .scope .btn{white-space:nowrap}
 /* Lưới 2 cột: canh theo mép trên để hai ô nhập cùng hàng thẳng nhau (canh đáy làm ô có dòng chú thích bị đẩy lên). */
 html[data-room="s"] .scope,html[data-room="xs"] .scope,html[data-room="s"] .askbar,html[data-room="xs"] .askbar{align-items:start}
+
+/* ============================================================================
+ *  HỆ THIẾT KẾ 2.0 (4.24.0) — lớp trên cùng, áp cho MỌI trang trên máy tính và iPad
+ *
+ *  Đo trên iPad Pro 13 inch cầm dọc với bản 4.23.0 (30/11/2026): thanh trái 228 px làm nhãn xuống hai dòng và
+ *  phần nội dung chỉ còn ~680 px; khối giới thiệu đầu trang Tìm gói cao ~200 px; nút "Tìm gói thầu" nằm ở
+ *  điểm 1140/1244 — gần như dưới mép màn hình; một thẻ gói cao ~470 px nên mỗi màn hình chỉ thấy hai gói.
+ *  Lớp này sửa các chuyện đó và đưa logo công ty của người dùng vào khung:
+ *    1. Khung sáng: thanh điều hướng nền trắng, logo và tên công ty ở đầu (lib/company-brand.js).
+ *    2. Cửa sổ 720–1179 px (iPad cầm dọc): thanh trái thu thành dải 88 px; "Tất cả" mở danh mục dạng ngăn kéo.
+ *    3. Một thanh tiêu đề dính cho mọi trang; khối giới thiệu lớn chỉ còn một dòng dẫn.
+ *    4. Thẻ gói thầu gọn, quét nhanh bằng mắt; trang chủ "Hôm nay".
+ *  Vẫn giữ ba cam kết của 4.18.0: không chữ nào dưới 12 px, tương phản chữ/nền ≥ 4,5:1, chỗ chạm ≥ 44 px.
+ * ========================================================================== */
+:root{
+  --rail-w:88px;
+  --bg:#f4f6f8;
+  --radius:14px;--radius-lg:18px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05);
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px rgba(15,23,42,.07);
+}
+
+/* ---- Thanh điều hướng sáng ---- */
+.ws-sidebar{padding:14px 12px 10px;background-color:var(--surface);background-image:none;border-right:1px solid var(--line);color:var(--text-2)}
+.ws-brand{gap:11px;min-height:60px;margin:0 0 12px;padding:2px 6px 13px;border-bottom:1px solid var(--line);color:var(--ink);font-size:15px;font-weight:400;line-height:1.3}
+.ws-brand:hover{color:var(--ink)}
+.ws-brand .ws-brand-mark{width:40px;height:40px;border-radius:11px;background:none}
+.ws-brand-logo{flex:none;display:flex;align-items:center;justify-content:center;max-width:108px;min-height:40px}
+.ws-brand .ws-brand-logo img,.ws-rail .ws-brand-logo img{display:block;width:auto;height:auto;max-width:108px;max-height:52px;border-radius:0;background:none}
+.ws-brand-text{display:block;min-width:0}
+.ws-brand-text b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--ink);font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.3;text-wrap:balance}
+.ws-brand small,html[data-touch] .ws-brand small{margin-top:2px;color:var(--subtle);font-size:12px;font-weight:600;letter-spacing:.04em;white-space:normal}
+.ws-quick{border-color:var(--line-strong);background:var(--surface-2);color:var(--muted)}
+.ws-quick:hover{background:var(--surface-3);border-color:#94a3b8}
+.ws-quick:focus-visible{outline:2px solid var(--brand-600);outline-offset:2px}
+.ws-quick .ico{color:var(--brand-700)}
+.ws-quick kbd{color:var(--subtle);border-color:var(--line-strong)}
+.ws-nav{scrollbar-color:var(--line-strong) transparent}
+.ws-sidebar .nav-caption,.ws-sidebar .nav-group>summary{color:var(--subtle)}
+.ws-sidebar .nav-group>summary:hover{color:var(--text)}
+.ws-sidebar nav a{padding:8px 11px;border-radius:10px;color:var(--text-2);white-space:nowrap}
+.ws-sidebar nav a>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ws-sidebar nav a .ico{color:var(--subtle)}
+.ws-sidebar nav a:hover{background:var(--surface-3);color:var(--ink)}
+.ws-sidebar nav a[aria-current]{background:var(--brand-50);color:var(--brand-800);font-weight:600;box-shadow:inset 3px 0 0 var(--brand-700)}
+.ws-sidebar nav a[aria-current] .ico{color:var(--brand-700)}
+.ws-side-bottom{border-top-color:var(--line);color:var(--text-2)}
+.ws-side-bottom .ico{color:var(--brand-700)}
+.ws-side-bottom small{color:var(--subtle)}
+.ws-version{color:var(--subtle)}
+
+/* ---- Dải hẹp và ngăn kéo ---- */
+.ws-rail{display:none}
+@media (max-width:1179px){
+  body.workspace{padding-left:0}
+  .ws-sidebar{width:292px;z-index:70;transform:translateX(-102%);transition:transform .2s ease;box-shadow:none}
+  body.nav-open .ws-sidebar{transform:none;box-shadow:var(--shadow-lg)}
+  body.nav-open::after{content:"";position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.36)}
+  .workspace main{padding:0 24px 72px}
+  body.workspace>header{padding:10px 24px}
+}
+@media (min-width:720px) and (max-width:1179px){
+  body.workspace{padding-left:var(--rail-w)}
+  .ws-menu-btn{display:none}
+  .ws-rail{position:fixed;top:0;left:0;bottom:0;z-index:58;width:var(--rail-w);display:flex;flex-direction:column;gap:2px;padding:10px 8px;background:var(--surface);border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:none}
+  .ws-rail::-webkit-scrollbar{display:none}
+  .ws-rail nav{display:flex;flex-direction:column;gap:2px}
+  .ws-rail a,.ws-rail button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;padding:8px 2px;border:0;border-radius:12px;background:transparent;color:var(--text-2);font:inherit;font-size:12px;font-weight:600;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
+  .ws-rail a .ico,.ws-rail button .ico{color:var(--subtle)}
+  .ws-rail a:hover,.ws-rail button:hover{background:var(--surface-3);color:var(--ink)}
+  .ws-rail a[aria-current],.ws-rail .rail-more.here{background:var(--brand-50);color:var(--brand-800)}
+  .ws-rail a[aria-current] .ico,.ws-rail .rail-more.here .ico{color:var(--brand-700)}
+  .ws-rail a:focus-visible,.ws-rail button:focus-visible{outline:2px solid var(--brand-600);outline-offset:-2px}
+  .ws-rail .rail-brand{min-height:58px;margin-bottom:6px;padding:4px 2px 10px;border-bottom:1px solid var(--line);border-radius:0}
+  .ws-rail .rail-brand:hover{background:transparent}
+  .ws-rail .ws-brand-mark{width:38px;height:38px;border-radius:10px}
+  .ws-rail .ws-brand-logo img{max-width:68px;max-height:42px}
+  .ws-rail .rail-more{margin-top:auto}
+}
+@media (max-width:719px){
+  .workspace main{padding:0 16px 64px}
+  body.workspace>header{padding:10px 16px}
+  .ws-head .source-link{display:none}
+}
+@media print{.ws-rail{display:none!important}}
+@media (prefers-reduced-motion:reduce){.ws-sidebar{transition:none}}
+
+/* ---- Một thanh tiêu đề cho mọi trang ---- */
+body.workspace>header{min-height:60px;padding-top:10px;padding-bottom:10px;background:#f4f6f8ee}
+body.workspace>header .ws-pagetitle{margin:0 auto 0 0;font-size:20px}
+.ws-head .source-link{margin-left:0;white-space:nowrap}
+body.workspace>main{padding-top:20px}
+@media screen{
+  .ws-intro{display:block;padding:0 0 2px}
+  .ws-intro .ws-kicker,.ws-intro h1,.ws-intro .ws-intro-art{display:none}
+  .ws-intro p{max-width:104ch;margin:0 0 14px;font-size:var(--fs-sm);line-height:1.6}
+  html[data-page="search"] .ws-intro{display:none}
+}
+
+/* ---- Thành phần: bo góc và bóng theo bảng mới ---- */
+.card,.workspace .card,.ws-metric,.ws-result{border-radius:var(--radius)}
+.btn{transition:background-color .15s,border-color .15s,box-shadow .15s}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+
+/* ---- Trang chủ "Hôm nay" (home.html) ---- */
+.home-hero{padding:22px 24px}
+.home-id{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px}
+.home-id-text{min-width:0}
+.home-date{margin:0 0 4px;color:var(--brand-700);font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.home-hero h2{margin:0;color:var(--ink);font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.home-sub{margin:6px 0 0;max-width:72ch;color:var(--muted);font-size:var(--fs-sm);line-height:1.55}
+.home-logo{flex:none;display:flex;align-items:center;justify-content:center;max-width:230px}
+.home-logo img{display:block;width:auto;height:auto;max-width:230px;max-height:100px}
+.home-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) auto;gap:12px;align-items:end}
+.home-field{min-width:0}
+.home-field label{display:block;margin:0 0 6px}
+.home-field input,.home-field select{width:100%}
+.home-search .btn{min-height:44px;white-space:nowrap}
+.home-saved{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.home-saved-label{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--fs-sm);font-weight:600}
+.home-saved-list{display:flex;flex-wrap:wrap;gap:8px}
+.home-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0}
+.home-kpi{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ico label" "value value" "sub sub";align-items:center;column-gap:10px;row-gap:6px;padding:16px 18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow-sm);color:var(--text);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.home-kpi:hover{border-color:#9fd5cb;box-shadow:var(--shadow);color:var(--text)}
+.home-kpi-ico{grid-area:ico;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--brand-50);color:var(--brand-700)}
+.home-kpi-label{grid-area:label;color:var(--text-2);font-size:var(--fs-sm);font-weight:600;line-height:1.35}
+.home-kpi-value{grid-area:value;color:var(--ink);font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.15}
+.home-kpi-sub{grid-area:sub;color:var(--muted);font-size:var(--fs-sm);line-height:1.45}
+.home-kpi.urgent .home-kpi-ico{background:var(--bad-bg);color:var(--bad)}
+.home-kpi.urgent .home-kpi-sub{color:var(--bad);font-weight:600}
+.home-kpi.fresh .home-kpi-ico{background:var(--info-bg);color:var(--info)}
+.home-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.home-list .section-label .right,.home-hunts .section-label .right{color:var(--brand-700);font-weight:600;text-decoration:none}
+.home-list .section-label .right:hover,.home-hunts .section-label .right:hover{text-decoration:underline}
+.home-rows{display:flex;flex-direction:column}
+.home-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px 2px;border-top:1px solid var(--line);color:var(--text);text-decoration:none}
+.home-row:first-child{padding-top:2px;border-top:0}
+.home-row:hover b{color:var(--brand-700)}
+.home-row-main{display:block;min-width:0}
+.home-row-main b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--ink);font-size:var(--fs-base);font-weight:600;line-height:1.45}
+.home-row-main small{display:block;margin-top:2px;overflow:hidden;color:var(--muted);font-size:var(--fs-sm);line-height:1.45;text-overflow:ellipsis;white-space:nowrap}
+.home-row-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.home-price{color:var(--ink);font-size:var(--fs-sm);font-weight:600;font-variant-numeric:tabular-nums}
+.home-tag{padding:2px 8px;border-radius:999px;background:var(--surface-3);color:var(--text-2);font-size:12.5px;font-weight:600;line-height:1.5}
+.home-tag.good{background:var(--ok-bg);color:var(--ok)}
+.home-row-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.home-due{padding:3px 10px;border-radius:999px;background:var(--surface-3);color:var(--text-2);font-size:12.5px;font-weight:700;line-height:1.5;white-space:nowrap}
+.home-due.danger{background:var(--bad-bg);color:var(--bad)}
+.home-due.warn{background:var(--warn-bg);color:var(--warn)}
+.home-due.good,.home-due.ok{background:var(--ok-bg);color:var(--ok)}
+.home-when{color:var(--subtle);font-size:12.5px;white-space:nowrap}
+.home-empty{margin:4px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
+.home-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 8px}
+.home-shortcuts a{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ico title" "ico sub";align-items:center;column-gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.home-shortcuts a:hover{border-color:#9fd5cb;box-shadow:var(--shadow)}
+.home-shortcuts a>span{grid-area:ico;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--brand-50);color:var(--brand-700)}
+.home-shortcuts b{grid-area:title;color:var(--ink);font-size:var(--fs-base);font-weight:600;line-height:1.35}
+.home-shortcuts small{grid-area:sub;color:var(--muted);font-size:var(--fs-sm);line-height:1.4}
+html[data-room="s"] .home-kpis,html[data-room="xs"] .home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-room="s"] .home-cols,html[data-room="xs"] .home-cols{grid-template-columns:minmax(0,1fr)}
+html[data-room="s"] .home-search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+html[data-room="s"] .home-search .btn{width:100%}
+html[data-room="xs"] .home-search{grid-template-columns:minmax(0,1fr)}
+html[data-room="xs"] .home-search .btn{width:100%}
+html[data-room="s"] .home-shortcuts,html[data-room="m"] .home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-room="xs"] .home-shortcuts{grid-template-columns:minmax(0,1fr)}
+html[data-room="xs"] .home-id{flex-direction:column-reverse;align-items:flex-start}
+html[data-room="xs"] .home-logo img{max-height:64px}
+html[data-room="xs"] .home-hero h2{font-size:22px}
+html[data-touch] .home-row{padding-top:14px;padding-bottom:14px}
+html[data-touch] .home-shortcuts a,html[data-touch] .home-kpi{min-height:64px}
+@media print{.home-search,.home-saved,.home-shortcuts{display:none!important}}
+
+/* ---- Thẻ gói thầu gọn (search.js) ----
+   Hạn đóng thầu là thông tin gấp nhất nên lên hàng đầu của thẻ, dạng nhãn màu (đỏ: trong ngày · vàng: dưới 3 ngày ·
+   xanh: còn thời gian). Giá, chủ đầu tư, địa điểm nằm trên một hàng; điểm phù hợp thu gọn; hàng nút thao tác rõ ràng. */
+.ws-result{margin-bottom:12px;padding:16px 20px 14px}
+.ws-result-top{gap:10px;margin-bottom:6px}
+.ws-due{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:3px 10px;border-radius:999px;background:var(--surface-3);color:var(--text-2);font-size:13px;font-weight:600;line-height:1.5;white-space:nowrap}
+.ws-due .ico{flex:none}
+.ws-due.danger{background:var(--bad-bg);color:var(--bad)}
+.ws-due.warn{background:var(--warn-bg);color:var(--warn)}
+.ws-due.good{background:var(--ok-bg);color:var(--ok)}
+.ws-due .deadline-left,.ws-due .deadline-exact{color:inherit}
+.ws-due .deadline-exact{margin-left:0;font-size:13px;font-weight:500}
+.ws-due .deadline-exact::before{content:"· "}
+.ws-result-top .select-check{margin-left:0}
+.ws-result-body{grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+.ws-result h3{margin:0 0 6px;max-width:none;font-size:16.5px;line-height:1.5}
+.ws-result-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.ws-result-meta>div{min-width:0}
+.ws-result-meta .ws-price strong{color:var(--ink);font-size:15.5px}
+.ws-score{min-width:74px;padding-left:16px;border-left:1px solid var(--line)}
+.ws-score .score-number{color:var(--brand-700);font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.ws-score small{margin-top:3px;color:var(--muted);font-size:12px;line-height:1.3}
+.ws-score .score-bar{height:4px;margin-top:7px;background:var(--surface-3)}
+.ws-score .score-bar i{background:var(--brand-600)}
+.ws-result-bottom{gap:12px;margin-top:12px;padding-top:12px;border-top-color:var(--line)}
+.reason-chips{min-width:0;gap:6px}
+.result-links{flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.result-links button,.result-links a{min-height:36px;padding:6px 12px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--text-2);font-size:13.5px;font-weight:600}
+.result-links button:hover,.result-links a:hover{border-color:var(--brand-600);background:var(--brand-50);color:var(--brand-800);text-decoration:none}
+.result-links a,.result-links .on{color:var(--brand-700)}
+.result-links .on{border-color:var(--brand-100);background:var(--brand-50)}
+/* Máy cảm ứng, thẻ đang thu gọn: nhãn nằm trên MỘT hàng cùng hàng nút (nhãn dài bị cắt bằng dấu …), "Chi tiết" mở đủ. */
+html[data-touch] .ws-result{padding:14px 16px 12px}
+html[data-touch] .ws-result h3{margin-bottom:2px}
+html[data-touch] .ws-result h3 a{padding:6px 0}
+html[data-touch] .ws-result-bottom{margin-top:10px;padding-top:10px}
+html[data-touch] .ws-result:not(.open) .reason-chips{flex:1 1 0;flex-wrap:nowrap;overflow:hidden}
+html[data-touch] .ws-result:not(.open) .reason-chip.top{flex:0 1 auto;min-width:0;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-touch] .ws-result:not(.open) .reason-chip.reason-more{flex:none;max-width:none}
+html[data-touch] .ws-result:not(.open) .result-links{flex-wrap:nowrap;flex-shrink:0}
+html[data-room="xs"] .ws-result:not(.open) .result-links,html[data-room="s"] .ws-result:not(.open) .result-links{flex-wrap:wrap}
+html[data-room="xs"] .ws-due{margin-left:0}
+html[data-room="xs"] .ws-result-top .select-check{margin-left:auto}
+@media print{.ws-due{background:none!important;padding:0;color:#000!important}}
+
+/* ---- Trang chủ: sửa hai chỗ thấy khi chụp thử ---- */
+.home-saved[hidden],.home-logo[hidden]{display:none}
+.home-field input,.home-field select,.home-search .btn{height:48px;min-height:48px}
+
+/* ---- Đầu bản in: logo và tên công ty (lib/print.js chèn tạm khi in trên Chrome) ---- */
+.print-brand{display:none}
+@media print{.print-brand{display:flex;align-items:center;gap:14px;margin:0 0 12px}.print-brand img{display:block;max-width:230px;max-height:72px}.print-brand b{color:#000;font-size:17px;font-weight:700;line-height:1.3}}
+
+/* ---- Cấu hình: xem thử logo và tên công ty ---- */
+.brand-preview{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:12px}
+.brand-preview.hidden{display:none}
+.brand-sample{display:flex;align-items:center;gap:11px;min-width:220px;max-width:260px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.brand-sample .ws-brand-logo img{display:block;width:auto;height:auto;max-width:108px;max-height:52px}
+.brand-checker{padding:8px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(45deg,#e2e8f0 25%,transparent 25%,transparent 75%,#e2e8f0 75%) 0 0/16px 16px,linear-gradient(45deg,#e2e8f0 25%,#fff 25%,#fff 75%,#e2e8f0 75%) 8px 8px/16px 16px}
+.brand-checker img{display:block;max-width:170px;max-height:100px}
+.brand-caption{flex:1 1 200px;line-height:1.6}
+/* Điện thoại: nhãn và nút xếp hai hàng nên nhãn được xuống dòng, không cắt chữ. */
+html[data-room="xs"] .ws-result:not(.open) .reason-chips{flex:1 1 auto;flex-wrap:wrap}
+html[data-room="xs"] .ws-result:not(.open) .reason-chip.top{max-width:100%;white-space:normal}
+html[data-touch] .ws-result:not(.open) .reason-chip.top{max-width:300px}
+/* Bốn ô số liệu của trang chủ: nhãn chiếm hai dòng ở mọi ô để các con số thẳng hàng. */
+.home-kpi-label{display:flex;align-items:center;min-height:2.7em}
+/* Các ô số liệu cao bằng nhau nhưng hàng bên trong không giãn theo: nhãn và con số của bốn ô nằm thẳng hàng. */
+.home-kpi{align-content:start}
+/* Biểu mẫu tìm, bố cục bốn cột (cửa sổ từ 1151 px): ô Chủ đầu tư rộng gấp đôi. Ô này nhận nhiều tên cách nhau bằng
+   dấu ; và có dòng chú thích dài — trong một cột hẹp chú thích xuống bốn dòng, đẩy cả hàng dưới xuống và để trống
+   một khoảng dưới ba ô còn lại (đo 30/11/2026 ở 1366 px). Hàng trên: Tỉnh · Loại gói · Chủ đầu tư; hàng dưới: Xã/phường · hai ô từ khóa. */
+@media (min-width:1151px){html[data-page="search"] .search-grid.has-category>div:has(#investor){grid-column:span 2}}
+
+/* ---- Tương phản: ba nhãn còn màu của bảng cũ (đo bằng tools/test/ui-shots.mjs, 30/11/2026: 2,85–4,15:1) ---- */
+.pagination,.history-label{color:var(--muted)}
+body:has(.popup-launch) .group.g-open{color:#2f5a27}
+/* Tên gói một dòng vẫn là chỗ chạm ≥ 44 px (đo bằng tools/test/safari-app.mjs: 36 px khi chỉ đệm 6 px). */
+html[data-touch] .ws-result h3 a{display:flex;align-items:center;min-height:44px;padding:2px 0}

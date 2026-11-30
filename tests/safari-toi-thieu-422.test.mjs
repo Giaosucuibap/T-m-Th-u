@@ -92,13 +92,13 @@ function scan(texts, rules, kinds) {
 
 const TEXTS = shippedTexts();
 
-test('Soát đủ rộng: hơn 130 tệp JS được gói, 5 tệp kiểu, 25 trang và toàn bộ lớp vỏ', () => {
+test('Soát đủ rộng: hơn 130 tệp JS được gói, 5 tệp kiểu, 26 trang và toàn bộ lớp vỏ', () => {
   const count = (kind, prefix) => TEXTS.filter((t) => t.kind === kind && t.file.startsWith(prefix)).length;
   assert.ok(count('js', 'gói:') >= 130, `tệp JS trong gói: ${count('js', 'gói:')}`);
   assert.ok(count('css', 'gói:') >= 5);
-  assert.equal(count('html', 'gói:'), 25);
+  assert.equal(count('html', 'gói:'), 26);   // 4.24.0 thêm home.html (trang chủ "Hôm nay")
   assert.ok(count('js', 'safari/src/') >= 8);
-  for (const must of ['gói:phone.js', 'gói:brief.js', 'gói:lib/hsmt-ai.js', 'gói:lib/telegram-backup.js', 'gói:theme.css', 'safari/src/80-phat-hanh.js']) {
+  for (const must of ['gói:phone.js', 'gói:brief.js', 'gói:home.js', 'gói:lib/company-brand.js', 'gói:lib/home-summary.js', 'gói:lib/hsmt-ai.js', 'gói:lib/telegram-backup.js', 'gói:theme.css', 'safari/src/80-phat-hanh.js']) {
     assert.ok(TEXTS.some((t) => t.file === must), `thiếu ${must}`);
   }
 });

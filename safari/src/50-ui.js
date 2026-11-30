@@ -25,20 +25,21 @@ const SHELL_CSS = `
   position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper-2);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 .root.dark{--paper:#151b23;--paper-2:#0d1117;--ink:#e6edf3;--ink-2:#9fb0c0;--rule:#2a3441;--soft:#232c38;--accent:#2dd4bf;--on-accent:#04201c}
-.bar{flex:none;min-height:52px;display:flex;align-items:center;gap:8px;padding:4px 10px;background:#0b3b36;color:#e6fffa}
-.brand{font-weight:700;font-size:15px;white-space:nowrap}
-.brand small{font-weight:500;opacity:.75;margin-left:6px}
+.bar{flex:none;min-height:52px;display:flex;align-items:center;gap:8px;padding:4px 10px;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--rule)}
+.brand{display:inline-flex;align-items:center;gap:9px;min-width:0;font-weight:700;font-size:15px;white-space:nowrap}
+.brand small{font-weight:500;color:var(--ink-2)}
+.bname{overflow:hidden;text-overflow:ellipsis}
 .grow{flex:1;min-width:4px}
 button{font:inherit;cursor:pointer}
-.bar button{font-weight:600;font-size:14px;color:#e6fffa;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:0 12px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.bar button{font-weight:600;font-size:14px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:0 12px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
 .bar button svg{width:20px;height:20px;flex:none}
-.bar button:active{background:rgba(255,255,255,.25)}
+.bar button:active{background:var(--soft)}
 .bar button[disabled]{opacity:.4}
 .bar button.on{background:#f59e0b;border-color:#f59e0b;color:#1c1917}
 .bar .chip{border-radius:999px;font-size:13px;padding:0 12px;min-width:0;overflow:hidden;max-width:46vw}
-.chip i{width:9px;height:9px;border-radius:50%;background:#34d399;flex:none}
+.chip i{width:9px;height:9px;border-radius:50%;background:#10b981;flex:none}
 .chip span{overflow:hidden;text-overflow:ellipsis}
-.chip.busy i{background:#fbbf24}.chip.warn i{background:#fb923c}.chip.bad i{background:#f87171}
+.chip.busy i{background:#f59e0b}.chip.warn i{background:#f97316}.chip.bad i{background:#ef4444}
 .bell{display:none!important}
 .bell.has{display:inline-flex!important}
 .bell b{background:#f59e0b;color:#1c1917;border-radius:999px;padding:0 6px;font-size:12px;line-height:18px}
@@ -90,6 +91,15 @@ button{font:inherit;cursor:pointer}
 .sw input{width:24px;height:24px;flex:none;accent-color:var(--accent)}
 .splash{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--paper-2);text-align:center;padding:24px}
 .splash b{font-size:20px;color:var(--accent)}.splash span{color:var(--ink-2);max-width:520px}
+.slogo{display:flex;align-items:center;justify-content:center;margin-bottom:6px;border-radius:12px}
+.slogo[hidden]{display:none}
+.slogo img{display:block;width:auto;height:auto;max-width:min(260px,70vw);max-height:120px}
+.root.dark .slogo{background:#fff;padding:10px 14px}
+.sbar{width:min(220px,60vw);height:4px;margin-top:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.sbar i{display:block;width:40%;height:100%;border-radius:99px;background:var(--accent);animation:gscb-run 1.1s ease-in-out infinite}
+.splash.halted .sbar{display:none}
+@keyframes gscb-run{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){.sbar i{animation:none;width:100%;opacity:.5}}
 .splash .row{display:none;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 .splash.halted .row{display:flex}
 .splash .row button{font-weight:600;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--rule);background:var(--paper);color:var(--ink)}
@@ -115,6 +125,21 @@ const SAFARI_NOTES = {
   'options.html': ['Quét tự động và bản tin sáng', 'Trên Safari, quét tự động và bản tin Telegram chỉ chạy khi Cùi Bắp đang mở.']
 };
 
+/* LOGO CÔNG TY (4.24.0). Các trang của tiện ích giữ một bản sao nhỏ của logo và tên công ty trong localStorage
+   (lib/company-brand.js, khoá gscb_brand_v1). Lớp vỏ đọc bản sao đó để màn chờ và thanh trên cùng mang logo ngay
+   từ giây đầu, trước cả khi kho dữ liệu mở xong. Chỉ nhận ảnh điểm dạng data URL. */
+const BRAND_MIRROR = 'gscb_brand_v1';
+function readBrandMirror() {
+  try {
+    const saved = JSON.parse(TOP.localStorage.getItem(BRAND_MIRROR) || 'null');
+    if (!saved || typeof saved !== 'object') return null;
+    const thumb = typeof saved.thumb === 'string' && saved.thumb.length <= 400000 && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(saved.thumb) ? saved.thumb : '';
+    const tidy = (value) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    const name = tidy(saved.name), short = tidy(saved.short) || name;
+    return thumb || name ? { thumb, name, short } : null;
+  } catch { return null; }
+}
+
 const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 const ICON_OPTS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg>';
 const ICON_BELL = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22a2.4 2.4 0 0 0 2.4-2.4H9.6A2.4 2.4 0 0 0 12 22zm7.2-6V11a7.2 7.2 0 0 0-5.4-7V3.2a1.8 1.8 0 0 0-3.6 0V4a7.2 7.2 0 0 0-5.4 7v5L2.4 18.4v1.2h19.2v-1.2z"/></svg>';
@@ -129,7 +154,7 @@ function createUi() {
 <div class="root" part="root">
   <div class="bar">
     <button data-act="back" aria-label="Quay lại màn hình trước" disabled>${ICON_BACK}</button>
-    <span class="brand">Giáo Sư Cùi Bắp<small>${PACK.version} · Safari</small></span>
+    <span class="brand"><span class="bname" data-el="brand-name">Giáo Sư Cùi Bắp</span><small>${PACK.version} · Safari</small></span>
     <button class="chip busy" data-act="diag" data-el="chip" aria-label="Tình trạng — chạm để xem chẩn đoán"><i></i><span data-el="chip-text" role="status">Đang khởi động…</span></button>
     <span class="grow"></span>
     <button class="bell" data-act="bell" data-el="bell" aria-label="Thông báo của Cùi Bắp">${ICON_BELL}<b data-el="bell-count">0</b></button>
@@ -140,7 +165,7 @@ function createUi() {
   <div class="stage" data-el="stage">
     <div class="layer egp" data-el="egp"></div>
     <div class="layer ui" data-el="ui"></div>
-    <div class="splash" data-el="splash"><b>Giáo Sư Cùi Bắp</b><span data-el="splash-text">Đang chuẩn bị không gian tìm thầu trên Safari…</span><div class="row"><button data-act="diag">Chẩn đoán</button><button data-act="reload">Tải lại trang</button></div></div>
+    <div class="splash" data-el="splash"><div class="slogo" data-el="splash-logo" hidden></div><b>Giáo Sư Cùi Bắp</b><span data-el="splash-text">Đang chuẩn bị không gian tìm thầu trên Safari…</span><div class="sbar" aria-hidden="true"><i></i></div><div class="row"><button data-act="diag">Chẩn đoán</button><button data-act="reload">Tải lại trang</button></div></div>
     <div class="peekbar" data-act="peek-off">Đây là trang muasamcong thật mà phần mềm đang điều khiển. Chỉ để xem — đừng bấm khi đang tra cứu. Chạm vào dòng này để quay về Cùi Bắp.</div>
     <div class="toasts" data-el="toasts" aria-live="polite"></div>
     <div class="modal" data-el="modal" role="dialog" aria-modal="true" aria-label="Chẩn đoán"><div class="sheet"><h2>Chẩn đoán — Cùi Bắp trên Safari</h2><pre data-el="diag-text"></pre><div class="row"><button class="main" data-act="diag-copy">Chép chẩn đoán</button><button data-act="diag-refresh">Làm mới</button><button data-act="peek">Xem trang e-GP</button><button data-act="diag-close">Đóng</button></div></div></div>
@@ -148,7 +173,9 @@ function createUi() {
     <div class="modal" data-el="menu" role="dialog" aria-modal="true" aria-label="Tuỳ chọn"><div class="sheet narrow"><h2>Tuỳ chọn</h2><div class="opts">
       <section><h3>Cỡ hiển thị</h3><div class="seg"><button data-act="zoom-out" aria-label="Thu nhỏ chữ và nút">A−</button><output data-el="zoom-val" aria-live="polite">100%</output><button data-act="zoom-in" aria-label="Phóng to chữ và nút">A+</button></div><p>Phóng cả chữ lẫn nút, áp dụng ngay cho mọi màn hình.</p></section>
       <section><h3>Giao diện</h3><div class="seg" role="radiogroup" aria-label="Giao diện sáng hay tối"><button role="radio" data-theme="auto">Theo máy</button><button role="radio" data-theme="light">Sáng</button><button role="radio" data-theme="dark">Tối</button></div></section>
+      <section><h3>Trang mở đầu</h3><div class="seg" role="radiogroup" aria-label="Trang hiện ra khi mở Cùi Bắp"><button role="radio" data-start="home">Hôm nay</button><button role="radio" data-start="search">Tìm gói thầu</button></div><p>“Hôm nay” cho thấy ngay gói sắp đóng thầu và có ô tìm nhanh.</p></section>
       <section><h3>Giữ máy thức</h3><label class="sw"><input type="checkbox" data-el="wake"><span>Không tắt màn hình khi Cùi Bắp đang mở</span></label><p data-el="wake-note">Để bộ săn và lượt quét không dừng giữa chừng. Tốn pin hơn.</p></section>
+      <section><h3>Mở bằng một chạm</h3><p style="margin-top:0">Vào Cài đặt của iPad › Ứng dụng › Safari, bật “Hiển thị thanh Mục ưa thích” (máy để tiếng Anh: “Show Favorites Bar”; tên mục có thể khác đôi chút tuỳ bản iPadOS). Dấu trang Cùi Bắp sẽ nằm sẵn ngay dưới thanh địa chỉ: mở trang muasamcong rồi chạm một lần là vào, không phải mở cột Dấu trang.</p></section>
       <section><h3>Công cụ</h3><div class="seg"><button data-act="peek">Xem trang e-GP thật</button><button data-act="diag">Chẩn đoán</button></div></section>
       <section><h3>Phiên bản</h3><p data-el="rel-text" style="margin-top:0">Bản ${PACK.version} · bản dựng ${PACK.build}</p><div class="seg" style="margin-top:10px"><button data-act="rel-previous" data-el="rel-previous" hidden>Quay về bản trước</button><button data-act="rel-newest" data-el="rel-newest" hidden>Dùng bản mới</button></div><label class="sw" style="margin-top:6px"><input type="checkbox" data-el="rel-ask" checked><span>Hỏi trước khi cập nhật</span></label></section>
     </div><div class="row"><button class="main" data-act="menu-close">Xong</button></div></div></div>
@@ -156,10 +183,24 @@ function createUi() {
 </div>`;
   const el = (name) => shadow.querySelector(`[data-el="${name}"]`);
   const root = shadow.querySelector('.root');
+  /** Logo và tên công ty trên thanh trên cùng và màn chờ (bản sao trong localStorage). */
+  function paintBrand() {
+    const brand = readBrandMirror();
+    // Logo chỉ đặt ở màn chờ: trong lúc dùng, logo đã nằm ở đầu thanh điều hướng của trang ngay bên dưới thanh này.
+    const box = el('splash-logo');
+    box.textContent = '';
+    box.hidden = !(brand && brand.thumb);
+    if (brand && brand.thumb) { const img = doc.createElement('img'); img.alt = ''; img.src = brand.thumb; box.appendChild(img); }
+    el('brand-name').textContent = brand && brand.short ? brand.short : 'Giáo Sư Cùi Bắp';
+    const title = shadow.querySelector('.splash b');
+    if (title && !el('splash').classList.contains('halted')) title.textContent = brand && brand.name ? brand.name : 'Giáo Sư Cùi Bắp';
+  }
+  paintBrand();
+  try { TOP.addEventListener('storage', (event) => { if (event.key === BRAND_MIRROR) paintBrand(); }); } catch { /* không nghe được: logo cập nhật ở lần mở sau */ }
   const stage = el('stage'), uiLayer = el('ui'), egpLayer = el('egp');
 
   /* ------------------------------------------------------ tuỳ chọn hiển thị và vận hành */
-  const prefs = { zoom: TOUCH && TOP.innerWidth >= 700 ? 1.1 : 1, theme: 'auto', wake: false };
+  const prefs = { zoom: TOUCH && TOP.innerWidth >= 700 ? 1.1 : 1, theme: 'auto', wake: false, start: 'home' };
   let release = { state: {}, hand: null };          // tình trạng phát hành (80-phat-hanh.js), làm mới mỗi khi mở Tuỳ chọn / Chẩn đoán
   let darkQuery = null;
   try { darkQuery = TOP.matchMedia('(prefers-color-scheme: dark)'); } catch { /* Safari quá cũ */ }
@@ -189,9 +230,11 @@ function createUi() {
       if (ZOOM_STEPS.includes(saved.zoom)) prefs.zoom = saved.zoom;
       if (['auto', 'light', 'dark'].includes(saved.theme)) prefs.theme = saved.theme;
       prefs.wake = Boolean(saved.wake);
+      if (['home', 'search'].includes(saved.start)) prefs.start = saved.start;
     }
     if (ZOOM_STEPS.includes(OPTS.zoom)) prefs.zoom = OPTS.zoom;
     if (['auto', 'light', 'dark'].includes(OPTS.theme)) prefs.theme = OPTS.theme;
+    if (['home', 'search'].includes(OPTS.start)) prefs.start = OPTS.start;
     // Tình trạng phát hành mà đoạn chọn bản vừa ghi (đọc từ kho vừa mở): để Chẩn đoán có ngay.
     release = { state: hub.store?.getMeta(REL.state) || {}, hand: TOP.__GSCB_HANDOVER__ || null };
     repaint();
@@ -218,6 +261,7 @@ function createUi() {
     shadow.querySelector('[data-act="zoom-out"]').disabled = prefs.zoom <= ZOOM_STEPS[0];
     shadow.querySelector('[data-act="zoom-in"]').disabled = prefs.zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1];
     for (const bt of shadow.querySelectorAll('[data-theme]')) bt.setAttribute('aria-checked', String(bt.dataset.theme === prefs.theme));
+    for (const bt of shadow.querySelectorAll('[data-start]')) bt.setAttribute('aria-checked', String(bt.dataset.start === prefs.start));
     const wake = el('wake');
     wake.checked = prefs.wake; wake.disabled = !wakeSupported();
     el('wake-note').textContent = !wakeSupported() ? 'Safari trên máy này chưa hỗ trợ giữ màn hình sáng (cần iPadOS / iOS 16.4 trở lên).'
@@ -553,6 +597,8 @@ function createUi() {
   shadow.addEventListener('click', (event) => {
     const theme = event.target?.closest?.('[data-theme]')?.dataset.theme;
     if (theme) { prefs.theme = theme; savePrefs(); repaint(); return; }
+    const start = event.target?.closest?.('[data-start]')?.dataset.start;
+    if (start) { prefs.start = start === 'search' ? 'search' : 'home'; savePrefs(); renderMenu(); return; }
     const act = event.target?.closest?.('[data-act]')?.dataset.act;
     if (!act) return;
     if (act === 'back') back();
@@ -628,7 +674,9 @@ function createUi() {
 
   const api = {
     tabId: UI_TAB_ID, host, shadow, egpLayer,
-    show, hide, navigate, back, toast, setInbox, refreshStatus, diagnosticsText, applyPrefs, trapBack, visible,
+    show, hide, navigate, back, toast, setInbox, refreshStatus, diagnosticsText, applyPrefs, trapBack, visible, paintBrand,
+    /** Trang hiện ra khi mở phần mềm (Tuỳ chọn › Trang mở đầu). */
+    startPage: () => (prefs.start === 'search' ? 'search.html' : 'home.html'),
     splash(text) { el('splash-text').textContent = text; },
     /** Dừng hẳn: phủ một thông báo lên toàn bộ vùng làm việc (thanh trên cùng vẫn bấm được). */
     halt(title, text) { const box = el('splash'); box.querySelector('b').textContent = title; el('splash-text').textContent = text; box.classList.remove('gone'); box.classList.add('halted'); box.style.zIndex = '7'; setStatus('bad', title); halted = true; },

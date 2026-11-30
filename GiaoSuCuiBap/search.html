@@ -17,9 +17,9 @@
     <form id="search-form" novalidate>
       <label class="search-field-main" for="keyword"><span class="sr-only">Từ khóa tìm kiếm trên e-GP</span><input id="keyword" placeholder="Tên gói thầu hoặc từ khóa, ví dụ: xây dựng trường học" maxlength="500" autocomplete="off"></label>
       <div class="search-grid has-category">
-        <div><label for="investor">Chủ đầu tư</label><input id="investor" placeholder="Tên hoặc mã định danh chủ đầu tư" maxlength="500"></div>
-        <div><label for="category">Loại gói thầu</label><select id="category" aria-describedby="category-hint"></select></div>
         <div><label for="province">Tỉnh / thành phố</label><input id="province" placeholder="Nhiều tỉnh: Lâm Đồng, Đắk Lắk" list="province-list" autocomplete="off"><datalist id="province-list"></datalist></div>
+        <div><label for="category">Loại gói thầu</label><select id="category" aria-describedby="category-hint"></select></div>
+        <div><label for="investor">Chủ đầu tư</label><input id="investor" placeholder="Tên hoặc mã định danh chủ đầu tư" maxlength="500"></div>
         <div><label for="ward">Xã / phường / Ban QLDA</label><input id="ward" placeholder="Chọn xã/phường hoặc Ban QLDA" list="ward-list" autocomplete="off"><datalist id="ward-list"></datalist></div>
         <div><label for="mustKeywords">Từ khóa bắt buộc</label><input id="mustKeywords" placeholder="Phải có, ví dụ: thủy lợi kênh" maxlength="500"></div>
         <div><label for="excludeKeywords">Không chứa từ</label><input id="excludeKeywords" placeholder="Loại, ví dụ: nội thất phần mềm" maxlength="500"></div>

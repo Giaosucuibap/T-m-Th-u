@@ -191,14 +191,16 @@ $('tgRefresh').onclick = loadLog;
 load();
 
 /* ==========================================================================
- *  LOGO CHÌM
- *  Người dùng chọn tệp → thu nhỏ, xoá nền trắng → lưu vào chrome.storage.
- *  Lưu trong storage chứ không phải một tệp trong thư mục, để logo SỐNG QUA
- *  MỌI LẦN CẬP NHẬT (giải nén bản mới đè lên thư mục cũ sẽ xoá mất tệp).
+ *  LOGO VÀ TÊN CÔNG TY (4.24.0)
+ *  Người dùng chọn tệp → thu nhỏ, xoá nền trắng → lưu vào chrome.storage (khoá brandLogo).
+ *  Lưu trong storage chứ không phải một tệp trong thư mục, để logo SỐNG QUA MỌI LẦN CẬP NHẬT.
+ *  Trước 4.24.0 logo chỉ làm hình chìm phía sau trang (đã tắt từ 4.18.0 vì làm giảm tương phản chữ);
+ *  nay logo và tên công ty hiện ở khung phần mềm và đầu bản in — xem lib/company-brand.js.
  * ======================================================================== */
 
 const LOGO_KEY = 'brandLogo';
-let logoPending = null;   // ảnh vừa xử lý, chờ bấm "Dùng logo này"
+let logoPending = null;   // ảnh vừa xử lý, chờ bấm "Lưu logo và tên"
+let logoCurrent = null;   // mục đang lưu
 
 function logoSay(html, cls = '') {
   const el = $('logoMsg');
@@ -206,32 +208,23 @@ function logoSay(html, cls = '') {
   el.innerHTML = html;
 }
 
+/* Xem thử đúng như sẽ hiện ở đầu thanh điều hướng, cạnh đó là ảnh trên nền ca-rô để thấy vùng trong suốt. */
 function logoShow(dataUrl, caption) {
   const box = $('logoPreview');
   if (!dataUrl) { box.classList.add('hidden'); box.innerHTML = ''; return; }
   box.classList.remove('hidden');
-  box.innerHTML =
-    `<div style="display:flex;gap:12px;align-items:center">
-       <div style="background:
-            linear-gradient(45deg,#e2e8f0 25%,transparent 25%,transparent 75%,#e2e8f0 75%) 0 0/16px 16px,
-            linear-gradient(45deg,#e2e8f0 25%,#fff 25%,#fff 75%,#e2e8f0 75%) 8px 8px/16px 16px;
-            padding:8px;border-radius:8px;border:1px solid var(--line)">
-         <img src="${dataUrl}" style="max-width:160px;max-height:110px;display:block">
-       </div>
-       <div class="muted small" style="line-height:1.6">${caption}</div>
-     </div>`;
+  box.innerHTML = `<div class="brand-sample"><span class="ws-brand-logo keep-colors"><img alt=""></span><span class="ws-brand-text"><b></b><small>Giáo Sư Cùi Bắp</small></span></div>`
+    + `<div class="brand-checker"><img alt="Logo đã xử lý"></div><div class="muted small brand-caption">${caption}</div>`;
+  for (const img of box.querySelectorAll('img')) img.src = dataUrl;
+  logoName();
 }
-
-function logoSliders() {
-  $('logoOpacityVal').textContent = `${$('logoOpacity').value}%`;
-  $('logoSizeVal').textContent = `${$('logoSize').value} px`;
-  // Xem trực tiếp trên chính trang này.
-  document.documentElement.style.setProperty('--watermark-opacity', String(Number($('logoOpacity').value) / 100));
-  document.documentElement.style.setProperty('--watermark-size', `min(70vmin, ${$('logoSize').value}px)`);
+async function logoName() {
+  const target = $('logoPreview').querySelector('.ws-brand-text b');
+  if (!target) return;
+  const { shortName } = await import('./lib/company-brand.js');
+  target.textContent = shortName($('brandName').value) || 'Tên công ty';
 }
-$('logoOpacity').oninput = logoSliders;
-$('logoSize').oninput = logoSliders;
-logoSliders();
+$('brandName').addEventListener('input', logoName);
 
 $('logoFile').onchange = async (ev) => {
   const file = ev.target.files && ev.target.files[0];
@@ -252,26 +245,28 @@ $('logoFile').onchange = async (ev) => {
         ? `đã xoá ${pct}% nền trắng`
         : '<b>gần như không có nền trắng để xoá</b> — nếu logo vẫn hiện ô vuông, ảnh có thể có nền xám/màu');
     }
-    logoShow(out.dataUrl, bits.join(' · ') + '<br>Ô ca-rô phía sau là <b>vùng trong suốt</b>.');
-    logoSay('Xem thử ở trên. Ưng thì bấm <b>Dùng logo này</b>.', 'ok');
+    logoShow(out.dataUrl, bits.join(' · ') + '<br>Ô ca-rô là <b>vùng trong suốt</b>.');
+    logoSay('Xem thử ở trên. Ưng thì bấm <b>Lưu logo và tên</b>.', 'ok');
   } catch (e) {
     logoPending = null;
-    logoShow(null);
+    logoShow(logoCurrent?.dataUrl || null, 'Logo đang dùng.');
     logoSay(`❌ ${esc(e.message || e)}`, 'error');
   }
 };
 
 $('logoSave').onclick = async () => {
-  if (!logoPending) return logoSay('Chọn tệp ảnh trước đã.', 'error');
-  const entry = {
-    dataUrl: logoPending.dataUrl,
-    opacity: Number($('logoOpacity').value) / 100,
-    size: Number($('logoSize').value),
-    savedAt: Date.now()
-  };
+  const { cleanName, makeThumb } = await import('./lib/company-brand.js');
+  const name = cleanName($('brandName').value);
+  const source = logoPending?.dataUrl || logoCurrent?.dataUrl || '';
+  if (!source && !name) return logoSay('Chọn tệp logo hoặc nhập tên công ty trước đã.', 'error');
+  const entry = { ...(logoCurrent || {}), name, savedAt: Date.now() };
+  if (logoPending) { entry.dataUrl = logoPending.dataUrl; entry.thumb = await makeThumb(logoPending.dataUrl); }
+  else if (source && !entry.thumb) entry.thumb = await makeThumb(source);
+  if (!entry.thumb) delete entry.thumb;
   try {
     await chrome.storage.local.set({ [LOGO_KEY]: entry });
-    logoSay('✅ Đã lưu. Logo hiện trên mọi trang ngay bây giờ, và <b>không mất khi cập nhật phần mềm</b>.', 'ok');
+    logoCurrent = entry; logoPending = null; $('logoFile').value = '';
+    logoSay(`✅ Đã lưu. ${entry.dataUrl ? 'Logo' : 'Tên công ty'} hiện ở đầu thanh điều hướng, trang chủ và đầu bản in ngay bây giờ, và <b>không mất khi cập nhật phần mềm</b>.`, 'ok');
   } catch (e) {
     logoSay(`❌ Không lưu được: ${esc(e.message || e)}`, 'error');
   }
@@ -279,21 +274,20 @@ $('logoSave').onclick = async () => {
 
 $('logoRemove').onclick = async () => {
   await chrome.storage.local.remove(LOGO_KEY);
-  logoPending = null;
-  $('logoFile').value = '';
+  logoPending = null; logoCurrent = null;
+  $('logoFile').value = ''; $('brandName').value = '';
   logoShow(null);
-  logoSay('Đã gỡ logo.', '');
+  logoSay('Đã gỡ logo và tên công ty. Khung phần mềm trở về dấu Giáo Sư Cùi Bắp.', '');
 };
 
 (async () => {
   const s = await chrome.storage.local.get({ [LOGO_KEY]: null });
   const cur = s[LOGO_KEY];
-  if (!cur || !cur.dataUrl) { logoSay('Chưa có logo. Chọn tệp để bắt đầu.'); return; }
-  if (Number(cur.opacity) > 0) $('logoOpacity').value = String(Math.round(cur.opacity * 100));
-  if (Number(cur.size) > 0) $('logoSize').value = String(cur.size);
-  logoSliders();
-  logoShow(cur.dataUrl, 'Logo đang dùng.');
-  logoSay('Đang dùng logo này. Chọn tệp khác để thay, hoặc kéo hai thanh trượt rồi bấm <b>Dùng logo này</b>.');
+  logoCurrent = cur && typeof cur === 'object' ? cur : null;
+  if (logoCurrent?.name) $('brandName').value = String(logoCurrent.name).slice(0, 80);
+  if (!logoCurrent || !logoCurrent.dataUrl) { logoSay(logoCurrent?.name ? 'Đang dùng tên công ty này, chưa có logo. Chọn tệp để thêm logo.' : 'Chưa có logo. Chọn tệp để bắt đầu.'); return; }
+  logoShow(logoCurrent.dataUrl, 'Logo đang dùng.');
+  logoSay('Đang dùng logo này. Chọn tệp khác để thay, hoặc sửa tên rồi bấm <b>Lưu logo và tên</b>.');
 })();
 
 $('bulletin-test')?.addEventListener('click',async()=>{

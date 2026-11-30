@@ -42,6 +42,7 @@ import { createBackupRuntime } from './lib/runtime-backup.js';
 import { navigationHandlers } from './lib/handlers/navigation.js';
 import { searchStoreHandlers } from './lib/handlers/search-store.js';
 import { phoneHandlers } from './lib/handlers/phone.js';
+import { overviewHandlers } from './lib/handlers/overview.js';
 import { createPhoneRuntime } from './lib/runtime-phone.js';
 import { PHONE_ALARM, isPrivateTelegramChat } from './lib/phone-link.js';
 import { touchLifecycle, inferLifecycleEvent, shouldRemindDeadline, investorWatchHit, schemaHealthOf, findPriorTenderVersion, newTenderChanges, deadlineReminderState } from './lib/lifecycle.js';
@@ -3689,7 +3690,9 @@ const messageRegistry=createMessageRegistry()
     canaryBlocked:async()=>Boolean(activeListJob(await readQueryControlState(chrome.storage.local))||bbmtWaiter),safeWatches}))
   .register('dieu-huong',navigationHandlers({tabs:chrome.tabs,runtime:chrome.runtime,getState:(...a)=>getState(...a),isEgpUrl,defaultEgpUrl:EGP_DEFAULT_URL}))
   .register('tra-cuu-kho',searchStoreHandlers({getState:(...a)=>getState(...a),save:(...a)=>save(...a),withLock:(...a)=>withLock(...a),appStorage,searchStateRuntime,KEYS,SAVED_SEARCHES,safeSavedSearches,isEgpUrl}))
-  .register('dien-thoai',phoneHandlers({phoneRuntime}));
+  .register('dien-thoai',phoneHandlers({phoneRuntime}))
+  // 4.24.0 — trang chủ "Hôm nay": bản tóm tắt chỉ đọc từ dữ liệu đã có trên máy.
+  .register('tong-quan',overviewHandlers({getState:(...a)=>getState(...a)}));
 const exportRuntime=createExportRuntime({readSearchState:(...args)=>searchStateRuntime.read(...args),getState:(...args)=>getState(...args),downloadData:(...args)=>downloadData(...args),downloadXlsx:(...args)=>downloadXlsx(...args),mobileHtml:(...args)=>mobileHtml(...args),getContractorProfile:(...args)=>getContractorProfile(...args),priceRow:(...args)=>priceRow(...args),sanitizedTemplateState:(...args)=>sanitizedTemplateState(...args),stamp,numOrNull,chrome});
 
 // 4.22.0 — sao lưu tự động lên Telegram: tệp an toàn (không token) gửi vào chính chat của người dùng.

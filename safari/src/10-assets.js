@@ -87,7 +87,7 @@ function pageHtml(page) {
 const SAFARI_DARK_TOKENS = '--bg:#ebeff5;--surface:#dee4ec;--surface-2:#d8dfe9;--surface-3:#cdd6e2;--line:#c2ccd9;--line-strong:#a9b6c6;'
   + '--brand-50:#beddd9;--brand-100:#a5d0ca;--ok-bg:#c0decd;--warn-bg:#e2d6bd;--bad-bg:#f7d7d4;--info-bg:#c6dafc;'
   + '--ok-line:#6fbb8c;--warn-line:#c2a25a;--bad-line:#f4a49d;--info-line:#81acfa;--card:var(--surface);--card-soft:var(--surface-2);--accent-soft:var(--brand-50);--gold-soft:var(--warn-bg)';
-const SAFARI_KEEP = ['img', 'video', 'canvas', 'svg image', '.ws-sidebar', '.hero', '.keep-colors', '.leaflet-container', '.map-canvas'];
+const SAFARI_KEEP = ['img', 'video', 'canvas', 'svg image', '.hero', '.keep-colors', '.leaflet-container', '.map-canvas'];
 /* Bề mặt mà CSS của tiện ích viết cứng màu trắng (thẻ, bảng, nút sáng…): trong giao diện tối chúng lấy màu thẻ
    của bảng màu tối, để thẻ SÁNG HƠN nền một bậc — không thì trắng bị đảo thành đen tuyền, tối hơn cả nền trang
    (đo 11/11/2026 trên ảnh chụp WebKit). Ô nhập cố ý giữ đen: ô lõm xuống so với thẻ, dễ thấy chỗ gõ. */
@@ -102,6 +102,8 @@ const SAFARI_TOUCH_CSS = '<style data-gscb-safari>html{-webkit-text-size-adjust:
   + `${SAFARI_KEEP.map((sel) => `html[data-gscb-dark] ${sel}`).join(',')}{filter:invert(1) hue-rotate(180deg)}`
   // Ảnh nằm TRONG một khối đã được đảo lại thì không đảo nữa (đảo ba lần = đảo một lần).
   + `${SAFARI_KEEP.filter((sel) => sel.startsWith('.')).flatMap((sel) => ['img', 'video', 'canvas'].map((inner) => `html[data-gscb-dark] ${sel} ${inner}`)).join(',')}{filter:none}`
+  // 4.24.0: logo công ty nằm trên một ô nền trắng (lớp keep-colors đã đảo lại nên trắng vẫn là trắng) — logo thường vẽ cho nền sáng.
+  + 'html[data-gscb-dark] .ws-brand-logo,html[data-gscb-dark] .home-logo{background:#fff;border-radius:8px;padding:4px 6px}'
   + 'html[data-gscb-dark] ::selection{background:#a5d0ca}'
   + `${SAFARI_DARK_SURFACES.map((sel) => `html[data-gscb-dark] ${sel}`).join(',')}{background-color:var(--surface)}`
   // Thẻ đã chọn / thẻ ưu tiên / hàng bảng khi rê: giữ nền nhấn của chúng, chỉ đổi sang tông tối.

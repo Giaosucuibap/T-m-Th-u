@@ -82,17 +82,16 @@
       <p class="muted small">Khi kết quả chuyển sang ĐỎ (e-GP đổi cấu trúc dữ liệu), phần mềm tự dừng mọi lượt quét tự động và — nếu đã bật Telegram ở trên — nhắn một tin. Hồi phục cũng nhắn một tin. Không nhắn lại mỗi đêm khi trạng thái không đổi.</p>
       <p class="row"><button id="save-canary" class="btn" type="button">Lưu lịch kiểm tra</button><a href="diagnostics.html" class="btn light">Xem kết quả kiểm tra</a></p><div id="canary-message" class="small" role="status"></div>
     </section>
-    <div class="card" style="margin-top:14px">
-      <h2>Logo công ty trên màn hình và báo cáo</h2>
-      <p class="muted small">Chọn PNG, JPG hoặc WEBP. Logo được lưu cục bộ và không mất khi cập nhật tiện ích.</p>
+    <div class="card" id="thuong-hieu" style="margin-top:14px">
+      <h2>Logo và tên công ty</h2>
+      <p class="muted small">Hiện ở đầu thanh điều hướng, trang chủ, cửa sổ bật lên và đầu bản in / PDF. Lưu trên máy này và không mất khi cập nhật; không nằm trong tệp sao lưu hay tệp chẩn đoán.</p>
       <div class="form-grid">
-        <div class="full"><input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,image/*"></div>
-        <div class="full"><label class="checkline"><input id="logoStripWhite" type="checkbox" checked aria-describedby="logoStripWhiteHelp"><b>Xóa nền trắng</b></label><div id="logoStripWhiteHelp" class="muted small">Nên bật khi ảnh logo có nền trắng để tránh hiện một ô trắng phía sau watermark; hãy tắt nếu nền trắng là một phần có chủ ý của logo.</div></div>
-        <div><label for="logoOpacity">Độ đậm <span id="logoOpacityVal" class="muted">4%</span></label><input id="logoOpacity" type="range" min="1" max="8" step="1" value="4"></div>
-        <div><label for="logoSize">Cỡ logo <span id="logoSizeVal" class="muted">560 px</span></label><input id="logoSize" type="range" min="220" max="900" step="20" value="560"></div>
+        <div class="full"><label for="brandName">Tên công ty</label><input id="brandName" maxlength="80" placeholder="Ví dụ: Công ty TNHH Xây lắp An Bình" autocomplete="organization"></div>
+        <div class="full"><label for="logoFile">Tệp logo (PNG, JPG hoặc WEBP)</label><input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,image/*"></div>
+        <div class="full"><label class="checkline"><input id="logoStripWhite" type="checkbox" checked aria-describedby="logoStripWhiteHelp"><b>Xóa nền trắng</b></label><div id="logoStripWhiteHelp" class="muted small">Nên bật khi ảnh logo có nền trắng, để logo nằm gọn trên nền của phần mềm; tắt nếu nền trắng là một phần của logo.</div></div>
       </div>
-      <div id="logoPreview" class="notice hidden" style="margin-top:10px"></div><div id="logoMsg" class="small" style="margin-top:8px"></div>
-      <div class="row" style="margin-top:10px"><button id="logoSave" class="btn" type="button">Dùng logo này</button><button id="logoRemove" class="btn light" type="button">Gỡ logo</button></div>
+      <div id="logoPreview" class="brand-preview hidden"></div><div id="logoMsg" class="small" style="margin-top:8px" role="status"></div>
+      <div class="row" style="margin-top:10px"><button id="logoSave" class="btn" type="button">Lưu logo và tên</button><button id="logoRemove" class="btn light" type="button">Gỡ logo và tên</button></div>
     </div>
 
     <div class="card" style="margin-top:14px">

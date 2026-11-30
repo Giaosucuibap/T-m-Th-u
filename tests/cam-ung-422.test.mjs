@@ -98,7 +98,8 @@ test('các trang: giờ đóng thầu ghi thẳng trên thẻ; 20 gói một tra
   assert.match(dashboard, /const PAGE_SIZE = pageSize\(60, 20\);/);
   assert.match(search, /<span class="deadline-exact"><i>đóng <\/i>\$\{esc\(formatDate\(t\.closeDate\)\)\}<\/span>/);
   assert.match(search, /t\.notifyNo&&url&&PLATFORM!=='safari'\?`<button type="button" data-download=/);
-  assert.match(search, /TOUCH\?capChipHtml\(allChips,innerWidth<=540\?2:3\):allChips/);
+  // 4.24.0: thẻ thu gọn xếp nhãn và nút trên một hàng nên máy tính bảng hiện 1 nhãn (trước là 3); điện thoại vẫn 2.
+  assert.match(search, /TOUCH\?capChipHtml\(allChips,innerWidth<=540\?2:1\):allChips/);
   assert.doesNotMatch(dashboard, /investField \(\$\{/, 'tên trường nội bộ không còn lộ ra màn hình Kho gói');
   assert.match(dashboard, /gói chưa có mã lĩnh vực chính thức từ e-GP/);
   assert.match(shell, /import \{ TOUCH, markDocument \} from '\.\/lib\/device\.js';\n[\s\S]{0,400}markDocument\(\);/);

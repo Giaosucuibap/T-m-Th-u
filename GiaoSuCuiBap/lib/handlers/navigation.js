@@ -3,7 +3,7 @@
 export const PAGE_COMMANDS = Object.freeze({
   OPEN_DASHBOARD: 'dashboard.html', OPEN_CONTRACTORS: 'contractors.html', OPEN_WINNERS: 'winners.html', OPEN_PROFILE: 'profile.html',
   OPEN_INVESTOR: 'investor.html', OPEN_AREA: 'market.html', OPEN_SEARCH: 'search.html', OPEN_PLANS: 'plans.html',
-  OPEN_IPHONE: 'mobile/iphone.html', OPEN_ANALYTICS: 'analytics.html', OPEN_BID_OPEN: 'bidopen.html'
+  OPEN_IPHONE: 'mobile/iphone.html', OPEN_ANALYTICS: 'analytics.html', OPEN_BID_OPEN: 'bidopen.html', OPEN_HOME: 'home.html'
 });
 
 export function navigationHandlers({ tabs, runtime, getState, isEgpUrl, defaultEgpUrl }) {

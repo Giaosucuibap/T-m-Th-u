@@ -2,6 +2,87 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.24.0] — 2026-11-30
+
+**Giao diện mới trên máy tính và iPad, logo công ty của người dùng trong khung, mở bằng một chạm.** Ngày 30/11/2026
+chủ phần mềm báo bản Safari chạy ổn định và tìm nhanh, nhưng mỗi lần mở phải bấm nhiều bước, và muốn giao diện
+chuyên nghiệp hơn, có logo công ty. Hướng dẫn, số đo trước/sau và mười ý tưởng của tổ kỹ sư: `HUONG-DAN-4.24.0.md`.
+
+### Thêm
+
+- **Trang chủ "Hôm nay"** (`home.html`, `lib/home-summary.js`, lệnh `HOME_SUMMARY`): gói sắp đóng thầu (gói đang theo
+  dõi hoặc đạt ngưỡng đứng trước), gói mới ghi nhận 3 ngày qua, bộ săn (lượt tới, bộ đang lỗi), bốn ô số liệu. Lấy
+  từ dữ liệu đã có trên máy bằng một lệnh chỉ đọc trả vài KB — không gọi e-GP khi mở. Ô tìm nhanh và các bộ tìm
+  kiếm đã lưu trao tiêu chí cho trang Tìm gói thầu rồi **chạy luôn** (trước: bộ đã lưu chỉ điền tiêu chí). Chạm vào
+  ô tìm nhanh thì trang tra cứu e-GP được mở sẵn ở nền. Bản Safari mở vào trang này; **Tuỳ chọn → Trang mở đầu**
+  cho chọn lại "Tìm gói thầu". Máy tính: nút **Hôm nay** ở cửa sổ bật lên.
+- **Logo và tên công ty của người dùng** (`lib/company-brand.js`): hiện ở đầu thanh điều hướng, trang chủ, cửa sổ
+  bật lên, đầu bản In / Lưu PDF, màn chờ của bản Safari. Mục nạp logo ở Cấu hình có từ trước nhưng logo chỉ làm
+  hình chìm, và hình chìm đã tắt từ 4.18.0 — nạp xong không thấy logo ở đâu. Nay Cấu hình có thêm ô tên công ty và
+  phần xem thử; logo được cắt lề trống, tạo ảnh nhỏ cho khung; một bản sao nhỏ trong `localStorage` để vẽ ngay
+  khi mở trang. Lưu trên máy, không nằm trong sao lưu hay tệp chẩn đoán; chỉ nhận ảnh điểm (PNG/JPEG/WEBP). Kho mã
+  không mang logo của công ty nào.
+- **Dải điều hướng hẹp**: cửa sổ rộng 720–1179 px (iPad cầm dọc) thu thanh trái thành dải 88 px gồm bảy trang dùng
+  hằng ngày; nút "Tất cả" mở toàn bộ danh mục dạng ngăn kéo.
+- Bản Safari: mục **Mở bằng một chạm** trong Tuỳ chọn (bật thanh Mục ưa thích của Safari để dấu trang nằm sẵn dưới
+  thanh địa chỉ).
+- `tools/test/ui-shots.mjs` ghi lại **phần tử** có tương phản kém (trước chỉ đếm).
+
+### Đổi
+
+- **Khung sáng** (`theme.css`, mục "HỆ THIẾT KẾ 2.0"): thanh điều hướng nền trắng, mục đang xem tô nhạt màu thương
+  hiệu; **một thanh tiêu đề dính cho mọi trang** (thanh đường dẫn của các trang đời mới được đưa ra ngoài `<main>`);
+  khối giới thiệu lớn ở đầu trang chỉ còn một dòng dẫn, trang Tìm gói thầu bỏ hẳn.
+- **Thẻ gói thầu**: hạn đóng thầu lên hàng đầu của thẻ thành nhãn màu (đỏ trong ngày · vàng dưới 3 ngày · xanh còn
+  thời gian) kèm giờ đóng chính xác; hàng số liệu còn giá · chủ đầu tư · địa điểm; điểm phù hợp thu gọn; nút thao
+  tác có viền. Máy tính bảng: thẻ thu gọn hiện **một** nhãn (trước là ba) và ô +N, cùng hàng với nút.
+- **Biểu mẫu tìm**: Tỉnh/thành và Loại gói thầu lên hàng đầu. Ở bố cục bốn cột (cửa sổ từ 1151 px) ô Chủ đầu tư
+  rộng gấp đôi: dòng chú thích của ô này còn hai dòng thay vì bốn, không còn khoảng trống dưới các ô bên cạnh, nút
+  "Tìm gói thầu" lên cao thêm chừng 45 px ở 1366×768.
+- **Cửa sổ bật lên**: tên và dòng phụ ở đầu cửa sổ luôn một dòng (dòng phụ rút còn "Radar đấu thầu & thị trường";
+  có tên công ty thì là "Giáo Sư Cùi Bắp").
+- Giao diện tối của bản Safari: thanh trái (nay nền sáng) tối theo trang như mọi bề mặt; logo công ty nằm trên ô
+  nền trắng. Thanh trên cùng của lớp vỏ dùng bảng màu sáng/tối chung, mang tên công ty.
+
+### Số đo (nhân Safari, iPad Pro 13 inch cầm dọc 1032×1244, mức phóng 110%, dữ liệu giống thật)
+
+| | 4.23.0 | 4.24.0 |
+|---|---|---|
+| Bề rộng phần nội dung | 781 | 935 điểm |
+| Đáy nút "Tìm gói thầu" | 1165 | 986 / 1244 |
+| Chiều cao thẻ gói (trung vị) | 464 | 287 điểm |
+| Thẻ gói trên một màn hình | 2,5 | 3,7 |
+| Bảng phải cuộn ngang / 50 | 16 | 13 |
+| Chạm dấu trang → màn hình đầu | 0,33 | 0,32 giây |
+| Chuyển trang | 0,05 | 0,05 giây |
+
+Thời gian khởi động và chuyển trang **không đổi** (đã dưới nửa giây trong phòng thử); cái bớt đi là số lần chạm và
+cuộn.
+
+### Sửa
+
+- Ba nhãn còn màu của bảng cũ, tương phản 2,85–4,15:1 (nhãn số trang, nhãn "Lịch sử tra cứu", nhãn nhóm trong cửa
+  sổ bật lên) nay đạt chuẩn.
+- Bài đầu-cuối của bản Safari tự hỏng vào các ngày 1–9 hằng tháng (mẫu kiểm giờ đóng thầu chỉ nhận ngày hai chữ
+  số) — sửa mẫu.
+- Tài liệu của 4.23.0 ghi bài đầu-cuối của bản Safari có 89 phép kiểm; nhật ký CI của chính bản đó là 88/88. Con số
+  trong tài liệu lệch một đơn vị (đếm sai khi viết), không có phép kiểm nào bị bỏ — đã sửa ở ba nơi ghi.
+- Lỗi của chính bản này, bài đầu-cuối bắt được trước khi phát hành: dấu mặc định ở đầu thanh điều hướng bị tải từ
+  máy chủ e-GP trong bản Safari khi chưa nạp logo (đường dẫn ảnh ghép từ biến nên bộ dựng không đổi được) — nay
+  viết nguyên văn.
+
+### Kiểm thử (30/11/2026, phòng thử, e-GP giả lập)
+
+`npm test` 1.038 bài: 1.026 đạt, 0 hỏng, 12 bỏ qua (chỉ chạy trên Windows). Bản Safari đầu-cuối trong WebKitGTK
+2.52.6: 20 kịch bản, 88/88. Bài đo bảng: 46/46 phép kiểm, 150 lượt đo ở ba cỡ máy, 0 vi phạm. Chromium: nạp 27 trang
+không lỗi; chụp và đo 27 trang ở 1366 và 1920 px không tràn ngang; 23 bước của bộ tra cứu đều đạt. Bài mới:
+`tests/thuong-hieu-424`, `tests/trang-chu-424`, `tests/khung-giao-dien-424` (31 bài).
+
+### Chưa kiểm
+
+4.24.0 chưa chạy trên iPad thật hay muasamcong thật. Tên tiếng Việt của thiết lập "Show Favorites Bar" chưa xác
+minh. Giao diện tối làm nhạt màu logo (giới hạn của cách đảo màu cả khung). Chưa thử Cốc Cốc, Edge, máy Mac.
+
 ## [4.23.0] — 2026-11-21
 
 **Hai lỗi người dùng thấy trên iPad thật, sửa ở mọi màn hình.** Ngày 21/11/2026 chủ phần mềm gửi hai ảnh chụp bản
@@ -72,7 +153,7 @@ Dấu trang đã cài không đổi; máy đang dùng 4.22.0 được **hỏi tr
   **Đối chứng:** cùng bài đo chạy trên tệp 4.22.0 đã phát hành (`--goi tools/test/fixtures/cuibap-4.22.0-081028c6ffac.js.gz`)
   ra **61 vi phạm** trên 49 bảng ở cỡ iPad đó (cột "Nhà thầu" 61 px, tên 67 ký tự thành 25 dòng, ô dài nhất 105 dòng).
 - `tools/test/safari-app.mjs`: kịch bản nâng cấp nay chạy cho cả hai bản đã phát hành (4.21.0 và **4.22.0**, mẫu thử
-  `tools/test/fixtures/cuibap-4.22.0-081028c6ffac.js.gz`) — 20 kịch bản, 89 phép kiểm.
+  `tools/test/fixtures/cuibap-4.22.0-081028c6ffac.js.gz`) — 20 kịch bản, 88 phép kiểm.
 - `npm test`: 995 đạt / 1007 (12 bỏ qua theo nền tảng); thêm `tests/bang-doc-duoc-423.test.mjs` (20),
   `tests/goi-y-tinh-423.test.mjs` (17), `tests/sap-xep-bang-423.test.mjs` (6), `tests/dong-bo-phien-ban-423.test.mjs` (1).
 - **CI bắt hai thiếu sót của khâu chuẩn bị** ở lần đẩy đầu (`7bf181b`), đều không phải lỗi phần mềm: lõi app di

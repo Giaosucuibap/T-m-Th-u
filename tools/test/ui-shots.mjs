@@ -102,7 +102,7 @@ for (const [w, h] of SIZES) {
       const rgb = (s) => { const m = String(s).match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(',').map((x) => parseFloat(x)); return { r: v[0], g: v[1], b: v[2], a: v[3] ?? 1 }; };
       const lum = ({ r, g, b }) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
       const nen = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a >= 0.9) return c; } return { r: 255, g: 255, b: 255, a: 1 }; };
-      let tong = 0, nho12 = 0, kem = 0; const co = [];
+      let tong = 0, nho12 = 0, kem = 0; const co = [], kemO = [];
       for (const el of document.querySelectorAll('body *')) {
         if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
         if (!el.getClientRects().length) continue;
@@ -117,14 +117,15 @@ for (const [w, h] of SIZES) {
         const b = nen(el); const L1 = lum(c), L2 = lum(b);
         const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
         const lon = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
-        if (ratio < (lon ? 3 : 4.5)) kem++;
+        // Ghi lại phần tử tương phản kém (tối đa 8 mỗi trang) để sửa đúng chỗ thay vì chỉ biết con số.
+        if (ratio < (lon ? 3 : 4.5)) { kem++; if (kemO.length < 8) kemO.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${[...el.classList].join('.')} "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}" ${ratio.toFixed(2)}:1 chữ ${cs.color} nền rgb(${b.r},${b.g},${b.b})`); }
       }
       co.sort((a, b) => a - b);
       const trungVi = co.length ? co[Math.floor(co.length / 2)] : 0;
       // Tràn ngang: ghi lại phần tử gây tràn để sửa đúng chỗ.
       const thuPham = tran > 0 ? [...document.querySelectorAll('body *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width && r.right > de.clientWidth + 1; })
         .slice(-6).map((el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${[...el.classList].join('.')} (phải ${Math.round(el.getBoundingClientRect().right)}px)`) : [];
-      return { tran, vuot, font, cao: de.scrollHeight, chu: { tong, nho12, kem, trungVi }, thuPham };
+      return { tran, vuot, font, cao: de.scrollHeight, chu: { tong, nho12, kem, trungVi, kemO }, thuPham };
     });
     const ten = p.replace(/\//g, '_').replace(/\.html$/, '');
     console.log(`  chụp ${w} ${p} (cao ${do_.cao}px)`);
@@ -149,6 +150,7 @@ console.log(`Độ dễ đọc (${SIZES[0][0]}px, ${dau.length} trang, ${tongChu
   + `tương phản dưới chuẩn WCAG AA ${cong('kem')} (${(100 * cong('kem') / Math.max(1, tongChu)).toFixed(1)}%), `
   + `phông chính: ${[...new Set(dau.map((t) => t.font))].join(' / ')}`);
 for (const t of dau) console.log(`  ${t.trang.padEnd(22)} cỡ giữa ${String(t.chu.trungVi).padStart(5)}px · <12px ${String(t.chu.nho12).padStart(3)}/${String(t.chu.tong).padEnd(4)} · tương phản kém ${t.chu.kem} · ${t.font}`);
+for (const t of dau) for (const o of t.chu.kemO || []) console.log(`    tương phản kém · ${t.trang}: ${o}`);
 for (const l of bao.loi) console.log('  ✗ ' + l);
 console.log(bao.loi.length ? `CÓ ${bao.loi.length} TRANG CẦN XEM` : 'ĐẠT — không tràn ngang, không vượt khung, không lỗi trang');
 /* Ngưỡng của bản thiết kế 4.18.0 (4.17.3 đo được: 57,9% chữ < 12px, 14,3% tương

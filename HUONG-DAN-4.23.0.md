@@ -140,7 +140,7 @@ phải trên iPad thật.
 | — iPad xoay ngang | 44 bảng vừa màn hình, 6 bảng cuộn ngang |
 | — iPhone | 47 bảng thành thẻ, 2 bảng vừa, 1 bảng cuộn (bảng so sánh gói, ghim cột "Tiêu chí") |
 | — bàn phím ảo (mô phỏng theo số đo trong ảnh của anh: vùng nhìn còn 841 điểm) | danh sách gợi ý nằm trọn phía trên bàn phím, đủ 3 dòng, Đồng Nai đứng đầu |
-| Đầu-cuối bản Safari (`tools/test/safari-app.mjs`) | **20 kịch bản, 89 phép kiểm, đạt hết** — gồm nâng cấp từ đúng tệp 4.22.0 đang nằm trên iPad của anh: hỏi trước, để sau, cập nhật, **quay về 4.22.0**, tự cứu |
+| Đầu-cuối bản Safari (`tools/test/safari-app.mjs`) | **20 kịch bản, 88 phép kiểm, đạt hết** — gồm nâng cấp từ đúng tệp 4.22.0 đang nằm trên iPad của anh: hỏi trước, để sau, cập nhật, **quay về 4.22.0**, tự cứu |
 | Bài kiểm thử đơn vị (`npm test`) | 995 đạt / 1007 (12 bài chỉ chạy trên Windows được bỏ qua) |
 | Tiện ích Chrome trên máy tính với e-GP giả lập khó tính | 21/21 kịch bản đạt |
 | Cú pháp cho Safari 16.4 | 143 tệp trong gói đều đọc được |

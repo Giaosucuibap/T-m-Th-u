@@ -156,9 +156,10 @@ async function boot() {
     broadcast('startup');
     hub.alarms.start();
 
-    // Lần đầu: nền tự mở trang "Bắt đầu sử dụng". Các lần sau: vào thẳng Tìm gói thầu.
+    // Lần đầu: nền tự mở trang "Bắt đầu sử dụng". Các lần sau: vào trang chủ "Hôm nay" (4.24.0) — thấy ngay gói sắp
+    // đóng thầu từ dữ liệu trên máy, có ô tìm nhanh; ai quen vào thẳng biểu mẫu tìm thì chọn lại ở Tuỳ chọn.
     await sleep(60);
-    if (!hub.ui.hasPage()) hub.ui.navigate('search.html');
+    if (!hub.ui.hasPage()) hub.ui.navigate(hub.ui.startPage());
     hub.timing.ui = Date.now() - started;
     // Giao diện đã lên: ghi nhận bản này mở được trên máy này (xem 80-phat-hanh.js).
     void hub.store.setMeta(REL.ok, { build: PACK.build, at: Date.now() });

@@ -243,6 +243,7 @@ function bindFilterChip(chip) {
 
 function init() {
   $('launch-search').addEventListener('click',()=>send('OPEN_SEARCH'));
+  $('open-home').addEventListener('click',()=>send('OPEN_HOME'));
 
   $('scan').addEventListener('click', async () => {
     const r = await send('START_SCAN', { mode: 'manual' });

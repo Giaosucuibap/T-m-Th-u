@@ -1,10 +1,10 @@
 # Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, viết cho người dùng đọc.
 # Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
-Sửa bảng bị bóp cột: tên nhà thầu, tên gói nay đọc được trên 2–3 dòng; cột số chỉ rộng bằng con số.
-Bảng nhiều cột cuộn ngang trong khung riêng, cột tên đứng yên; chạm tiêu đề cột để sắp xếp.
-Ô Tỉnh/thành phố có danh sách riêng: gõ "dong nai", "tp", "hcm" hay tên tỉnh cũ đều ra, không cần dấu.
-Danh mục tỉnh, thành lấy thẳng từ e-GP nên theo tên mới: đã có Thành phố Đồng Nai.
-Ô Xã/phường và Ban QLDA cũng có danh sách cuộn được, gõ không dấu.
-iPad cầm dọc: biểu mẫu xếp lại hai cột, không còn ô bị cắt chữ.
-iPhone: bảng thành thẻ, không phải vuốt ngang.
+Trang chủ "Hôm nay": mở ra là thấy gói sắp đóng thầu, gói mới ghi nhận và bộ săn; có ô tìm nhanh.
+Logo và tên công ty của anh: nạp một lần ở Cấu hình › Logo và tên công ty; hiện ở khung, trang chủ và bản in.
+iPad cầm dọc: thanh bên thu thành dải biểu tượng, phần nội dung rộng thêm khoảng 20%.
+Thẻ gói thầu gọn: hạn đóng thầu thành nhãn màu ở đầu thẻ; mỗi màn hình thấy 3–4 gói thay vì 2.
+Biểu mẫu tìm: Tỉnh/thành và Loại gói lên hàng đầu; nút Tìm gói thầu nằm ngay màn hình đầu.
+Mở bằng một chạm: bật "Hiển thị thanh Mục ưa thích" trong Cài đặt › Ứng dụng › Safari của iPad.
+Muốn mở ra vẫn là biểu mẫu tìm như trước: Tuỳ chọn › Trang mở đầu › Tìm gói thầu.
 Bản mới chỉ thay khi anh đồng ý, và quay về bản trước được bằng một nút.

@@ -407,7 +407,12 @@ scenarios.push(async () => {
       const runs = r?.runs || [];
       assert.ok(runs.some((run) => run.status === 'SUCCESS' && run.matchCount === 115 && run.sourceCount === 137), `lịch sử lượt tìm còn sau khi nạp lại (${runs.length} lượt: ${runs.map((run) => `${run.status}/${run.matchCount}`).join(', ')})`);
       const page = await s.ui('return W.location.pathname;');
-      assert.match(page, /search\.html$/, 'lần sau vào thẳng Tìm gói thầu (không hiện lại trang bắt đầu)');
+      assert.match(page, /home\.html$/, 'lần sau vào thẳng trang chủ "Hôm nay" (không hiện lại trang bắt đầu)');
+      // 4.24.0: trang chủ lấy số liệu từ kho trên máy — kho còn nguyên thì các con số phải có ngay, không cần tìm lại.
+      await s.until(() => s.ui('return D.querySelectorAll("#home-kpis .home-kpi").length === 4;'), 10000, 'bốn ô số liệu của trang chủ');
+      const home = await s.ui('return { kho: D.querySelector("#home-kpis .home-kpi:nth-child(2) .home-kpi-sub").textContent, closing: D.querySelectorAll("#home-closing .home-row").length };');
+      assert.match(home.kho, /[1-9]\d* gói trong kho/, `trang chủ đọc kho: "${home.kho}"`);
+      assert.ok(home.closing > 0, 'trang chủ liệt kê gói sắp đóng thầu');
       assert.deepEqual((await s.state()).errors, []);
     });
 
@@ -838,14 +843,15 @@ numbered('TUỲ CHỌN trên máy cảm ứng: nút của lớp vỏ từ 44 px,
       await s.shell('R.querySelector(\'[data-act="zoom-in"]\').click(); R.querySelector(\'[data-act="zoom-in"]\').click(); return true;');
       assert.equal((await look()).zoom, '1.1');
     });
-    await step('Giao diện tối: khung được đảo màu, trang nhận bảng màu tối, thanh trái và ảnh giữ màu thật; bảng của lớp vỏ cũng tối', async () => {
+    await step('Giao diện tối: khung được đảo màu, trang nhận bảng màu tối, thanh trái (nay nền sáng) tối theo, ảnh giữ màu thật; bảng của lớp vỏ cũng tối', async () => {
       await s.open('dashboard.html');
       await s.shell('R.querySelector(\'[data-theme="dark"]\').click(); return true;');
       const v = await look();
       assert.equal(v.dark, true); assert.match(v.filter, /invert\(1\) hue-rotate\(180deg\)/); assert.equal(v.shellDark, true);
       const inside = await s.ui('const cs = (sel) => { const el = D.querySelector(sel); return el ? W.getComputedStyle(el).filter : "(không có)"; }; return { sidebar: cs(".ws-sidebar"), logo: cs(".ws-sidebar img"), bg: W.getComputedStyle(D.documentElement).getPropertyValue("--bg").trim(), surface: W.getComputedStyle(D.documentElement).getPropertyValue("--surface").trim() };');
-      assert.match(inside.sidebar, /invert/, 'thanh trái (vốn tối) được đảo lại để giữ màu');
-      assert.equal(inside.logo, 'none', 'ảnh trong khối đã đảo lại thì không đảo thêm');
+      // 4.24.0: thanh trái nền sáng nên KHÔNG đảo lại — nó tối theo cả trang như mọi bề mặt; riêng ảnh (dấu phần mềm, logo công ty) đảo lại để giữ màu thật.
+      assert.equal(inside.sidebar, 'none', 'thanh trái theo bảng màu tối của trang');
+      assert.match(inside.logo, /invert/, 'dấu ở đầu thanh trái giữ màu thật');
       assert.deepEqual([inside.bg, inside.surface], ['#ebeff5', '#dee4ec']);
       await s.wk.screenshot(path.join(OUT, 'tuy-chon-toi.png'));
       await s.shell('R.querySelector(\'[data-theme="light"]\').click(); return true;');
@@ -898,7 +904,7 @@ numbered('MÀN CẢM ỨNG — các trang của phần mềm: chỗ bấm từ 4
         assert.equal(card.cards, 20, 'máy cảm ứng: 20 gói một trang');
         assert.ok(card.chips <= (device === 'ipad' ? 3 : 2) && card.allChips > card.chips, `hiện ${card.chips}/${card.allChips} nhãn`);
         assert.match(card.more, /^\+\d+$/);
-        assert.match(card.exact, /\d{2}:\d{2} \d{2}\/\d{2}\/\d{2}/, `giờ đóng thầu ghi thẳng trên thẻ: "${card.exact}"`);
+        assert.match(card.exact, /\d{2}:\d{2} \d{1,2}\/\d{1,2}\/\d{2}/, `giờ đóng thầu ghi thẳng trên thẻ: "${card.exact}"`);
         assert.deepEqual([card.details, card.checklistLink, card.moreBtn], [0, false, true], 'phần chi tiết ẩn cho tới khi bấm "Chi tiết"');
         assert.equal(card.download, 0, 'nút E-HSMT (cần cầu nối Windows) không có trong bản Safari');
         assert.ok(card.cao <= (device === 'ipad' ? 400 : 560), `thẻ cao ${card.cao}px (4.21.0: ${device === 'ipad' ? 521 : 842}px)`);
