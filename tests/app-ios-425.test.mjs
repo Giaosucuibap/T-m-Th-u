@@ -55,11 +55,12 @@ test('phần gốc chỉ nghe khung chính của trang muasamcong; tệp kèm th
 test('chế độ thử chỉ có trong bản Debug; không đặt được proxy thì không tải trang nào', () => {
   const mode = common.slice(common.indexOf('struct TestMode'), common.length);
   assert.match(mode, /static let current: TestMode\? = \{\s+#if DEBUG[\s\S]+?#else\s+return nil\s+#endif\s+\}\(\)/, 'bản phát hành luôn trả nil');
-  // Chứng chỉ tự ký chỉ được nhận trong khối #if DEBUG và khi chế độ thử đang bật.
+  // App KHÔNG tự tin một chứng chỉ nào, kể cả ở chế độ thử: mọi lời hỏi xác thực giao cho hệ điều hành thẩm định.
   const trust = mode.slice(mode.indexOf('static func handle('), mode.indexOf('static func describe('));
-  assert.match(trust, /#if DEBUG\s+if current != nil \{[\s\S]+?if challenge\.protectionSpace\.authenticationMethod == NSURLAuthenticationMethodServerTrust, let trust = challenge\.protectionSpace\.serverTrust \{/);
-  assert.match(trust, /#endif\s+completionHandler\(\.performDefaultHandling, nil\)/);
-  assert.equal((SWIFT.match(/URLCredential\(trust:/g) || []).length, 1, 'chỉ một chỗ nhận chứng chỉ, nằm trong chế độ thử');
+  assert.match(trust, /\{\s+log\([^\n]+\)\s+completionHandler\(\.performDefaultHandling, nil\)\s+\}/);
+  assert.doesNotMatch(SWIFT, /URLCredential\(|\.useCredential|serverTrust|SecTrust/, 'không có chỗ nào trong app tự nhận chứng chỉ');
+  // Ghi kết quả hỏng sớm (để máy thử khỏi chờ hết hạn) cũng chỉ có trong bản Debug.
+  assert.match(mode, /static func writeFailure\(_ message: String\) \{\s+#if DEBUG\s+guard current != nil else \{ return \}[\s\S]+?#endif\s+\}/);
   // proxyConfigurations chỉ đặt trong #if DEBUG; thiếu proxy → goHome dừng lại, không gọi webView.load.
   const config = shell.slice(shell.indexOf('private func makeConfiguration()'), shell.indexOf('// MARK: - Điều hướng'));
   assert.match(config, /#if DEBUG\s+if let test = TestMode\.current \{[\s\S]+?store\.proxyConfigurations = \[[\s\S]+?\} else \{\s+testProxyMissing = true\s+\}\s+\}\s+#endif/);
@@ -122,6 +123,13 @@ test('quy trình chạy thử trên máy mô phỏng: không cần bí mật nà
   assert.match(run, /const strange = \[\.\.\.proxy\.refused\]\.filter\(\(host\) => host !== 'raw\.githubusercontent\.com'\);\s+assert\.deepEqual\(strange, \[\]\);\s+assert\.ok\(proxy\.connected\.has\('muasamcong\.mof\.gov\.vn'\)/);
   // Gốc thử chỉ được đưa vào kho tin cậy của MÁY MÔ PHỎNG.
   assert.match(run, /must\('xcrun', \['simctl', 'keychain', UDID, 'add-root-cert', path\.join\(pki, 'goc\.pem'\)\]\);/);
+  // Chứng chỉ thử: mọi trường nằm trong tệp cấu hình riêng (không -addext — OpenSSL 1.1.1 trên máy macOS của CI nhân đôi
+  // trường basicConstraints), và được tự kiểm TRƯỚC khi dựng app.
+  assert.doesNotMatch(run, /'-addext'/);
+  assert.match(run, /'req', '-x509', '-config', pem\('goc\.cnf'\)/);
+  assert.match(run, /'-extfile', pem\('may-chu\.cnf'\), '-extensions', 'v3_may_chu'/);
+  assert.match(run, /'security', \['verify-cert', '-c', pem\('may-chu\.pem'\), '-r', pem\('goc\.pem'\), '-p', 'ssl', '-n', host, '-L'\]/);
+  assert.ok(run.indexOf('for (const line of verifyTestPki())') > 0 && run.indexOf('for (const line of verifyTestPki())') < run.indexOf("stage('Sinh dự án Xcode"), 'tự kiểm chứng chỉ trước khi dựng');
   assert.doesNotMatch(run, /security add-trusted-cert|sudo /, 'không đụng tới kho tin cậy của máy dựng');
   assert.doesNotMatch(run, /curl|fetch\(/);
 });

@@ -734,9 +734,10 @@ numbered('Thao tác LÙI của Safari (vuốt từ mép trái, nút ‹) — tr�
 
 /* Chạy cho TỪNG bản đã phát hành mà người dùng có thể đang dùng: 4.21.0 (chưa có cơ chế chọn bản), 4.22.0 (đã có
    cơ chế đó và đã ghi sổ phiên bản trong máy), 4.23.0 — bản chạy trên iPad của người dùng từ 21/11/2026 — và
-   4.24.0 (phát hành 30/11/2026, vài giờ trước 4.24.1). Mỗi lần phát hành, thêm tệp vừa bị thay vào tools/test/fixtures
-   (gzip -9 -n của safari/dist/cuibap.js TRƯỚC khi chạy --phat-hanh). */
-for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
+   4.24.0 (phát hành 30/11/2026, vài giờ trước 4.24.1) và 4.24.1 — bản trên kênh ổn định cho tới khi 4.25.0 thay nó.
+   Mỗi lần phát hành, thêm tệp vừa bị thay vào tools/test/fixtures (gzip -9 -n của safari/dist/cuibap.js TRƯỚC khi
+   chạy --phat-hanh). */
+for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
   const OLD = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'tools/test/fixtures', FIXTURE))).toString('utf8');
   const oldInfo = bundleInfo(OLD), newInfo = { version: PACK.version, build: PACK.build };
   const V = oldInfo.version, VR = V.replace(/\./g, '\\.');

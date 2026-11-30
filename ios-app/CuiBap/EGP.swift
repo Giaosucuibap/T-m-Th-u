@@ -99,17 +99,11 @@ struct TestMode {
         #endif
     }()
 
-    /// Chứng chỉ của máy chủ giả lập là chứng chỉ tự ký: chỉ ở chế độ thử mới chấp nhận.
+    /// Lời hỏi xác thực của máy chủ. App KHÔNG tự tin một chứng chỉ nào — kể cả ở chế độ thử: luôn để hệ điều hành thẩm định.
+    /// (Bài thử trên máy mô phỏng đưa một gốc thử vào kho tin cậy của chính máy mô phỏng; lượt chạy 30/11/2026 cho thấy
+    /// tự nhận chứng chỉ ở đây cũng không qua được bước thẩm định của hệ điều hành, nên cửa đó đã bỏ hẳn.)
     static func handle(_ challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-        #if DEBUG
-        if current != nil {
-            log("hoi xac thuc: \(challenge.protectionSpace.host) \(challenge.protectionSpace.authenticationMethod)")
-            if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust, let trust = challenge.protectionSpace.serverTrust {
-                completionHandler(.useCredential, URLCredential(trust: trust))
-                return
-            }
-        }
-        #endif
+        log("hoi xac thuc: \(challenge.protectionSpace.host) \(challenge.protectionSpace.authenticationMethod)")
         completionHandler(.performDefaultHandling, nil)
     }
 
@@ -139,6 +133,15 @@ struct TestMode {
         #if DEBUG
         guard current != nil, let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         try? Data(json.utf8).write(to: dir.appendingPathComponent("ket-qua.json"), options: .atomic)
+        #endif
+    }
+
+    /// Lượt thử hỏng trước khi kịch bản trong trang kịp chạy (không mở được trang): ghi ngay lý do để máy thử khỏi chờ hết hạn.
+    static func writeFailure(_ message: String) {
+        #if DEBUG
+        guard current != nil else { return }
+        let data = (try? JSONSerialization.data(withJSONObject: ["ok": false, "error": message])) ?? Data("{\"ok\":false}".utf8)
+        writeResult(String(decoding: data, as: UTF8.self))
         #endif
     }
 }

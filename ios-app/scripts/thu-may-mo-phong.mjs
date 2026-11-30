@@ -17,6 +17,7 @@
  *  máy mô phỏng: không có tay người, không có mạng thật, không có e-GP thật.
  * ========================================================================== */
 import { spawn, spawnSync } from 'node:child_process';
+import { X509Certificate } from 'node:crypto';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -48,23 +49,70 @@ const stage = (title) => console.log(`\n■ ${title}`);
 stage('Chuẩn bị tệp kèm theo app (dựng từ mã nguồn hiện tại) và chứng chỉ cho máy chủ giả lập');
 must(process.execPath, [path.join(HERE, 'chuan-bi.mjs'), '--tu-ma-nguon', '--thu'], { stdio: 'inherit' });
 const seed = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'CuiBap/Resources/Web/kem-theo.json'), 'utf8'));
-/* Chứng chỉ cho máy chủ giả lập. Lượt chạy đầu trên CI (30/11/2026) dùng một chứng chỉ tự ký như các bài thử trên Linux
-   và hỏng ngay ở bước bắt tay TLS (NSURLErrorDomain -1200), TRƯỚC khi app kịp nhận lời hỏi "có tin chứng chỉ này không".
-   iOS đòi chứng chỉ máy chủ đúng chuẩn hơn các trình duyệt trên Linux, nên ở đây dựng một bộ đủ chuẩn: một gốc thử
-   (CA) và một chứng chỉ máy chủ do gốc đó ký — không phải CA, có mục đích serverAuth, ghi đủ các tên miền được ánh xạ.
-   Gốc thử được đưa vào kho tin cậy CỦA MÁY MÔ PHỎNG (không đụng tới máy thật nào) ở bước bật máy. */
+/* Chứng chỉ cho máy chủ giả lập. iOS thẩm định chứng chỉ máy chủ chặt hơn các trình duyệt trên Linux và — khác chúng —
+   KHÔNG có công tắc "bỏ qua lỗi chứng chỉ" cho một WKWebView: hệ điều hành phải tự tin được chuỗi chứng chỉ. Nên ở đây dựng
+   một bộ đủ chuẩn: một gốc thử (CA) và một chứng chỉ máy chủ do gốc đó ký — không phải CA, mục đích serverAuth, ghi đủ các
+   tên miền được ánh xạ; gốc thử được đưa vào kho tin cậy CỦA MÁY MÔ PHỎNG (không đụng tới máy thật nào) ở bước bật máy.
+
+   Hai lượt chạy đầu trên CI (30/11/2026) đều hỏng ở bước này với NSURLErrorDomain -1200 / -9802:
+     lượt 1 — chứng chỉ tự ký như các bài thử trên Linux;
+     lượt 2 — đã có gốc + chứng chỉ máy chủ, nhưng tạo bằng `openssl req -x509 -addext …`. Máy macOS của CI có OpenSSL 1.1.1,
+              mà ở đời đó -addext CỘNG THÊM vào các trường của tệp cấu hình mặc định: chứng chỉ gốc mang HAI trường
+              basicConstraints, sai chuẩn X.509, và bộ thẩm định của Apple loại bỏ.
+   Từ lượt 3: mọi trường ghi trong tệp cấu hình RIÊNG (không dùng openssl.cnf của máy, không dùng -addext), rồi TỰ KIỂM trước
+   khi mở máy mô phỏng — không trường nào lặp, chuỗi khớp, và trên macOS thì hỏi chính bộ thẩm định của Apple
+   (`security verify-cert`, chính sách ssl, đúng tên miền). Hỏng ở đâu dừng ở đó, không chờ 5 phút mới biết. */
 const certs = path.join(ROOT, 'tools/test/certs');
 fs.mkdirSync(certs, { recursive: true });
 const pki = fs.mkdtempSync(path.join(os.tmpdir(), 'gscb-pki-'));
 const HOSTS_ALL = ['muasamcong.mof.gov.vn', 'muasamcong.mpi.gov.vn', 'raw.githubusercontent.com', 'api.telegram.org'];
-must('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '3', '-keyout', path.join(pki, 'goc-key.pem'), '-out', path.join(pki, 'goc.pem'),
-  '-subj', '/CN=Goc thu Giao Su Cui Bap (chi dung tren may mo phong)', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign']);
-must('openssl', ['req', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-keyout', path.join(certs, 'key.pem'), '-out', path.join(pki, 'may-chu.csr'), '-subj', `/CN=${HOSTS_ALL[0]}`]);
-fs.writeFileSync(path.join(pki, 'ext.cnf'), `basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=${HOSTS_ALL.map((host) => `DNS:${host}`).join(',')}\n`);
-must('openssl', ['x509', '-req', '-in', path.join(pki, 'may-chu.csr'), '-CA', path.join(pki, 'goc.pem'), '-CAkey', path.join(pki, 'goc-key.pem'), '-CAcreateserial',
-  '-days', '2', '-sha256', '-extfile', path.join(pki, 'ext.cnf'), '-out', path.join(pki, 'may-chu.pem')]);
-fs.writeFileSync(path.join(certs, 'cert.pem'), fs.readFileSync(path.join(pki, 'may-chu.pem'), 'utf8') + fs.readFileSync(path.join(pki, 'goc.pem'), 'utf8'));
-console.log(`Chứng chỉ thử: gốc + chứng chỉ máy chủ cho ${HOSTS_ALL.join(', ')} (${must('openssl', ['version']).trim()}).`);
+const pem = (name) => path.join(pki, name);
+fs.writeFileSync(pem('goc.cnf'), ['[req]', 'distinguished_name = dn', 'prompt = no', 'x509_extensions = v3_goc', '[dn]', 'CN = Goc thu Giao Su Cui Bap',
+  '[v3_goc]', 'basicConstraints = critical,CA:TRUE', 'keyUsage = critical,keyCertSign,cRLSign', 'subjectKeyIdentifier = hash', ''].join('\n'));
+fs.writeFileSync(pem('may-chu.cnf'), ['[req]', 'distinguished_name = dn', 'prompt = no', '[dn]', `CN = ${HOSTS_ALL[0]}`,
+  '[v3_may_chu]', 'basicConstraints = critical,CA:FALSE', 'keyUsage = critical,digitalSignature,keyEncipherment', 'extendedKeyUsage = serverAuth',
+  `subjectAltName = ${HOSTS_ALL.map((host) => `DNS:${host}`).join(',')}`, 'subjectKeyIdentifier = hash', 'authorityKeyIdentifier = keyid,issuer', ''].join('\n'));
+must('openssl', ['req', '-x509', '-config', pem('goc.cnf'), '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '3', '-keyout', pem('goc-key.pem'), '-out', pem('goc.pem')]);
+must('openssl', ['req', '-new', '-config', pem('may-chu.cnf'), '-newkey', 'rsa:2048', '-nodes', '-sha256', '-keyout', path.join(certs, 'key.pem'), '-out', pem('may-chu.csr')]);
+must('openssl', ['x509', '-req', '-in', pem('may-chu.csr'), '-CA', pem('goc.pem'), '-CAkey', pem('goc-key.pem'), '-CAcreateserial',
+  '-days', '2', '-sha256', '-extfile', pem('may-chu.cnf'), '-extensions', 'v3_may_chu', '-out', pem('may-chu.pem')]);
+fs.writeFileSync(path.join(certs, 'cert.pem'), fs.readFileSync(pem('may-chu.pem'), 'utf8') + fs.readFileSync(pem('goc.pem'), 'utf8'));
+
+/** Tự kiểm bộ chứng chỉ thử. Trả về các dòng mô tả; ném lỗi nếu có gì sai chuẩn. */
+function verifyTestPki() {
+  const lines = [];
+  for (const [label, file, isCa] of [['gốc thử', 'goc.pem', true], ['chứng chỉ máy chủ', 'may-chu.pem', false]]) {
+    const text = must('openssl', ['x509', '-in', pem(file), '-noout', '-text']);
+    const names = (text.match(/^\s+X509v3 [^\n:]+:/gm) || []).map((line) => line.trim().replace(/:$/, '').replace(/^X509v3 /, '')).filter((name) => name !== 'extensions');
+    const twice = names.filter((name, index) => names.indexOf(name) !== index);
+    assert.deepEqual(twice, [], `${label}: trường X.509 bị lặp (${twice.join(', ')}) — Apple loại chứng chỉ như vậy`);
+    const cert = new X509Certificate(fs.readFileSync(pem(file)));
+    assert.equal(cert.ca, isCa, `${label}: basicConstraints CA phải là ${isCa}`);
+    assert.match(text, /Signature Algorithm: sha256WithRSAEncryption/, `${label}: phải ký bằng SHA-256`);
+    assert.match(text, /Public-Key: \(2048 bit\)/, `${label}: khoá RSA 2048 bit`);
+    const days = (new Date(cert.validTo) - new Date(cert.validFrom)) / 86400000;
+    assert.ok(days > 0 && days <= 825, `${label}: hạn ${days} ngày (Apple đòi không quá 825)`);
+    lines.push(`${label}: ${names.join(' · ')} · hạn ${days.toFixed(0)} ngày`);
+  }
+  const root = new X509Certificate(fs.readFileSync(pem('goc.pem'))), leaf = new X509Certificate(fs.readFileSync(pem('may-chu.pem')));
+  assert.equal(leaf.checkIssued(root), true, 'chứng chỉ máy chủ phải do gốc thử cấp');
+  assert.equal(leaf.verify(root.publicKey), true, 'chữ ký của gốc thử trên chứng chỉ máy chủ phải đúng');
+  for (const host of HOSTS_ALL) assert.equal(leaf.checkHost(host), host, `chứng chỉ máy chủ phải ghi tên miền ${host}`);
+  assert.match(leaf.keyUsage ? leaf.keyUsage.join(',') : '', /1\.3\.6\.1\.5\.5\.7\.3\.1/, 'chứng chỉ máy chủ phải có mục đích serverAuth');
+  assert.match(must('openssl', ['verify', '-CAfile', pem('goc.pem'), pem('may-chu.pem')]), /: OK/);
+  // Bộ thẩm định của Apple (chỉ có trên macOS): đúng chính sách và tên miền mà WKWebView sẽ hỏi.
+  if (process.platform === 'darwin') {
+    for (const host of HOSTS_ALL.slice(0, 2)) {
+      const res = sh('security', ['verify-cert', '-c', pem('may-chu.pem'), '-r', pem('goc.pem'), '-p', 'ssl', '-n', host, '-L']);
+      const said = `${res.stdout || ''}${res.stderr || ''}`.trim();
+      if (res.status !== 0) throw new Error(`Bộ thẩm định của Apple (security verify-cert) KHÔNG nhận chứng chỉ thử cho ${host}: ${said.slice(0, 600)}`);
+      lines.push(`Apple (security verify-cert, chính sách ssl, ${host}): ${said.split('\n').pop()}`);
+    }
+  } else lines.push('(không phải macOS: bỏ qua bước hỏi bộ thẩm định của Apple)');
+  return lines;
+}
+console.log(`Chứng chỉ thử cho ${HOSTS_ALL.join(', ')} (${must('openssl', ['version']).trim()}):`);
+for (const line of verifyTestPki()) console.log(`  ${line}`);
 
 stage('Sinh dự án Xcode (xcodegen) và chọn máy mô phỏng');
 must('xcodegen', ['generate'], { cwd: APP_DIR, stdio: 'inherit' });
@@ -156,6 +204,8 @@ async function launch(label, seconds) {
   console.log(`  Các chặng app ghi lại:\n${stages.split('\n').map((line) => `    ${line}`).join('\n')}`);
   if (!result) throw new Error(`${label}: sau ${seconds} giây app chưa ghi kết quả.`);
   fs.writeFileSync(path.join(OUT, `${label}.json`), `${JSON.stringify(result, null, 2)}\n`);
+  // App báo hỏng TRƯỚC khi kịch bản trong trang kịp chạy (không mở được trang muasamcong giả lập): dừng ngay, kèm lý do.
+  if (result.ok === false && !result.version) throw new Error(`${label}: sau ${took} s app báo: ${result.error}`);
   console.log(`  Kết quả sau ${took} s: ${JSON.stringify({ ok: result.ok, version: result.version, build: result.build, src: result.src, mode: result.mode, navigationApi: result.navigationApi, run: result.run, timing: result.timing, viewport: result.viewport, error: result.error })}`);
   console.log(`  Trình duyệt trong app: ${result.ua}`);
   return result;
@@ -205,6 +255,10 @@ try {
   screenshot('luc-hong');
   console.log(`\n── 40 dòng cuối của máy chủ giả lập ──\n${mockLog().trimEnd().split('\n').slice(-40).join('\n')}`);
   console.log(`── tên miền bị proxy từ chối: ${[...proxy.refused].join(', ') || '(không)'} · tên miền proxy đã nối: ${[...proxy.connected].join(', ') || '(KHÔNG CÓ — app chưa hề đi qua proxy)'}`);
+  // Nhật ký hệ thống của máy mô phỏng: những dòng của app và của bộ thẩm định chứng chỉ (trustd) nói về TLS / tin cậy.
+  const sys = sh('xcrun', ['simctl', 'spawn', UDID, 'log', 'show', '--last', '6m', '--style', 'compact', '--predicate', 'process == "CuiBap" OR process == "trustd" OR process == "com.apple.WebKit.Networking"'], { timeout: 180_000 });
+  const told = String(sys.stdout || '').split('\n').filter((line) => /ATS|trust|TLS|boringssl|certificate|SSL|-98\d\d|-1200|proxy/i.test(line));
+  console.log(`── nhật ký hệ thống của máy mô phỏng (${told.length} dòng liên quan TLS / tin cậy; in tối đa 60 dòng cuối) ──\n${told.slice(-60).map((line) => line.slice(0, 420)).join('\n') || `(không có; mã thoát ${sys.status} ${String(sys.stderr || '').trim().slice(0, 200)})`}`);
 } finally {
   for (const [name, jpg] of shots) {
     console.log(`\n-----ANH ${name} BAT-DAU-----`);

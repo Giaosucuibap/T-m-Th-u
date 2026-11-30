@@ -266,6 +266,7 @@ extension ShellViewController: WKNavigationDelegate {
         // Chỉ che màn hình khi chưa có trang nào để xem; đang ở trong Cùi Bắp mà một lần chuyển trang hỏng thì để yên.
         if webView.url == nil || splash.isShowing {
             splash.showFailure(title: "Không mở được trang muasamcong", detail: "\(failure.localizedDescription)\nKiểm tra mạng rồi bấm Thử lại.")
+            TestMode.writeFailure("không mở được trang muasamcong: \(TestMode.describe(error))")
         }
     }
 

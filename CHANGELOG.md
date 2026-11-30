@@ -2,6 +2,72 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.25.0] — 2026-12-01
+
+**Mở phần mềm trên iPad nhanh và ít chạm hơn (ý 8, 9, 10 trong báo cáo 4.24.0), thẻ Kho gói thu gọn trên máy tính,
+cơ chế logo công ty đặt sẵn trong gói cài.** Ba cách mở mới dùng chung MỘT bộ nạp ("bộ nạp đời 2"): chạy ngay bản phần mềm
+đã lưu sẵn trong máy, không chờ GitHub; việc hỏi bản mới do chính phần mềm làm ở nền sau khi đã mở xong.
+
+### Thêm
+
+- **Dấu trang đời 2 (ý 9)** — `safari/dist/dau-trang-2.txt`, hàm `bookmarklet2()` / `loaderCore()` trong
+  `safari/build.mjs`, phiên bản bộ nạp `2.0.0`. Thứ tự: bản mới nhất đã tải về (IndexedDB `gscb-safari`, ngăn `goi`,
+  khoá `js`) → bản đó hỏng thì bản đang dùng (khoá `dung`) → tệp kèm theo app (nếu chạy trong app) → tải từ GitHub
+  với hạn chờ 45 giây. Dấu trang đời 1 **vẫn chạy như cũ**; ai muốn nhanh hơn thì đổi một lần (Tuỳ chọn › Mở nhanh
+  hơn › Chép mã dấu trang đời 2). Nguyên tắc "tệp mới nhất chạy trước và quyết định" giữ nguyên, nên hộp "Có bản
+  mới", "Để sau", "Quay về bản trước" hoạt động y như trước.
+- **Cập nhật ngầm** (`safari/src/80-phat-hanh.js`) — 8 giây sau khi mở, rồi 6 giờ một lần, phần mềm đọc
+  `phien-ban.json` (khoảng 1,3 KB). Chỉ khi số bản dựng khác bản đã cất mới tải `cuibap.js`; tệp tải về phải đúng
+  số bản, đúng số byte, đúng SHA-256 **và** Safari của máy phân tích được cú pháp thì mới được cất. Cất xong hiện
+  lời nhắc "Có bản mới" với nút **Cập nhật** / **Để sau**; phần mềm không bao giờ tự đổi bản đang dùng. Tuỳ chọn ›
+  Phiên bản có dòng "Kiểm lúc …" và nút **Kiểm tra bản mới**.
+- **Bản tự mở (ý 8)** — `safari/dist/cuibap.user.js` + `cuibap.meta.js`, một userscript cho ứng dụng miễn phí
+  *Userscripts* của Safari (iPad, iPhone, Mac). Mở trang muasamcong là Cùi Bắp có mặt; có **nút nổi "Cùi Bắp"** ở
+  góc dưới bên trái (mang logo công ty) để mở lại sau khi bấm Ẩn. Không giành khi Cùi Bắp đang chạy ở tab khác;
+  không tự mở lại trong tab vừa bấm Ẩn; Tuỳ chọn › *Khi mở trang muasamcong* chọn "Tự mở" hoặc "Chỉ hiện nút".
+  Địa chỉ có đuôi `#cuibap` luôn mở — dùng cho **biểu tượng trên Màn hình chính** (tạo bằng ứng dụng Phím tắt).
+- **App iOS (ý 10)** — thư mục `ios-app/`: vỏ gốc bằng Swift quanh WKWebView (cùng nhân với Safari), mở trang
+  muasamcong rồi chạy **đúng tệp `cuibap.js` của bản Safari** — không có mã nguồn thứ hai để bảo trì. App mang sẵn
+  một bản `cuibap.js` nên lần mở đầu không cần GitHub; có cửa sổ phụ cho bản in / tab mới, bảng chia sẻ cho tệp tải
+  về, hộp thoại gốc, giữ máy thức khi bộ săn chạy. `.github/workflows/app-ios.yml` dựng app và chạy thử trên máy mô
+  phỏng iPad của macOS với e-GP giả lập. `.github/workflows/app-ios-testflight.yml` (chạy tay) đưa lên TestFlight —
+  **chưa chạy lần nào**, cần tài khoản Apple Developer và bốn bí mật của kho (xem `ios-app/README.md`).
+- **Kho gói trên máy tính: thẻ thu gọn** như trang Tìm gói (mật độ "Gọn", mặc định): nhãn trạng thái đứng đầu, một
+  hàng ba nút (**Chi tiết và quyết định**, **Hồ sơ quyết định · E-HSMT**, **Theo dõi**); giá và hạn không bị cắt chữ.
+  Máy cảm ứng giữ bố cục cũ.
+- **Logo công ty đặt sẵn trong gói cài** — `GiaoSuCuiBap/lib/brand-default.js` + `resolveBrand()` trong
+  `lib/company-brand.js`. Máy chưa lưu gì dùng logo đặt sẵn; máy tự nạp logo thì dùng của máy; Cấu hình › Logo và
+  tên công ty có thêm **Không hiện logo công ty** và **Hiện lại logo đặt sẵn**. Bản Safari mang logo trong `PACK.brand`
+  nên màn chờ, thanh trên cùng và nút nổi có logo ngay lần mở đầu. `tools/release/dat-thuong-hieu.mjs` đặt / gỡ
+  thương hiệu qua đúng đường xử lý ảnh của trang Cấu hình. **Gói 4.25.0 phát hành chưa đặt thương hiệu nào** (tệp
+  `brand-default.js` để `null`): đưa logo vào kho công khai là việc không rút lại được, nên chờ chủ kho xác nhận.
+- Chẩn đoán của bản Safari có thêm hai dòng: "Cách mở: …" và "Kiểm bản mới: …".
+
+### Sửa
+
+- **Bản Safari 4.22.0–4.24.1, Safari có Navigation API: phần mềm tự chặn lệnh tải lại trang của chính nó.** Chốt
+  "không cho trang muasamcong tự chuyển trang" (4.22.0) chặn luôn `location.reload()` mà phần mềm gọi sau khi người
+  dùng bấm *Quay về bản trước*, *Dùng bản mới*, *Cập nhật* (ở lời nhắc bản mới) và nút *Tải lại trang* của màn hình
+  báo dừng: lời báo "Trang sẽ tự tải lại" hiện ra nhưng trang đứng yên, phải tự tải lại bằng tay. Nay phần mềm mở
+  một cửa 8 giây cho chính lệnh của nó (`hub.guard.letUntil`, `reloadTop()`); khi giao diện đang chạy thuộc về một
+  bản cũ được trao quyền thì ẩn giao diện trước rồi mới tải lại.
+  - *Phát hiện:* khi viết bài thử cho dấu trang đời 2, bài thử thực hiện **tải lại thật** thay vì giả lập — chẩn đoán
+    ghi "Trang chính tự chuyển trang bị chặn: 1". Các bài nâng cấp từ 4.21.0 → 4.24.0 nay cũng tải lại thật.
+
+### Kiểm thử
+
+- `tools/test/safari-app.mjs`: thêm bảy kịch bản — nâng cấp từ đúng tệp 4.24.1 đang phát hành
+  (`tools/test/fixtures/cuibap-4.24.1-faaa9f1384d6.js.gz`), dấu trang đời 2, cập nhật ngầm, bản tự mở, bản tự mở trên
+  Safari đời cũ có mã chống nhúng khung, phần web của app iOS, logo đặt sẵn. Khi một bước hỏng, bài thử in trạng thái
+  và ảnh chụp vào nhật ký.
+- `tools/test/mock-egp.mjs` đóng vai cả máy chủ tệp của GitHub (ETag/304, gzip, `phien-ban.json` tính từ tệp đang
+  phục vụ; làm chậm, bóp băng thông, treo, lệch số bản) — bài thử không chạm GitHub thật.
+- `tools/test/do-mo-may.mjs`: đo thời gian mở theo từng cách mở và từng kiểu mạng (bảng dưới).
+- `tools/test/cu-phap-safari.mjs` soát thêm cú pháp của bốn đoạn mã mở phần mềm (dấu trang đời 1, đời 2, bản tự mở,
+  đoạn nạp của app) ở mức Safari 16.4.
+- `tests/safari-nap2-425.test.mjs` ghim mã băm của bộ nạp `2.0.0` và của dấu trang đời 1: đổi một ký tự trong mã
+  người dùng đã cài là bài thử hỏng.
+
 ## [4.24.1] — 2026-11-30
 
 **Bản máy tính: thẻ gói thầu thu gọn. Bản Safari: sửa cơ chế dự phòng trên Safari đời cũ.** Khi soát gói cài
