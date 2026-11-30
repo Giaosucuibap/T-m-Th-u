@@ -10,8 +10,13 @@ thẻ trên máy tính vẫn cao 524 px (4.23.0: 550), tức 1,3 thẻ mỗi mà
 iPad từ 4.22.0 sang máy tính. Trong lúc chờ CI của bản này, một lượt chạy hỏng đã lộ ra một lỗi có từ 4.22.0 trong
 bản Safari (mục Sửa).
 
-**Kênh ổn định của bản Safari:** chuyển sang 4.24.1 sau khi CI của bản này xanh; cho tới lúc đó vẫn là 4.24.0 ·
-`645c660e5b8e`.
+**Kênh ổn định của bản Safari:** 4.24.1 · bản dựng `faaa9f1384d6` (3.288.238 byte, SHA-256 `c6292589…54f7` — đủ
+trong `safari/dist/phien-ban.json`), đưa lên ngày 30/11/2026 sau khi CI đạt 8/8 việc ở cả hai lượt chạy trên
+`7393a2d` (bài đầu-cuối 98/98 ở cả hai lượt; bài đo bảng trên CI chạy đúng bản dựng này: 31/31 phép kiểm, 100 lượt
+đo, 0 vi phạm). Tệp phát hành trùng từng byte với tệp bài đầu-cuối đã chạy tại chỗ. Dấu trang đã cài không đổi; máy
+đang dùng 4.23.0 hoặc 4.24.0 được **hỏi trước** và giữ bản đang dùng để quay về — cả hai đường nâng cấp đã thử với
+đúng tệp đã phát hành (`tools/test/fixtures/cuibap-4.23.0-dae03b85bb4d.js.gz`, `cuibap-4.24.0-645c660e5b8e.js.gz`).
+4.24.0 nằm trên kênh ổn định khoảng ba giờ (`fd9309c` → commit phát hành này).
 
 ### Đổi
 
@@ -70,6 +75,8 @@ hỏng, 12 chỉ chạy trên Windows; bản CRLF; 4 múi giờ; bản Safari đ
 đường dự phòng); kịch bản vừa sửa chạy 8 lần liền khi máy bận: 8/8; bài đo bảng 46/46 · 150 lượt đo · 0 vi phạm;
 Chromium: nạp 27 trang, chụp và đo ở 1366 và 1920 px, thẻ thu gọn 7/7, tìm gói dưới e-GP khó tính và khi bị cắt 6 yêu
 cầu đầu, kết quả tức thì, nhãn Mới/Đổi, tab mở sẵn — đều đạt. Bài mới: `tests/safari-dau-thu-khung-4241` (3 bài).
+Trước khi phát hành: thêm kịch bản nâng cấp từ đúng tệp 4.24.0 (bài đầu-cuối thành 22 kịch bản); bốn kịch bản nâng cấp
+32/32; với tệp phát hành đã nằm trong `safari/dist`: các kịch bản 1, 8, 11, 12, 16–19 đạt 57/57.
 
 ## [4.24.0] — 2026-11-30
 

@@ -1,8 +1,8 @@
 {
-  "version": "4.24.0",
-  "build": "645c660e5b8e",
-  "bytes": 3282711,
-  "sha256": "cf601b1bbf5b76520da159707549d1081df4f86f358a137b38871e0894dfcd00",
+  "version": "4.24.1",
+  "build": "faaa9f1384d6",
+  "bytes": 3288238,
+  "sha256": "c62925898bc0fa05d7194250f95c6867a6aebe238bf23593a41ddd2d876654f7",
   "ghiChu": [
     "Trang chủ \"Hôm nay\": mở ra là thấy gói sắp đóng thầu, gói mới ghi nhận và bộ săn; có ô tìm nhanh.",
     "Logo và tên công ty của anh: nạp một lần ở Cấu hình › Logo và tên công ty; hiện ở khung, trang chủ và bản in.",
@@ -11,6 +11,6 @@
     "Biểu mẫu tìm: Tỉnh/thành và Loại gói lên hàng đầu; nút Tìm gói thầu nằm ngay màn hình đầu.",
     "Mở bằng một chạm: bật \"Hiển thị thanh Mục ưa thích\" trong Cài đặt › Ứng dụng › Safari của iPad.",
     "Muốn mở ra vẫn là biểu mẫu tìm như trước: Tuỳ chọn › Trang mở đầu › Tìm gói thầu.",
-    "Bản mới chỉ thay khi anh đồng ý, và quay về bản trước được bằng một nút."
+    "4.24.1: sửa một lỗi hiếm trên Safari đời cũ (trang tự tải lại lặp lại). Bản mới chỉ thay khi anh đồng ý; quay về bản trước bằng một nút."
   ]
 }
