@@ -137,6 +137,29 @@ chặn cả lệnh tải lại của chính phần mềm. Nay phần mềm đặ
 tệp đang phục vụ; `rawms`, `rawkbps`, `rawhang`, `rawskew` để làm chậm, bóp băng thông, treo, lệch số bản).
 `tools/test/do-mo-may.mjs` đo thời gian mở theo cách mở và kiểu mạng.
 
+## Kho dữ liệu và bộ đệm Quay lại (4.25.0)
+
+Khi người dùng chuyển trang, WebKit cất trang cũ vào bộ đệm Quay lại (back/forward cache): cả trang bị "đông lạnh"
+nguyên trạng — **kể cả một giao dịch IndexedDB chưa xong**. Kho thì dùng chung cho mọi trang muasamcong, nên trang kế
+tiếp đọc hoặc ghi đúng ngăn đó chờ mãi; Cùi Bắp đứng ở màn chờ và cả tab hỏng cho tới khi trang đông lạnh bị dọn. Số
+đo của thí nghiệm tách riêng nằm ở đầu `src/20-storage.js`. Quy tắc từ đó:
+
+- **Giao dịch nào của lớp vỏ cũng đi qua `idbGet` / `idbWrite` / `idbReadAll`** — ba hàm này ghi sổ giao dịch và gọi
+  `commit()` ngay sau khi phát lệnh, để bộ máy lưu trữ của trình duyệt tự làm nốt mà không cần trang còn sống. Không
+  dùng con trỏ (`openCursor`): nó giữ giao dịch sống qua nhiều nhịp, không chốt sớm được. Một bài kiểm chặn cả hai.
+- **Lúc `pagehide`** giao dịch nào còn dở thì bị huỷ. Các khung của tiện ích (kho lịch sử dùng IndexedDB riêng với
+  giao dịch nhiều bước) được bọc bằng `guardTransactions(win)` ngay sau `doc.open()`; dựng thêm một loại khung mới
+  thì phải bọc nó.
+- **Khởi động có hạn chờ** (`OPTS.stuckMs`, mặc định 15 giây): kho bị một trang của bản cũ giữ thì màn chờ — hoặc dải
+  `#gscb-kho-ket` khi bước chọn bản chưa dựng giao diện — nói rõ và chỉ cách gỡ. Chỉ là lời nhắn: không dựng gì trên
+  dữ liệu rỗng, không tự xoá gì.
+- **Trang được "rã đông"** (`pageshow` với `persisted`) mang theo một bản Cùi Bắp có dữ liệu của lúc trước. Mỗi bản
+  khi khởi động ghi một dấu phiên vào `localStorage['gscb.phien']`; bản rã đông thấy dấu đã đổi thì `retire('ra-dong')`.
+  Khoá Web Locks không báo được chuyện này (trang bị đông lạnh thì khoá của nó được nhả lặng lẽ).
+
+Kịch bản đầu-cuối "KHO KHÔNG BỊ ĐÔNG LẠNH" dựng đúng các tình huống trên trong WebKit; tắt `commitNow` và
+`abortLive` thì nó hỏng.
+
 ## Lớp vỏ cho màn cảm ứng (4.22.0)
 
 - **Cờ cho trang**: lớp vỏ đặt `__GSCB_TOUCH__`, `__GSCB_PLATFORM__ = 'safari'` trước khi trang chạy;
@@ -153,7 +176,7 @@ tệp đang phục vụ; `rawms`, `rawkbps`, `rawhang`, `rawskew` để làm ch�
 - **Ẩn và đổi chữ**: mục cần Windows/Chrome bị ẩn (`SAFARI_HIDE`); câu chữ viết cho Chrome được đổi lúc hiển thị
   (`SAFARI_WORDS`).
 - Tuỳ chọn thử nghiệm qua `window.__GSCB_OPTS__`: `touch`, `zoom`, `theme`, `noBackTrap`, `noRelease`, `noReload`,
-  `release`.
+  `release`, `stuckMs`, và nhóm của cập nhật ngầm (`noUpdate`, `updateFirstMs`…).
 
 ## Quy tắc khi sửa
 

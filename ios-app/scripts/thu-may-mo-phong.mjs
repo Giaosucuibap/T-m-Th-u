@@ -60,9 +60,9 @@ const seed = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'CuiBap/Resources/Web
    Lượt 3 ĐẠT sau khi đổi hai thứ cùng lúc: (a) mọi trường của chứng chỉ ghi trong tệp cấu hình RIÊNG (không dùng openssl.cnf
    của máy, không dùng -addext); (b) app thôi tự nhận chứng chỉ, giao hẳn cho hệ điều hành. Nguyên nhân NHIỀU KHẢ NĂNG NHẤT
    là (a): máy macOS của CI có OpenSSL 1.1.1, mà ở đời đó -addext cộng thêm vào các trường của tệp cấu hình mặc định, nên
-   chứng chỉ gốc mang HAI trường basicConstraints — sai chuẩn X.509, bộ thẩm định của Apple loại bỏ. Vì hai thứ đổi cùng
-   lúc nên chưa tách bạch được bằng thí nghiệm; dòng "đối chứng" in ra ở dưới cho thấy OpenSSL của máy đang chạy có nhân
-   đôi trường hay không.
+   chứng chỉ gốc mang HAI trường basicConstraints — sai chuẩn X.509, bộ thẩm định của Apple loại bỏ. Dòng "đối chứng" in ra
+   ở dưới tạo lại một chứng chỉ theo cách cũ và đếm trường đó: trên máy macOS của CI nó ghi "2 trường" (lượt chạy 01/12/2026).
+   Hai thứ đổi cùng lúc nên (b) chưa được loại trừ bằng một thí nghiệm riêng.
    Bộ chứng chỉ được TỰ KIỂM trước khi mở máy mô phỏng — không trường nào lặp, chuỗi khớp, và trên macOS thì hỏi chính bộ
    thẩm định của Apple (`security verify-cert`, chính sách ssl, đúng tên miền). Hỏng ở đâu dừng ở đó, không chờ 5 phút. */
 const certs = path.join(ROOT, 'tools/test/certs');

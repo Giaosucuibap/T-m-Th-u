@@ -398,7 +398,11 @@ function launcherMain(urls, kind) {
     function heldElsewhere() {
       try {
         if (!w.navigator.locks || typeof w.navigator.locks.query !== 'function') return Promise.resolve(false);
-        return w.navigator.locks.query().then(function (all) { return (all.held || []).some(function (l) { return l.name === LOCK; }); }, function () { return false; });
+        // Có hạn chờ: trình duyệt mà không trả lời câu hỏi này thì coi như không ai giữ — thà mở còn hơn đứng im.
+        return new Promise(function (done) {
+          var timer = setTimeout(function () { done(false); }, 1500);
+          w.navigator.locks.query().then(function (all) { clearTimeout(timer); done((all.held || []).some(function (l) { return l.name === LOCK; })); }, function () { clearTimeout(timer); done(false); });
+        });
       } catch (e) { return Promise.resolve(false); }
     }
     function whenVisible(run) {
