@@ -1,16 +1,21 @@
 {
-  "version": "4.24.1",
-  "build": "faaa9f1384d6",
-  "bytes": 3288238,
-  "sha256": "c62925898bc0fa05d7194250f95c6867a6aebe238bf23593a41ddd2d876654f7",
+  "version": "4.25.0",
+  "build": "1fc71dfd21ae",
+  "bytes": 3343955,
+  "sha256": "2e022028c046b29de7b00e0c7a655c4aac4dd65f6177dbfe170ae3fb8b57d551",
   "ghiChu": [
-    "Trang chủ \"Hôm nay\": mở ra là thấy gói sắp đóng thầu, gói mới ghi nhận và bộ săn; có ô tìm nhanh.",
-    "Logo và tên công ty của anh: nạp một lần ở Cấu hình › Logo và tên công ty; hiện ở khung, trang chủ và bản in.",
-    "iPad cầm dọc: thanh bên thu thành dải biểu tượng, phần nội dung rộng thêm khoảng 20%.",
-    "Thẻ gói thầu gọn: hạn đóng thầu thành nhãn màu ở đầu thẻ; mỗi màn hình thấy 3–4 gói thay vì 2.",
-    "Biểu mẫu tìm: Tỉnh/thành và Loại gói lên hàng đầu; nút Tìm gói thầu nằm ngay màn hình đầu.",
-    "Mở bằng một chạm: bật \"Hiển thị thanh Mục ưa thích\" trong Cài đặt › Ứng dụng › Safari của iPad.",
-    "Muốn mở ra vẫn là biểu mẫu tìm như trước: Tuỳ chọn › Trang mở đầu › Tìm gói thầu.",
-    "4.24.1: sửa một lỗi hiếm trên Safari đời cũ (trang tự tải lại lặp lại). Bản mới chỉ thay khi anh đồng ý; quay về bản trước bằng một nút."
-  ]
+    "Mở nhanh hơn: phần mềm chạy ngay từ bản lưu sẵn trong máy, không chờ tải lại từ GitHub. Cần đổi sang dấu trang đời 2 một lần: Tuỳ chọn › Mở nhanh hơn.",
+    "Tự kiểm bản mới ở nền sau khi đã mở xong; bản mới chỉ thay khi anh bấm Cập nhật.",
+    "Bản tự mở (tuỳ chọn): cài ứng dụng Userscripts thì mở trang muasamcong là Cùi Bắp có mặt, kèm nút nổi \"Cùi Bắp\" ở góc trang.",
+    "Sửa lỗi Cùi Bắp đứng mãi ở màn chờ sau khi chuyển trang giữa lúc phần mềm đang ghi hoặc đọc dữ liệu.",
+    "Sửa lỗi có từ 4.22.0: bấm \"Quay về bản trước\" hoặc \"Dùng bản mới\" mà trang không tự tải lại.",
+    "Máy tính: thẻ ở Kho gói thu gọn như trang Tìm gói, mỗi màn hình thấy 3–5 gói.",
+    "Dấu trang đang dùng vẫn chạy như cũ. Quay về bản trước bằng một nút ở Tuỳ chọn › Phiên bản."
+  ],
+  "nap": "2.0.0",
+  "tep": {
+    "dau-trang-2.txt": "5fd2054823dfd6b4fb072191a4b7edcc6a210f176d09411d34b16a3ba2590c7d",
+    "cuibap.user.js": "26798c4c6a895b9c537b80568865a853e914e2a319114a0078ab3cdc66f843f3",
+    "cuibap.meta.js": "82b144d8be2a96f080d9ed1a620d35ee44e3224eb1514a211c030586f69f58fd"
+  }
 }

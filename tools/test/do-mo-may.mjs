@@ -131,6 +131,8 @@ for (const profile of WANT) {
   console.log(`■ ${row.title}`);
   for (const [which, label] of [['dau', 'lần đầu '], ['sau', 'lần sau ']]) {
     const r = row[which];
+    // Lần đầu không mở được thì KHÔNG có lượt đo "lần sau" (máy vẫn trống) — nói rõ, đừng in như một lượt đo hỏng.
+    if (!runs.some((run) => run[which])) { console.log(`  ${label}: không đo — lần đầu chưa mở được nên máy vẫn chưa có bản lưu sẵn`); row[which] = null; continue; }
     const note = r.loi !== null ? `BÁO LỖI sau ${sec(r.loi)}` : r.trang === null ? `CHƯA MỞ ĐƯỢC sau ${LIMIT_MS / 1000} s` : `khung ${sec(r.khung)} · giao diện ${sec(r.giaoDien)} · dùng được ${sec(r.trang)}`;
     console.log(`  ${label}: ${note}${r.github && r.github.length ? `   [GitHub: ${r.github.join(' | ')}]` : '   [không hỏi GitHub trước khi mở]'}`);
   }

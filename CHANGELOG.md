@@ -8,6 +8,17 @@ Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi B�
 cơ chế logo công ty đặt sẵn trong gói cài.** Ba cách mở mới dùng chung MỘT bộ nạp ("bộ nạp đời 2"): chạy ngay bản phần mềm
 đã lưu sẵn trong máy, không chờ GitHub; việc hỏi bản mới do chính phần mềm làm ở nền sau khi đã mở xong.
 
+**Kênh ổn định của bản Safari:** 4.25.0 · bản dựng `1fc71dfd21ae` (3.343.955 byte, SHA-256 `2e022028…d551` — đủ
+trong `safari/dist/phien-ban.json`), đưa lên ngày 01/12/2026 sau khi CI đạt 10/10 việc trên `fa0bb7a` (Linux, Windows,
+Chromium, Safari và máy mô phỏng iOS, mỗi loại hai lượt; bài đầu-cuối Safari 154/154 và bài đo bảng 31/31 phép kiểm ·
+100 lượt đo · 0 vi phạm ở cả hai lượt, đều chạy đúng bản dựng này). Tệp phát hành trùng từng byte với tệp bài đầu-cuối
+đã chạy tại chỗ. Lần đầu có thêm ba tệp trên kênh: `dau-trang-2.txt`, `cuibap.user.js`, `cuibap.meta.js` (mã băm ghi ở
+mục `tep` của `phien-ban.json`; `--check` soát cả ba). Dấu trang đời 1 đã cài không đổi; máy đang dùng 4.21.0 – 4.24.1
+được **hỏi trước** và giữ bản đang dùng để quay về — năm đường nâng cấp đã thử với đúng tệp đã phát hành
+(`tools/test/fixtures/cuibap-4.21.0…` tới `cuibap-4.24.1-faaa9f1384d6.js.gz`). So với `fa0bb7a`, commit phát hành chỉ
+đổi tệp trong `safari/dist`, tài liệu và một dòng in của `tools/test/do-mo-may.mjs`. 4.24.1 nằm trên kênh ổn định
+khoảng bảy giờ (`3217e66` → commit phát hành này).
+
 ### Thêm
 
 - **Dấu trang đời 2 (ý 9)** — `safari/dist/dau-trang-2.txt`, hàm `bookmarklet2()` / `loaderCore()` trong
@@ -89,6 +100,46 @@ cơ chế logo công ty đặt sẵn trong gói cài.** Ba cách mở mới dùn
   đoạn nạp của app) ở mức Safari 16.4.
 - `tests/safari-nap2-425.test.mjs` ghim mã băm của bộ nạp `2.0.0` và của dấu trang đời 1: đổi một ký tự trong mã
   người dùng đã cài là bài thử hỏng.
+- `ios-app/scripts/thu-may-mo-phong.mjs` (chạy trong `app-ios.yml`, máy macOS của CI): dựng app, cài lên máy mô phỏng
+  iPad, mở với e-GP giả lập qua proxy thử, rồi tắt hẳn và mở lại. Chứng chỉ thử được tạo bằng tệp cấu hình tường minh
+  và **được kiểm trước khi dùng**: trên macOS, `openssl req -addext` của OpenSSL 1.1.1 sinh chứng chỉ có hai trường
+  Basic Constraints mà iOS từ chối — nguyên nhân hai lượt chạy đầu hỏng (nhật ký CI có dòng đối chứng). App không tự
+  tin chứng chỉ nào, kể cả ở chế độ thử; `tests/app-ios-425.test.mjs` giữ điều đó và giữ việc bản tự mở với app dùng
+  chung một đoạn "nút nổi + tự mở".
+- `tools/test/the-gon.mjs` đo thêm thẻ Kho gói ở ba cỡ cửa sổ máy tính.
+
+### Số đo
+
+**Thời gian mở trên iPad** — `tools/test/do-mo-may.mjs`: nhân Safari trên Linux (WebKitGTK) cỡ iPad, e-GP và GitHub
+giả lập; tính từ lúc chạm dấu trang tới lúc trang đầu dùng được; trung vị ba lượt (hai dòng "không trả lời" đo một
+lượt). Đây là số của phòng thử; độ trễ của từng kiểu mạng là giả định, không phải số đo trên mạng của người dùng.
+
+| Đường tới GitHub | Đời 1 · lần đầu | Đời 1 · lần sau | Đời 2 · lần đầu | Đời 2 · lần sau |
+|---|---|---|---|---|
+| Không trễ | 0,59 s | 0,36 s | 0,65 s | **0,31 s** |
+| Wi-Fi: trả lời sau 0,35 s | 0,96 s | 0,71 s | 0,98 s | **0,32 s** |
+| 4G yếu: trễ 0,8 s, 1,5 Mbit/s | 7,02 s | 6,72 s | 7,00 s | **0,33 s** |
+| Không trả lời, máy đã có bản lưu sẵn | — | sau 75 s chưa mở | — | **0,33 s** |
+| Không trả lời, máy chưa có gì | sau 75 s chưa mở, chưa báo gì | — | báo lỗi sau 45 s | — |
+
+Trong phòng thử, dấu trang đời 1 tải lại trọn tệp (1.049.816 byte sau khi nén) ở mỗi lần chạm; Safari thật có thể chỉ
+hỏi "tệp có đổi không" rồi dùng bản nó đã nhớ, khi đó đời 1 trên máy thật nhanh hơn các số trên. Lần sau của đời 2
+không gửi yêu cầu nào tới GitHub trước khi mở.
+
+**Kho gói trên máy tính** — `tools/test/the-gon.mjs`: Chromium với tiện ích thật, e-GP giả lập, 60 gói trong kho.
+
+| Cửa sổ | 4.24.1 | 4.25.0 · Gọn |
+|---|---|---|
+| 1366×768 — chiều cao thẻ (trung vị) | 433 px | **185 px** |
+| 1366×768 — thẻ mỗi màn hình | 1,6 | **3,6** |
+| 1280×720 — thẻ mỗi màn hình | 1,5 | **3,4** |
+| 1920×1080 — thẻ mỗi màn hình | (không đo) | **5,2** |
+
+### Không đổi
+
+- Dấu trang đời 1 mà người dùng đã cài (mã băm được ghim trong bài thử) và mọi dữ liệu đã lưu.
+- Bố cục Kho gói trên máy cảm ứng (iPad, iPhone).
+- Tệp `brand-default.js` để `null`: không máy nào thấy logo nào khác ngoài logo tự nạp ở chính máy đó.
 
 ## [4.24.1] — 2026-11-30
 

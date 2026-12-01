@@ -36,6 +36,16 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > 0 vi phạm. **4.24.0 chưa chạy trên iPad thật**; nếu có gì lạ, anh quay về bản trước ở **Tuỳ chọn → Phiên bản** rồi
 > báo em. Bản đang phát hành là **4.24.1**: bằng 4.24.0 cộng thẻ gói thu gọn trên máy tính và một bản sửa cho đường
 > dự phòng trên Safari đời cũ (chi tiết ở `HUONG-DAN-4.24.0.md`, mục I và J); trên iPad giao diện giống 4.24.0.
+>
+> **Cập nhật 01/12/2026 — bản 4.25.0.** Bản đang phát hành là **4.25.0**. Nó mới được thử **trong phòng thử**: nhân
+> Safari cỡ iPad và iPhone với muasamcong và GitHub giả lập — 30 kịch bản, 154/154 bước đầu-cuối, trong đó có nâng
+> cấp từ **đúng tệp 4.24.1 vừa bị thay** (hỏi trước, để sau, cập nhật, quay về bản cũ — các bước này nay tải lại trang
+> thật chứ không giả lập); bảng: 31 phép kiểm, 100 lượt đo, 0 vi phạm. Phần app chạy trên **máy mô phỏng iPad của
+> Apple** (iPadOS 26.2) trên máy dựng tự động. **Chưa có gì của 4.25.0 chạy trên iPad thật** — dấu trang đời 2, bản tự
+> mở (chưa thử với ứng dụng Userscripts thật) và app (chưa lên TestFlight) đều vậy. Bản này sửa lỗi "đứng mãi ở màn
+> chờ sau khi chuyển trang" có ở mọi bản trước; nguyên nhân em xác định trong nhân Safari trên Linux, **chưa thấy trên
+> iPad thật** cả lỗi lẫn bản sửa. Dấu trang anh đang dùng không bị đụng tới; có gì lạ thì quay về bản trước ở **Tuỳ
+> chọn → Phiên bản** rồi báo em. Chi tiết: `HUONG-DAN-4.25.0.md`.
 
 ## A. Cài một lần (khoảng 3 phút)
 
