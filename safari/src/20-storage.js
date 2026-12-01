@@ -15,6 +15,57 @@
  * ========================================================================== */
 const DB_NAME = 'gscb-safari';
 
+/* ------------------------------------------------------- KHÔNG ĐỂ GIAO DỊCH DỞ KHI TRANG BỊ ẨN (4.25.0)
+ * Người dùng chuyển trang thì WebKit cất trang cũ vào bộ đệm Quay lại (back/forward cache): cả trang bị "đông lạnh"
+ * nguyên trạng, kể cả một giao dịch IndexedDB chưa xong. Kho thì dùng CHUNG cho mọi trang muasamcong, nên trang kế
+ * tiếp đọc hoặc ghi đúng ngăn đó sẽ chờ mãi — người dùng thấy Cùi Bắp đứng ở màn chờ. Bộ thử bắt được lỗi này hai
+ * lần ("Hết hạn chờ: phần mềm khởi động"); nguyên nhân được tách riêng bằng thí nghiệm không dùng mã Cùi Bắp
+ * (WebKit 2.52, 01/12/2026, 8 lượt mỗi kiểu):
+ *     đang ghi một loạt rồi chuyển trang ................ trang sau kẹt 2/8
+ *     đang duyệt con trỏ rồi chuyển trang ............... trang sau kẹt GHI 8/8
+ *     chốt giao dịch ngay sau khi phát lệnh (commit) .... 0/8, dữ liệu còn đủ
+ *     huỷ giao dịch dở lúc trang bị ẩn (pagehide) ....... trang sau đọc được ngay (6/6); chỉ đóng kho thì vẫn kẹt (3/3)
+ * Ba lớp chống, đều ở tệp này:
+ *   1. Giao dịch nào của lớp vỏ cũng được CHỐT NGAY sau khi phát lệnh: phần còn lại bộ máy lưu trữ của trình duyệt tự
+ *      làm nốt, không cần trang còn sống. Đọc cả ngăn dùng getAll thay con trỏ để chốt ngay được.
+ *   2. Lúc trang bị ẩn, giao dịch nào còn dở thì HUỶ (giao dịch đã chốt thì lệnh huỷ bị từ chối — đúng ý).
+ *   3. Các khung do Cùi Bắp dựng (trang của tiện ích, phần nền — kho lịch sử dùng IndexedDB riêng với giao dịch nhiều
+ *      bước, không chốt sớm được) được bọc bằng guardTransactions(): huỷ giao dịch dở lúc trang bị ẩn.
+ * commit() có từ Safari 15; máy không có thì còn lớp 2. */
+const LIVE_TX = new Set();
+function trackTx(tx, live = LIVE_TX) {
+  live.add(tx);
+  const done = () => live.delete(tx);
+  tx.addEventListener('complete', done);
+  tx.addEventListener('abort', done);
+  return tx;
+}
+function commitNow(tx) { try { if (typeof tx.commit === 'function') tx.commit(); } catch { /* đã chốt hoặc đã xong */ } }
+function abortLive(live) {
+  for (const tx of [...live]) { try { tx.abort(); } catch { /* đã chốt hoặc đã xong: bộ máy lưu trữ tự làm nốt */ } }
+  live.clear();
+}
+TOP.addEventListener('pagehide', () => abortLive(LIVE_TX));
+
+/** Bọc IDBDatabase.transaction của MỘT khung do Cùi Bắp dựng: ghi nhớ giao dịch đang dở, huỷ chúng khi trang bị ẩn.
+ *  Không đụng tới cửa sổ chính (trang muasamcong) hay các khung chứa trang e-GP — mã của họ, kho của họ. */
+function guardTransactions(win) {
+  try {
+    const proto = win.IDBDatabase && win.IDBDatabase.prototype;
+    if (!proto || typeof proto.transaction !== 'function' || proto.transaction.__gscb) return false;
+    const live = new Set(), original = proto.transaction;
+    const wrapped = function transaction(...args) {
+      const tx = original.apply(this, args);
+      try { trackTx(tx, live); } catch { /* không theo dõi được giao dịch này */ }
+      return tx;
+    };
+    wrapped.__gscb = true;
+    proto.transaction = wrapped;
+    win.addEventListener('pagehide', () => abortLive(live));
+    return true;
+  } catch { return false; }
+}
+
 function idbOpen() {
   return new Promise((resolve) => {
     let request;
@@ -30,28 +81,39 @@ function idbOpen() {
 }
 function idbReadAll(db, store) {
   return new Promise((resolve, reject) => {
-    const out = new Map();
-    const cursor = db.transaction(store, 'readonly').objectStore(store).openCursor();
-    cursor.onsuccess = () => { const c = cursor.result; if (!c) { resolve(out); return; } out.set(String(c.key), c.value); c.continue(); };
-    cursor.onerror = () => reject(cursor.error);
+    let tx;
+    try { tx = trackTx(db.transaction(store, 'readonly')); } catch (error) { reject(error); return; }
+    // Hai lệnh, cùng một giao dịch (cùng một ảnh chụp của ngăn), cùng thứ tự khoá — rồi chốt ngay.
+    const os = tx.objectStore(store), keys = os.getAllKeys(), values = os.getAll();
+    commitNow(tx);
+    tx.oncomplete = () => {
+      const out = new Map(), names = keys.result || [], items = values.result || [];
+      for (let i = 0; i < names.length; i++) out.set(String(names[i]), items[i]);
+      resolve(out);
+    };
+    tx.onabort = () => reject(tx.error || new Error('Lượt đọc kho bị huỷ.'));
   });
 }
 function idbGet(db, store, key) {
   return new Promise((resolve) => {
     try {
-      const request = db.transaction(store, 'readonly').objectStore(store).get(key);
+      const tx = trackTx(db.transaction(store, 'readonly'));
+      const request = tx.objectStore(store).get(key);
+      commitNow(tx);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => resolve(undefined);
+      tx.onabort = () => resolve(undefined);
     } catch { resolve(undefined); }
   });
 }
 function idbWrite(db, store, { puts = [], dels = [], clear = false }) {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, 'readwrite');
+    const tx = trackTx(db.transaction(store, 'readwrite'));
     const os = tx.objectStore(store);
     if (clear) os.clear();
     for (const key of dels) os.delete(key);
     for (const [key, value] of puts) os.put(value, key);
+    commitNow(tx);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error || new Error('Giao dịch IndexedDB bị huỷ.'));

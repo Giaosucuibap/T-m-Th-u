@@ -22,7 +22,9 @@ const URLS = REFS.map((ref) => bundleUrl(ref));
 /* Mã băm của bộ nạp theo từng phiên bản. Sửa loaderCore() mà quên tăng NAP_VERSION là bài này hỏng: người dùng
    đang giữ dấu trang đời 2 cũ phải được biết là có bản bộ nạp mới (và hướng dẫn phải ghi rõ). */
 const DA_PHAT_HANH = {
-  '2.0.0': 'c8a7b137998d5feb74096cc8ff0fb633dc7cb9a06e630a3c244e8f34ff15cdfc'
+  // 2.0.0 CHƯA phát hành khi mã băm này đổi (01/12/2026: thêm hạn chờ 4 giây và chốt giao dịch ngay khi đọc bản lưu sẵn —
+  // xem "kho không trả lời" ở dưới). Sau khi 4.25.0 lên kênh ổn định thì dòng này KHÔNG được sửa nữa: thêm dòng mới.
+  '2.0.0': '9ce737e71f54b68c5657456ab02be326952b93c5496ee8b3c327d176e1c8eb92'
 };
 
 /** Một tệp cuibap.js tí hon: tự ghi vào cửa sổ là đã chạy. `fail` → lỗi cú pháp. */
@@ -30,8 +32,8 @@ const fakeBundle = (tag, { fail = false } = {}) => `/* Giáo Sư Cùi Bắp 9.9.
   + (fail ? 'function (' : `window.__ran = (window.__ran || []).concat('${tag}'); window.__GSCB_SAFARI__ = { show() { window.__shown = (window.__shown || 0) + 1; }, tag: '${tag}' };`);
 
 /** Môi trường giả cho bộ nạp. slots: {js, dung}; net: [[trạng thái, thân] | 'treo' | 'đứt'] theo từng địa chỉ. */
-function world({ slots = null, net = {}, host = 'muasamcong.mof.gov.vn', evalBlocked = false } = {}) {
-  const log = { fetches: [], banners: [], confirms: 0, inline: 0, navigated: '' };
+function world({ slots = null, net = {}, host = 'muasamcong.mof.gov.vn', evalBlocked = false, stuck = false } = {}) {
+  const log = { fetches: [], banners: [], confirms: 0, inline: 0, navigated: '', gets: [], committed: 0, slotTimers: [] };
   const elements = [];
   const document = {
     documentElement: { appendChild(el) { elements.push(el); el.attached = true; if (el.tag === 'script') { log.inline++; vm.runInContext(el.textContent, context); } } },
@@ -51,7 +53,8 @@ function world({ slots = null, net = {}, host = 'muasamcong.mof.gov.vn', evalBlo
         }
         req.result = {
           close() { log.closed = (log.closed || 0) + 1; },
-          transaction(store) { assert.equal(store, 'goi'); return { objectStore() { return { get(key) { const g = {}; queueMicrotask(() => { g.result = slots[key]; if (g.onsuccess) g.onsuccess(); }); return g; } }; } }; }
+          // stuck: kho bị một trang khác giữ — lệnh đọc không bao giờ có trả lời.
+          transaction(store) { assert.equal(store, 'goi'); return { commit() { log.committed++; }, objectStore() { return { get(key) { log.gets.push(key); const g = {}; if (!stuck) queueMicrotask(() => { g.result = slots[key]; if (g.onsuccess) g.onsuccess(); }); return g; } }; } }; }
         };
         req.onsuccess();
       });
@@ -61,7 +64,8 @@ function world({ slots = null, net = {}, host = 'muasamcong.mof.gov.vn', evalBlo
   const window = {
     document, indexedDB, location: { hostname: host, set href(v) { log.navigated = v; } },
     confirm() { log.confirms++; return true; },
-    setTimeout: (fn, ms) => { if (ms === 45000) { log.abortTimer = fn; return 1; } return setTimeout(fn, Math.min(ms, 5)); }, clearTimeout() {},
+    // Hai hẹn giờ dài của bộ nạp do bài thử tự bấm: 45 giây (bỏ một lượt tải bị treo) và 4 giây (kho không trả lời).
+    setTimeout: (fn, ms) => { if (ms === 45000) { log.abortTimer = fn; return 1; } if (ms === 4000) { log.slotTimers.push(fn); return 2; } return setTimeout(fn, Math.min(ms, 5)); }, clearTimeout() {},
     AbortController: class { constructor() { this.signal = { aborted: false }; } abort() { this.signal.aborted = true; if (this.signal.onabort) this.signal.onabort(); } },
     fetch(url, init) {
       log.fetches.push(url);
@@ -102,6 +106,36 @@ test('dấu trang đời 1 KHÔNG đổi một ký tự (đang nằm trên máy 
 test('sửa mã bộ nạp thì phải tăng NAP_VERSION (mã băm của từng phiên bản được ghim)', () => {
   assert.match(NAP_VERSION, /^\d+\.\d+\.\d+$/);
   assert.equal(sha(loaderCore(URLS)), DA_PHAT_HANH[NAP_VERSION], `mã bộ nạp của ${NAP_VERSION} đã đổi — tăng NAP_VERSION trong safari/build.mjs rồi thêm dòng mới vào DA_PHAT_HANH`);
+});
+
+test('kho KHÔNG TRẢ LỜI (một trang muasamcong khác đang giữ): sau 4 giây bỏ qua cả hai bản lưu sẵn và tải từ GitHub; lượt đọc được chốt ngay', async () => {
+  const w = world({ slots: { js: fakeBundle('moi'), dung: fakeBundle('cu') }, stuck: true, net: { [URLS[0]]: [200, fakeBundle('tai')] } });
+  w.run();
+  await w.settle();
+  assert.deepEqual(w.log.gets, ['js'], 'mới hỏi bản ở ngăn js');
+  assert.equal(w.log.committed, 1, 'giao dịch đọc được chốt ngay sau khi phát lệnh');
+  assert.equal(w.window.__ran, undefined, 'chưa có gì chạy: đang chờ kho');
+  assert.deepEqual(w.log.fetches, []);
+  assert.equal(w.log.slotTimers.length, 1);
+  w.log.slotTimers[0]();                                          // hết 4 giây
+  await w.settle();
+  assert.deepEqual(w.log.gets, ['js'], 'KHÔNG hỏi tiếp ngăn dung: cùng một ngăn, cùng bị giữ');
+  assert.deepEqual(w.log.fetches, [URLS[0]]);
+  assert.deepEqual(Array.from(w.window.__ran || []), ['tai']);
+  const src = w.window.__GSCB_SRC__;
+  assert.deepEqual([src.ref, src.cached, src.hong, typeof src.text], [URLS[0], false, '', 'string'], 'tệp vừa tải được đưa cho phần mềm cất; không báo "bản hỏng"');
+});
+
+test('kho trả lời kịp: hẹn giờ 4 giây đến sau không đổi được gì (không chạy hai lần, không tải thêm)', async () => {
+  const w = world({ slots: { js: fakeBundle('moi'), dung: fakeBundle('cu') } });
+  w.run();
+  await w.settle();
+  assert.deepEqual(Array.from(w.window.__ran || []), ['moi']);
+  for (const fire of w.log.slotTimers) fire();
+  await w.settle();
+  assert.deepEqual(Array.from(w.window.__ran || []), ['moi']);
+  assert.deepEqual(w.log.fetches, []);
+  assert.equal(w.log.committed, 1);
 });
 
 test('có bản lưu sẵn: chạy NGAY bản ở ngăn js, không hỏi GitHub', async () => {

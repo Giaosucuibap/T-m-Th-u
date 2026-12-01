@@ -23,6 +23,7 @@ function startBackground() {
     const ctx = newContext('background', win, { url: () => `${EXT_ORIGIN}/background.js` });
     win.chrome = makeChrome(ctx);
     patchFetch(win);
+    guardTransactions(win);                  // kho lịch sử (IndexedDB riêng của phần nền): không để giao dịch dở khi trang bị ẩn
     win.addEventListener('error', (event) => note('error', 'nền', `${event.message || 'Lỗi script'}${event.lineno ? ` (dòng ${event.lineno})` : ''}`));
     win.addEventListener('unhandledrejection', (event) => note('error', 'nền', `Promise bị từ chối: ${event.reason?.message || event.reason}`));
     const timer = setTimeout(() => reject(new Error('Phần nền của tiện ích không khởi động được trong 30 giây.')), 30_000);
@@ -99,7 +100,9 @@ function claimSingleInstance() {
     locks.request('gscb-safari-dang-chay', { steal: true }, () => new Promise(() => {})).catch(() => retire());
   } catch { /* Safari không nhận tuỳ chọn steal */ }
 }
-function retire() {
+/** Dừng hẳn bản đang chạy ở trang này. `why`: 'tab-khac' (tab mở sau giành quyền) hoặc 'ra-dong' (trang này vừa được trình
+ *  duyệt lấy lại từ bộ đệm Quay lại, trong lúc đó Cùi Bắp đã chạy ở một trang khác). */
+function retire(why = 'tab-khac') {
   if (hub.retired) return;
   hub.retired = true;                       // từ đây mọi lượt nạp trang / dựng trang còn dở tự huỷ khi chạy tiếp
   hub.store?.freeze();
@@ -107,7 +110,26 @@ function retire() {
   hub.tabs?.shutdown();
   for (const ctx of [...hub.contexts]) dropContext(ctx);
   for (const frame of [...hub.ui.shadow.querySelectorAll('iframe')]) { try { frame.remove(); } catch { /* đã gỡ */ } }
-  hub.ui.halt('Cùi Bắp đang chạy ở một tab Safari khác', 'Mỗi lúc chỉ một tab được chạy để dữ liệu không ghi đè nhau. Về tab kia để dùng tiếp; muốn dùng ở tab này thì tải lại trang rồi chạm dấu trang Cùi Bắp.');
+  if (why === 'ra-dong') hub.ui.halt('Trang này vừa được lấy lại từ bộ nhớ của trình duyệt', 'Sau khi anh rời trang này, Cùi Bắp đã chạy ở một trang khác. Để dữ liệu mới không bị ghi đè bằng dữ liệu cũ, phần mềm ở trang này đã dừng. Bấm "Tải lại trang" rồi mở lại Cùi Bắp để dùng tiếp ở đây.');
+  else hub.ui.halt('Cùi Bắp đang chạy ở một tab Safari khác', 'Mỗi lúc chỉ một tab được chạy để dữ liệu không ghi đè nhau. Về tab kia để dùng tiếp; muốn dùng ở tab này thì tải lại trang rồi chạm dấu trang Cùi Bắp.');
+}
+
+/* MỖI LẦN KHỞI ĐỘNG MỘT DẤU PHIÊN (4.25.0). Trang bị chuyển đi được trình duyệt "đông lạnh" trong bộ đệm Quay lại; bấm Quay lại
+   thì nó sống dậy nguyên trạng — cả bản Cùi Bắp đang chạy trong đó, với dữ liệu trong bộ nhớ của lúc bị đông lạnh. Nếu trong
+   lúc ấy Cùi Bắp đã chạy (và ghi) ở một trang khác, bản sống dậy mà ghi tiếp là dữ liệu mới bị đè bằng dữ liệu cũ. Khoá Web
+   Locks không báo được chuyện này: trang bị đông lạnh thì khoá của nó được nhả lặng lẽ (đo 01/12/2026: bản sống dậy không
+   nhận lỗi nào). Nên mỗi bản khi khởi động ghi một dấu phiên vào localStorage (dùng chung cho mọi trang muasamcong); bản
+   sống dậy thấy dấu đã đổi thì tự dừng. */
+const SESSION_KEY = 'gscb.phien';
+function stampSession() {
+  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  try { TOP.localStorage.setItem(SESSION_KEY, id); } catch { return; /* localStorage bị khoá: không có lớp bảo vệ này */ }
+  TOP.addEventListener('pageshow', (event) => {
+    if (!event.persisted || hub.retired) return;
+    let now = id;
+    try { now = TOP.localStorage.getItem(SESSION_KEY) || id; } catch { /* không đọc được: coi như chưa đổi */ }
+    if (now !== id) { note('info', 'khởi động', 'Trang được lấy lại từ bộ đệm Quay lại sau khi Cùi Bắp đã chạy ở trang khác: bản này dừng.'); retire('ra-dong'); }
+  });
 }
 
 /** Thử dựng trang tra cứu e-GP trong khung ẩn. Được → chế độ đầy đủ; không → chế độ hạn chế. */
@@ -151,8 +173,18 @@ async function boot() {
   const started = Date.now();
   hub.ui = createUi();
   hub.ui.show();
+  /* Kho dữ liệu dùng chung cho mọi trang muasamcong. Một trang mở trước đó bằng bản cũ hơn 4.25.0, bị trình duyệt "đông
+     lạnh" giữa lúc đang ghi hay đọc, có thể giữ kho mãi (xem đầu tệp 20-storage.js): lượt đọc hay ghi đầu tiên ở đây không
+     bao giờ xong. Không để màn chờ đứng im: quá hạn mà giao diện chưa lên thì nói rõ đang chờ gì và làm gì. Chỉ là lời nhắn —
+     nếu kho trả lời muộn thì phần mềm vẫn mở tiếp như thường. */
+  const stuckTimer = setTimeout(() => {
+    if (hub.retired || hub.timing.ui) return;
+    note('info', 'khởi động', 'Kho dữ liệu chưa trả lời — có thể một trang muasamcong mở trước đó đang giữ kho.');
+    hub.ui.splash('Kho dữ liệu trong máy chưa trả lời — có thể một trang muasamcong mở trước đó đang giữ nó. Nếu màn này còn đứng quá nửa phút: ĐÓNG tab này, mở trang muasamcong ở một tab mới rồi mở lại Cùi Bắp. Dữ liệu của anh không mất.');
+  }, Number.isFinite(OPTS.stuckMs) && OPTS.stuckMs > 0 ? OPTS.stuckMs : 15_000);
   guardTopNavigation();
   claimSingleInstance();
+  stampSession();
   hub.ui.trapBack();
   TOP.__GSCB_SAFARI__ = {
     version: PACK.version, build: PACK.build,
@@ -188,6 +220,7 @@ async function boot() {
     await sleep(60);
     if (!hub.ui.hasPage()) hub.ui.navigate(hub.ui.startPage());
     hub.timing.ui = Date.now() - started;
+    clearTimeout(stuckTimer);
     // Giao diện đã lên: ghi nhận bản này mở được trên máy này (xem 80-phat-hanh.js).
     void hub.store.setMeta(REL.ok, { build: PACK.build, at: Date.now() });
     void hostNotify('san-sang', { version: PACK.version, build: PACK.build });
@@ -234,5 +267,18 @@ async function boot() {
 if (TOP.__GSCB_SAFARI__) TOP.__GSCB_SAFARI__.show();
 else {
   TOP.__GSCB_SAFARI__ = { pending: true, version: PACK.version, build: PACK.build, show() {} };
-  chooseRelease().then((handedOver) => { if (!handedOver) return boot(); return undefined; }, () => boot());
+  /* Việc chọn bản đọc và ghi kho TRƯỚC khi có giao diện. Kho bị một trang muasamcong khác giữ (xem đầu tệp 20-storage.js)
+     thì bước này không bao giờ xong và người dùng không thấy gì cả. Quá hạn mà chưa có khung phần mềm lẫn hộp hỏi chọn bản:
+     hiện một dải báo rõ. Chỉ là lời nhắn — kho trả lời muộn thì phần mềm vẫn mở tiếp và dải này tự gỡ. */
+  const entryTimer = setTimeout(() => {
+    if (TOP.document.getElementById('gscb-safari') || TOP.document.getElementById('gscb-chon-ban')) return;
+    const tip = TOP.document.createElement('div');
+    tip.id = 'gscb-kho-ket';
+    tip.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:rgb(120,53,15);color:#fff;font:600 15px/1.45 -apple-system,system-ui,sans-serif;padding:14px 16px;text-align:center';
+    tip.textContent = 'Cùi Bắp chưa mở được: kho dữ liệu trong máy chưa trả lời — có thể một trang muasamcong mở trước đó đang giữ nó. ĐÓNG tab này, mở trang muasamcong ở một tab mới rồi mở lại Cùi Bắp. Dữ liệu của anh không mất.';
+    TOP.document.documentElement.appendChild(tip);
+    const watch = setInterval(() => { if (TOP.document.getElementById('gscb-safari') || TOP.document.getElementById('gscb-chon-ban')) { clearInterval(watch); tip.remove(); } }, 500);
+  }, Number.isFinite(OPTS.stuckMs) && OPTS.stuckMs > 0 ? OPTS.stuckMs : 15_000);
+  const started = () => clearTimeout(entryTimer);
+  chooseRelease().then((handedOver) => { started(); if (!handedOver) return boot(); return undefined; }, () => { started(); return boot(); });
 }

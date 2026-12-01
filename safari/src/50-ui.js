@@ -431,6 +431,7 @@ function createUi() {
     ctx = newContext('page', win, { page: entry.page, url: () => { try { return extensionUrl(entry.page, win.location.search, win.location.hash); } catch { return extensionUrl(entry.page); } } });
     win.chrome = makeChrome(ctx);
     patchFetch(win);
+    guardTransactions(win);
     win.__gscbLocation = locationFacade(win);
     win.__GSCB_TOUCH__ = TOUCH;             // các trang của tiện ích đọc hai cờ này (shell.js) để chỉnh cho ngón tay
     win.__GSCB_PLATFORM__ = 'safari';

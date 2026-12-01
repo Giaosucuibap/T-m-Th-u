@@ -45,6 +45,28 @@ cơ chế logo công ty đặt sẵn trong gói cài.** Ba cách mở mới dùn
 
 ### Sửa
 
+- **Bản Safari, mọi bản trước 4.25.0: Cùi Bắp đứng mãi ở màn chờ sau khi chuyển trang.** Người dùng chuyển trang thì
+  WebKit cất trang cũ vào bộ đệm Quay lại (back/forward cache) — "đông lạnh" nguyên trạng, kể cả một giao dịch IndexedDB
+  đang dở. Kho dùng chung cho mọi trang muasamcong, nên trang kế tiếp đọc hoặc ghi đúng ngăn đó chờ mãi; cả tab hỏng cho
+  tới khi trang đông lạnh bị dọn. Bản tự mở và app chuyển trang nhiều hơn dấu trang, nên lỗi này phải sửa trước khi phát
+  hành hai cách mở đó.
+  - *Phát hiện:* bộ thử đầu-cuối hỏng hai lần ở cùng một bước với "Hết hạn chờ: phần mềm khởi động" (lần đầu không tái
+    hiện được — không coi là lỗi ngẫu nhiên, nên bộ thử được sửa để tự chụp trạng thái lúc hỏng). Ảnh chụp lần hai cho
+    thấy phần mềm đứng ở lượt đọc kho đầu tiên.
+  - *Xác định nguyên nhân* bằng thí nghiệm không dùng mã Cùi Bắp (WebKit 2.52, 8 lượt mỗi kiểu): đang ghi một loạt rồi
+    chuyển trang → trang sau kẹt 2/8; đang duyệt con trỏ rồi chuyển trang → trang sau kẹt **ghi** 8/8; chốt giao dịch ngay
+    sau khi phát lệnh (`IDBTransaction.commit()`) → 0/8, dữ liệu còn đủ; huỷ giao dịch dở lúc `pagehide` → trang sau đọc
+    được ngay 6/6 (chỉ đóng kho thì vẫn kẹt 3/3).
+  - *Sửa* (`safari/src/20-storage.js`): mọi giao dịch của lớp vỏ được chốt ngay sau khi phát lệnh; đọc cả ngăn dùng
+    `getAll` thay con trỏ; lúc trang bị ẩn thì huỷ giao dịch còn dở; các khung của tiện ích (kho lịch sử có IndexedDB
+    riêng, giao dịch nhiều bước) được bọc `guardTransactions()` để làm đúng việc đó. Bộ nạp đời 2 chốt ngay lượt đọc và
+    chờ kho tối đa 4 giây rồi đi tiếp tới GitHub.
+  - *Khi kho bị một trang của bản cũ giữ* (bản cũ chưa có bản sửa): phần mềm không cứu được kho nhưng không còn đứng im —
+    màn chờ, hoặc một dải ở đầu trang nếu chưa có giao diện, nói rõ kho đang bị giữ và phải làm gì (đóng tab, mở tab mới).
+  - *Kèm theo:* trang được "rã đông" khi bấm Quay lại mang theo một bản Cùi Bắp với dữ liệu cũ; nếu trong lúc đó phần mềm
+    đã chạy ở trang khác thì bản rã đông nay tự dừng (dấu phiên trong `localStorage`), không ghi đè dữ liệu mới.
+  - Kịch bản đầu-cuối "KHO KHÔNG BỊ ĐÔNG LẠNH" dựng đúng các tình huống trên; **tắt bản sửa thì nó hỏng 2/2 lượt** với
+    đúng triệu chứng cũ. `tests/safari-kho-dong-lanh-425.test.mjs` giữ cấu trúc của bản sửa.
 - **Bản Safari 4.22.0–4.24.1, Safari có Navigation API: phần mềm tự chặn lệnh tải lại trang của chính nó.** Chốt
   "không cho trang muasamcong tự chuyển trang" (4.22.0) chặn luôn `location.reload()` mà phần mềm gọi sau khi người
   dùng bấm *Quay về bản trước*, *Dùng bản mới*, *Cập nhật* (ở lời nhắc bản mới) và nút *Tải lại trang* của màn hình
@@ -56,9 +78,9 @@ cơ chế logo công ty đặt sẵn trong gói cài.** Ba cách mở mới dùn
 
 ### Kiểm thử
 
-- `tools/test/safari-app.mjs`: thêm bảy kịch bản — nâng cấp từ đúng tệp 4.24.1 đang phát hành
+- `tools/test/safari-app.mjs`: thêm tám kịch bản — nâng cấp từ đúng tệp 4.24.1 đang phát hành
   (`tools/test/fixtures/cuibap-4.24.1-faaa9f1384d6.js.gz`), dấu trang đời 2, cập nhật ngầm, bản tự mở, bản tự mở trên
-  Safari đời cũ có mã chống nhúng khung, phần web của app iOS, logo đặt sẵn. Khi một bước hỏng, bài thử in trạng thái
+  Safari đời cũ có mã chống nhúng khung, phần web của app iOS, logo đặt sẵn, kho không bị đông lạnh khi chuyển trang. Khi một bước hỏng, bài thử in trạng thái
   và ảnh chụp vào nhật ký.
 - `tools/test/mock-egp.mjs` đóng vai cả máy chủ tệp của GitHub (ETag/304, gzip, `phien-ban.json` tính từ tệp đang
   phục vụ; làm chậm, bóp băng thông, treo, lệch số bản) — bài thử không chạm GitHub thật.

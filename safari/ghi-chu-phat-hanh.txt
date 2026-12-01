@@ -3,6 +3,7 @@
 Mở nhanh hơn: phần mềm chạy ngay từ bản lưu sẵn trong máy, không chờ tải lại từ GitHub. Cần đổi sang dấu trang đời 2 một lần: Tuỳ chọn › Mở nhanh hơn.
 Tự kiểm bản mới ở nền sau khi đã mở xong; bản mới chỉ thay khi anh bấm Cập nhật.
 Bản tự mở (tuỳ chọn): cài ứng dụng Userscripts thì mở trang muasamcong là Cùi Bắp có mặt, kèm nút nổi "Cùi Bắp" ở góc trang.
+Sửa lỗi Cùi Bắp đứng mãi ở màn chờ sau khi chuyển trang giữa lúc phần mềm đang ghi hoặc đọc dữ liệu.
 Sửa lỗi có từ 4.22.0: bấm "Quay về bản trước" hoặc "Dùng bản mới" mà trang không tự tải lại.
 Máy tính: thẻ ở Kho gói thu gọn như trang Tìm gói, mỗi màn hình thấy 3–5 gói.
 Dấu trang đang dùng vẫn chạy như cũ. Quay về bản trước bằng một nút ở Tuỳ chọn › Phiên bản.

@@ -256,7 +256,8 @@ export function bookmarklet(urls = REFS.map((ref) => bundleUrl(ref))) {
  *       nhất đã tải về; chính bản đó quyết định có hỏi "Có bản mới" hay trao quyền cho bản đang dùng,
  *       y như trước — xem safari/src/80-phat-hanh.js).
  *    2. Bản ở khoá `js` không khởi động được (tệp hỏng, cú pháp Safari này không đọc được) → chạy
- *       bản đang dùng ở khoá `dung`, và đánh dấu để phần mềm tự tải lại bản mới.
+ *       bản đang dùng ở khoá `dung`, và đánh dấu để phần mềm tự tải lại bản mới. Kho không trả lời
+ *       trong 4 giây (bị một trang muasamcong khác giữ) → bỏ qua cả hai, sang bước 3.
  *    3. Máy chưa có bản nào → bản kèm theo app (nếu chạy trong app) → tải từ GitHub như đời 1,
  *       có hạn chờ 45 giây thay vì treo vô hạn.
  *
@@ -290,12 +291,15 @@ export function loaderCore(urls = REFS.map((ref) => bundleUrl(ref))) {
     // Chạy một tệp cuibap.js: eval trước; trang cấm eval (CSP) thì thẻ script nội tuyến. Trả true khi phần mềm đã vào chỗ.
     + `function go(t,u,c,h){if(typeof t!='string'||t.indexOf(N)<0)return false;w.__GSCB_SRC__={ref:u,cached:!!c,text:c?null:t,nap:'${NAP_VERSION}',kieu:O.k||'dau-trang',hong:h||'',ms:Date.now()-T};`
     + "try{(0,eval)(t)}catch(e){if(!w[N]){var s=d.createElement('script');s.textContent=t;d.documentElement.appendChild(s);s.remove()}}return !!w[N]}"
-    // Đọc một bản đã cất: mở kho mà KHÔNG tạo mới (kho chưa có thì huỷ ngay, để lớp vỏ tự tạo đủ ngăn sau).
-    + "function slot(k){return new Promise(function(y){try{var q=indexedDB.open('gscb-safari');q.onupgradeneeded=function(){q.transaction.abort()};q.onerror=function(){y(null)};"
-    + "q.onsuccess=function(){var D=q.result;try{var g=D.transaction('goi').objectStore('goi').get(k);g.onsuccess=function(){y(g.result||null);D.close()};g.onerror=function(){y(null);D.close()}}catch(e){y(null);D.close()}}}catch(e){y(null)}})}"
+    // Đọc một bản đã cất: mở kho mà KHÔNG tạo mới (kho chưa có thì huỷ ngay, để lớp vỏ tự tạo đủ ngăn sau). Giao dịch đọc được
+    // CHỐT NGAY, để không nằm dở nếu người dùng chuyển trang giữa chừng. Có hạn chờ 4 giây: một trang muasamcong mở trước đó bị
+    // trình duyệt "đông lạnh" giữa lúc đang ghi có thể giữ kho mãi (xem đầu tệp safari/src/20-storage.js) — quá hạn thì trả 0,
+    // nghĩa là "kho không trả lời": bỏ qua cả hai bản lưu sẵn (cùng một ngăn) và đi tiếp tới tệp kèm theo app / GitHub.
+    + "function slot(k){return new Promise(function(y){setTimeout(function(){y(0)},4000);try{var q=indexedDB.open('gscb-safari');q.onupgradeneeded=function(){q.transaction.abort()};q.onerror=function(){y(null)};"
+    + "q.onsuccess=function(){var D=q.result;try{var x=D.transaction('goi'),g=x.objectStore('goi').get(k);try{x.commit()}catch(e){}g.onsuccess=function(){y(g.result||null);D.close()};g.onerror=function(){y(null);D.close()}}catch(e){y(null);D.close()}}}catch(e){y(null)}})}"
     + "function net(i){var A=new AbortController(),X=setTimeout(function(){A.abort()},45000);return fetch(U[i],{cache:'no-cache',signal:A.signal}).then(function(r){if(!r.ok){clearTimeout(X);if(i+1<U.length)return net(i+1);throw new Error('HTTP '+r.status)}"
     + "return r.text().then(function(t){clearTimeout(X);if(t.indexOf(N)<0)throw new Error('tep hong');return[t,U[i]]})},function(e){clearTimeout(X);throw e})}"
-    + "slot('js').then(function(t){if(go(t,'ban luu san',1))return 1;return slot('dung').then(function(v){return v&&v!==t&&go(v,'ban dang dung',1,t?'js':'')?1:0})})"
+    + "slot('js').then(function(t){if(go(t,'ban luu san',1))return 1;if(t===0)return 0;return slot('dung').then(function(v){return v&&v!==t&&go(v,'ban dang dung',1,t?'js':'')?1:0})})"
     + ".then(function(k){if(k)return fin();var p=O.seed?O.seed().then(function(t){return go(t,'ban kem theo app',0)},function(){return false}):Promise.resolve(false);"
     + `return p.then(function(k){if(k)return fin();return net(0).then(function(x){if(go(x[0],x[1],0))fin();else bad(new Error(${blocked}))})})}).catch(bad)}`;
   if (/[%#"\n]/.test(code) || /[^\x20-\x7e]/.test(code)) throw new Error('Mã bộ nạp đời 2 chứa ký tự không an toàn cho địa chỉ javascript:.');

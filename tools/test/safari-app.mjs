@@ -1816,6 +1816,166 @@ numbered('LOGO ĐẶT SẴN trong gói cài: có ngay từ lần mở đầu, kh
   });
 });
 
+/* ============================================================================
+ *  4.25.0 — KHO DỮ LIỆU KHÔNG BỊ "ĐÔNG LẠNH" KHI CHUYỂN TRANG
+ *
+ *  Lỗi thật, bộ thử này bắt được hai lần dưới dạng "Hết hạn chờ: phần mềm khởi động" trước khi tìm ra nguyên nhân: người
+ *  dùng chuyển trang thì WebKit cất trang cũ vào bộ đệm Quay lại, đông lạnh cả giao dịch IndexedDB đang dở; trang
+ *  muasamcong kế tiếp đọc / ghi đúng ngăn đó sẽ chờ mãi — Cùi Bắp đứng ở màn chờ, và cả tab hỏng cho tới khi trang đông
+ *  lạnh bị dọn. Thí nghiệm tách riêng và ba lớp chống: đầu tệp safari/src/20-storage.js.
+ *
+ *  Bốn bước đầu dựng đúng tình huống gây lỗi bằng chính phần mềm (ghi dở, đọc dở, kho lịch sử dở). Hai bước cuối đóng vai
+ *  một trang của BẢN CŨ (chưa có bản sửa) giữ kho mãi: bản mới không cứu được kho, nhưng không được đứng im.
+ * ========================================================================== */
+numbered('KHO KHÔNG BỊ ĐÔNG LẠNH khi chuyển trang: đang ghi, đang khởi động, kho lịch sử đang dở — trang sau vẫn mở và ghi được; kho bị trang bản cũ giữ thì báo rõ', async (index) => {
+  const HOME = `${EGP}/web/guest/home`;
+  const OPT = { updateFirstMs: 600000 };
+  const file = path.join(OUT, `goi-kho-${index}.js`);
+  fs.writeFileSync(file, BUNDLE);
+  /* Phần mềm chặn mọi lệnh chuyển trang do MÃ phát ra khi nó đang hiện (chốt của 4.22.0); người dùng thì vẫn chuyển trang
+     được (gõ địa chỉ, nút Quay lại, chạm liên kết khi đang Ẩn). Bài thử đóng vai người dùng: mở cửa của chốt rồi mới đi. */
+  const GO = 'const go = (to) => { try { const g = window.__GSCB_SAFARI__; if (g && g._hub) g._hub.guard.letUntil = Date.now() + 8000; } catch (e) {} location.href = to; };';
+  const arrived = (s, to) => s.until(async () => (await s.wk.url()) === to && await s.wk.exec('return document.readyState === "complete" && !window.__GSCB_SAFARI__'), 20000, `sang trang ${to}`);
+  /** Chuyển trang NGAY SAU khi đoạn mã chạy xong (cùng một nhịp với việc vừa làm), rồi chờ trang mới. */
+  const leave = async (s, script, args, to) => {
+    await s.wk.exec(`${GO} ${script}\n; const to = arguments[arguments.length - 1]; setTimeout(() => go(to), 0); return true;`, [...args, to]);
+    await arrived(s, to);
+  };
+  /** Ghi rồi đọc lại một khoá nhỏ qua chrome.storage của trang đang mở; trả về số mili giây, hoặc ném lỗi sau 8 giây. */
+  const writeRead = (s, key) => s.ui('const t0 = performance.now(); const k = arguments[0]; return Promise.race([ W.chrome.storage.local.set({ [k]: "ok-" + k }).then(() => W.chrome.storage.local.get(k)).then((r) => ({ ms: Math.round(performance.now() - t0), value: r[k] })), new Promise((y) => setTimeout(() => y({ ket: true }), 8000)) ]);', [key]);
+  /** Lệnh ghi đã thật sự xuống đĩa chưa: đọc thẳng IndexedDB (không qua bộ nhớ của phần mềm). */
+  const onDisk = (s, key) => s.wk.exec('return new Promise((y) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const g = q.result.transaction("local").objectStore("local").get(arguments[0]); g.onsuccess = () => { q.result.close(); y(typeof g.result === "string" ? g.result.length : null); }; g.onerror = () => { q.result.close(); y(null); }; }; q.onerror = () => y(null); })', [key]);
+
+  await session({ chaos: 'autoload', label: 'kho', boot: false, bundleFile: file, opts: OPT }, async (s) => {
+    const t = relTools(s);
+    await step('Đang GHI một khối lớn thì chuyển trang — 5 lượt liền: trang sau mở được, ghi được, và khối vừa ghi CÒN ĐỦ trên đĩa (giao dịch được chốt ngay, không cần trang cũ còn sống)', async () => {
+      await s.tap2(); await t.up();
+      const times = [];
+      for (let round = 1; round <= 5; round++) {
+        const key = `thu-kho-lon-${round}`;
+        // 3 triệu ký tự: lệnh ghi còn đang chạy lúc trang bị chuyển.
+        await leave(s, 'const HUB = window.__GSCB_SAFARI__._hub; HUB.ui.currentFrame().contentWindow.chrome.storage.local.set({ [arguments[0]]: "x".repeat(3000000) });', [key], round % 2 ? HOME : START_URL);
+        const t0 = Date.now();
+        await s.tap2(); await t.up();
+        times.push(Date.now() - t0);
+        const w = await writeRead(s, `thu-kho-nho-${round}`);
+        assert.equal(w.ket, undefined, `lượt ${round}: trang sau GHI bị kẹt`);
+        assert.equal(w.value, `ok-thu-kho-nho-${round}`);
+        // Giá trị đi qua JSON: chuỗi 3 triệu ký tự + hai dấu nháy.
+        assert.equal(await onDisk(s, key), 3000002, `lượt ${round}: khối ghi trước khi chuyển trang phải còn đủ trên đĩa`);
+      }
+      assert.ok(Math.max(...times) < 15000, `mở lại sau khi chuyển trang: ${times.join(', ')} ms`);
+      console.log(`        mở lại sau khi chuyển trang giữa lúc ghi: ${times.join(' · ')} ms`);
+    });
+    await step('Đang KHỞI ĐỘNG (đọc cả kho, giờ đã nặng 15 MB) thì chuyển trang — 6 lượt, mỗi lượt cắt ở một thời điểm khác: trang sau mở được và GHI được', async () => {
+      const cuts = [0, 15, 40, 80, 140, 220];
+      for (const cut of cuts) {
+        await s.wk.goto(START_URL);
+        // Chạm dấu trang rồi chuyển trang sau `cut` mili giây — lúc phần mềm đang đọc kho.
+        await s.wk.exec(`${GO} window.__GSCB_OPTS__ = arguments[0]; const cut = arguments[1], to = arguments[2]; ${MARK2}; setTimeout(() => go(to), cut); return true;`, [OPT, cut, HOME]);
+        await arrived(s, HOME);
+        await s.tap2(); await t.up();
+        const w = await writeRead(s, `thu-kho-doc-${cut}`);
+        assert.equal(w.ket, undefined, `cắt sau ${cut} ms: trang sau GHI bị kẹt (trang trước bị đông lạnh giữa lúc đọc)`);
+        assert.equal(w.value, `ok-thu-kho-doc-${cut}`);
+      }
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('KHO LỊCH SỬ (IndexedDB riêng của phần nền, giao dịch nhiều bước) đang dở thì chuyển trang: trang sau tìm gói ra đủ 137 · 115 — khung của phần nền được bọc, giao dịch dở bị huỷ lúc trang ẩn', async () => {
+      // Trong khung phần nền: mở kho lịch sử và giữ một giao dịch ghi trên MỌI ngăn — như phần nền đang giữa một lượt lưu.
+      const held = await s.wk.exec(`const HUB = window.__GSCB_SAFARI__._hub; const bg = [...HUB.contexts].find((c) => c.kind === 'background').win;
+        return new Promise((y) => { setTimeout(() => y({ error: 'mở kho lịch sử không trả lời sau 10 giây' }), 10000); const q = bg.indexedDB.open('gscb-warehouse-v1'); q.onerror = () => y({ error: String(q.error) }); q.onblocked = () => y({ error: 'mở kho lịch sử bị chặn' }); q.onsuccess = () => { const db = q.result, names = [...db.objectStoreNames];
+          if (!names.length) { y({ error: 'kho lịch sử chưa có ngăn nào' }); return; }
+          const tx = db.transaction(names, 'readwrite'); const os = tx.objectStore(names[0]); const again = () => { try { os.count().onsuccess = again; } catch (e) { /* giao dịch đã bị huỷ */ } }; again();
+          bg.__giuKho = tx; y({ names: names.length, guarded: bg.IDBDatabase.prototype.transaction.__gscb === true }); }; });`);
+      assert.equal(held.error, undefined, held.error);
+      assert.equal(held.guarded, true, 'khung phần nền được bọc guardTransactions');
+      assert.ok(held.names >= 3, `kho lịch sử có ${held.names} ngăn`);
+      await leave(s, 'void 0', [], START_URL);
+      await s.tap2(); await t.up();
+      const run = await s.tbmt();
+      assert.deepEqual([run.status, run.sourceCount, run.matchCount], ['SUCCESS', 137, 115]);
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('Bấm QUAY LẠI: trình duyệt "rã đông" trang trước, bản Cùi Bắp trong đó sống dậy với dữ liệu cũ — nó phải TỰ DỪNG (không ghi đè dữ liệu mới) và nói rõ; "Tải lại trang" thì dùng tiếp được', async () => {
+      const marker = await writeRead(s, 'thu-kho-moi-nhat');          // dữ liệu MỚI, ghi ở trang hiện tại
+      assert.equal(marker.value, 'ok-thu-kho-moi-nhat');
+      // Khi Cùi Bắp đang hiện, thao tác lùi của Safari là "về màn hình trước" của phần mềm (trang không đi đâu). Muốn lùi TRANG,
+      // người dùng bấm Ẩn rồi lùi tiếp qua các mục lịch sử phần mềm đã thêm — bài thử làm đúng như vậy.
+      await s.wk.exec('window.__trangNay = 1; window.__GSCB_SAFARI__._hub.ui.hide(); return true;');
+      for (let i = 0; i < 12 && await s.wk.exec('return window.__trangNay === 1').catch(() => false); i++) { await s.wk.exec('history.back(); return true;').catch(() => null); await sleep(700); }
+      assert.notEqual(await s.wk.exec('return window.__trangNay'), 1, 'đã lùi về trang trước');
+      await s.until(() => s.wk.exec('const g = window.__GSCB_SAFARI__; return !!(g && g._hub && g._hub.retired);'), 8000, 'bản sống dậy tự dừng').catch(() => null);
+      const seen = await s.wk.exec('const g = window.__GSCB_SAFARI__; if (!g || !g._hub) return { app: false }; const R = g._hub.ui.shadow; return { app: true, retired: Boolean(g._hub.retired), halt: (R.querySelector(".splash.halted b") || {}).textContent || "", text: (R.querySelector(".splash.halted [data-el=\'splash-text\']") || {}).textContent || "", frames: R.querySelectorAll("iframe").length };');
+      // Trang trước được lấy lại từ bộ đệm (phần mềm còn đó) — hoặc, nếu trình duyệt đã dọn bộ đệm, được tải lại từ đầu (không còn phần mềm).
+      if (seen.app) {
+        assert.deepEqual([seen.retired, seen.halt, seen.frames], [true, 'Trang này vừa được lấy lại từ bộ nhớ của trình duyệt', 0], JSON.stringify(seen));
+        assert.match(seen.text, /Cùi Bắp đã chạy ở một trang khác\. Để dữ liệu mới không bị ghi đè bằng dữ liệu cũ, phần mềm ở trang này đã dừng\./);
+        // Bản đã dừng không ghi được gì nữa: dữ liệu mới trên đĩa còn nguyên.
+        assert.equal(await onDisk(s, 'thu-kho-moi-nhat'), '"ok-thu-kho-moi-nhat"'.length);
+        await s.shell('R.querySelector(\'[data-act="reload"]\').click(); return true;');
+        await s.until(() => s.wk.exec('return document.readyState === "complete" && !window.__GSCB_SAFARI__'), 15000, 'trang tải lại');
+      } else console.log('        (trình duyệt tải lại trang trước từ đầu thay vì lấy từ bộ đệm — không có bản cũ nào sống dậy)');
+      await s.tap2(); await t.up();
+      const w = await writeRead(s, 'thu-kho-sau-khi-lui');
+      assert.equal(w.ket, undefined, 'sau khi lùi rồi mở lại: ghi bị kẹt');
+      assert.equal((await s.ui('return W.chrome.storage.local.get("thu-kho-moi-nhat").then((r) => r["thu-kho-moi-nhat"]);')), 'ok-thu-kho-moi-nhat', 'dữ liệu mới còn đó');
+    });
+  });
+
+  /* Trang của BẢN CŨ giữ kho: đóng vai bằng một đoạn mã thuần giữ mãi một giao dịch ghi, rồi chuyển trang. */
+  const HOLD = (store) => `return new Promise((y) => { const q = indexedDB.open('gscb-safari'); q.onsuccess = () => { const tx = q.result.transaction('${store}', 'readwrite'), os = tx.objectStore('${store}'); const again = () => { os.count().onsuccess = again; }; again(); window.__giu = tx; y(true); }; q.onerror = () => y(false); });`;
+  await session({ chaos: 'autoload', label: 'kho-bi-giu', boot: false, bundleFile: file, opts: OPT }, async (s) => {
+    const t = relTools(s);
+    await step('Trang bản cũ giữ ngăn DỮ LIỆU: bản mới không đứng im ở màn chờ — sau hạn chờ, màn chờ nói rõ kho đang bị giữ và phải làm gì; không ghi đè gì lên kho', async () => {
+      await s.tap2(); await t.up();                                  // có kho, có bản lưu sẵn
+      await s.wk.goto(START_URL);
+      assert.equal(await s.wk.exec(HOLD('local')), true);
+      await leave(s, 'void 0', [], HOME);
+      await s.tap2({ ...OPT, stuckMs: 3000 });
+      const text = await s.until(() => s.wk.exec('const g = window.__GSCB_SAFARI__; if (!g || !g._hub || !g._hub.ui) return null; const x = g._hub.ui.shadow.querySelector(\'[data-el="splash-text"]\').textContent; return /Kho dữ liệu trong máy chưa trả lời/.test(x) ? x : null;'), 15000, 'màn chờ báo kho bị giữ');
+      assert.match(text, /ĐÓNG tab này, mở trang muasamcong ở một tab mới rồi mở lại Cùi Bắp\. Dữ liệu của anh không mất\./);
+      const st = await s.wk.exec('const h = window.__GSCB_SAFARI__._hub; return { ui: h.timing.ui === undefined, keys: h.store.keyCount(), retired: Boolean(h.retired) };');
+      assert.deepEqual(st, { ui: true, keys: 0, retired: false }, 'phần mềm đang chờ kho, chưa dựng gì trên dữ liệu rỗng');
+      await s.wk.screenshot(path.join(OUT, 'kho-bi-giu.png'));
+    });
+  });
+  await session({ chaos: 'autoload', label: 'kho-ban-bi-giu', boot: false, bundleFile: file, opts: OPT }, async (s) => {
+    const t = relTools(s);
+    await step('Trang bản cũ giữ ngăn CÁC BẢN PHẦN MỀM: bộ nạp đời 2 không treo — 4 giây sau bỏ chờ, tải tệp từ GitHub, và Cùi Bắp mở được như thường (dữ liệu nằm ở ngăn khác)', async () => {
+      await s.tap2(); await t.up();
+      await s.wk.goto(START_URL);
+      assert.equal(await s.wk.exec(HOLD('goi')), true);
+      await leave(s, 'void 0', [], HOME);
+      const before = s.raws(/cuibap\.js -> 200/), t0 = Date.now();
+      await s.tap2({ ...OPT, stuckMs: 3000 });
+      await s.until(async () => s.raws(/cuibap\.js -> 200/) > before, 12000, 'bộ nạp bỏ chờ kho và tải tệp từ GitHub');
+      const waited = Date.now() - t0;
+      assert.ok(waited >= 3500 && waited < 9000, `bộ nạp chờ kho ${waited} ms (hạn 4 giây, MỘT lần — không chờ thêm ngăn "đang dùng")`);
+      await t.up();
+      const src = await s.wk.exec('const x = window.__GSCB_SRC__ || {}; return { cached: x.cached, hong: x.hong, nap: x.nap };');
+      assert.deepEqual(src, { cached: false, hong: '', nap: NAP_VERSION }, 'tệp lấy từ GitHub, không báo "bản hỏng"');
+      assert.equal(await s.wk.exec('return !!document.getElementById("gscb-kho-ket")'), false);
+      assert.ok(!(await t.toasts()).some((x) => /bị hỏng/.test(x.title)));
+    });
+  });
+  await session({ chaos: 'autoload', label: 'kho-so-bi-giu', boot: false, bundleFile: file, opts: OPT }, async (s) => {
+    const t = relTools(s);
+    await step('Trang bản cũ giữ ngăn SỔ CỦA LỚP VỎ: bước chọn bản (chạy trước khi có giao diện) không đứng im vô hình — có dải báo rõ ở đầu trang; không dựng gì trên dữ liệu rỗng', async () => {
+      await s.tap2(); await t.up();
+      await s.wk.goto(START_URL);
+      assert.equal(await s.wk.exec(HOLD('meta')), true);
+      await leave(s, 'void 0', [], HOME);
+      await s.tap2({ ...OPT, stuckMs: 3000 });
+      const tip = await s.until(() => s.wk.exec('const el = document.getElementById("gscb-kho-ket"); return el ? el.textContent : null;'), 12000, 'dải báo kho bị giữ');
+      assert.match(tip, /^Cùi Bắp chưa mở được: kho dữ liệu trong máy chưa trả lời/);
+      assert.match(tip, /ĐÓNG tab này, mở trang muasamcong ở một tab mới rồi mở lại Cùi Bắp\. Dữ liệu của anh không mất\./);
+      assert.equal(await s.wk.exec('return !!document.getElementById("gscb-safari")'), false, 'chưa có giao diện nào được dựng');
+      await s.wk.screenshot(path.join(OUT, 'kho-so-bi-giu.png'));
+    });
+  });
+});
+
 const picked = ONLY.length ? ONLY.map((n) => scenarios[n - 1]).filter(Boolean) : QUICK ? scenarios.slice(0, 2) : scenarios;
 for (const run of picked) await run();
 
