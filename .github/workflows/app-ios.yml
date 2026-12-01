@@ -1,0 +1,63 @@
+# ============================================================================
+#  APP iOS — dựng và chạy thử trên MÁY MÔ PHỎNG iPad (nhân WebKit thật của iOS)
+#
+#  App (thư mục ios-app) là một vỏ gốc quanh WKWebView chạy đúng tệp cuibap.js của bản Safari. Lượt này:
+#    1. dựng app từ mã nguồn (Swift) kèm tệp cuibap.js dựng từ mã nguồn hiện tại;
+#    2. mở app trên máy mô phỏng iPad, mọi yêu cầu mạng đi qua proxy tới máy chủ e-GP GIẢ LẬP;
+#    3. kiểm: Cùi Bắp tự mở bằng tệp kèm theo app, tìm "Lâm Đồng · Xây lắp" ra đúng 137 · 115; tắt app mở lại thì
+#       mở từ bản lưu sẵn.
+#  KHÔNG chạm vào e-GP thật, không cần tài khoản Apple, không ký số. Ảnh màn hình nằm trong artifact và trong nhật ký.
+# ============================================================================
+name: App iOS
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'ios-app/**'
+      - 'safari/**'
+      - 'GiaoSuCuiBap/**'
+      - 'tools/test/mock-egp.mjs'
+      - 'tools/test/mock-page.html'
+      - 'tools/test/map-proxy.mjs'
+      - '.github/workflows/app-ios.yml'
+  pull_request:
+    paths:
+      - 'ios-app/**'
+      - 'safari/**'
+      - 'GiaoSuCuiBap/**'
+      - 'tools/test/mock-egp.mjs'
+      - 'tools/test/mock-page.html'
+      - 'tools/test/map-proxy.mjs'
+      - '.github/workflows/app-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  may-mo-phong:
+    name: App iOS — dựng và chạy thử trên máy mô phỏng iPad (e-GP giả lập)
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Cài XcodeGen (sinh dự án Xcode từ ios-app/project.yml)
+        run: brew install xcodegen
+      - name: Dựng app, chạy trên máy mô phỏng iPad với e-GP giả lập — tự mở bằng tệp kèm theo, tìm ra 137 · 115, mở lại từ bản lưu sẵn
+        run: node ios-app/scripts/thu-may-mo-phong.mjs
+      - name: Lưu ảnh màn hình và nhật ký
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-ios-may-mo-phong
+          path: ios-app/ket-qua
+          if-no-files-found: ignore
+          retention-days: 14
