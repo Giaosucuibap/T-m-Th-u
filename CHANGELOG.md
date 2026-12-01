@@ -2,6 +2,56 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.25.1] — 2026-12-01
+
+**Bản Safari: lần mở đầu tiên trên một máy mới — trang "Bắt đầu sử dụng" hiện ngay và chỉ một lần.** Bản sửa nhỏ, phát
+hành vài giờ sau 4.25.0. Lượt CI chạy trên chính commit phát hành 4.25.0 (`2879793`) có hai việc hỏng — một việc Safari
+và một việc Chromium, mỗi việc là một trong hai lượt chạy song song mà lượt kia cùng commit đạt. Không chạy lại cho qua:
+cả hai được truy tới nguyên nhân. Một là **lỗi của phần mềm**, có từ bản Safari đầu tiên (mục Sửa); một là **bài thử chờ
+sai cách** (mục Kiểm thử). Tiện ích Chrome (bản máy tính) không đổi gì ngoài số bản.
+
+### Sửa
+
+- **Bản Safari, mọi bản từ 10/11/2026 tới 4.25.0: ở lần mở đầu tiên trên một máy mới, trang "Bắt đầu sử dụng" có thể chen
+  vào thay trang đang xem.** Lớp vỏ chờ đúng 60 ms cho nền (`background.js`, `onInstalled`) tự mở trang đó; hết 60 ms mà
+  chưa có trang nào thì vào trang chủ. Nền chỉ mở sau khi đã ghi xong cấu hình ban đầu xuống kho, và chạy chung một luồng
+  với việc dựng trang chủ — máy chậm thì trang chủ hiện ra trước, rồi 1–2 giây sau bị thay, có khi đúng lúc người dùng đã
+  chạm sang trang khác. Máy đã cài từ trước không gặp: chỉ xảy ra khi kho của máy còn trống (máy mới cài, app mở lần
+  đầu, hoặc sau khi xoá dữ liệu trang web của Safari).
+  - *Phát hiện:* CI ngày 01/12/2026, việc Safari `142315821307` trên `2879793` — năm bước đầu-cuối hỏng (ba bước của
+    kịch bản "Tính năng 4.22.0", hai bước của "Logo đặt sẵn"); bảng chẩn đoán mà bài thử in lúc hỏng đều ghi *Trang tiện
+    ích đang mở: onboarding.html*.
+  - *Dựng lại* trong nhân Safari với đúng tệp 4.25.0 đã phát hành, máy sạch: máy rảnh 6/6 lượt chỉ có trang "Bắt đầu sử
+    dụng"; máy bận (24 tiến trình trên 4 nhân) **8/8 lượt** trang chủ hiện ở giây thứ 2 rồi bị thay ở giây 3,3–3,7. Bản
+    đã sửa, cùng điều kiện: 0/6.
+  - *Sửa:* lần đầu thì lớp vỏ tự mở trang đầu (`boot()` trong `safari/src/90-main.js`, `FIRST_RUN_PAGE`); lệnh mở chính
+    trang đó của nền, tới sau, chỉ được ghi nhận — đúng một lệnh, của khung nền, trong phút đầu (`create()` trong
+    `40-egp.js`; `chrome.tabs.create` của từng khung nay báo khung nào gọi). Mọi lệnh mở khác chạy như trước.
+  - Kịch bản đầu-cuối mới "LẦN MỞ ĐẦU TIÊN trên một máy mới" (4 bước; tuỳ chọn thử `slowBackgroundOpenMs` dựng "máy
+    chậm" một cách tất định): **tắt bản sửa thì hỏng 3/4 bước** với đúng triệu chứng cũ. `tests/safari-lan-dau-4251.test.mjs`
+    giữ ba mảnh của bản sửa.
+
+### Kiểm thử
+
+- `tools/test/history.mjs` (bài "Kho lịch sử" trong việc Chromium của CI) chờ **theo điều kiện** thay vì ngủ một quãng cố
+  định. Trên commit phát hành `2879793`, một trong hai lượt Chromium hỏng ở bài này (lượt kia cùng commit đạt): bài bấm
+  "Chạy lượt kế tiếp ngay", ngủ đúng 1,5 giây rồi đọc `HISTORY_STATUS`, trong khi một nhịp điều phối chỉ ghi trạng thái
+  một lần ở cuối — sau khi đã giữ được tab e-GP và giao lượt kế tiếp (đo: 0,94–1,01 giây khi máy rảnh, tới 1,3 giây khi
+  máy bận, vài giây khi phải mở tab mới). Không coi là lỗi ngẫu nhiên: dựng lại tất định bằng cách ép nhịp chậm (đóng tab
+  e-GP giữa hai lượt, trang giả lập tải chậm 2,5 giây) — bài cũ hỏng 2/2 với đúng ba dòng báo của CI, bài mới đạt 2/2;
+  điều kiện thường 3/3, máy bận 2/2. Phần mềm không đổi: chính nhật ký của lượt hỏng cho thấy nhịp đó đã làm đúng (mục 1
+  ghi "Xong", mục 2 bị gián đoạn khi người dùng chen).
+- `tools/test/safari-app.mjs`: thêm kịch bản nâng cấp từ **đúng tệp 4.25.0 vừa bị thay**
+  (`tools/test/fixtures/cuibap-4.25.0-1fc71dfd21ae.js.gz`) và kịch bản "Lần mở đầu tiên" — nay 32 kịch bản. Bước "logo đặt
+  sẵn, lần mở đầu" chờ thanh điều hướng của trang có mặt rồi mới so (trước đây đọc ngay).
+
+### Không đổi
+
+- Tiện ích Chrome (bản máy tính): chỉ đổi số bản. Gói cài 4.25.0 giống gói 4.25.1 về chức năng.
+- Dấu trang đời 1, dấu trang đời 2 và tệp của bản tự mở: không đổi một ký tự (bộ nạp vẫn là `2.0.0`, mã băm ghim trong bài
+  thử) — ai đã đổi dấu trang hoặc đã cài bản tự mở không phải làm lại gì.
+- `brand-default.js` vẫn là `null`.
+
 ## [4.25.0] — 2026-12-01
 
 **Mở phần mềm trên iPad nhanh và ít chạm hơn (ý 8, 9, 10 trong báo cáo 4.24.0), thẻ Kho gói thu gọn trên máy tính,
@@ -107,7 +157,6 @@ khoảng bảy giờ (`3217e66` → commit phát hành này).
   tin chứng chỉ nào, kể cả ở chế độ thử; `tests/app-ios-425.test.mjs` giữ điều đó và giữ việc bản tự mở với app dùng
   chung một đoạn "nút nổi + tự mở".
 - `tools/test/the-gon.mjs` đo thêm thẻ Kho gói ở ba cỡ cửa sổ máy tính.
-
 ### Số đo
 
 **Thời gian mở trên iPad** — `tools/test/do-mo-may.mjs`: nhân Safari trên Linux (WebKitGTK) cỡ iPad, e-GP và GitHub

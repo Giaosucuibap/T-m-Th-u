@@ -11,7 +11,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "4.25.0"       # chuan-bi.mjs ghi lại theo số bản của phần mềm
+    MARKETING_VERSION: "4.25.1"       # chuan-bi.mjs ghi lại theo số bản của phần mềm
     CURRENT_PROJECT_VERSION: "1"      # quy trình TestFlight đặt theo số lượt chạy
     TARGETED_DEVICE_FAMILY: "1,2"
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

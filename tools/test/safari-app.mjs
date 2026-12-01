@@ -734,10 +734,11 @@ numbered('Thao tác LÙI của Safari (vuốt từ mép trái, nút ‹) — tr�
 
 /* Chạy cho TỪNG bản đã phát hành mà người dùng có thể đang dùng: 4.21.0 (chưa có cơ chế chọn bản), 4.22.0 (đã có
    cơ chế đó và đã ghi sổ phiên bản trong máy), 4.23.0 — bản chạy trên iPad của người dùng từ 21/11/2026 — và
-   4.24.0 (phát hành 30/11/2026, vài giờ trước 4.24.1) và 4.24.1 — bản trên kênh ổn định cho tới khi 4.25.0 thay nó.
+   4.24.0 (phát hành 30/11/2026, vài giờ trước 4.24.1), 4.24.1 — bản trên kênh ổn định cho tới khi 4.25.0 thay nó — và
+   4.25.0 (phát hành 01/12/2026, trên kênh ổn định cho tới khi 4.25.1 thay nó).
    Mỗi lần phát hành, thêm tệp vừa bị thay vào tools/test/fixtures (gzip -9 -n của safari/dist/cuibap.js TRƯỚC khi
    chạy --phat-hanh). */
-for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
+for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
   const OLD = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'tools/test/fixtures', FIXTURE))).toString('utf8');
   const oldInfo = bundleInfo(OLD), newInfo = { version: PACK.version, build: PACK.build };
   const V = oldInfo.version, VR = V.replace(/\./g, '\\.');
@@ -1751,6 +1752,9 @@ numbered('LOGO ĐẶT SẴN trong gói cài: có ngay từ lần mở đầu, kh
       assert.deepEqual(early, { src: THUMB, hidden: false, title: PRESET.name });
       await t.up();
       assert.deepEqual(await shellBrand(), { name: PRESET.short, splashLogo: THUMB, splashTitle: PRESET.name });
+      // Thanh điều hướng do TRANG tự dựng sau khi khung của nó tải xong: chờ nó có mặt rồi mới so (đọc ngay thì trên
+      // máy chậm có lượt chưa kịp có — CI 01/12/2026).
+      await s.until(async () => (await side()) !== null, 10000, 'thanh điều hướng của trang đầu');
       assert.deepEqual(await side(), { logo: THUMB, mark: false, text: `${PRESET.short} / Giáo Sư Cùi Bắp` });
       assert.equal(await stored(), null, 'thương hiệu đặt sẵn không chiếm mục lưu của máy');
       assert.deepEqual(await mirror(), { thumb: THUMB, name: PRESET.name, short: PRESET.short }, 'bản sao mang thương hiệu đang vẽ (cho nút nổi của bản tự mở)');
@@ -1972,6 +1976,65 @@ numbered('KHO KHÔNG BỊ ĐÔNG LẠNH khi chuyển trang: đang ghi, đang kh�
       assert.match(tip, /ĐÓNG tab này, mở trang muasamcong ở một tab mới rồi mở lại Cùi Bắp\. Dữ liệu của anh không mất\./);
       assert.equal(await s.wk.exec('return !!document.getElementById("gscb-safari")'), false, 'chưa có giao diện nào được dựng');
       await s.wk.screenshot(path.join(OUT, 'kho-so-bi-giu.png'));
+    });
+  });
+});
+
+/* 4.25.1 — LẦN MỞ ĐẦU TIÊN TRÊN MỘT MÁY MỚI.
+   Từ bản Safari đầu tiên tới 4.25.0, lớp vỏ chờ đúng 60 ms cho nền tự mở trang "Bắt đầu sử dụng"; máy chậm thì trang chủ
+   lên trước rồi 1–2 giây sau bị trang đó chen vào thay — có khi lúc người dùng đã sang trang khác. CI ngày 01/12/2026
+   (commit phát hành 4.25.0, việc 142315821307) hỏng năm bước vì thế, trong khi lượt chạy song song cùng commit đạt.
+   `slowBackgroundOpenMs` dựng "máy chậm" một cách tất định: lệnh mở trang của NỀN tới muộn chừng đó. Tắt bản sửa
+   (boot() trong safari/src/90-main.js) thì bước thứ hai hỏng với đúng triệu chứng của CI. */
+numbered('LẦN MỞ ĐẦU TIÊN trên một máy mới: trang "Bắt đầu sử dụng" hiện ngay và chỉ một lần — máy chậm cũng không bị kéo ngược về trang đó', async () => {
+  const pageNow = async (s) => (await s.page())?.page || '';
+  const opened = async (s) => Number((/đã mở (\d+) lượt/.exec(await s.diagnostics()) || [])[1] || 0);
+  const noted = (s) => s.wk.exec('return window.__GSCB_SAFARI__._journal.filter((e) => /Nền xin mở trang "Bắt đầu sử dụng"/.test(e.text)).length;');
+  const backgroundOpens = (s, page) => s.wk.exec('const h = window.__GSCB_SAFARI__._hub; const bg = [...h.contexts].find((c) => c.kind === "background"); bg.win.chrome.tabs.create({ url: bg.win.chrome.runtime.getURL(arguments[0]) }); return true;', [page]);
+  const OPT = { updateFirstMs: 600000 };
+  await session({ chaos: 'autoload', label: 'lan-dau', boot: false, opts: OPT }, async (s) => {
+    const t = relTools(s);
+    await step('Máy sạch: trang đầu là "Bắt đầu sử dụng", do lớp vỏ mở; lệnh mở của nền chỉ được ghi nhận — không có trang thứ hai', async () => {
+      await s.tap(); await t.up();
+      await s.until(async () => (await pageNow(s)) !== '', 10000, 'trang đầu hiện ra');
+      assert.equal(await pageNow(s), 'onboarding.html');
+      await s.until(async () => (await noted(s)) === 1, 15000, 'lệnh mở của nền được ghi nhận');
+      await sleep(1500);
+      assert.equal(await pageNow(s), 'onboarding.html');
+      assert.equal(await opened(s), 1, 'chỉ một trang được mở');
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('Lần mở SAU trên chính máy đó: vào trang chủ "Hôm nay", không còn trang "Bắt đầu sử dụng"', async () => {
+      await s.wk.goto(START_URL);
+      await s.tap(); await t.up();
+      await s.until(async () => (await pageNow(s)) !== '', 10000, 'trang đầu hiện ra');
+      await sleep(2000);
+      assert.equal(await pageNow(s), 'home.html');
+      assert.equal(await opened(s), 1);
+      assert.equal(await noted(s), 0, 'không phải lần đầu thì không có lệnh mở nào của nền');
+    });
+  });
+  const SLOW = { ...OPT, slowBackgroundOpenMs: 3000 };
+  await session({ chaos: 'autoload', label: 'lan-dau-may-cham', boot: false, opts: SLOW }, async (s) => {
+    const t = relTools(s);
+    await step('MÁY CHẬM (lệnh mở của nền tới sau 3 giây): trang "Bắt đầu sử dụng" vẫn hiện ngay; người dùng sang Tìm gói thầu thì Ở YÊN đó — không bị kéo ngược lại', async () => {
+      await s.tap(SLOW); await t.up();
+      await s.until(async () => (await pageNow(s)) !== '', 10000, 'trang đầu hiện ra');
+      assert.equal(await pageNow(s), 'onboarding.html', 'trang đầu do lớp vỏ mở, không chờ nền');
+      assert.equal(await noted(s), 0, 'lệnh mở của nền chưa tới');
+      await s.open('search.html');                                            // người dùng chạm sang Tìm gói thầu
+      await s.until(async () => (await noted(s)) === 1, 15000, 'lệnh mở muộn của nền tới nơi');
+      await sleep(1200);
+      assert.equal(await pageNow(s), 'search.html', 'vẫn ở trang người dùng đã chọn');
+      assert.equal(await opened(s), 2, 'đúng hai trang: Bắt đầu sử dụng, rồi Tìm gói thầu');
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('Chỉ bỏ qua MỘT lệnh đó: về sau nền (bấm vào thông báo, liên kết trong trang…) mở trang nào thì trang đó vẫn hiện', async () => {
+      await backgroundOpens(s, 'onboarding.html');
+      await s.until(async () => (await pageNow(s)) === 'onboarding.html', 12000, 'lệnh mở lần sau của nền có hiệu lực');
+      assert.equal(await noted(s), 1);
+      await backgroundOpens(s, 'hunts.html');
+      await s.until(async () => (await pageNow(s)) === 'hunts.html', 12000, 'nền mở trang khác như thường');
     });
   });
 });

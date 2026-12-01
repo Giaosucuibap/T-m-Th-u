@@ -152,7 +152,9 @@ test('trang chủ: một lệnh duy nhất, không gọi tra cứu e-GP; ô tìm
 
 test('bản Safari: mở phần mềm vào trang chủ; Tuỳ chọn cho chọn lại "Tìm gói thầu" và nhớ lựa chọn', () => {
   const main = read('safari', 'src', '90-main.js'), ui = read('safari', 'src', '50-ui.js');
-  assert.match(main, /if \(!hub\.ui\.hasPage\(\)\) hub\.ui\.navigate\(hub\.ui\.startPage\(\)\);/);
+  // Từ 4.25.1 lần đầu trên máy thì lớp vỏ tự mở trang "Bắt đầu sử dụng" (tests/safari-lan-dau-4251.test.mjs); các lần sau
+  // vẫn vào trang người dùng chọn làm trang đầu.
+  assert.match(main, /if \(!hub\.ui\.hasPage\(\)\) hub\.ui\.navigate\(firstRun \? FIRST_RUN_PAGE : hub\.ui\.startPage\(\)\);/);
   assert.match(ui, /startPage: \(\) => \(prefs\.start === 'search' \? 'search\.html' : 'home\.html'\),/);
   assert.match(ui, /const prefs = \{ zoom: [^}]*start: 'home' \};/);
   assert.match(ui, /if \(\['home', 'search'\]\.includes\(saved\.start\)\) prefs\.start = saved\.start;/);

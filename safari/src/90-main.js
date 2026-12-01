@@ -121,6 +121,8 @@ function retire(why = 'tab-khac') {
    nhận lỗi nào). Nên mỗi bản khi khởi động ghi một dấu phiên vào localStorage (dùng chung cho mọi trang muasamcong); bản
    sống dậy thấy dấu đã đổi thì tự dừng. */
 const SESSION_KEY = 'gscb.phien';
+/** Trang đầu tiên của LẦN ĐẦU trên một máy (xem boot()). */
+const FIRST_RUN_PAGE = 'onboarding.html';
 function stampSession() {
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   try { TOP.localStorage.setItem(SESSION_KEY, id); } catch { return; /* localStorage bị khoá: không có lớp bảo vệ này */ }
@@ -209,16 +211,25 @@ async function boot() {
     hub.timing.background = Date.now() - started;
 
     const installed = hub.store.getMeta('installedVersion');
-    if (!installed) broadcast('installed', { reason: 'install' });
+    /* LẦN ĐẦU TRÊN MÁY NÀY: trang đầu tiên là "Bắt đầu sử dụng", và từ 4.25.1 LỚP VỎ tự mở nó.
+       Từ bản Safari đầu tiên tới 4.25.0, lớp vỏ chờ đúng 60 ms cho nền (background.js, onInstalled) tự mở trang đó; hết
+       60 ms mà chưa có trang nào thì vào trang chủ. Nhưng nền chỉ mở sau khi đã ghi xong cấu hình ban đầu xuống kho, và
+       chạy chung một luồng với việc dựng trang chủ. Trên máy chậm, 60 ms không đủ: trang chủ hiện ra trước, rồi 1–2 giây
+       sau trang "Bắt đầu sử dụng" chen vào thay — có khi đúng lúc người dùng đã chạm sang trang khác (đo trong nhân Safari
+       khi máy bận: 8/8 lượt, trang chủ ở giây thứ 2, bị thay ở giây 3,3–3,7; CI ngày 01/12/2026 hỏng năm bước vì thế).
+       Nay trang đầu được định ngay tại đây; lệnh mở của nền tới sau chỉ được ghi nhận (create() trong 40-egp.js). */
+    const firstRun = !installed;
+    if (firstRun) hub.firstRun = { page: FIRST_RUN_PAGE, until: Date.now() + 60_000 };
+    if (firstRun) broadcast('installed', { reason: 'install' });
     else if (installed !== PACK.version) broadcast('installed', { reason: 'update', previousVersion: installed });
     await hub.store.setMeta('installedVersion', PACK.version);
     broadcast('startup');
     hub.alarms.start();
 
-    // Lần đầu: nền tự mở trang "Bắt đầu sử dụng". Các lần sau: vào trang chủ "Hôm nay" (4.24.0) — thấy ngay gói sắp
+    // Lần đầu: trang "Bắt đầu sử dụng" (xem trên). Các lần sau: vào trang chủ "Hôm nay" (4.24.0) — thấy ngay gói sắp
     // đóng thầu từ dữ liệu trên máy, có ô tìm nhanh; ai quen vào thẳng biểu mẫu tìm thì chọn lại ở Tuỳ chọn.
     await sleep(60);
-    if (!hub.ui.hasPage()) hub.ui.navigate(hub.ui.startPage());
+    if (!hub.ui.hasPage()) hub.ui.navigate(firstRun ? FIRST_RUN_PAGE : hub.ui.startPage());
     hub.timing.ui = Date.now() - started;
     clearTimeout(stuckTimer);
     // Giao diện đã lên: ghi nhận bản này mở được trên máy này (xem 80-phat-hanh.js).

@@ -305,10 +305,24 @@ function createTabs(layer) {
   const uiInfo = () => ({ id: hub.ui.tabId, index: 0, windowId: 1, url: hub.ui.currentUrl(), title: 'Giáo Sư Cùi Bắp', status: 'complete', active: true, highlighted: true, pinned: false, incognito: false });
 
   const STOPPED = 'Cùi Bắp ở tab Safari này đã dừng (đang chạy ở tab khác).';
-  async function create(props) {
+  /** `from`: loại khung gọi chrome.tabs.create ('background' | 'page') — xem 30-chrome.js. */
+  async function create(props, from = '') {
     if (hub.retired) throw new Error(STOPPED);
     const url = String(props.url || 'about:blank');
-    if (isExtension(url)) { hub.ui.navigate(url); return uiInfo(); }
+    if (isExtension(url)) {
+      // Chỉ trong kiểm thử: dựng "máy chậm" một cách tất định — trang do NỀN tự mở tới muộn chừng này mili-giây.
+      if (from === 'background' && OPTS.slowBackgroundOpenMs > 0) { await sleep(OPTS.slowBackgroundOpenMs); if (hub.retired) throw new Error(STOPPED); }
+      // Lần đầu trên máy: lớp vỏ ĐÃ tự mở trang "Bắt đầu sử dụng" (boot() trong 90-main.js). Lệnh mở chính trang đó của
+      // nền (onInstalled) tới sau — trên máy chậm là vài giây sau, khi người dùng có thể đã sang trang khác — nên chỉ ghi
+      // nhận, không chuyển trang lần nữa. Chỉ bỏ qua MỘT lệnh, của nền, trong phút đầu; mọi lệnh mở khác chạy như thường.
+      const first = hub.firstRun;
+      if (first && from === 'background' && Date.now() < first.until && parseExtensionUrl(url)?.page === first.page) {
+        hub.firstRun = null;
+        note('info', 'khởi động', 'Nền xin mở trang "Bắt đầu sử dụng": lớp vỏ đã mở trang đó từ đầu, không chuyển trang lần nữa.');
+        return uiInfo();
+      }
+      hub.ui.navigate(url); return uiInfo();
+    }
     if (url === 'about:blank' || isEgpUrl(url)) {
       // Không nói rõ `active`: người dùng muốn TỰ XEM trang e-GP (nút "Mở trang e-GP", bấm vào thông báo)
       // → tab Safari mới. Có `active` (true/false): tab làm việc của tiện ích → khung ẩn có content script.

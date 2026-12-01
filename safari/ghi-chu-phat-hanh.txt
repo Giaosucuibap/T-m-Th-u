@@ -6,4 +6,5 @@ Bản tự mở (tuỳ chọn): cài ứng dụng Userscripts thì mở trang mu
 Sửa lỗi Cùi Bắp đứng mãi ở màn chờ sau khi chuyển trang giữa lúc phần mềm đang ghi hoặc đọc dữ liệu.
 Sửa lỗi có từ 4.22.0: bấm "Quay về bản trước" hoặc "Dùng bản mới" mà trang không tự tải lại.
 Máy tính: thẻ ở Kho gói thu gọn như trang Tìm gói, mỗi màn hình thấy 3–5 gói.
+Máy mới cài: trang "Bắt đầu sử dụng" hiện ngay một lần, không còn chen vào sau trang chủ khi máy chậm (4.25.1).
 Dấu trang đang dùng vẫn chạy như cũ. Quay về bản trước bằng một nút ở Tuỳ chọn › Phiên bản.

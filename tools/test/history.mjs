@@ -39,6 +39,23 @@ await page.goto(`chrome-extension://${ID}/analytics.html`);
 await page.click('.tab[data-t="history"]');
 await waitUntil(page, () => !/Đang đọc/.test(document.getElementById('h-archive').textContent));
 const send = (type, payload = {}) => page.evaluate(([t, p]) => chrome.runtime.sendMessage({ type: t, payload: p }), [type, payload]);
+/* Hỏi lặp một lệnh của nền cho tới khi câu trả lời thoả điều kiện; hết hạn thì trả câu trả lời CUỐI, để các phép kiểm
+   bên dưới tự nói sai ở đâu. Dùng thay cho "ngủ một quãng cố định rồi đọc":
+     một nhịp điều phối của kho (HISTORY_TICK) chỉ GHI trạng thái một lần, ở cuối — sau khi đã ghi kết quả mục vừa xong,
+     giữ được tab e-GP (dò tab đang mở; tab bận hoặc đã đóng thì mở tab mới và chờ nó tải) và giao lượt kế tiếp. Việc đó
+     mất khoảng 1 giây trên máy rảnh (đo 0,94–1,01 s), 1,1–1,3 s khi máy bận, vài giây khi phải mở tab mới. HISTORY_STATUS
+     thì đọc thẳng trạng thái đã ghi, không chờ nhịp đang chạy.
+   CI ngày 01/12/2026 (việc 142315848900, commit 2879793): bài này đọc sau đúng 1,5 giây, lúc nhịp chưa ghi xong — thấy
+   "mục 1 running, mục 2 pending" rồi báo hỏng; mấy dòng in sau đó của chính lượt ấy cho thấy nhịp đã làm đúng (mục 1
+   Xong, mục 2 bị gián đoạn khi người dùng chen). Phần mềm không sai; bài thử chờ sai cách. */
+async function poll(type, ok, { timeout = 60000, interval = 300 } = {}) {
+  const t = Date.now();
+  for (;;) {
+    const last = await send(type).catch(() => null);
+    if ((last && ok(last)) || Date.now() - t > timeout) return last;
+    await page.waitForTimeout(interval);
+  }
+}
 const loi = [];
 await page.fill('#hMonths', '2'); await page.selectOption('#hSchedule', 'now'); await page.uncheck('#hWatched');
 await page.click('#hStart');
@@ -53,23 +70,25 @@ async function waitScan(ms = 240000) {
   return null;
 }
 await page.click('#hTick');
-await page.waitForTimeout(1500);
-const first = (await send('GET_BID_OPEN_STATE'))?.scan;
+const first = (await poll('GET_BID_OPEN_STATE', (r) => r.scan?.origin === 'history', { timeout: 30000 }))?.scan;
 console.log('Lượt 1:', first?.status, '·', first?.message);
 if (first?.origin !== 'history' || !/^Tháng \d{2}\/\d{4}$/.test(first?.historyLabel || '')) loi.push(`lượt do kho chạy không mang nhãn: ${first?.origin} ${first?.historyLabel}`);
 // Trang Mở thầu phải hiện nhãn — người dùng mở trang sáng hôm sau không hiểu nhầm là lượt mình bấm.
 const bo = await ctx.newPage();
 await bo.goto(`chrome-extension://${ID}/bidopen.html`);
-await bo.waitForTimeout(2500);
-const label = await bo.evaluate(() => `${document.getElementById('progress-text')?.textContent || ''} ${document.getElementById('result-status')?.textContent || ''}`);
+let label = '';
+for (const until = Date.now() + 15000; Date.now() < until && !/Kho lịch sử/.test(label);) {
+  await bo.waitForTimeout(300);
+  label = await bo.evaluate(() => `${document.getElementById('progress-text')?.textContent || ''} ${document.getElementById('result-status')?.textContent || ''}`).catch(() => '');
+}
 if (!/Kho lịch sử/.test(label)) loi.push(`trang Mở thầu không ghi nhãn Kho lịch sử: "${label.slice(0, 160)}"`);
 await bo.close();
 if (first?.mode !== 'loss') loi.push(`lượt kho phải đọc gói ĐÃ CÓ KẾT QUẢ (mode loss), đang là ${first?.mode}`);
 const done1 = await waitScan();
 console.log('Lượt 1 xong:', done1?.status, '·', String(done1?.message || '').slice(0, 160));
 await page.click('#hTick');
-await page.waitForTimeout(1500);
-let st = await send('HISTORY_STATUS');
+// Chờ nhịp GHI XONG: mục 1 rời "running" (đã có kết quả) và mục 2 rời "pending" (đã được giao, hoặc không giao được).
+let st = await poll('HISTORY_STATUS', (r) => r.state?.items?.[0]?.status !== 'running' && r.state?.items?.[1]?.status !== 'pending');
 const it0 = st.state.items[0], it1 = st.state.items[1];
 console.log('Mục 1:', it0.status, JSON.stringify(it0.outcome));
 console.log('Mục 2:', it1.status);
@@ -82,8 +101,7 @@ await page.waitForTimeout(1500);
 const own = await send('BID_OPEN_SCAN', { query: '', taxCode: '', days: 9, fromDate: '', toDate: '', field: 'XL', province: 'Tỉnh Lâm Đồng', investor: '', keyword: '', minPrice: 0, maxPrice: 0, maxPackages: 2, focusTab: false });
 if (!own?.ok) loi.push(`không chạy được lượt riêng của người dùng: ${own?.message}`);
 await page.click('#hTick');
-await page.waitForTimeout(1000);
-st = await send('HISTORY_STATUS');
+st = await poll('HISTORY_STATUS', (r) => r.state?.items?.[1]?.status !== 'running', { timeout: 30000 });
 console.log('Mục 2 sau khi người dùng chen:', st.state.items[1].status, '·', st.state.items[1].outcome?.note || '');
 if (st.state.items[1].status !== 'interrupted') loi.push(`mục 2 phải bị đánh dấu gián đoạn để thử lại (đang là ${st.state.items[1].status})`);
 const ownNow = (await send('GET_BID_OPEN_STATE'))?.scan;

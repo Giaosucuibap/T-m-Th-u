@@ -14,7 +14,8 @@ const hub = {
   notifications: null,
   guard: { blocked: 0, letUntil: 0 },  // số lần chặn trang muasamcong tự chuyển trang; hạn cho chính phần mềm tải lại trang (90-main.js)
   timing: {},             // mốc khởi động (ms): nền, giao diện, nối e-GP
-  retired: false          // tab này đã nhường quyền chạy cho một tab Safari khác
+  retired: false,         // tab này đã nhường quyền chạy cho một tab Safari khác
+  firstRun: null          // lần đầu trên máy: { page, until } — lệnh mở trang đó của nền chỉ được ghi nhận (90-main.js, 40-egp.js)
 };
 
 /**
@@ -270,7 +271,7 @@ function makeChrome(ctx) {
   storage.session = storage.sync = storage.local;
 
   const tabsApi = {
-    create: (props, callback) => answer(hub.tabs.create(props || {}).then((tab) => cloneInto(win, tab)), callback),
+    create: (props, callback) => answer(hub.tabs.create(props || {}, ctx.kind).then((tab) => cloneInto(win, tab)), callback),
     update(...args) {
       const callback = lastFunction(args);
       const [tabId, props] = typeof args[0] === 'object' ? [hub.ui.tabId, args[0]] : args;
