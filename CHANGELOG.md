@@ -10,6 +10,15 @@ và một việc Chromium, mỗi việc là một trong hai lượt chạy song 
 cả hai được truy tới nguyên nhân. Một là **lỗi của phần mềm**, có từ bản Safari đầu tiên (mục Sửa); một là **bài thử chờ
 sai cách** (mục Kiểm thử). Tiện ích Chrome (bản máy tính) không đổi gì ngoài số bản.
 
+**Kênh ổn định của bản Safari:** 4.25.1 · bản dựng `48356daa9f57` (3.346.839 byte, SHA-256 `01ac4d7b…7ff9` — đủ trong
+`safari/dist/phien-ban.json`), đưa lên ngày 01/12/2026 sau khi CI đạt 10/10 việc trên `aa3402f` (Linux, Windows,
+Chromium, Safari và máy mô phỏng iOS, mỗi loại hai lượt; bài đầu-cuối Safari 166/166 và bài đo bảng 31/31 phép kiểm ·
+100 lượt đo · 0 vi phạm ở cả hai lượt, đều chạy đúng bản dựng này; bài "Kho lịch sử" đạt ở cả hai lượt Chromium). Tệp
+phát hành trùng từng byte với tệp bài đầu-cuối đã chạy tại chỗ. Trên kênh chỉ `cuibap.js` và `phien-ban.json` đổi;
+`dau-trang.txt`, `dau-trang-2.txt`, `cuibap.user.js`, `cuibap.meta.js` giữ nguyên từng byte. Máy đang dùng 4.21.0 –
+4.25.0 được **hỏi trước** và giữ bản đang dùng để quay về — sáu đường nâng cấp đã thử với đúng tệp đã phát hành. 4.25.0
+(bản dựng `1fc71dfd21ae`) nằm trên kênh ổn định khoảng hai giờ (`2879793` → commit phát hành này).
+
 ### Sửa
 
 - **Bản Safari, mọi bản từ 10/11/2026 tới 4.25.0: ở lần mở đầu tiên trên một máy mới, trang "Bắt đầu sử dụng" có thể chen

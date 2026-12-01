@@ -1,8 +1,8 @@
 {
-  "version": "4.25.0",
-  "build": "1fc71dfd21ae",
-  "bytes": 3343955,
-  "sha256": "2e022028c046b29de7b00e0c7a655c4aac4dd65f6177dbfe170ae3fb8b57d551",
+  "version": "4.25.1",
+  "build": "48356daa9f57",
+  "bytes": 3346839,
+  "sha256": "01ac4d7b6d0d3995cf49bad331346c146c97581e1954a26364db4ed815947ff9",
   "ghiChu": [
     "Mở nhanh hơn: phần mềm chạy ngay từ bản lưu sẵn trong máy, không chờ tải lại từ GitHub. Cần đổi sang dấu trang đời 2 một lần: Tuỳ chọn › Mở nhanh hơn.",
     "Tự kiểm bản mới ở nền sau khi đã mở xong; bản mới chỉ thay khi anh bấm Cập nhật.",
@@ -10,6 +10,7 @@
     "Sửa lỗi Cùi Bắp đứng mãi ở màn chờ sau khi chuyển trang giữa lúc phần mềm đang ghi hoặc đọc dữ liệu.",
     "Sửa lỗi có từ 4.22.0: bấm \"Quay về bản trước\" hoặc \"Dùng bản mới\" mà trang không tự tải lại.",
     "Máy tính: thẻ ở Kho gói thu gọn như trang Tìm gói, mỗi màn hình thấy 3–5 gói.",
+    "Máy mới cài: trang \"Bắt đầu sử dụng\" hiện ngay một lần, không còn chen vào sau trang chủ khi máy chậm (4.25.1).",
     "Dấu trang đang dùng vẫn chạy như cũ. Quay về bản trước bằng một nút ở Tuỳ chọn › Phiên bản."
   ],
   "nap": "2.0.0",

@@ -1,4 +1,8 @@
-# Hướng dẫn bản 4.25.0 — Mở nhanh hơn và ít chạm hơn trên iPad; thẻ Kho gói gọn; logo đặt sẵn (chờ anh xác nhận)
+# Hướng dẫn bản 4.25.0 / 4.25.1 — Mở nhanh hơn và ít chạm hơn trên iPad; thẻ Kho gói gọn; logo đặt sẵn (chờ anh xác nhận)
+
+> **Bản đang phát hành là 4.25.1.** Nó là 4.25.0 cộng một bản sửa cho *lần mở đầu tiên trên một máy mới* — lỗi do máy
+> dựng tự động bắt được ngay sau khi 4.25.0 lên kênh (mục N). Máy của anh đã cài từ trước nên không gặp lỗi đó; mọi chỗ
+> trong tệp này ghi "từ 4.25.0" đều đúng với 4.25.1. Trên máy tính, 4.25.0 và 4.25.1 giống nhau về chức năng.
 
 Bản này làm theo ba quyết định anh đưa ngày 30/11/2026:
 
@@ -17,6 +21,7 @@ Bản này làm theo ba quyết định anh đưa ngày 30/11/2026:
 | Phần mềm tự kiểm bản mới ở nền | Có | — |
 | Sửa lỗi "Cùi Bắp đứng mãi ở màn chờ sau khi chuyển trang" (mục K) | Có | — |
 | Sửa lỗi "bấm đổi bản mà trang không tự tải lại" (mục K) | Có | — |
+| Sửa lỗi "máy mới cài: trang Bắt đầu sử dụng chen ngang" (mục N, bản 4.25.1) | Có | — |
 | **Ý 9** — mở ngay từ bản lưu sẵn, không chờ GitHub | — | Đổi mã của dấu trang, 2 phút (mục C) |
 | **Ý 8** — mở muasamcong là Cùi Bắp có mặt, không chạm dấu trang | — | Cài ứng dụng Userscripts, 5 phút (mục D) |
 | **Ý 10** — app Cùi Bắp trên Màn hình chính | — | Tài khoản Apple Developer, 99 USD/năm (mục F) |
@@ -29,7 +34,7 @@ thì làm mục D. Mục F để sau cùng: nó tốn tiền và là phần em k
 ## A. Cập nhật
 
 **iPad / iPhone (30 giây).** Không phải cài lại gì. Mở muasamcong, chạm dấu trang như mọi ngày → hộp **"Có bản mới
-4.25.0"** → **Cập nhật ngay**. Bấm **Để sau** thì bản anh đang dùng chạy tiếp. Muốn quay về sau khi đã cập nhật:
+4.25.1"** → **Cập nhật ngay**. Bấm **Để sau** thì bản anh đang dùng chạy tiếp. Muốn quay về sau khi đã cập nhật:
 **Tuỳ chọn → Phiên bản → Quay về bản …** (nút ghi số bản trước của máy anh, ví dụ 4.24.1) — từ bản này nút đó tự tải
 lại trang (xem mục K). Dữ liệu giữ nguyên.
 
@@ -271,7 +276,7 @@ Nói cho đủ: **tên** công ty anh thì đã có trong vài tệp báo cáo c
 mấy câu nhận xét). Cái chưa có trong kho là **tệp logo**, và việc mọi bản cài — kể cả của người ngoài công ty — tự
 hiện logo và tên đó trên giao diện, trên bản in.
 
-**Anh chỉ cần nhắn "A" hoặc "B".** Nếu là A, em chạy một lệnh, thử lại toàn bộ và phát hành một bản nhỏ (4.25.1) —
+**Anh chỉ cần nhắn "A" hoặc "B".** Nếu là A, em chạy một lệnh, thử lại toàn bộ và phát hành một bản nhỏ (4.25.2) —
 khoảng một giờ. Trong lúc chờ, iPad và máy tính của anh vẫn dùng logo anh đã tự nạp, không có gì thay đổi.
 
 ---
@@ -282,19 +287,20 @@ Mọi thứ dưới đây chạy với trang muasamcong và GitHub **giả lập
 
 | Bộ kiểm | Chạy ở đâu | Kết quả |
 |---|---|---|
-| Bài thử đơn vị | Linux (bốn múi giờ), Windows, và tại chỗ | 1.095 bài: 1.083 đạt, 0 hỏng; 12 bài chỉ chạy trên Windows (máy Windows của CI chạy đủ) |
-| Đầu-cuối bản Safari | nhân Safari trên Linux, cỡ iPad 1024×1366 và iPhone 390×844 | 30 kịch bản, **154 / 154 bước** |
-| — nâng cấp từ đúng tệp đã phát hành | 4.21.0, 4.22.0, 4.23.0, 4.24.0 và **4.24.1 (bản đang phát hành trước bản này)** | hỏi trước · để sau · cập nhật · quay về bản cũ — nay tải lại trang thật |
-| — tám kịch bản mới | dấu trang đời 2, cập nhật ngầm, bản tự mở (hai kịch bản), phần web của app, logo đặt sẵn, kho không bị đông lạnh, nâng cấp từ 4.24.1 | đạt |
+| Bài thử đơn vị | Linux (bốn múi giờ), Windows, và tại chỗ | 1.099 bài: 1.087 đạt, 0 hỏng; 12 bài chỉ chạy trên Windows (máy Windows của CI chạy đủ) |
+| Đầu-cuối bản Safari | nhân Safari trên Linux, cỡ iPad 1024×1366 và iPhone 390×844 | 32 kịch bản, **166 / 166 bước** |
+| — nâng cấp từ đúng tệp đã phát hành | 4.21.0, 4.22.0, 4.23.0, 4.24.0, 4.24.1 và **4.25.0 (bản vừa bị 4.25.1 thay)** | hỏi trước · để sau · cập nhật · quay về bản cũ — nay tải lại trang thật |
+| — mười kịch bản mới | dấu trang đời 2, cập nhật ngầm, bản tự mở (hai kịch bản), phần web của app, logo đặt sẵn, kho không bị đông lạnh, nâng cấp từ 4.24.1, nâng cấp từ 4.25.0, lần mở đầu tiên trên máy mới | đạt |
 | Bảng đọc được | cỡ iPad Pro 13 inch và iPhone, dữ liệu giống thật | 31 / 31 phép kiểm, 100 lượt đo bảng, 0 vi phạm |
 | Bản máy tính | Chromium với tiện ích thật | bộ "e-GP khó tính" đạt; thẻ thu gọn 11 / 11 |
 | App iOS | máy mô phỏng iPad Pro 13 inch, iPadOS 26.2 | 5 / 5 |
 | Diễn tập với logo thật của anh | tại chỗ, không đưa lên kho | 145 / 146; chỗ hỏng là bài thử, đã sửa |
-| Máy dựng tự động (CI) trên bản mã nguồn chốt, ngay trước khi phát hành | GitHub Actions, commit `fa0bb7a` | 10 / 10 việc đạt — Linux, Windows, Chromium, Safari, máy mô phỏng iOS, mỗi loại hai lượt; đầu-cuối Safari 154 / 154 ở cả hai lượt |
+| Máy dựng tự động (CI) trên bản mã nguồn chốt của 4.25.1, ngay trước khi phát hành | GitHub Actions, commit `aa3402f` | 10 / 10 việc đạt — Linux, Windows, Chromium, Safari, máy mô phỏng iOS, mỗi loại hai lượt; đầu-cuối Safari 166 / 166 ở cả hai lượt; bài "Kho lịch sử" đạt ở cả hai lượt Chromium |
 
-**Kênh ổn định của bản Safari:** 4.25.0 · bản dựng `1fc71dfd21ae` (3.343.955 byte). Tệp phát hành trùng từng byte với
-tệp mà bộ thử đầu-cuối đã chạy, tại chỗ và trên máy dựng tự động. Sau khi đưa lên, máy dựng tự động chạy lại một lượt
-nữa trên chính commit phát hành; kết quả lượt đó em báo trong tin nhắn gửi kèm tệp này.
+**Kênh ổn định của bản Safari:** 4.25.1 · bản dựng `48356daa9f57` (3.346.839 byte). Tệp phát hành trùng từng byte với
+tệp mà bộ thử đầu-cuối đã chạy, tại chỗ và trên máy dựng tự động. (4.25.0 · bản dựng `1fc71dfd21ae` nằm trên kênh từ
+sáng 01/12/2026 cho tới khi 4.25.1 thay nó — xem mục N.) Sau khi đưa lên, máy dựng tự động chạy lại một lượt nữa trên
+chính commit phát hành; kết quả lượt đó em báo trong tin nhắn gửi kèm tệp này.
 
 ---
 
@@ -359,6 +365,8 @@ lại thật.
 - **App:** chạy trên máy mô phỏng của Apple — bộ máy trình duyệt thật của iOS, nhưng không có ngón tay, không có mạng di động, không có trang
   muasamcong thật. Khâu ký và đưa lên TestFlight chưa chạy lần nào.
 - **Biểu tượng Màn hình chính qua Phím tắt:** viết theo hiểu biết về Phím tắt, chưa thử.
+- **Lỗi "trang Bắt đầu sử dụng chen ngang" ở lần mở đầu trên máy mới (mục N):** em dựng lại và sửa trong nhân Safari
+  trên Linux, bằng cách làm bận máy thử; em **chưa thấy** nó trên iPad thật, cả lỗi lẫn bản sửa.
 - **Lỗi kẹt màn chờ (mục K1):** nguyên nhân em xác định trong nhân Safari trên Linux. Safari của iPad dùng cùng bộ máy
   đó, nên em tin lỗi và bản sửa đều áp dụng cho máy anh — nhưng em **chưa thấy** nó trên iPad thật, cả lỗi lẫn bản sửa.
 
@@ -375,3 +383,36 @@ không bị đụng tới.
 4. **Có làm app không** (mục F): quyết định ở anh vì có chi phí hằng năm.
 5. Gửi em bảng **Chẩn đoán → Chép chẩn đoán** sau khi cập nhật: nay có thêm dòng "Cách mở" và "Kiểm bản mới", em sẽ
    biết máy anh đang chạy cách nào và mất bao lâu.
+
+---
+
+## N. Bản 4.25.1 — hai việc máy dựng tự động báo đỏ ngay sau khi 4.25.0 lên kênh
+
+Sau khi đưa 4.25.0 lên kênh ổn định, máy dựng tự động chạy thêm một lượt trên chính commit phát hành. Lượt đó có **hai
+việc báo đỏ trên mười** — mỗi việc là một trong hai lượt chạy song song, lượt kia cùng mã thì đạt. Kiểu hỏng "lúc có lúc
+không" như vậy rất dễ bị gọi là "lỗi ngẫu nhiên" rồi bấm chạy lại. Em không làm thế; cả hai đều có nguyên nhân rõ:
+
+**N1. Lỗi thật của phần mềm — có từ bản Safari đầu tiên (10/11/2026), không phải do 4.25.0.**
+
+- **Triệu chứng:** ở *lần mở đầu tiên trên một máy mới* (máy chưa có dữ liệu Cùi Bắp), nếu máy chậm thì trang chủ hiện ra
+  trước, rồi 1–2 giây sau trang **"Bắt đầu sử dụng"** chen vào thay — có khi đúng lúc người dùng đã chạm sang trang khác.
+- **Ai gặp:** máy mới cài (bạn bè anh cài lần đầu), app mở lần đầu, hoặc máy vừa bị xoá dữ liệu trang web của Safari.
+  **iPad của anh đã cài từ trước nên không gặp.** Không mất dữ liệu; chỉ là bị kéo sang trang khác ngoài ý muốn.
+- **Nguyên nhân:** phần mềm "chờ đúng 60 phần nghìn giây cho phần nền mở trang Bắt đầu sử dụng, không thấy thì vào trang
+  chủ". Máy nhanh thì 60 phần nghìn giây là đủ; máy chậm thì không, và phần nền mở trang đó muộn.
+- **Em dựng lại được:** với đúng tệp 4.25.0 đã phát hành, khi máy thử bận: **8 / 8 lượt** bị như trên; máy rảnh: 0 / 6.
+  Bản đã sửa, cùng điều kiện máy bận: **0 / 6**.
+- **Sửa:** lần đầu thì phần mềm tự mở trang "Bắt đầu sử dụng" ngay, đúng một lần; lệnh mở muộn của phần nền chỉ được ghi
+  nhận, không chuyển trang nữa. Có bài thử mới giữ việc này — tắt bản sửa thì bài thử hỏng 3 / 4 bước.
+
+**N2. Một bài thử chờ sai cách — phần mềm không sai.** Bài thử "Kho lịch sử" (bản máy tính) bấm nút rồi *ngủ đúng 1,5
+giây* mới đọc kết quả, trong khi việc nó chờ mất khoảng 1 giây lúc máy rảnh và lâu hơn lúc máy bận. Em đo, dựng lại đúng
+triệu chứng (bài cũ hỏng 2 / 2 khi ép việc đó chậm), rồi sửa bài thử thành "chờ tới khi xong". Chính nhật ký của lượt hỏng
+cho thấy phần mềm đã làm đúng.
+
+**Vì sao phát hành thêm 4.25.1 thay vì để đó:** N1 là lỗi người mới cài sẽ gặp ngay ở lần mở đầu tiên — đúng lúc họ có ấn
+tượng đầu về phần mềm. Bản sửa nhỏ (ba chỗ trong lớp vỏ của bản Safari), đã qua lại toàn bộ bộ thử.
+
+**Với anh:** nếu anh đã kịp bấm cập nhật lên 4.25.0 thì lần chạm tới phần mềm sẽ hỏi thêm một lần "Có bản mới 4.25.1"
+— bấm **Cập nhật ngay** là xong, không phải làm lại bước nào khác (dấu trang đời 2 và bản tự mở, nếu anh đã đổi / đã cài,
+giữ nguyên). Trên máy tính: gói 4.25.1 em gửi kèm thay cho gói 4.25.0; hai gói giống nhau về chức năng.
