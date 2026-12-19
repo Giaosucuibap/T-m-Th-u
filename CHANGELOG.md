@@ -9,9 +9,16 @@ Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi B�
 kiếm theo dạng mới mà tiện ích chưa biết, nên chưa gắn được tiêu chí (dạng yêu cầu: `mảng[3]{pageSize,pageNumber,
 query[1]}`)". Bản này sửa lỗi đó cho cả tiện ích Chrome và bản Safari (hai bản dùng chung từng ký tự `page-hook.js`).
 
-**Kênh ổn định của bản Safari:** vẫn là 4.25.1 cho tới khi CI đạt trên commit mã nguồn này. Sau đó bản 4.25.2 được
-đưa lên bằng `node safari/build.mjs --phat-hanh`. Máy đang dùng bản cũ sẽ thấy hộp "Có bản mới" và được hỏi trước khi
-cập nhật.
+**Kênh ổn định của bản Safari:** 4.25.2 · bản dựng `ac29565cf961`.
+- Tệp phát hành: 3.354.743 byte, SHA-256 `9638c42e…157e`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên ngày 19/12/2026, sau khi CI đạt 9/9 việc trên `1435b12`:
+  - Linux, Windows, Chromium, Safari: mỗi loại hai lượt;
+  - máy mô phỏng iOS;
+  - bài đầu-cuối Safari 176/176 ở cả hai lượt, có kịch bản gộp 3 truy vấn và nâng cấp từ đúng tệp 4.25.1;
+  - Chromium chạy `shape=batch3`, `batch3t`, `batch3,side,sidemulti,wrap`: đều đạt 2/2 ở cả hai lượt.
+- Bản dựng trùng với bản đã chạy các bài đầu-cuối tại chỗ và trên CI.
+- Trên kênh chỉ `cuibap.js` và `phien-ban.json` đổi.
+- Máy đang dùng bản cũ sẽ thấy hộp "Có bản mới" và được hỏi trước khi cập nhật.
 
 ### Sửa
 

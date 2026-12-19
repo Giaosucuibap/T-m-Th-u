@@ -48,6 +48,16 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > TestFlight) đều vậy. Bản này sửa lỗi "đứng mãi ở màn chờ sau khi chuyển trang" có ở mọi bản trước; nguyên nhân em xác
 > định trong nhân Safari trên Linux, **chưa thấy trên iPad thật** cả lỗi lẫn bản sửa. Dấu trang anh đang dùng không bị
 > đụng tới; có gì lạ thì quay về bản trước ở **Tuỳ chọn → Phiên bản** rồi báo em. Chi tiết: `HUONG-DAN-4.25.0.md`.
+>
+> **Cập nhật 19/12/2026 — bản 4.25.2.** Bản đang phát hành là **4.25.2**. Bản này sửa lỗi tra cứu báo "e-GP gửi yêu
+> cầu tìm kiếm theo dạng mới mà tiện ích chưa biết", gặp trên iPad thật ngày 19/12/2026. Nguyên nhân: e-GP đổi sang gửi
+> mỗi lượt tìm dưới dạng 3 truy vấn gộp trong một yêu cầu.
+> - Cách cập nhật: chạm dấu trang Cùi Bắp như thường lệ. Hộp **"Có bản mới 4.25.2"** hiện ra, anh bấm **Cập nhật**.
+> - Bản sửa mới được thử **trong phòng thử**, với e-GP giả lập gửi đúng dạng trong ảnh chụp. Bản 4.25.1 tái hiện đúng
+>   câu báo lỗi; bản 4.25.2 đọc đủ dữ liệu. Bài đầu-cuối Safari đạt 176/176 trên máy dựng tự động, có thử nâng cấp từ
+>   **đúng tệp 4.25.1 đã phát hành**.
+> - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
+>   gửi em.
 
 ## A. Cài một lần (khoảng 3 phút)
 
