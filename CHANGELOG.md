@@ -75,6 +75,10 @@ cập nhật.
 - Bài đầu-cuối Safari (`safari-app.mjs`) có thêm kịch bản "e-GP GỘP 3 TRUY VẤN": dấu trang thật, nhân WebKit, phải ra
   đúng 137 · khớp 115. Chạy tại chỗ: lần đầu ĐẠT 167/168, hỏng đúng bước hộp "Có bản mới" (xem mục Sửa). Sau khi sửa:
   ĐẠT 168/168.
+- Thử nâng cấp từ **đúng tệp 4.25.1 đã phát hành** (bản đang chạy trên các máy):
+  - tệp thử: `tools/test/fixtures/cuibap-4.25.1-48356daa9f57.js.gz`, SHA-256 trùng `phien-ban.json` của 4.25.1;
+  - kịch bản gồm: hỏi trước, để sau, cập nhật, quay về, tự cứu, mất mạng tới GitHub;
+  - kết quả tại chỗ: ĐẠT 8/8 bước.
 
 ### Không đổi
 
