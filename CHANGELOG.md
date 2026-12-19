@@ -2,6 +2,85 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.25.2] — 2026-12-19
+
+**e-GP đổi cách gửi yêu cầu tìm kiếm: gộp 3 truy vấn trong một yêu cầu.** Từ 19/12/2026 người dùng trên iPad (Safari,
+4.25.1, màn hình "Mở thầu · Chờ kết quả", Lâm Đồng · Xây lắp · 7 ngày gần đây) gặp lỗi tra cứu "e-GP gửi yêu cầu tìm
+kiếm theo dạng mới mà tiện ích chưa biết, nên chưa gắn được tiêu chí (dạng yêu cầu: `mảng[3]{pageSize,pageNumber,
+query[1]}`)". Bản này sửa lỗi đó cho cả tiện ích Chrome và bản Safari (hai bản dùng chung từng ký tự `page-hook.js`).
+
+**Kênh ổn định của bản Safari:** vẫn là 4.25.1 cho tới khi CI đạt trên commit mã nguồn này. Sau đó bản 4.25.2 được
+đưa lên bằng `node safari/build.mjs --phat-hanh`. Máy đang dùng bản cũ sẽ thấy hộp "Có bản mới" và được hỏi trước khi
+cập nhật.
+
+### Sửa
+
+- **Tra cứu báo "dạng mới mà tiện ích chưa biết" ở mọi màn hình tra cứu e-GP.**
+  - *Nguyên nhân:* từ 4.17.3, `page-hook.js` cố ý bỏ qua mọi yêu cầu tìm kiếm có dạng mảng nhiều phần tử. Lý do lúc đó:
+    mảng nhiều phần tử khi ấy chỉ là yêu cầu *đếm* gộp, và thay `query` vào đó sẽ sinh trang kết quả giả. Nay e-GP gửi
+    **mọi** lượt tìm dưới dạng mảng 3 truy vấn, nên không lần thao tác nào gắn được tiêu chí. `content.js` thử hết các
+    cách rồi báo đúng câu trong ảnh chụp.
+  - *Sửa:*
+    - Mảng 2–10 phần tử mà mọi phần tử đều là truy vấn tìm kiếm (`query` là mảng 1–5 đối tượng) nay được gắn tiêu chí.
+    - Nếu đúng một phần tử có bộ lọc `type` trùng loại hồ sơ đang tra cứu, chỉ phần tử đó được thay. Nếu không, mọi
+      phần tử được thay.
+    - Trang kết quả được đọc ở đúng vị trí của truy vấn đã thay trong câu trả lời: câu trả lời là mảng, hoặc nằm trong
+      `data`/`responses`/`results` với đúng số phần tử. Khi thay mọi phần tử, đọc ở phần tử có `pageNumber` lớn nhất.
+    - Yêu cầu đếm gộp (mọi phần tử xin ≤ 1 bản ghi) vẫn được coi là yêu cầu phụ và không bị đụng tới.
+    - Không đọc phỏng đoán: nếu câu trả lời không tách được theo từng truy vấn, phần mềm báo lỗi và nêu dạng câu trả lời,
+      chứ không lấy nhầm dữ liệu của truy vấn khác.
+  - *Lời báo lỗi rõ hơn:* dạng yêu cầu nay nêu từng dạng phần tử khác nhau và loại hồ sơ của mỗi phần tử, ví dụ
+    `mảng[3] {pageSize,pageNumber,query[1]} | {dem}; loại: es-notify-contractor,?,-`. `content.js` hiện lý do mà hook
+    gửi lên, thay cho câu chung "Phản hồi e-GP không có bảng kết quả hợp lệ".
+  - *Chưa biết chắc:* ba truy vấn trên e-GP thật khác nhau thế nào, và e-GP thật trả lời dưới dạng gì. Cách sửa phủ các
+    dạng có thể có và **không bao giờ đọc nhầm**. Nếu e-GP thật trả lời theo dạng khác, câu báo lỗi mới sẽ nêu đúng dạng
+    đó để sửa tiếp. Bản sửa mới chỉ được kiểm trong máy chủ e-GP giả lập, chưa chạy trên e-GP thật.
+- **Bản Safari: hộp "Có bản mới" có thể cắt mất câu "Bản mới chỉ thay khi anh đồng ý."** Hộp báo chỉ hiện 400 ký tự.
+  Lời nhắn được ghép từ 3 ý đầu của ghi chú phát hành rồi tới câu này, nên ghi chú dài đẩy câu đó ra khỏi khung. Lỗi do
+  bài đầu-cuối Safari bắt được, khi đang soạn ghi chú cho chính bản này.
+  - Sửa: hàm `updateMessage` trong `safari/src/80-phat-hanh.js` lấy trọn từng ý còn vừa khung và luôn giữ câu cuối.
+  - Bản đang cài trên các máy vẫn hiện theo cách cũ. Vì vậy ghi chú của 4.25.2 được viết đủ ngắn (361 ký tự).
+    `tests/ghi-chu-phat-hanh-4252.test.mjs` giữ giới hạn này cho các bản sau.
+
+### Kiểm thử
+
+- `tests/nhieu-truy-van-4252.test.mjs` (mới, 14 bài):
+  - đúng dạng trong ảnh chụp;
+  - đọc theo `pageNumber` lớn nhất;
+  - chỉ thay phần tử trùng loại;
+  - câu trả lời là một đối tượng (chỉ nhận khi đã thay mọi phần tử);
+  - câu trả lời bọc trong `data`/`responses`/`results`;
+  - câu trả lời sai số phần tử;
+  - đường fetch và XHR;
+  - JSON mã hoá hai lần;
+  - dạng phần tử lạ;
+  - câu trả lời mảng một phần tử;
+  - lời báo lỗi đưa lên `content.js`;
+  - yêu cầu đếm gộp với pageSize 0/1 dạng số và dạng chuỗi.
+  
+  Với `page-hook.js` của 4.25.1, chỉ 1 trong 13 bài đầu đạt.
+- `tests/cau-truc-moi-4172.test.mjs`: bài "mảng nhiều truy vấn" đổi theo hành vi mới.
+- Máy chủ e-GP giả lập có hai chế độ mới:
+  - `shape=batch3`: mảng 3 truy vấn giống hệt nhau;
+  - `shape=batch3t`: 3 truy vấn với 3 bộ lọc `type` khác nhau.
+  
+  Giả lập trả lời từng truy vấn theo thứ tự. Nhật ký ghi `SEARCH page=… (gộp N truy vấn)`.
+- Bài đầu-cuối Chromium "Mở thầu · Chờ kết quả" (`bidopen-scan.mjs`):
+  - **`page-hook.js` của 4.25.1 dưới `shape=batch3`: hỏng 2/2 lượt**, đúng câu báo lỗi trong ảnh;
+  - bản mới dưới `shape=batch3`, `shape=batch3t`, `shape=batch3,wrap` và `shape=batch3,side,sidemulti,wrap`: đạt 2/2
+    lượt, đọc đủ 137/137 bản ghi;
+  - tám dạng yêu cầu cũ vẫn đạt 2/2.
+  
+  CI chạy thêm `shape=batch3`, `shape=batch3t` và `shape=batch3,side,sidemulti,wrap`.
+- Bài đầu-cuối Safari (`safari-app.mjs`) có thêm kịch bản "e-GP GỘP 3 TRUY VẤN": dấu trang thật, nhân WebKit, phải ra
+  đúng 137 · khớp 115. Chạy tại chỗ: lần đầu ĐẠT 167/168, hỏng đúng bước hộp "Có bản mới" (xem mục Sửa). Sau khi sửa:
+  ĐẠT 168/168.
+
+### Không đổi
+
+- Phần mềm vẫn không tự gọi API tìm kiếm của e-GP. Tiêu chí chỉ được gắn vào yêu cầu do chính trang e-GP gửi (e-GP có
+  reCAPTCHA).
+
 ## [4.25.1] — 2026-12-01
 
 **Bản Safari: lần mở đầu tiên trên một máy mới — trang "Bắt đầu sử dụng" hiện ngay và chỉ một lần.** Bản sửa nhỏ, phát

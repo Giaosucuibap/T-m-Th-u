@@ -212,10 +212,10 @@
    *                          ngồi chờ phản hồi của một yêu cầu không tồn tại.
    * ---------------------------------------------------------------------- */
   let searchesInFlight = 0;
-  const searchStarted = (planId, queryIndex, body) => {
+  const searchStarted = (planId, queryIndex, body, target = 0) => {
     searchesInFlight += 1;
     post('EGP_SEARCH_ACTIVITY', { inFlight: searchesInFlight });
-    if (planId) post('KQLCNT_REQUEST_SENT', { planId, queryIndex, pageNumber: nativePageIndex(body) });
+    if (planId) post('KQLCNT_REQUEST_SENT', { planId, queryIndex, pageNumber: nativePageIndex(body, target) });
   };
   /* Có lượt tra cứu đang chạy mà e-GP gửi một yêu cầu tìm kiếm tiện ích KHÔNG
      gắn được tiêu chí: thân yêu cầu không còn đúng dạng đã biết (e-GP đổi cấu
@@ -238,8 +238,18 @@
   function isSideRequest(body) {
     let parsed;
     try { parsed = JSON.parse(body); if (typeof parsed === 'string') parsed = JSON.parse(parsed); } catch { return false; }
+    if (isCountBatch(parsed)) return true;
     const items = Array.isArray(parsed) ? parsed : [parsed];
     return items.every((item) => !isPlainObject(item) || !Array.isArray(item.query));
+  }
+
+  /* YÊU CẦU ĐẾM GỘP: mảng nhiều truy vấn mà MỌI phần tử chỉ xin tối đa một bản
+     ghi (pageSize ≤ 1) — trang hỏi số lượng từng loại, không phải danh sách.
+     Danh sách thật luôn xin 10/20/50 bản ghi một trang. Không gắn tiêu chí vào
+     đây (4.17.2: sẽ thành "trang đầu" giả), coi là yêu cầu phụ. */
+  function isCountBatch(parsed) {
+    return Array.isArray(parsed) && parsed.length > 1 && parsed.every((env) => isPlainObject(env)
+      && env.pageSize !== null && env.pageSize !== '' && Number(env.pageSize) <= 1);
   }
 
   /* DẤU VÂN TAY của thân yêu cầu e-GP mà tiện ích không gắn được tiêu chí:
@@ -255,8 +265,21 @@
       });
       return `{${keys.join(',')}${Object.keys(obj).length > 12 ? ',…' : ''}}`;
     };
-    const shapeOfValue = (v) => Array.isArray(v)
-      ? `mảng[${v.length}]${v.length && isPlainObject(v[0]) ? ' ' + keysOf(v[0]) : v.length ? ' ' + typeof v[0] : ''}`
+    /* Mảng nhiều phần tử (4.25.2): nêu mọi dạng phần tử khác nhau, và loại bản
+       ghi mỗi phần tử hỏi — CHỈ khi là tên loại trong danh sách cho phép của
+       tiện ích; loại khác ghi "?" (không bao giờ lộ giá trị tự do). */
+    const arrayShape = (v) => {
+      if (!v.length) return 'mảng[0]';
+      if (!isPlainObject(v[0])) return `mảng[${v.length}] ${typeof v[0]}`;
+      const forms = [...new Set(v.slice(0, 10).map((item) => (isPlainObject(item) ? keysOf(item) : typeof item)))];
+      const types = v.length > 1 ? v.slice(0, 10).map((item) => {
+        const t = envelopeType(item);
+        return t === null ? '-' : RECORD_TYPES.has(t) ? t : '?';
+      }) : [];
+      const typeNote = types.some((t) => t !== '-') ? `; loại: ${types.join(',')}` : '';
+      return `mảng[${v.length}] ${forms.join(' | ')}${typeNote}`;
+    };
+    const shapeOfValue = (v) => Array.isArray(v) ? arrayShape(v)
       : isPlainObject(v) ? `đối tượng ${keysOf(v)}` : typeof v;
     const prefix = kind && kind !== 'string' ? `${kind} → ` : '';
     if (typeof body !== 'string' || !body) return `${prefix}rỗng`;
@@ -536,7 +559,7 @@
     post('KHLCNT_DETAIL',{url:pageUrl,status,header,packages:rows});
   }
 
-  async function inspectResponse(response, request, planId = '', queryIndex = 0) {
+  async function inspectResponse(response, request, planId = '', queryIndex = 0, refined = null) {
     try {
       const clone = response.clone();
       const ctype = clone.headers.get('content-type') || '';
@@ -551,11 +574,11 @@
       recordEndpoint(responseUrl, request.method, response.status, data);
       if (planId) {
         post('KQLCNT_PAGE', {
-          planId, queryIndex, sourcePageIndex:nativePageIndex(request.body),
+          planId, queryIndex, sourcePageIndex:nativePageIndex(request.body, refined?.target),
           ok: response.status >= 200 && response.status < 300,
           status: response.status,
           retryAfter: response.status === 429 ? (response.headers.get('retry-after') || '').slice(0, 100) : '',
-          data: planResponseData(data)
+          ...planPageData(data, refined)
         });
       }
       const bidders = response.ok ? bidOpeningRows(responseUrl, data) : null;
@@ -585,22 +608,23 @@
     try { request = await serializeFetchRequest(input, init); } catch { request = { url: String(input), method: 'GET', headers: {}, body: '' }; }
     let fetchInput = input;
     let fetchInit = init;
-    let planId = '', queryIndex = 0;
+    let planId = '', queryIndex = 0, refined = null;
     if (kqlcntPlan && isSearchRequest(request.url, request.method)) {
-      const refined = refineKqlcntBody(request.url, request.method, request.body);
+      refined = refineKqlcntBody(request.url, request.method, request.body);
       if (refined !== null) {
         planId = kqlcntPlan.id;
         queryIndex = kqlcntPlan.queryIndex;
-        request.body = refined;
+        request.body = refined.body;
         try {
           if (typeof Request !== 'undefined' && input instanceof Request) {
-            fetchInput = new Request(input, { body: refined });
+            fetchInput = new Request(input, { body: refined.body });
             fetchInit = undefined;
           } else {
-            fetchInit = { ...(init || {}), method: request.method, body: refined };
+            fetchInit = { ...(init || {}), method: request.method, body: refined.body };
           }
         } catch {
           planId = '';
+          refined = null;
           fetchInput = input;
           fetchInit = init;
         }
@@ -609,7 +633,7 @@
     request.pageUrl=location.href;
     const isSearch = isSearchRequest(request.url, request.method);
     if (isSearch && kqlcntPlan && !planId) rejectedSearch(request.body, request.bodyKind);
-    if (isSearch) searchStarted(planId, queryIndex, request.body);
+    if (isSearch) searchStarted(planId, queryIndex, request.body, refined?.target);
     let response;
     try { response = await originalFetch(fetchInput, fetchInit); }
     catch(error){
@@ -619,7 +643,7 @@
       throw error;
     }
     if (isSearch) searchSettled();
-    void inspectResponse(response, request, planId, queryIndex);
+    void inspectResponse(response, request, planId, queryIndex, refined);
     return response;
   };
 
@@ -631,6 +655,7 @@
     this.__br = { method: String(method || 'GET').toUpperCase(), url: String(url), headers: {}, body: '' };
     this.__brKqlcnt = '';
     this.__brQueryIndex = 0;
+    this.__brRefined = null;
     return XHROpen.call(this, method, url, ...rest);
   };
   XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
@@ -670,8 +695,9 @@
         if (refined !== null) {
           this.__brKqlcnt = kqlcntPlan.id;
           this.__brQueryIndex = kqlcntPlan.queryIndex;
-          body = refined;
-          this.__br.body = refined;
+          this.__brRefined = refined;
+          body = refined.body;
+          this.__br.body = refined.body;
         }
       }
 
@@ -679,7 +705,7 @@
       const isSearch=isSearchRequest(this.__br.url,this.__br.method);
       if(isSearch&&kqlcntPlan&&!this.__brKqlcnt)rejectedSearch(this.__br.body,kind);
       if(isSearch){
-        searchStarted(this.__brKqlcnt,this.__brQueryIndex,this.__br.body);
+        searchStarted(this.__brKqlcnt,this.__brQueryIndex,this.__br.body,this.__brRefined?.target);
         this.addEventListener('loadend',searchSettled,{once:true});
       }
       const onFailure=()=>{
@@ -702,11 +728,11 @@
         if (this.__brKqlcnt) {
           try {
             post('KQLCNT_PAGE', {
-              planId: this.__brKqlcnt, queryIndex: this.__brQueryIndex, sourcePageIndex:nativePageIndex(this.__br.body),
+              planId: this.__brKqlcnt, queryIndex: this.__brQueryIndex, sourcePageIndex:nativePageIndex(this.__br.body,this.__brRefined?.target),
               ok: this.status >= 200 && this.status < 300,
               status: this.status,
               retryAfter: this.status === 429 ? (this.getResponseHeader?.('retry-after') || '').slice(0, 100) : '',
-              data: planResponseData(data)
+              ...planPageData(data, this.__brRefined)
             });
           } catch {
             post('KQLCNT_PAGE', { planId: this.__brKqlcnt, queryIndex: this.__brQueryIndex, ok: false,
@@ -764,15 +790,23 @@
    * lib/bbmt.js — nơi có kiểm thử — nên ở đây chỉ việc gắn vào, giữ nguyên
    * phân trang mà giao diện e-GP đang dùng.
    */
-  function nativePageIndex(body){
+  /* MỤC TIÊU trong thân yêu cầu: phần tử nào của mảng mang tiêu chí của lượt
+     tra cứu (null = thân là đối tượng, không bọc mảng). Xem refineEnvelopes. */
+  function parseBody(body) {
+    let parsed = JSON.parse(body);
+    if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+    return parsed;
+  }
+
+  function nativePageIndex(body, target = 0){
     try{
-      let parsed=JSON.parse(body);
-      if(typeof parsed==='string')parsed=JSON.parse(parsed);
-      const value=(Array.isArray(parsed)?parsed[0]:parsed)?.pageNumber;
+      const parsed=parseBody(body);
+      const value=(Array.isArray(parsed)?parsed[target??0]:parsed)?.pageNumber;
       return value!==null&&value!==undefined&&value!==''&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
     }catch{return null;}
   }
 
+  /* Trả về { body, target, batch } khi gắn được tiêu chí; null nếu không đụng. */
   function refineKqlcntBody(url, method, rawBody) {
     if (!kqlcntPlan || !kqlcntPlan.query || !rawBody) return null;
     if (!isSearchRequest(url, method) || !validQuery(kqlcntPlan.query)) return null;
@@ -786,32 +820,103 @@
       let inner;
       try { inner = JSON.parse(parsed); } catch { return null; }
       const refined = refineEnvelopes(inner);
-      return refined === null ? null : JSON.stringify(JSON.stringify(refined));
+      return refined === null ? null : { ...refined, body: JSON.stringify(JSON.stringify(refined.value)) };
     }
     const refined = refineEnvelopes(parsed);
-    return refined === null ? null : JSON.stringify(refined);
+    return refined === null ? null : { ...refined, body: JSON.stringify(refined.value) };
   }
 
+  /* Một "phong bì" truy vấn tìm kiếm của e-GP: đối tượng có `query` là mảng
+     các đối tượng. */
+  function isSearchEnvelope(env) {
+    return isPlainObject(env) && Array.isArray(env.query) && env.query.length >= 1
+      && env.query.length <= 5 && env.query.every(isPlainObject);
+  }
+
+  /* Loại bản ghi mà một phong bì đang hỏi (bộ lọc `type`), nếu đọc được. */
+  function envelopeType(env) {
+    const q = isSearchEnvelope(env) && env.query.length === 1 ? env.query[0] : null;
+    if (!q || !Array.isArray(q.filters)) return null;
+    const types = q.filters.filter((f) => isPlainObject(f) && f.fieldName === 'type');
+    if (types.length !== 1 || !Array.isArray(types[0].fieldValues) || types[0].fieldValues.length !== 1) return null;
+    return String(types[0].fieldValues[0]);
+  }
+
+  const envelopePage = (env) => {
+    const n = Number(env?.pageNumber);
+    return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+  };
+
   /* Các dạng thân yêu cầu tìm kiếm được nhận:
-   *   [ {…} ]            — dạng e-GP dùng, ĐÃ CHẠY trên e-GP thật mof.gov.vn
-   *                        (bản tác giả 4.17.1, 20/10/2026: 156/156 bản ghi);
+   *   [ {…} ]            — dạng e-GP dùng tới tháng 12/2026, ĐÃ CHẠY trên e-GP
+   *                        thật mof.gov.vn (bản tác giả 4.17.1: 156/156 bản ghi);
+   *   [ {…}, {…}, {…} ]  — 4.25.2: e-GP (19/12/2026, ảnh chụp người dùng) gửi
+   *                        NHIỀU truy vấn trong một yêu cầu, mỗi phần tử có
+   *                        {pageSize,pageNumber,query[1]}, và KHÔNG còn gửi dạng
+   *                        một phần tử nữa — mọi thao tác đều ra dạng này;
    *   {…, query:[…]}     — cùng nội dung nhưng không bọc mảng (phòng xa).
-   * Mảng NHIỀU phần tử thì KHÔNG đụng: đó thường là yêu cầu đếm/thống kê của
-   * trang; nhét tiêu chí vào sẽ biến nó thành "trang đầu" giả của lượt tra cứu.
-   * Dạng phòng xa BẮT BUỘC đã có `query` dạng mảng. */
+   *
+   * Mảng nhiều phần tử (CHỈ khi mọi phần tử đều là phong bì truy vấn):
+   *   - Có ĐÚNG MỘT phần tử hỏi cùng loại bản ghi với lượt tra cứu (bộ lọc
+   *     `type`) → chỉ thay tiêu chí của phần tử đó; các phần tử khác giữ nguyên
+   *     để trang e-GP vẫn chạy bình thường. Kết quả đọc ở đúng vị trí đó.
+   *   - Không xác định được (không phần tử nào, hoặc nhiều phần tử cùng loại)
+   *     → thay tiêu chí của MỌI phần tử. Mọi câu trả lời khi đó đều là câu trả
+   *     lời cho tiêu chí của lượt tra cứu, nên đọc phần tử nào cũng không thể
+   *     nhầm sang dữ liệu khác. Đọc phần tử có số trang lớn nhất (phần tử mà
+   *     thanh phân trang e-GP đang điều khiển); bằng nhau thì phần tử đầu.
+   * Một yêu cầu HTTP vẫn chỉ cho ra một "trang" của lượt tra cứu. Yêu cầu ĐẾM
+   * gộp (mọi phần tử pageSize ≤ 1) thì không đụng — xem isCountBatch — nên
+   * không sinh trang đầu giả như mối lo của 4.17.2.
+   * Mảng có phần tử KHÔNG phải phong bì truy vấn thì không đụng (báo dạng lạ). */
   function refineEnvelopes(parsed) {
     const withPlan = (env) => ({ ...env, query: [kqlcntPlan.query], pageSize: String(kqlcntPlan.pageSize) });
-    if (Array.isArray(parsed)) return parsed.length === 1 && isPlainObject(parsed[0]) ? [withPlan(parsed[0])] : null;
-    return isPlainObject(parsed) && Array.isArray(parsed.query) ? withPlan(parsed) : null;
+    if (Array.isArray(parsed)) {
+      if (parsed.length === 1) return isPlainObject(parsed[0]) ? { value: [withPlan(parsed[0])], target: 0, batch: 1 } : null;
+      if (parsed.length < 2 || parsed.length > 10 || !parsed.every(isSearchEnvelope) || isCountBatch(parsed)) return null;
+      const wanted = filterValues(kqlcntPlan.query.filters, 'type')?.[0];
+      const same = parsed.map((env, i) => (envelopeType(env) === wanted ? i : -1)).filter((i) => i >= 0);
+      if (same.length === 1) {
+        const target = same[0];
+        return { value: parsed.map((env, i) => (i === target ? withPlan(env) : env)), target, batch: parsed.length, only: true };
+      }
+      let target = 0;
+      parsed.forEach((env, i) => { if (envelopePage(env) > envelopePage(parsed[target])) target = i; });
+      return { value: parsed.map(withPlan), target, batch: parsed.length, only: false };
+    }
+    return isPlainObject(parsed) && Array.isArray(parsed.query) ? { value: withPlan(parsed), target: null, batch: 0 } : null;
   }
 
   /* Phản hồi của lượt tra cứu về đúng dạng `{page:{content,…}}` mà content.js
-     đối soát; mở đúng một lớp `data` nếu máy chủ bọc thêm. Dạng khác đi nguyên
-     và bị báo là lỗi cấu trúc phản hồi, không bao giờ bị đọc nhầm. */
-  function planResponseData(data) {
+     đối soát; mở đúng một lớp `data` nếu máy chủ bọc thêm. Yêu cầu nhiều truy
+     vấn thì lấy đúng câu trả lời ở vị trí mục tiêu (mảng, hoặc mảng nằm trong
+     `data`/`responses`/`results`). Dạng khác đi nguyên và bị báo là lỗi cấu
+     trúc phản hồi, không bao giờ bị đọc nhầm. */
+  function unwrapPage(data) {
     if (isPlainObject(data) && !data.page && isPlainObject(data.data) && isPlainObject(data.data.page)) return data.data;
     return data;
   }
+
+  function planPageData(data, refined) {
+    if (!refined || !refined.batch || refined.batch === 1) {
+      return { data: unwrapPage(Array.isArray(data) && data.length === 1 && isPlainObject(data[0]) && data[0].page ? data[0] : data) };
+    }
+    let list = Array.isArray(data) ? data : null;
+    if (!list && isPlainObject(data)) {
+      for (const key of ['data', 'responses', 'results']) {
+        if (Array.isArray(data[key]) && data[key].length === refined.batch) { list = data[key]; break; }
+      }
+    }
+    if (list && list.length === refined.batch) return { data: unwrapPage(list[refined.target]) };
+    // Một câu trả lời duy nhất cho một yêu cầu nhiều truy vấn: chỉ tin được khi
+    // MỌI truy vấn đều mang tiêu chí của lượt tra cứu.
+    if (isPlainObject(data) && !refined.only) return { data: unwrapPage(data) };
+    return { data: null, schemaIssue: true,
+      failureReason: `e-GP gửi ${refined.batch} truy vấn trong một yêu cầu nhưng câu trả lời không tách được theo từng truy vấn `
+        + `(dạng trả lời: ${Array.isArray(data) ? `mảng[${data.length}]` : isPlainObject(data) ? 'đối tượng' : typeof data}); `
+        + 'tiện ích không đọc để tránh lấy nhầm dữ liệu. Hãy chụp màn hình gửi người bảo trì.' };
+  }
+
 
   window.addEventListener('message', (event) => {
     if (event.source !== window || event.data?.source !== CONTENT_SOURCE) return;

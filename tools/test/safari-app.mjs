@@ -505,6 +505,10 @@ variant('Trang e-GP có mã CHỐNG NHÚNG KHUNG (đòi chuyển cả cửa sổ
   assert.equal(await s.wk.url(), START_URL, 'tab Safari vẫn ở đúng trang ban đầu');
   assert.match(await s.diagnostics(), /Trang chính tự chuyển trang bị chặn: [1-9]/);
 });
+variant('e-GP GỘP 3 TRUY VẤN trong một yêu cầu tìm kiếm (dạng e-GP dùng từ 19/12/2026 — bản 4.25.1 báo "dạng mới mà tiện ích chưa biết")', 'autoload,shape=batch3', {}, async (st, s) => {
+  assert.match(s.mockLog(), /SEARCH page=0 [^\n]*\(gộp 3 truy vấn\) \| query\.filters=[^\n]*locations\.provCode/, 'tiêu chí được gắn vào chính yêu cầu gộp của trang e-GP');
+  assert.deepEqual(st.errors, []);
+});
 variant('e-GP CẤM eval (Content-Security-Policy) — dấu trang và mã tiêm vào e-GP tự chuyển sang thẻ script nội tuyến', 'autoload,csp', {}, async (st, s) => {
   assert.equal(st.mode.mode, 'frame');
   assert.equal(st.mode.evalBlocked, true, 'trang thật sự cấm eval, và phần mềm đã đi đường script nội tuyến');

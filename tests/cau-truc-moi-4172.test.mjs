@@ -90,15 +90,19 @@ test('đối tượng KHÔNG bọc mảng → gắn được tiêu chí, giữ n
   assert.equal(b.cua('KQLCNT_PAGE').at(-1).data.page.totalElements, 1);
 });
 
-test('mảng NHIỀU truy vấn (thường là yêu cầu đếm của trang) → KHÔNG nhét tiêu chí, gửi nguyên văn', () => {
-  /* 4.17.2 từng gắn tiêu chí vào mọi phần tử: một yêu cầu đếm sẽ thành "trang
-     đầu" giả của lượt tra cứu. Yêu cầu chính của e-GP thật là mảng MỘT phần tử. */
+test('mảng NHIỀU truy vấn → 4.25.2: e-GP 19/12/2026 chỉ còn gửi dạng này; gắn tiêu chí, đúng MỘT lần gửi', () => {
+  /* Đến 4.25.1 dạng này bị bỏ qua (lo yêu cầu đếm thành "trang đầu" giả). Ảnh
+     chụp người dùng 19/12/2026: mọi thao tác trên e-GP đều ra mảng[3]
+     {pageSize,pageNumber,query[1]} — bỏ qua nghĩa là không bao giờ tra cứu được.
+     Một yêu cầu HTTP vẫn chỉ cho ra MỘT trang của lượt tra cứu. Chi tiết:
+     tests/nhieu-truy-van-4252.test.mjs. */
   const b = trinhDuyet();
-  const body = JSON.stringify([NATIVE, { ...NATIVE, pageSize: 1 }]);
-  b.goiXHR(body);
-  assert.equal(b.sent.at(-1).body, body);
-  assert.equal(b.cua('KQLCNT_REQUEST_SENT').length, 0);
-  assert.equal(b.cua('KQLCNT_REQUEST_REJECTED').at(-1).reason, 'shape');
+  b.goiXHR(JSON.stringify([NATIVE, { ...NATIVE, pageSize: 1 }]));
+  const gui = JSON.parse(b.sent.at(-1).body);
+  assert.equal(gui.length, 2);
+  for (const env of gui) assert.deepEqual(env.query, [PLAN.query]);
+  assert.equal(b.cua('KQLCNT_REQUEST_SENT').length, 1);
+  assert.equal(b.cua('KQLCNT_REQUEST_REJECTED').length, 0);
 });
 
 test('chuỗi JSON lồng (mã hoá hai lần) → gắn được, gửi lại đúng hai lần mã hoá', () => {
@@ -171,7 +175,7 @@ test('yêu cầu KHÔNG có `query` (đếm, gợi ý…) → KHÔNG nhét tiêu
   const tron = JSON.stringify([NATIVE, { dem: true }]);
   b.goiXHR(tron);
   assert.equal(b.sent.at(-1).body, tron);
-  assert.match(b.cua('KQLCNT_REQUEST_REJECTED').at(-1).shape, /^mảng\[2\] \{pageSize,pageNumber,query\[1\]\}$/);
+  assert.match(b.cua('KQLCNT_REQUEST_REJECTED').at(-1).shape, /^mảng\[2\] \{pageSize,pageNumber,query\[1\]\} \| \{dem\}$/);
   assert.equal(b.cua('KQLCNT_REQUEST_REJECTED').at(-1).reason, 'shape');
 });
 

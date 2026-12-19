@@ -807,7 +807,7 @@
     while(page&&page.ok&&!kqCancelled&&kqPlan===plan){
       const envelope=page.data&&page.data.page;
       if(!envelope||!Array.isArray(envelope.content)){
-        schemaIssue=true;failureReason='Phản hồi e-GP không có bảng kết quả hợp lệ.';break;
+        schemaIssue=true;failureReason=(page.schemaIssue&&typeof page.failureReason==='string'&&page.failureReason.slice(0,500))||'Phản hồi e-GP không có bảng kết quả hợp lệ.';break;
       }
       const rows=envelope.content;
       const nextPages=count(envelope.totalPages),nextTotal=count(envelope.totalElements);

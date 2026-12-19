@@ -320,12 +320,12 @@ jobs:
           MOCK_CHAOS=autoload,nativeslow=3000,slow=2500 node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
           for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
           xvfb-run -a node tools/test/instant-results.mjs "$PWD/GiaoSuCuiBap"
-      - name: e-GP mới — yêu cầu phụ, yêu cầu đếm gộp, trang phát chậm, dạng phòng xa
+      - name: e-GP mới — yêu cầu phụ, yêu cầu đếm gộp, trang phát chậm, dạng phòng xa, gộp 3 truy vấn (19/12/2026)
         env:
           MOCK_PORT: '9443'
           MOCK_LOG: ${{ runner.temp }}/mock.log
         run: |
-          for dang in shape=obj shape=double shape=blob side sidemulti wrap slowfire=6000,side,sidemulti shape=obj,side,sidemulti,wrap; do
+          for dang in shape=obj shape=double shape=blob side sidemulti wrap slowfire=6000,side,sidemulti shape=obj,side,sidemulti,wrap shape=batch3 shape=batch3t shape=batch3,side,sidemulti,wrap; do
             pkill -f "node tools/test/mock-egp.mjs" || true; sleep 1
             : > "$MOCK_LOG"
             MOCK_CHAOS="autoload,busy,$dang" node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &

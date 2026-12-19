@@ -225,6 +225,9 @@ function datasetFor(env) {
  *                 xem câu báo lỗi có nói rõ dạng).
  *   side        : mỗi lần tìm, trang phát thêm một yêu cầu PHỤ không có query.
  *   sidemulti   : …và một yêu cầu ĐẾM gộp nhiều truy vấn (mảng 2 phần tử).
+ *   shape=batch3: 4.25.2 — yêu cầu tìm kiếm CHÍNH là mảng 3 truy vấn giống hệt
+ *                 nhau {pageSize,pageNumber,query[1]} (ảnh chụp e-GP 19/12/2026).
+ *   shape=batch3t: như trên nhưng mỗi truy vấn hỏi một loại bản ghi (bộ lọc type).
  *   slowfire=N  : yêu cầu chính rời trình duyệt chậm N ms sau thao tác (luồng
  *                 chính trang e-GP mới bận) — cùng side tái hiện lỗi 4.17.1.
  *   wrap        : phản hồi bọc thêm lớp {success,data:{page}}.
@@ -246,7 +249,7 @@ function datasetFor(env) {
  *   rawskew     : phien-ban.json ghi mã băm của một bản KHÁC tệp cuibap.js đang phát (hai tệp
  *                 chưa kịp đồng bộ trên máy chủ phân phối).
  *   real        : dữ liệu giống thật (mock-real.mjs): tên dài, 34 tỉnh/thành kèm tên cũ, lọc thật theo mã tỉnh. */
-const SHAPE = (String(process.env.MOCK_CHAOS || '').match(/shape=([a-z]+)/) || [])[1] || '';
+const SHAPE = (String(process.env.MOCK_CHAOS || '').match(/shape=([a-z0-9]+)/) || [])[1] || '';
 const CHAOS = Object.fromEntries(String(process.env.MOCK_CHAOS || '').split(',').filter(Boolean)
   .map((part) => { const [k, v] = part.split('='); return [k.trim(), v === undefined ? true : Number(v)]; }));
 let chaosSeed = Number(CHAOS.seed || 1), searchCount = 0, cutCount = 0, mutateCount = 0, lotOpenCount = 0;
@@ -422,12 +425,16 @@ const server = https.createServer(
       let body = '';
       req.on('data', (c) => (body += c));
       req.on('end', () => {
-        let env = {}, nhieu = 0;
+        let env = {}, nhieu = 0, envs = [];
         try {
           let parsed = JSON.parse(body);
           if (typeof parsed === 'string') parsed = JSON.parse(parsed);
-          if (Array.isArray(parsed)) nhieu = parsed.length;
-          env = (Array.isArray(parsed) ? parsed[0] : parsed) || {};
+          if (Array.isArray(parsed)) { nhieu = parsed.length; envs = parsed; }
+          /* Nhiều truy vấn trong một yêu cầu (4.25.2, e-GP 19/12/2026): ghi nhật ký
+             theo truy vấn mang nhiều bộ lọc nhất — truy vấn của lượt tra cứu nếu có. */
+          env = (Array.isArray(parsed)
+            ? parsed.reduce((a, b) => ((b?.query?.[0]?.filters || []).length > (a?.query?.[0]?.filters || []).length ? b : a), parsed[0])
+            : parsed) || {};
         } catch {}
         if (!Array.isArray(env.query)) {
           // Yêu cầu phụ (thống kê/gợi ý) — không phải danh sách.
@@ -457,14 +464,22 @@ const server = https.createServer(
         const macDinh = !(env.query?.[0]?.filters || []).length;
         const delay = (searchCount === 1 && CHAOS.firstslow ? CHAOS.firstslow : 0)
           + (macDinh && CHAOS.nativeslow ? CHAOS.nativeslow : 0) + (CHAOS.slow || 0);
-        // Yêu cầu đếm gộp nhiều truy vấn ghi riêng, để kịch bản không đếm nhầm là lượt tra cứu.
-        console.log(`[mock] ${nhieu > 1 ? 'SEARCH-DEM' : 'SEARCH'} page=${page} size=${size} -> ${content.length}/${data.length} bản ghi` +
+        // Yêu cầu đếm gộp nhiều truy vấn (mọi phần tử xin ≤ 1 bản ghi) ghi riêng, để kịch bản không đếm nhầm là lượt tra cứu.
+        const demGop = nhieu > 1 && envs.every((e) => Number(e?.pageSize) <= 1);
+        console.log(`[mock] ${demGop ? 'SEARCH-DEM' : 'SEARCH'} page=${page} size=${size} -> ${content.length}/${data.length} bản ghi` +
+          (nhieu > 1 && !demGop ? ` (gộp ${nhieu} truy vấn)` : '') +
           (delay ? ` (chậm ${delay} ms)` : '') +
           (env.query ? ` | query.filters=${(env.query[0]?.filters || []).map((f) => f.fieldName).join(',')}` : ''));
         setTimeout(() => {
         res.writeHead(200, { 'content-type': 'application/json;charset=UTF-8' });
         const ket = { page: { content, totalPages: Math.ceil(data.length / size), totalElements: data.length, currentPage: page, pageSize: size } };
-        res.end(JSON.stringify(nhieu > 1 ? [ket, { page: { content: [], totalPages: 0, totalElements: 0 } }]
+        /* Nhiều truy vấn: trả lời TỪNG truy vấn theo đúng thứ tự, mỗi truy vấn theo
+           bộ lọc và phân trang của chính nó. */
+        const ketCua = (e) => {
+          const sz = Number(e?.pageSize || 10), pg = Number(e?.pageNumber ?? 0), d = datasetFor(e || {});
+          return { page: { content: d.slice(pg * sz, pg * sz + sz), totalPages: Math.ceil(d.length / sz), totalElements: d.length, currentPage: pg, pageSize: sz } };
+        };
+        res.end(JSON.stringify(nhieu > 1 ? envs.map(ketCua)
           : CHAOS.wrap ? { success: true, data: ket } : ket));
         }, delay);
       });

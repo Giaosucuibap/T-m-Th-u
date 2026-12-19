@@ -80,6 +80,11 @@ function call(){
     .map((t) => ({ pageNumber: 0, pageSize: '1', query: [{ index: 'es-contractor-selection', filters: [{ fieldName: 'type', searchType: 'in', fieldValues: [t] }] }] }))));
   const body = CHAOS.shape === 'obj' ? JSON.stringify(env)
     : CHAOS.shape === 'multi' ? JSON.stringify([env, { ...env, pageSize: '1' }])
+    /* batch3: e-GP 19/12/2026 — MỌI yêu cầu tìm kiếm là mảng 3 truy vấn
+       {pageSize,pageNumber,query[1]}. batch3t: mỗi truy vấn hỏi một loại bản ghi. */
+    : CHAOS.shape === 'batch3' ? JSON.stringify([env, env, env])
+    : CHAOS.shape === 'batch3t' ? JSON.stringify(['es-plan-project-p', 'es-notify-contractor', 'es-contractor-other']
+      .map((t) => ({ ...env, query: [{ index: 'es-contractor-selection', filters: [{ fieldName: 'type', searchType: 'in', fieldValues: [t] }] }] })))
     : CHAOS.shape === 'double' ? JSON.stringify(JSON.stringify([env]))
     : CHAOS.shape === 'blob' ? new Blob([JSON.stringify([env])], { type: 'application/json' })
     : CHAOS.shape === 'form' ? new URLSearchParams({ q: JSON.stringify(env) })

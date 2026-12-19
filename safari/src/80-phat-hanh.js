@@ -471,13 +471,29 @@ async function deferRelease(build) {
 }
 
 /** Báo cho người dùng một bản mới vừa về máy. `ui`: giao diện đang hiện (của bản này hoặc của bản được trao quyền). */
+/* Lời báo "Có bản mới": tối đa 3 ý đầu của ghi chú phát hành, lấy trọn từng ý vừa khung (hộp báo cắt ở 400 ký tự), rồi
+ * LUÔN kết bằng câu "Bản mới chỉ thay khi anh đồng ý." — ghi chú dài không được đẩy câu đó ra khỏi khung. */
+const UPDATE_TAIL = 'Bản mới chỉ thay khi anh đồng ý.';
+function updateMessage(notes) {
+  const room = 400 - UPDATE_TAIL.length - 1;
+  const parts = [];
+  for (const line of (Array.isArray(notes) ? notes : []).slice(0, 3)) {
+    const text = String(line || '').trim();
+    if (!text) continue;
+    const used = parts.join(' ').length;
+    if (used + (parts.length ? 1 : 0) + text.length <= room) parts.push(text);
+    else { if (!parts.length) parts.push(`${text.slice(0, room - 1).trimEnd()}…`); break; }
+  }
+  return `${parts.join(' ') || 'Bản mới đã tải về máy.'} ${UPDATE_TAIL}`;
+}
+
 function announceUpdate(result, ui) {
   if (!result || !result.fresh || !ui || typeof ui.toast !== 'function') return;
   try {
     if (result.pinned) return;                                   // người dùng đã chọn ở lại bản cũ: không nhắc mỗi lần có bản mới
     if (result.auto) { ui.toast({ id: 'ban-moi', title: `Đã tải bản ${result.version} về máy`, message: 'Bản mới sẽ được dùng từ lần mở Cùi Bắp kế tiếp.', seconds: 12 }); return; }
     ui.toast({ id: 'ban-moi', sticky: true, title: `Có bản mới ${result.version}`,
-      message: `${(result.notes || []).slice(0, 3).join(' ') || 'Bản mới đã tải về máy.'} Bản mới chỉ thay khi anh đồng ý.`,
+      message: updateMessage(result.notes),
       buttons: ['Cập nhật', 'Để sau'],
       onButton: (index) => {
         if (index === 0) void switchRelease('newest').then(() => reloadForRelease(ui, `Đã chọn bản ${result.version}`), (error) => ui.toast({ title: 'Chưa đổi được sang bản mới', message: String(error && error.message || error) }));
