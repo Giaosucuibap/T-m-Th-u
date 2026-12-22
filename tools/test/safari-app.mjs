@@ -1784,6 +1784,10 @@ numbered('LOGO ĐẶT SẴN trong gói cài: có ngay từ lần mở đầu, kh
       await s.wk.goto(START_URL);
       await s.tap2(); await t.up();
       assert.deepEqual(await shellBrand(), { name: 'Giáo Sư Cùi Bắp', splashLogo: '', splashTitle: 'Giáo Sư Cùi Bắp' });
+      // Như ở bước đầu: thanh điều hướng do TRANG tự dựng sau khi khung của nó tải xong. Đọc ngay sau khi mở lại thì trên
+      // máy chậm có lượt chưa kịp có (CI 22/12/2026, việc 157727843585; máy bận 16 tiến trình trên 4 nhân: hỏng 6/6 lượt).
+      // Chờ nó CÓ MẶT rồi so ngay lần đọc đầu — nếu logo công ty còn loé lên trước khi về dấu Cùi Bắp thì vẫn bắt được.
+      await s.until(async () => (await side()) !== null, 10000, 'thanh điều hướng sau khi mở lại');
       assert.equal((await side()).mark, true);
     });
     await step('"Hiện lại logo đặt sẵn" → về logo đặt sẵn; máy tự nạp tên riêng thì tên của máy thắng; "Bỏ logo của tôi" đưa máy về logo đặt sẵn', async () => {
