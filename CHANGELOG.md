@@ -9,6 +9,14 @@ Ban Thủy lợi 1, 7, 10 vào luôn nhé").
 
 Kết quả: **781 → 788 tên** — thêm 3 Ban hiện hành và 4 tên cũ. 781 bản ghi theo tỉnh và 57 mã e-GP đã đối chiếu giữ nguyên.
 
+**Kênh ổn định của bản Safari:** 4.25.5 · bản dựng `d4bc3ea4a26f`.
+- Tệp phát hành: 4.486.328 byte, SHA-256 `48f84e2d…b611`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên sáng 23/12/2026 (giờ Việt Nam), sau khi CI đạt trên `742fd24`: Linux, Windows, Chromium, Safari mỗi loại hai lượt; bài đầu-cuối
+  Safari 204/204 ở cả hai lượt, có nâng cấp từ đúng tệp 4.25.4 đã phát hành; máy mô phỏng iPad (lượt đầu GitHub không có máy Mac nhận việc,
+  chưa chạy bước nào, chạy lại một lần).
+- Trùng từng byte với tệp mà các bài đầu-cuối tại chỗ (204/204) đã chạy. Trên kênh chỉ `cuibap.js` và `phien-ban.json` đổi.
+- Máy đang dùng bản cũ sẽ thấy hộp "Có bản mới" và được hỏi trước khi cập nhật.
+
 ### Thêm
 
 - **Ban Thủy lợi 1, 7, 10.** Đây là Ban của Bộ, mỗi Ban làm chủ đầu tư ở nhiều tỉnh, nên hiện trong gợi ý của từng tỉnh mình phụ
