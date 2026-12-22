@@ -33,13 +33,13 @@ const shortNames = name => /^ban quản lý dự án\s/iu.test(name)
  * commune-level boards (xã, phường, đặc khu), and old names last. Some boards do
  * not say which they are: "… xây dựng Tô Châu" belongs to a ward (the record says
  * so), "… xây dựng Buôn Hồ" to a former district (named after a place only). */
-const COMMUNE_NAME=/(?:^|\s)(?:xã|phường|đặc khu)\s/iu;
+export const isCommuneBoard = entry => entry?.organizationLevel==='commune-board'||/(?:^|\s)(?:xã|phường|đặc khu)\s/iu.test(String(entry?.name||''));
 const REGIONAL_NAME=/dự án(?: đầu tư xây dựng)?(?: và phát triển quỹ đất)? khu vực(?:\s|$)/iu;
 const PROVINCE_WIDE_NAME=/công trình|\ssố\s+\d/iu;
 const boardRank = entry => {
   const name=String(entry?.name||''), level=entry?.organizationLevel;
   if(entry?.former)return 3;
-  if(level==='commune-board'||COMMUNE_NAME.test(name))return 2;
+  if(isCommuneBoard(entry))return 2;
   if(['subordinate-board','specialized-board'].includes(level)||REGIONAL_NAME.test(name))return 1;
   return PROVINCE_WIDE_NAME.test(name)||directoryFold(name).includes(provinceIdentity(entry?.provinceName))?0:1;
 };

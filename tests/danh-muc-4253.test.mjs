@@ -343,6 +343,38 @@ test('ô chọn xã/phường: Ban tên cũ mang chữ "(tên cũ)" ngay trong d
   assert.equal(investor.value, 'Ban Quản lý dự án đầu tư xây dựng Đồng Nai; Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông Đồng Nai');
 });
 
+/** Ô "Xã / Phường / Ban QLDA" với phần trả lời cho sẵn; trả về các dòng gợi ý theo đúng thứ tự. */
+async function openWardPicker(province, answer) {
+  const list = { innerHTML: '' }, hint = { textContent: '' };
+  const ward = { value: '', setCustomValidity() {}, dispatchEvent() {} }, investor = { value: '', selectionStart: 0, dispatchEvent() {} };
+  const picker = createWardPicker({ province: { value: province }, ward, investor, list, hint, send: async () => answer });
+  await picker.load();
+  return { picker, ward, investor, hint, labels: [...list.innerHTML.matchAll(/value="([^"]*)"/g)].map((match) => match[1]) };
+}
+
+test('ô chọn xã/phường: Ban của tỉnh trước, rồi xã/phường, rồi Ban cấp xã và tên cũ — 126 Ban cấp xã của Hà Nội không đẩy xã/phường đi', async () => {
+  const ward = (name, i) => ({ name, code: `0${i}`, parentCode: '01', current: true });
+  const hanoi = await openWardPicker('Thành phố Hà Nội', { ok: true, wardIdentities: [ward('Phường Ba Đình', 1), ward('Xã Sóc Sơn', 2)], organizationOptions: inProvince('Hà Nội') });
+  assert.equal(hanoi.labels.length, 132);
+  assert.ok(hanoi.labels.slice(0, 4).every((label) => /^Ban QLDA · .+ Hà Nội · Thành phố Hà Nội · /.test(label) && !/ (?:xã|phường) /.test(label)), hanoi.labels.slice(0, 4).join('\n'));
+  assert.deepEqual(hanoi.labels.slice(4, 6), ['Phường Ba Đình · mã 01 · tỉnh 01 · hiện hành', 'Xã Sóc Sơn · mã 02 · tỉnh 01 · hiện hành']);
+  assert.ok(hanoi.labels.slice(6).every((label) => / - hạ tầng (?:xã|phường) /.test(label)));
+  const dongnai = await openWardPicker('Thành phố Đồng Nai', { ok: true, wardIdentities: [ward('Phường Trấn Biên', 1)], organizationOptions: inProvince('Đồng Nai') });
+  assert.deepEqual(dongnai.labels.map((label) => /tên cũ/.test(label) ? 'cũ' : /^Ban QLDA/.test(label) ? 'Ban' : 'xã'), ['Ban', 'Ban', 'Ban', 'xã', 'cũ', 'cũ']);
+});
+
+test('ô chọn xã/phường: e-GP chưa trả danh mục thì vẫn nói rõ lỗi và vẫn chọn được Ban QLDA có sẵn', async () => {
+  const down = await openWardPicker('Thành phố Đồng Nai', { ok: false, message: 'Chưa lấy đủ danh mục xã/phường của tỉnh đã chọn: HTTP 503', organizationOptions: inProvince('Đồng Nai') });
+  assert.match(down.hint.textContent, /^e-GP chưa trả được danh mục xã\/phường \(HTTP 503\)\..* Vẫn chọn được 5 Ban QLDA trong ô này\.$/);
+  assert.equal(down.labels.length, 5);
+  down.ward.value = down.labels[1];
+  assert.deepEqual(down.picker.read(), { ward: '' });
+  assert.equal(down.investor.value, 'Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông Đồng Nai');
+  const nothing = await openWardPicker('Tỉnh Không Có', { ok: false, message: 'HTTP 503', organizationOptions: [] });
+  assert.equal(nothing.labels.length, 0);
+  assert.doesNotMatch(nothing.hint.textContent, /Vẫn chọn được/);
+});
+
 test('công cụ cập nhật: từ chối đợt rà sai, không ghi nửa chừng', () => {
   const base = { provinces: ['Tỉnh A', 'Tỉnh B'], coverage: {}, entries: [
     { id: 'a-ban-quan-ly-mot', provinceName: 'Tỉnh A', name: 'Ban Quản lý dự án Một', legalName: 'Ban Quản lý dự án Một', status: 'established', taxCode: null, eGpCode: 'vn0123456789', egpCodeVerified: true, egpProof: { reference: 'IB1' }, sources: [{ url: 'https://a.gov.vn/1', title: 't', date: '2026-01-01', kind: 'legal-decision' }] },

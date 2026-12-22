@@ -212,6 +212,15 @@ test('415 AREA_OPTIONS returns all 31 sourced Lâm Đồng boards separately fro
   assert.equal(h.calls.network.length,0);
 });
 
+test('4.25.4 e-GP chưa trả danh mục xã/phường: vẫn báo lỗi, nhưng kèm Ban QLDA có sẵn trong phần mềm',async()=>{
+  const h=await harness({areas:null,wardCatalog:{}}),r=await h.send('AREA_OPTIONS',{province:'Thành phố Đồng Nai'});
+  assert.equal(r.ok,false);assert.match(r.message,/Chưa lấy đủ danh mục xã\/phường/);
+  assert.equal(r.wardIdentities,undefined,'không bịa xã/phường');
+  assert.deepEqual(r.organizationOptions.map(e=>e.name.replace(/^Ban Quản lý dự án /,'')),['Đầu tư xây dựng Công trình dân dụng thành phố Đồng Nai','Đầu tư xây dựng Công trình giao thông thành phố Đồng Nai','Đầu tư xây dựng Công trình nông nghiệp thành phố Đồng Nai','đầu tư xây dựng thành phố Đồng Nai','khu vực']);
+  assert.match(r.organizationCoverage.text,/^5 đơn vị có nguồn trong danh mục/);
+  const unknown=await h.send('AREA_OPTIONS',{province:'Tỉnh Không Có'});
+  assert.equal(unknown.ok,false);assert.deepEqual(unknown.organizationOptions,[]);
+});
 test('415 AREA_OPTIONS and directory suggestions do not leak Lâm Đồng organizations into another province',async()=>{
   const h=await harness(),area=await h.send('AREA_OPTIONS',{province:'Tỉnh Đồng Nai'});
   assert.equal(area.ok,true,area.message);assert.deepEqual(area.wards,['Xã Long Thành']);

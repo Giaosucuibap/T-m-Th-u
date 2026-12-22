@@ -20,6 +20,10 @@ Kết quả: **278 → 774 bản ghi** — 667 Ban hiện hành và 107 tên cũ
   mỗi Ban hai dòng; đầu khung ghi số gợi ý và nhắc cuộn xuống khi còn. Đo bằng nhân Safari: chọn Đồng Nai thấy cùng lúc 5/5 dòng
   trên iPad, 4/5 trên iPhone. Hiện tới 40 Ban một lượt (trước là 20) nên Lâm Đồng ra đủ 31. Dùng chung cách đặt chỗ với ô chọn
   tỉnh: không tràn màn hình, không nằm dưới bàn phím. Đã xem ở cả 9 trang có ô này, ba cỡ màn hình.
+- **Ô "Xã / Phường / Ban QLDA"** (Kế hoạch, Tìm gói, Thị trường, Bộ săn) cũng liệt kê Ban nên sửa cùng lúc: khung rộng tới 600 px
+  (trước 300 px), cuộn được tới 300 dòng (trước 80). Ban của tỉnh và Ban khu vực đứng đầu, rồi xã/phường, rồi Ban cấp xã và tên cũ —
+  Hà Nội nay có 126 Ban cấp xã, xếp như cũ thì mở ô ra không thấy xã/phường nào. Khi e-GP chưa trả danh mục xã/phường, ô này vẫn
+  báo lỗi như cũ nhưng vẫn chọn được Ban, vì danh mục Ban nằm sẵn trong phần mềm.
 - **Chọn đúng Ban mà vẫn sót hồ sơ.** Đồng Nai, Bắc Ninh, Quảng Ninh vừa đổi từ tỉnh sang thành phố: hồ sơ đăng trước đó trên
   e-GP ghi "… **tỉnh** Đồng Nai", danh mục ghi "… **thành phố** Đồng Nai", mà e-GP đòi khớp mọi chữ. Nay tên gửi lên ô tìm bỏ
   chữ "tỉnh"/"thành phố" đứng trước tên tỉnh, nên hồ sơ ghi "tỉnh", "thành phố" hay "TP." đều ra. Đo trên 67 Ban tìm theo tên

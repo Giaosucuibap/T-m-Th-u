@@ -26,6 +26,8 @@ const defaultSend = (type, payload) => chrome.runtime.sendMessage({ type, payloa
 const bareName = (value) => String(value || '').replace(/^(?:Tỉnh|Thành phố|TP\.?)\s+/i, '').trim();
 /** Danh sách gợi ý không hẹp hơn mức này (px CSS) khi còn chỗ — đủ cho "Tỉnh Lâm Đồng · gồm tỉnh Bình Thuận cũ…". */
 const POP_WIDTH = 300;
+/** Ô xã/phường còn liệt kê Ban QLDA, tên dài 60–90 chữ: khung cỡ như ô Chủ đầu tư, và mở ra là cuộn được hết một tỉnh. */
+const WARD_POP = { width: 600, least: 380, tallest: 560, rows: 300 };
 const controllers = new WeakMap();
 let serial = 0;
 
@@ -168,12 +170,12 @@ export function attachSuggest(input, { kind = 'plain', multi = false, bare = fal
   const valueOf = (option) => (bare ? bareName(option.value) : option.value);
 
   function place() {
-    placePop(input, host, pop);
+    placePop(input, host, pop, kind === 'ward' ? WARD_POP.width : POP_WIDTH);
     clear.style.top = `${input.offsetTop}px`; clear.style.height = `${input.offsetHeight}px`; clear.style.left = `${input.offsetLeft + input.offsetWidth - clear.offsetWidth}px`;
   }
   function size(allowScroll) {
     if (!open) return;
-    place(); fitPop(input, host, pop, { allowScroll });
+    place(); fitPop(input, host, pop, kind === 'ward' ? { allowScroll, least: WARD_POP.least, tallest: WARD_POP.tallest } : { allowScroll });
   }
 
   function render() {
@@ -205,7 +207,7 @@ export function attachSuggest(input, { kind = 'plain', multi = false, bare = fal
   }
   function refresh() {
     const typed = range().query;
-    items = kind === 'province' ? rankProvinces(options, typed) : rankPlain(options, typed);
+    items = kind === 'province' ? rankProvinces(options, typed) : rankPlain(options, typed, kind === 'ward' ? WARD_POP.rows : undefined);
     active = typed && items.length ? 0 : -1;
     render();
   }

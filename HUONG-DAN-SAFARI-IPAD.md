@@ -62,7 +62,8 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > **Cập nhật 22/12/2026 — bản 4.25.4.** Bản đang phát hành là **4.25.4**: danh mục Ban quản lý dự án có **774 tên** ở 34
 > tỉnh/thành, và chọn Ban không còn sót hồ sơ cũ.
 > - **Ô Chủ đầu tư:** khung gợi ý rộng hơn nhiều. Trước đây trên iPad mỗi lần chỉ thấy một Ban nên dễ tưởng tỉnh chỉ có một; nay chọn
->   Đồng Nai là thấy cả ba Ban mới cùng lúc. Đầu khung ghi có bao nhiêu gợi ý, còn thì cuộn xuống.
+>   Đồng Nai là thấy cả ba Ban mới cùng lúc. Đầu khung ghi có bao nhiêu gợi ý, còn thì cuộn xuống. Ô **Xã / Phường / Ban QLDA**
+>   bên cạnh cũng rộng như vậy: Ban của tỉnh đứng đầu, rồi tới xã, phường.
 > - **Đồng Nai, Bắc Ninh, Quảng Ninh** vừa đổi từ tỉnh sang thành phố. Hồ sơ cũ trên muasamcong ghi "tỉnh", hồ sơ mới ghi "thành
 >   phố"; nay chọn Ban là ra cả hai. Vì vậy ô Chủ đầu tư hiện tên không có chữ "tỉnh" hay "thành phố" — đó là đúng.
 > - Thêm Ban cấp xã, phường ở 27 tỉnh/thành (Hà Nội đủ 126 xã, phường).

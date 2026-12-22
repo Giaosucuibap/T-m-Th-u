@@ -1,4 +1,9 @@
 import { selectInvestorDirectoryEntry } from './investor-input.js';
+import { isCommuneBoard } from './lib/organization-directory.js';
+
+/** Ban của tỉnh, Ban khu vực đứng trước danh sách xã/phường; Ban cấp xã và tên cũ đứng sau. Hà Nội có 126 Ban cấp xã:
+ *  xếp hết lên đầu thì mở ô ra không thấy xã/phường nào. Gõ tên xã thì xã đó và Ban của xã đó đều ra. */
+const leading=o=>!o.former&&!isCommuneBoard(o);
 
 /** Shared UI selector: administrative identities and organization entries stay distinct. */
 export function wardCatalogErrorMessage(error){
@@ -44,6 +49,7 @@ export function createWardPicker({send,province,ward,list,hint,investor}){
     if(saved.length&&value===saved[0].name)return {ward:value,wardIdentities:saved};
     return {ward:value};
   };
+  const fill=()=>{list.innerHTML=[...organizations.filter(leading),...options,...organizations.filter(o=>!leading(o))].map(o=>`<option value="${esc(o.label)}"></option>`).join('');};
   async function load(){
     const id=++request,selectedProvince=province.value.trim();options=[];organizations=[];list.innerHTML='';
     if(!selectedProvince){hint.textContent='Chọn tỉnh trước để xem xã/phường và Ban QLDA có nguồn.';return;}
@@ -51,10 +57,15 @@ export function createWardPicker({send,province,ward,list,hint,investor}){
     try{
       const result=await send('AREA_OPTIONS',{province:selectedProvince});
       if(id!==request||province.value.trim()!==selectedProvince)return;
-      if(!result?.ok)throw new Error(result?.message||'Chưa lấy được danh mục xã/phường.');
+      organizations=investor?(result?.organizationOptions||[]).filter(o=>o.name&&o.queryValue).map(o=>({...o,label:`Ban QLDA · ${o.name}${o.former?' (tên cũ)':''} · ${o.provinceName}${o.eGpCode?' · mã e-GP '+o.eGpCode:' · tìm theo tên'}`})):[];
+      if(!result?.ok){
+        // Ban QLDA có sẵn trong phần mềm nên vẫn chọn được dù e-GP chưa trả danh mục xã/phường.
+        if(organizations.length)fill();
+        hint.textContent=wardCatalogErrorMessage(result?.message)+(organizations.length?` Vẫn chọn được ${organizations.length} Ban QLDA trong ô này.`:'');
+        return;
+      }
       options=(result.wardIdentities||[]).map(o=>({...o,label:`${o.name} · mã ${o.code} · tỉnh ${o.parentCode}${o.current?' · hiện hành':' · mã cũ'}`}));
-      organizations=investor?(result.organizationOptions||[]).filter(o=>o.name&&o.queryValue).map(o=>({...o,label:`Ban QLDA · ${o.name}${o.former?' (tên cũ)':''} · ${o.provinceName}${o.eGpCode?' · mã e-GP '+o.eGpCode:' · tìm theo tên'}`})):[];
-      list.innerHTML=[...organizations,...options].map(o=>`<option value="${esc(o.label)}"></option>`).join('');
+      fill();
       hint.textContent=[`${options.length} xã/phường · ${organizations.length} Ban QLDA. Chọn Ban sẽ thêm vào Chủ đầu tư; chọn xã dùng đúng cặp mã xã và tỉnh.`,result.organizationCoverage?.text].filter(Boolean).join(' ');
       const first=saved[0],picked=first&&options.find(o=>o.code===first.code&&o.parentCode===first.parentCode);
       if(picked&&ward.value.trim()===first.name)ward.value=picked.label;

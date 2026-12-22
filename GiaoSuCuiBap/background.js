@@ -1782,8 +1782,9 @@ async function getAreas({refresh=false}={}){
 async function getAreaOptions(payload={}){
   if(payload.provincesOnly||!String(payload.province||'').trim()){const r=await getProvincesOnly();return {...r,provinces:r.areas?directoryRuntime.provinceNames(currentProvinceNames(r.areas)):[],legacyProvinces:r.areas?legacyProvinceNames(r.areas):[]};}
   const res=await getWardAreas(payload.province,{refresh:Boolean(payload.refresh)});
-  if(!res.ok)return res;
   const organizations=await directoryRuntime.search({province:payload.province,officialOnly:true,limit:500});
+  // Danh mục Ban QLDA nằm sẵn trong phần mềm: e-GP chưa trả danh mục xã/phường thì vẫn gửi kèm Ban để chọn được.
+  if(!res.ok)return {...res,organizationOptions:organizations.entries,organizationCoverage:organizations.coverage};
   return {
     ok:true,
     fromCache:res.fromCache,

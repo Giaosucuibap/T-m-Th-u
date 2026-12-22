@@ -1034,7 +1034,13 @@ numbered('MÀN CẢM ỨNG — các trang của phần mềm: chỗ bấm từ 4
         assert.ok(box.seen.length >= 3 && ['dân dụng', 'giao thông', 'nông nghiệp'].every((word, i) => box.seen[i].includes(word)), `thấy cùng lúc ${box.seen.length} Ban: ${box.seen.join(' | ')}`);
         await s.ui(`[...D.querySelectorAll('.investor-directory-list [role="option"]')].find((o) => /giao thông/.test(o.textContent)).click(); return true;`);
         assert.equal(await s.ui('return D.getElementById("investor").value'), 'Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông Đồng Nai', 'tên gửi đi không mang chữ "thành phố" để ra cả hồ sơ ghi "tỉnh"');
-        console.log(`        danh sách Ban rộng ${box.rong}px, thấy cùng lúc ${box.seen.length}/${box.total}`);
+        // Ô "Xã / Phường / Ban QLDA" bên cạnh cũng liệt kê Ban: đủ rộng để đọc, ba Ban mới đứng đầu, rồi tới xã/phường, tên cũ sau cùng.
+        await s.ui(`const w = D.getElementById('ward'); w.value = ''; w.focus(); w.dispatchEvent(new W.Event('input', { bubbles: true })); return true;`);
+        const xa = await s.until(() => s.ui(`const l = D.getElementById(D.getElementById('ward').getAttribute('aria-controls')), rows = l && !l.hidden ? [...l.querySelectorAll('.sg-opt')] : []; if (rows.length < 6) return null;
+          const r = l.getBoundingClientRect(); return { rong: Math.round(r.width), trai: Math.round(r.left), phai: Math.round(r.right), khung: W.innerWidth, dong: rows.map((o) => o.querySelector('.sg-title').textContent) };`), 15000, 'danh sách xã/phường và Ban QLDA của Đồng Nai');
+        assert.ok(xa.rong >= (device === 'ipad' ? 560 : 300) && xa.trai >= 0 && xa.phai <= xa.khung + 1, JSON.stringify(xa));
+        assert.deepEqual(xa.dong.map((name, i) => /tên cũ/.test(name) ? 'cũ' : /^Ban /.test(name) ? ['dân dụng', 'giao thông', 'nông nghiệp'].findIndex((word) => name.includes(word)) : 'xã'), [0, 1, 2, 'xã', 'cũ', 'cũ'], xa.dong.join(' | '));
+        console.log(`        danh sách Ban rộng ${box.rong}px, thấy cùng lúc ${box.seen.length}/${box.total}; ô xã/phường rộng ${xa.rong}px`);
       });
       await step(`${name} · không còn chỗ bấm nào dưới 44 px trên các màn hình chính (kể cả khi mở danh mục và các khối thu gọn)`, async () => {
         const report = [];
