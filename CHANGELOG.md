@@ -47,8 +47,9 @@ Kết quả: **781 → 788 tên** — thêm 3 Ban hiện hành và 4 tên cũ. 7
   Ban 10, chưa thấy văn bản nêu tên các tỉnh này. Ghi chú của bản ghi nói rõ.
 - Ban Thủy lợi 2 và 4: mốc "tên cũ" ghi theo ngày ký Quyết định 1811/QĐ-TTg (23/8/2025, yêu cầu xong trước 01/01/2026), chưa đọc
   quyết định sáp nhập riêng của Bộ.
-- Chưa đưa vào Ban Thủy lợi 3 và 5: cuối năm 2025 Bộ còn nhắc tới, nhưng hai Ban không có trong danh sách đơn vị trực thuộc Bộ (Quyết định
-  1811/QĐ-TTg) và không thấy làm chủ đầu tư trong các bài Báo Đấu thầu năm 2026 đã đọc.
+- Chưa đưa vào Ban Thủy lợi 3 (Thanh Hóa) và Ban Thủy lợi 5 (Quảng Bình, Quảng Trị, Thừa Thiên Huế cũ): Quyết định 1811/QĐ-TTg yêu cầu kết thúc
+  hoạt động hai Ban này, chuyển việc cho hai công ty khai thác công trình Cửa Đạt và Tả Trạch. Không thấy hai Ban làm chủ đầu tư trong các
+  bài Báo Đấu thầu năm 2026 đã đọc.
 
 ## [4.25.4] — 2026-12-22
 

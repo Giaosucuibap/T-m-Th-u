@@ -331,7 +331,15 @@ sáp nhập Ban 2 và 4 vào Ban 1 (khoản 13), Ban 8 vào Ban 7 (khoản 14), 
 **Năm 2026 trên Báo Đấu thầu** (máy quét 2.896 bài): chỉ thấy Ban 1 (post200722, 208456, và 206820 đọc riêng), Ban 7 (207254, 214998,
 215184) và Ban 10 (203998, 204961, 211796, 212925); không bài nào nêu Ban số khác.
 
-**Chưa đưa vào:** Ban Thủy lợi 3 và 5 — cuối năm 2025 Bộ còn nhắc tới (Quyết định 5917/QĐ-BNNMT: Cửa Đạt, Tả Trạch) nhưng không có trong danh
-sách của Quyết định 1811 và không thấy trên Báo Đấu thầu năm 2026.
+**Chưa đưa vào: Ban Thủy lợi 3** (Thanh Hóa — 115/2006/QĐ-BNN) **và Ban Thủy lợi 5** (Quảng Bình, Quảng Trị, Thừa Thiên Huế cũ — 113/2006/QĐ-BNN). Khoản 5 điểm d Điều 3
+Quyết định 1811/QĐ-TTg giao Bộ hoàn thành việc lập Công ty TNHH MTV khai thác công trình Cửa Đạt và Công ty TNHH MTV khai thác công trình Tả
+Trạch, "kết thúc hoạt động" của hai Ban này. Cuối năm 2025 Bộ còn nhắc tới hai Ban (Quyết định 5917/QĐ-BNNMT); không thấy trên Báo Đấu thầu
+năm 2026. [TK] Báo nongnghiephuuco.vn: chủ đầu tư dự án nâng cấp hồ Tả Trạch chuyển từ Ban 5 sang Công ty Tả Trạch. Nếu người dùng cần tìm hồ
+sơ cũ ở Thanh Hóa, Quảng Trị, Huế thì thêm hai Ban này làm "tên cũ", kèm hai công ty.
+
+**Địa bàn Ban 1 — việc còn dở:** quyết định sáp nhập là 3563/QĐ-BNNMT [TK, nongnghiepmoitruong.vn], chưa đọc được nguyên văn (không có trên
+luatvietnam.vn ở các số cạnh 3564, 3565; trang báo nằm ngoài danh sách mạng được phép). [TK] Gói 11-TP1 của Ban 1 đăng 21/5/2026 ghi địa điểm Hà
+Nội và Hưng Yên (bidsfactory.com) — đọc được thì Hưng Yên hết là suy ra. [ĐỌC] Trạm bơm Lãng Sơn, Bắc Ninh do Ban 1 làm chủ đầu tư (Báo Đấu
+thầu 24/11/2025, post189351).
 
 **Chưa làm:** đối chiếu mã e-GP của ba Ban. Trang thuvienphapluat có nêu mã số thuế nhưng mã số thuế không phải mã e-GP nên không ghi vào.
