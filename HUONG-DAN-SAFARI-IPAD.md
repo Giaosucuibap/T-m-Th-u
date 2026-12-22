@@ -58,6 +58,16 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 >   **đúng tệp 4.25.1 đã phát hành**.
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
+>
+> **Cập nhật 22/12/2026 — bản 4.25.3.** Bản đang phát hành là **4.25.3**: rà lại danh mục Ban quản lý dự án của 34
+> tỉnh/thành (173 → 278 bản ghi).
+> - Chọn **Đồng Nai** nay ra 3 Ban giao thông, dân dụng, nông nghiệp; Ban cũ vẫn còn ở cuối danh sách, ghi **"(tên
+>   cũ)"**, để tìm kế hoạch đã đăng trước khi tách. Muốn không sót thì chọn cả Ban mới lẫn tên cũ.
+> - Thêm Ban cấp tỉnh ở 17 tỉnh/thành và 76 Ban cấp xã/phường, khu vực. Ban cấp tỉnh luôn hiện trước.
+> - Ban mới **chưa có mã e-GP**, phần mềm tìm theo tên. Nếu chọn Ban mà không ra kết quả, anh gõ tên ngắn hơn vào ô Chủ
+>   đầu tư (ví dụ "giao thông Đồng Nai").
+> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.25.3"** hiện ra, bấm **Cập nhật**.
+> - Nguồn của đợt rà: văn bản UBND/HĐND các tỉnh và tin của Báo Đấu thầu. **Chưa đối chiếu trên e-GP thật.**
 
 ## A. Cài một lần (khoảng 3 phút)
 

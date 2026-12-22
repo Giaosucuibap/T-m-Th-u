@@ -20,6 +20,18 @@ export const isEgpOrganizationCode = v => /^vn(?:[a-z]\w{5,}|\d{8,}(?:-\d+)?)$/i
 const safeSource = v => {try {const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}};
 const scopeNames = v => String(v||'').split(/[,;\n]+/).map(provinceIdentity).filter(Boolean);
 
+/** A bidding-newspaper report is not a government document: say which one
+ * the evidence is, so a press sighting is never shown as "official". */
+const PRESS_SOURCE_KINDS=new Set(['bidding-newspaper']);
+const sourceLabel = source => PRESS_SOURCE_KINDS.has(source?.kind)?'Theo Báo Đấu thầu':'Nguồn chính thức';
+/** Commune-level boards (xã, phường, đặc khu) are listed after the provincial
+ * ones: a province can have dozens of them and the provincial boards are the
+ * ones people look for first. */
+const boardRank = entry => entry?.former?2:/(?:^|\s)(?:xã|phường|đặc khu)\s/iu.test(String(entry?.name||''))?1:0;
+/** A reorganised board keeps its old name on everything it posted before the
+ * change. It stays selectable for that, never as a current organisation. */
+const formerDate = raw => /^\d{4}-\d{2}-\d{2}$/.test(String(raw?.supersededFrom||''))?String(raw.supersededFrom).split('-').reverse().join('/'):'';
+
 /** Official existence and an e-GP identity are separate evidence. A tax number
  * in a government PDF is never promoted into a portal code. */
 export function officialDirectoryEntries(data={}) {
@@ -37,10 +49,13 @@ export function officialDirectoryEntries(data={}) {
     const primary=sources.find(s=>s.date===desiredDate)||sources[0];
     const date=primary.date||desiredDate;
     const provinceAliases=unique([provinceName,provinceIdentity(provinceName),...codesForProvinceName(provinceName)]);
+    const former=formerDate(raw);
     return [{...raw,id:raw.id||`official:${provinceIdentity(provinceName)}:${legalKey(name)}`,kind:'organization',name,provinceName,provinceAliases,
       aliases:unique(array(raw.aliases).map(cleanText)),sources,status:'official',sourceUrl:primary.url,sourceDate:date,
       checkedAt:raw.verifiedAt||raw.reviewedAt||raw.checkedAt||data.checkedAt||'',eGpCode,queryValue:eGpCode||name,
-      evidenceLabel:`Nguồn chính thức${date?' · '+date:''}${eGpCode?' · mã e-GP đã đối chiếu':' · tìm theo tên; chưa xác nhận mã e-GP'}`}];
+      ...(former?{former:true}:{}),
+      evidenceLabel:former?`Tên cũ · đã tổ chức lại từ ${former} · chỉ để tìm hồ sơ đăng dưới tên này${eGpCode?' · mã e-GP đã đối chiếu':''}`
+        :`${sourceLabel(primary)}${date?' · '+date:''}${eGpCode?' · mã e-GP đã đối chiếu':' · tìm theo tên; chưa xác nhận mã e-GP'}`}];
   });
 }
 
@@ -121,11 +136,11 @@ export function createOrganizationDirectory(data={}, observations=[]) {
       const labels=i.labels;
       const score=!q?1:labels.some(l=>l===q)?100:labels.some(l=>l.startsWith(q))?80:i.words.some(words=>tokens.every(t=>words.some(w=>w.startsWith(t))))?50:0;
       return {entry:i.entry,score};
-    }).filter(i=>i.score).sort((a,b)=>b.score-a.score||(a.entry.status==='official'?0:1)-(b.entry.status==='official'?0:1)||a.entry.name.localeCompare(b.entry.name,'vi'));
+    }).filter(i=>i.score).sort((a,b)=>b.score-a.score||(a.entry.status==='official'?0:1)-(b.entry.status==='official'?0:1)||boardRank(a.entry)-boardRank(b.entry)||a.entry.name.localeCompare(b.entry.name,'vi'));
     const total=ranked.length, count=Math.min(Math.max(Number(limit)||20,1),500);
     const officialCount=candidates.filter(i=>i.entry.status==='official').length;
     return {ok:true,entries:ranked.slice(0,count).map(i=>i.entry),total,coverage:{officialCount,observedCount:candidates.filter(i=>i.entry.status==='observed').length,
-      checkedAt:data.checkedAt||'',text:`${officialCount} đơn vị có nguồn chính thức trong danh mục${data.checkedAt?' · rà soát '+data.checkedAt:''}. Danh mục không thay thế xác nhận pháp lý; mã e-GP được ghi riêng khi có hồ sơ đối chiếu.`}};
+      checkedAt:data.checkedAt||'',text:`${officialCount} đơn vị có nguồn trong danh mục (văn bản chính thức hoặc tin của Báo Đấu thầu)${data.checkedAt?' · rà soát '+data.checkedAt:''}. Danh mục không thay thế xác nhận pháp lý; mã e-GP được ghi riêng khi có hồ sơ đối chiếu.`}};
   }
   function resolve(value,province='') {
     const parsed=parseInvestorFilter(value);if(!parsed.ok)return parsed;

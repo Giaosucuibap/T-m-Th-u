@@ -226,3 +226,30 @@ Cách làm: (1) quét danh sách văn bản UBND 34 tỉnh/thành trên luatviet
   25 ban khu vực chuyển nguyên trạng về 25 UBND xã/phường từ 01/02/2026.
 - Cà Mau: chỉ đạo ngày 6/12/2025 thành lập các ban chuyên ngành, giải thể các ban khu vực.
 - Nghệ An: 13 xã phường đã lập Ban QLDA ĐTXD (xã Đô Lương, phường Trường Vinh…).
+
+---
+# PHẦN 3 — Kết quả đưa vào phần mềm (bản 4.25.3, 22/12/2026)
+
+Tệp chính thức của đợt rà: `tools/danh-muc/ra-soat-2026-12.json` (áp bằng `tools/danh-muc/cap-nhat-danh-muc.mjs`).
+Các ghi chú [TK] ở Phần 1 KHÔNG được dùng làm nguồn; chỉ dùng để biết phải đọc văn bản nào.
+
+Nguồn thứ hai tìm được trong lúc làm: **Báo Đấu thầu** (baodauthau.vn, cơ quan của Bộ Tài chính). Mục "Điểm tin kế hoạch
+lựa chọn nhà thầu một số gói thầu lớn ngày …" và "Cùng đọc hồ sơ mời thầu ngày …" ghi tên chủ đầu tư kèm tên tỉnh trong
+ngoặc, lấy từ Hệ thống mạng đấu thầu quốc gia. Đã tải 504 bài (29/8 → 22/12/2026), rút được 463 lượt nêu tên "Ban Quản lý…".
+Trang danh mục của báo chỉ hiện ~30 bài mới nhất; nút "Xem thêm" gọi api.baodauthau.vn (không nằm trong danh sách mạng được
+phép, không thử). Vì vậy danh sách bài lấy bằng cách đi theo liên kết giữa các bài và theo trang thẻ tên tỉnh.
+
+Quy tắc đã áp:
+- Ban cấp tỉnh: soát tay từng dòng; ưu tiên tên theo quyết định/nghị quyết của UBND/HĐND tỉnh, Báo Đấu thầu là nguồn phụ.
+  8 Ban cấp tỉnh chỉ có Báo Đấu thầu (Hà Nội 2, Hà Tĩnh 3, Quảng Ninh, Đà Nẵng, Cần Thơ) — ghi `kind: bidding-newspaper`.
+- Ban cấp xã/phường: lấy tự động, chỉ khi tên tỉnh nằm trong ngoặc ngay sau tên Ban; tên riêng 1–5 từ viết hoa.
+- Ban đã tổ chức lại: KHÔNG xoá, chuyển thành "tên cũ" (`supersededFrom`), vì hồ sơ đăng trước đó trên e-GP vẫn mang tên cũ.
+- Máy kiểm lại mọi nguồn: tên Ban (đủ, bỏ đuôi tên tỉnh, hoặc viết tắt QLDA/ĐTXD/TP) phải có trong văn bản/bài báo được trích.
+
+Việc còn lại cho đợt rà sau (cần đọc được cổng thông tin các tỉnh hoặc e-GP):
+- Cần Thơ: xác nhận việc giải thể 28 Ban khu vực (Vĩnh Thạnh, Vị Thủy còn trong danh mục).
+- Gia Lai: "Ban Quản lý Dự án đầu tư xây dựng các công trình nông nghiệp và phát triển nông thôn tỉnh" (NQ/QĐ 21/10/2026, mã văn bản 453568) — chưa đọc kỹ ngữ cảnh.
+- Lào Cai: "Ban Quản lý dự án Đường sắt" (văn bản 16/9/2026) — chưa rõ là Ban của tỉnh hay của Bộ.
+- Đắk Lắk: "Ban QLDA ĐTXD phường Buôn Ma Thuột" (Báo Đấu thầu 02/11/2026) so với "Ban QLDA ĐTXD Buôn Ma Thuột" đang có.
+- Sơn La, Lai Châu, Cao Bằng, Lâm Đồng, Huế, Đồng Tháp, Quảng Trị, Điện Biên, Tuyên Quang: mới thấy lại được một phần hoặc chưa thấy lại.
+- Đối chiếu mã e-GP cho 105 bản ghi mới (cần chạy trên e-GP thật).

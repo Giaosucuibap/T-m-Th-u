@@ -53,7 +53,7 @@ export function createWardPicker({send,province,ward,list,hint,investor}){
       if(id!==request||province.value.trim()!==selectedProvince)return;
       if(!result?.ok)throw new Error(result?.message||'Chưa lấy được danh mục xã/phường.');
       options=(result.wardIdentities||[]).map(o=>({...o,label:`${o.name} · mã ${o.code} · tỉnh ${o.parentCode}${o.current?' · hiện hành':' · mã cũ'}`}));
-      organizations=investor?(result.organizationOptions||[]).filter(o=>o.name&&o.queryValue).map(o=>({...o,label:`Ban QLDA · ${o.name} · ${o.provinceName}${o.eGpCode?' · mã e-GP '+o.eGpCode:' · tìm theo tên'}`})):[];
+      organizations=investor?(result.organizationOptions||[]).filter(o=>o.name&&o.queryValue).map(o=>({...o,label:`Ban QLDA · ${o.name}${o.former?' (tên cũ)':''} · ${o.provinceName}${o.eGpCode?' · mã e-GP '+o.eGpCode:' · tìm theo tên'}`})):[];
       list.innerHTML=[...organizations,...options].map(o=>`<option value="${esc(o.label)}"></option>`).join('');
       hint.textContent=[`${options.length} xã/phường · ${organizations.length} Ban QLDA. Chọn Ban sẽ thêm vào Chủ đầu tư; chọn xã dùng đúng cặp mã xã và tỉnh.`,result.organizationCoverage?.text].filter(Boolean).join(' ');
       const first=saved[0],picked=first&&options.find(o=>o.code===first.code&&o.parentCode===first.parentCode);

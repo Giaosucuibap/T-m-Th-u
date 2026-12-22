@@ -2,6 +2,90 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.25.3] — 2026-12-22
+
+**Rà lại danh mục Ban quản lý dự án của cả 34 tỉnh/thành.** Người dùng báo (iPad, màn hình "Kế hoạch lựa chọn nhà
+thầu", 22/12/2026): chọn Đồng Nai chỉ ra **một** Ban cũ, trong khi tỉnh đã tách thành Ban giao thông, Ban dân dụng,
+Ban nông nghiệp, và nhiều tỉnh khác cũng đã sắp xếp lại. Danh mục trước đó rà ngày 05/10/2026.
+
+Kết quả: **173 → 278 bản ghi** (275 Ban hiện hành + 3 tên cũ được giữ lại), 57 mã e-GP đã đối chiếu giữ nguyên.
+- Thêm 105 bản ghi ở 24 tỉnh/thành: 28 Ban cấp tỉnh, 3 Ban khu vực (Cà Mau), 73 Ban cấp xã/phường, 1 tên cũ (Hưng Yên).
+- 57 Ban đang có được **thấy lại** trong nguồn quý IV/2026 (thêm nguồn, ghi ngày rà mới).
+- 2 Ban đã tổ chức lại chuyển thành **tên cũ** (Đồng Nai, Hưng Yên) — xem mục "Thay đổi".
+- 114 bản ghi còn lại **chưa thấy lại** trong đợt này và giữ nguyên như bản 05/10/2026 (nhiều nhất: Lâm Đồng 30,
+  TP.HCM 33 Ban phường/xã, Sơn La 16).
+
+**Nguồn của đợt rà, và giới hạn của nó.** Từ máy làm việc chỉ đọc được hai loại nguồn:
+1. Nguyên văn văn bản của UBND/HĐND cấp tỉnh trên luatvietnam.vn (quyết định quy định chức năng, quy chế phối hợp, nghị
+   quyết và quyết định giao kế hoạch đầu tư công — các văn bản này ghi tên chủ đầu tư).
+2. Tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính) từ tháng 9 đến 22/12/2026: gần 500 bài, mục "Điểm tin kế
+   hoạch lựa chọn nhà thầu" ghi tên chủ đầu tư kèm tên tỉnh, lấy từ Hệ thống mạng đấu thầu quốc gia.
+
+Cổng thông tin các tỉnh và phần lớn báo khác không đọc được (mạng của máy làm việc không cho phép). **Chưa đối chiếu
+trực tiếp trên e-GP.** Ban mới chưa có mã e-GP nên phần mềm tìm theo tên; tên trên e-GP có thể viết khác tên pháp lý
+(có hay không "tỉnh", "TP." hay "thành phố"). Mọi nguồn trích trong tệp rà soát đều được máy kiểm lại: tên Ban phải có
+trong chính văn bản hoặc bài báo đó.
+
+### Thêm
+
+- **Ban cấp tỉnh mới (28), kèm nguồn:**
+  - *Đồng Nai (3):* Ban QLDA Đầu tư xây dựng Công trình giao thông / dân dụng / nông nghiệp thành phố Đồng Nai —
+    QĐ 121, 122, 120/2026/QĐ-UBND ngày 17/11/2026.
+  - *Hưng Yên (3):* Ban QLDA ĐTXD công trình giao thông / dân dụng / nông nghiệp — QĐ 3057/QĐ-UBND ngày 29/9/2026
+    (viện dẫn trong QĐ 3428/QĐ-UBND ngày 03/11/2026), QĐ 67/2026/QĐ-UBND ngày 30/11/2026.
+  - *Nghệ An (2):* Ban QLDA công trình giao thông Nghệ An; Ban QLDA Nông nghiệp và Môi trường Nghệ An —
+    QĐ 83/2026/QĐ-UBND ngày 02/12/2026.
+  - *Cà Mau (2):* Ban QLDA xây dựng công trình giao thông Cà Mau (QĐ 021/2025/QĐ-UBND; NQ 45/NQ-HĐND ngày 13/11/2026);
+    Ban QLDA công trình Nông nghiệp tỉnh Cà Mau (NQ 45/NQ-HĐND).
+  - *Lào Cai (2):* Ban QLDA ĐTXD tỉnh Lào Cai; Ban QLDA ĐTXD công trình giao thông tỉnh Lào Cai — NQ 40/NQ-HĐND ngày
+    11/8/2026.
+  - *Thái Nguyên (2):* Ban QLDA ĐTXD các công trình dân dụng và công nghiệp tỉnh Thái Nguyên (NQ 366/NQ-HĐND ngày
+    17/11/2026); Ban Quản lý các dự án vốn nước ngoài tỉnh Thái Nguyên (NQ 365/NQ-HĐND).
+  - *An Giang:* Ban QLDA Đầu tư Xây dựng - Giao thông tỉnh An Giang — QĐ 4039/QĐ-UBND ngày 26/8/2026.
+  - *Phú Thọ:* Ban QLDA Khu vực Vĩnh Phúc — QĐ 30/2025/QĐ-UBND; NQ 38/NQ-HĐND ngày 14/10/2026.
+  - *Quảng Ngãi:* Ban QLDA ĐTXD các công trình dân dụng và công nghiệp tỉnh Quảng Ngãi — QĐ 168/2026/QĐ-UBND ngày
+    02/12/2026.
+  - *Thanh Hóa:* Ban QLDA ĐTXD các công trình dân dụng và công nghiệp Thanh Hóa — QĐ 3707/QĐ-UBND ngày 03/11/2026,
+    QĐ 96/2026/QĐ-UBND ngày 15/9/2026.
+  - *TP.HCM:* Ban QLDA ĐTXD hạ tầng đô thị Thành phố Hồ Chí Minh — NQ 126 và 158/NQ-HĐND (30/10 và 09/12/2026).
+  - *Gia Lai:* Ban Quản lý các dự án đầu tư xây dựng tỉnh Gia Lai — QĐ 1736/QĐ-UBND ngày 10/9/2025, QĐ 4967/QĐ-UBND
+    ngày 21/11/2026.
+  - *Chỉ có Báo Đấu thầu làm nguồn (8):* Hà Nội (Ban công trình giao thông; Ban công trình hạ tầng kỹ thuật và nông
+    nghiệp), Hà Tĩnh (Ban công trình giao thông và phát triển đô thị; Ban công trình nông nghiệp và phát triển nông
+    thôn; Ban khu vực Khu kinh tế), Quảng Ninh (Ban khu vực II), Đà Nẵng (Ban Quản lý các dự án đầu tư cơ sở hạ tầng ưu
+    tiên), Cần Thơ (Ban QLDA sử dụng vốn ODA).
+- **Ban cấp xã/phường (73) và Ban khu vực ở Cà Mau (3)** theo tin kế hoạch lựa chọn nhà thầu của Báo Đấu thầu quý
+  IV/2026: Hà Nội 23, TP.HCM 14, Bắc Ninh 6, Hưng Yên 6, Phú Thọ 4, Tây Ninh 4, và 1–2 Ban ở 12 tỉnh/thành khác. Chỉ
+  lấy khi bài báo ghi tên tỉnh ngay sau tên Ban.
+- **Nhãn "Theo Báo Đấu thầu"** cho Ban chỉ có tin của Báo Đấu thầu làm nguồn (84 Ban). Trước đây mọi Ban trong danh mục
+  đều ghi "Nguồn chính thức"; tin báo không phải văn bản của cơ quan nhà nước nên không được ghi như vậy.
+- **Công cụ cập nhật danh mục** `tools/danh-muc/cap-nhat-danh-muc.mjs` và tệp rà soát
+  `tools/danh-muc/ra-soat-2026-12.json` (ghi từng thay đổi kèm nguồn, ngày, lý do). Công cụ từ chối ghi khi: nguồn không
+  phải https hoặc thiếu ngày, ngày ở sau ngày rà, có mã e-GP hay mã số thuế trong tệp rà soát, trùng tên trong một
+  tỉnh, hoặc một tỉnh hết Ban hiện hành. Mã e-GP đã đối chiếu chỉ đi theo đúng pháp nhân cũ.
+- `tests/danh-muc-4253.test.mjs` (10 bài) và tệp thử nâng cấp từ đúng bản 4.25.2 đã phát hành.
+
+### Thay đổi
+
+- **Ban đã tổ chức lại không bị xoá mà chuyển thành "Tên cũ".** Hồ sơ đăng trước ngày tổ chức lại vẫn mang tên cũ trên
+  e-GP (Báo Đấu thầu ngày 24/11/2026 còn gọi "Ban Quản lý dự án đầu tư xây dựng TP. Đồng Nai"). Bản ghi tên cũ vẫn
+  chọn được, mang chữ "(tên cũ)" trong dòng gợi ý, nhãn "Tên cũ · đã tổ chức lại từ …", và luôn xếp cuối danh sách.
+  - Đồng Nai: Ban QLDA ĐTXD thành phố Đồng Nai — quy định chức năng bị bãi bỏ từ 17/11/2026 (Điều 2 QĐ 120/2026/QĐ-UBND).
+  - Hưng Yên: Ban QLDA ĐTXD số 1 và số 02 — tổ chức lại theo QĐ 3057/QĐ-UBND ngày 29/9/2026.
+- **Thứ tự gợi ý:** Ban cấp tỉnh trước, Ban cấp xã/phường sau, tên cũ cuối cùng. Trước đây xếp thuần theo bảng chữ cái,
+  nên ở tỉnh có nhiều Ban cấp xã, Ban cấp tỉnh bị lẫn vào giữa.
+- Dòng dưới ô chọn xã/phường đổi thành "… đơn vị có nguồn trong danh mục (văn bản chính thức hoặc tin của Báo Đấu
+  thầu) · rà soát 2026-12-22".
+
+### Chưa chắc — cần rà thêm khi đọc được cổng thông tin các tỉnh
+
+- **Cần Thơ:** có tin (chưa đọc được nguyên văn) rằng 28 Ban khu vực đã giải thể giữa năm 2026. Hai Ban khu vực Vĩnh
+  Thạnh và Vị Thủy trong danh mục giữ nguyên, chưa xác nhận còn hoạt động.
+- **Sơn La, Lai Châu, Cao Bằng, phần lớn Lâm Đồng, Huế, Đồng Tháp, Quảng Trị, Điện Biên, Tuyên Quang:** không thấy văn
+  bản nào trong đợt này nói các Ban đang có đã đổi, nhưng cũng chỉ thấy lại được một phần.
+- **Đắk Lắk:** 7/8 Ban thấy lại trong NQ 50/NQ-HĐND ngày 09/12/2026; "Ban khu vực phía Đông" thì không.
+- Danh mục vẫn **chưa phải kiểm kê đầy đủ**: cả nước có hàng trăm Ban cấp xã/phường, danh mục mới có 120.
+
 ## [4.25.2] — 2026-12-19
 
 **e-GP đổi cách gửi yêu cầu tìm kiếm: gộp 3 truy vấn trong một yêu cầu.** Từ 19/12/2026 người dùng trên iPad (Safari,

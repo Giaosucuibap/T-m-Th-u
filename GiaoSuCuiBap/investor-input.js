@@ -39,7 +39,7 @@ export function directoryEntryWithinProvince(entry, province) {
 function evidenceText(entry) {
   const observed = entry.status === 'observed';
   const source = entry.evidenceLabel || (observed ? 'Đã thấy trên e-GP; chưa xác minh hoạt động' : 'Nguồn chính thức');
-  return `${source}${entry.sourceDate && !source.includes(entry.sourceDate) ? ' · ' + entry.sourceDate : ''}`;
+  return `${source}${entry.sourceDate && !entry.former && !source.includes(entry.sourceDate) ? ' · ' + entry.sourceDate : ''}`;
 }
 
 /** Shared entry point for an organization chosen from the combined area picker. */

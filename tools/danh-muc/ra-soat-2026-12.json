@@ -1,0 +1,3243 @@
+{
+ "reviewedAt": "2026-12-22",
+ "about": "Đợt rà ngày 22/12/2026 cho cả 34 tỉnh/thành. Nguồn đọc được trong đợt này: văn bản của UBND/HĐND cấp tỉnh (nguyên văn tại luatvietnam.vn) và tin đấu thầu của Báo Đấu thầu (Bộ Tài chính). Chưa đối chiếu trên Hệ thống mạng đấu thầu quốc gia. kind \"bidding-newspaper\" = nguồn là Báo Đấu thầu, không phải văn bản của cơ quan nhà nước.",
+ "retire": [],
+ "supersede": [
+  {
+   "id": "tinh-dong-nai-ban-quan-ly-du-an-dau-tu-xay-dung-tinh-dong-nai",
+   "from": "2026-11-17",
+   "note": "Điều 2 Quyết định 120/2026/QĐ-UBND ngày 17/11/2026 của UBND thành phố Đồng Nai bãi bỏ Quyết định 21/2025/QĐ-UBND quy định chức năng, nhiệm vụ của Ban Quản lý dự án đầu tư xây dựng tỉnh Đồng Nai; việc quản lý dự án cấp thành phố nay do ba Ban chuyên ngành giao thông, dân dụng, nông nghiệp đảm nhận. Hồ sơ đăng trước đó trên e-GP vẫn mang tên cũ (Báo Đấu thầu ngày 24/11/2026 còn gọi tên này), nên bản ghi được giữ để tìm các hồ sơ đó.",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-120-2026-qd-ubnd-dong-nai-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-ban-quan-ly-du-an-nong-nghiep-456783-d2.html",
+     "title": "Quyết định 120/2026/QĐ-UBND của Ủy ban nhân dân Thành phố Đồng Nai ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý dự án Đầu tư xây dựng Công trình nông nghiệp thành phố Đồng Nai",
+     "date": "2026-11-17",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://baodauthau.vn/tang-hieu-qua-dau-tu-cong-tai-dong-nai-loat-chinh-sach-tien-phong-cho-du-an-ket-noi-ha-tang-post213537.html",
+     "title": "Báo Đấu thầu: Tăng hiệu quả đầu tư công tại Đồng Nai: Loạt chính sách tiên phong cho dự án kết nối hạ tầng",
+     "date": "2026-11-24",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-so-1-tinh-hung-yen",
+   "from": "2026-09-29",
+   "note": "Quyết định 3057/QĐ-UBND ngày 29/9/2026 của UBND tỉnh Hưng Yên (được viện dẫn trong Quyết định 3428/QĐ-UBND ngày 03/11/2026) thành lập ba Ban công trình giao thông, công trình dân dụng, công trình nông nghiệp trên cơ sở tổ chức lại Ban Quản lý dự án đầu tư xây dựng số 1 và số 02. Hồ sơ đăng trước đó trên e-GP vẫn mang tên cũ, nên bản ghi được giữ để tìm các hồ sơ đó.",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-3428-qd-ubnd-hung-yen-2026-chuc-nang-nhiem-vu-quyen-han-ban-quan-ly-du-an-giao-thong-454868-d2.html",
+     "title": "Quyết định 3428/QĐ-UBND của Ủy ban nhân dân tỉnh Hưng Yên về việc quy định chức năng, nhiệm vụ, quyền hạn, cơ cấu tổ chức của Ban Quản lý dự án đầu tư xây dựng công trình giao thông thuộc Ủy ban nhân dân tỉnh Hưng Yên",
+     "date": "2026-11-03",
+     "kind": "legal-decision"
+    }
+   ]
+  }
+ ],
+ "confirm": [
+  {
+   "id": "tinh-nghe-an-ban-quan-ly-du-an-dau-tu-xay-dung-cac-cong-trinh-dan-dung-va-cong-nghiep-tinh-nghe-an",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-83-2026-qd-ubnd-nghe-an-quy-che-phoi-hop-khao-sat-cung-cap-thong-tin-gia-vat-lieu-xay-dung-458791-d2.html",
+     "title": "Quyết định 83/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Nghệ An ban hành Quy chế phối hợp khảo sát, thu thập, cung cấp thông tin và xây dựng, công bố thông tin về giá vật liệu xây dựng trên địa bàn tỉnh Nghệ An",
+     "date": "2026-12-02",
+     "kind": "official-legal-text"
+    }
+   ],
+   "evidenceDate": "2026-12-02"
+  },
+  {
+   "id": "tinh-ca-mau-ban-quan-ly-du-an-xay-dung-tinh-ca-mau",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-45-nq-hdnd-ca-mau-2026-giao-bo-sung-danh-muc-dieu-chinh-ke-hoach-dau-tu-cong-457096-d2.html",
+     "title": "Nghị quyết 45/NQ-HĐND của Hội đồng nhân dân tỉnh Cà Mau về việc giao, bổ sung danh mục và điều chỉnh Kế hoạch đầu tư công trung hạn giai đoạn 2026-2030; điều chỉnh dự toán thu, chi ngân sách địa phương năm 2026; bổ sung danh mục, điều chỉnh và bổ sung kế ho…",
+     "date": "2026-11-13",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/tu-van-va-dau-tu-xay-dung-tien-quan-trung-goi-thau-xay-dung-truong-thpt-tan-phong-43686-ty-dong-tai-ca-mau-post216191.html",
+     "title": "Báo Đấu thầu: Tư vấn và Đầu tư xây dựng Tiến Quân trúng gói thầu xây dựng Trường THPT Tân Phong 43,686 tỷ đồng tại Cà Mau",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "evidenceDate": "2026-11-13"
+  },
+  {
+   "id": "tinh-an-giang-ban-quan-ly-du-an-tinh-an-giang",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-4039-qd-ubnd-an-giang-dieu-chinh-bo-sung-ke-hoach-dau-tu-cong-2026-445650-d2.html",
+     "title": "Quyết định 4039/QĐ-UBND của Ủy ban nhân dân tỉnh An Giang về việc điều chỉnh, bổ sung kế hoạch đầu tư công năm 2026 nguồn vốn ngân sách địa phương trên địa bàn tỉnh An Giang",
+     "date": "2026-08-26",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/an-giang-lien-danh-3-thanh-vien-trung-goi-thau-xay-lap-san-van-dong-tinh-gan-300-ty-dong-post216185.html",
+     "title": "Báo Đấu thầu: An Giang: Liên danh 3 thành viên trúng gói thầu xây lắp sân vận động Tỉnh gần 300 tỷ đồng",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-an-giang-ban-quan-ly-du-an-dau-tu-xay-dung-cac-cong-trinh-nong-nghiep-va-phat-trien-nong-thon-tinh-an-giang",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-4039-qd-ubnd-an-giang-dieu-chinh-bo-sung-ke-hoach-dau-tu-cong-2026-445650-d2.html",
+     "title": "Quyết định 4039/QĐ-UBND của Ủy ban nhân dân tỉnh An Giang về việc điều chỉnh, bổ sung kế hoạch đầu tư công năm 2026 nguồn vốn ngân sách địa phương trên địa bàn tỉnh An Giang",
+     "date": "2026-08-26",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-08-26"
+  },
+  {
+   "id": "tinh-lao-cai-ban-quan-ly-du-an-dau-tu-xay-dung-so-1-tinh-lao-cai",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-4290-qd-ubnd-lao-cai-2026-mo-rong-mat-duong-tu-xa-mu-cang-chai-den-xa-che-tao-456601-d2.html",
+     "title": "Quyết định 4290/QĐ-UBND của Ủy ban nhân dân tỉnh Lào Cai về chủ trương đầu tư dự án Mở rộng mặt đường từ xã Mù Cang Chải đến xã Chế Tạo",
+     "date": "2026-11-16",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/lao-cai-chi-dinh-thau-2-goi-thau-khu-tai-dinh-cu-phuc-vu-du-an-duong-sat-lao-cai-ha-noi-hai-phong-voi-tong-gia-trung-thau-hon-160-ty-dong-post215526.html",
+     "title": "Báo Đấu thầu: Lào Cai: Chỉ định thầu 2 gói thầu khu tái định cư phục vụ dự án đường sắt Lào Cai - Hà Nội - Hải Phòng với tổng giá trúng thầu hơn 160 tỷ đồng",
+     "date": "2026-12-15",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "evidenceDate": "2026-11-16"
+  },
+  {
+   "id": "tinh-phu-tho-ban-quan-ly-du-an-khu-vuc-phu-tho",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-38-nq-hdnd-phu-tho-2026-dieu-chinh-phan-bo-ke-hoach-dau-tu-cong-451688-d2.html",
+     "title": "Nghị quyết 38/NQ-HĐND của Hội đồng nhân dân tỉnh Phú Thọ về việc điều chỉnh và phân bổ kế hoạch đầu tư công năm 2026 (đợt 5)",
+     "date": "2026-10-14",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/phu-tho-dau-tu-200-ty-dong-cai-tao-nang-cap-mo-rong-trung-tam-y-te-khu-vuc-thanh-thuy-post214268.html",
+     "title": "Báo Đấu thầu: Phú Thọ đầu tư 200 tỷ đồng cải tạo, nâng cấp, mở rộng Trung tâm Y tế khu vực Thanh Thủy",
+     "date": "2026-12-02",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "evidenceDate": "2026-10-14"
+  },
+  {
+   "id": "tinh-phu-tho-ban-quan-ly-du-an-khu-vuc-hoa-binh",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-38-nq-hdnd-phu-tho-2026-dieu-chinh-phan-bo-ke-hoach-dau-tu-cong-451688-d2.html",
+     "title": "Nghị quyết 38/NQ-HĐND của Hội đồng nhân dân tỉnh Phú Thọ về việc điều chỉnh và phân bổ kế hoạch đầu tư công năm 2026 (đợt 5)",
+     "date": "2026-10-14",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-10-14"
+  },
+  {
+   "id": "tinh-quang-ngai-ban-quan-ly-du-an-dau-tu-xay-dung-cac-cong-trinh-giao-thong-tinh-quang-ngai",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-168-2026-qd-ubnd-quang-ngai-quan-ly-hoat-dong-xay-dung-tren-dia-ban-459313-d2.html",
+     "title": "Quyết định 168/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Quảng Ngãi ban hành Quy định về một số nội dung quản lý hoạt động xây dựng trên địa bàn tỉnh Quảng Ngãi",
+     "date": "2026-12-02",
+     "kind": "official-legal-text"
+    }
+   ],
+   "evidenceDate": "2026-12-02"
+  },
+  {
+   "id": "tinh-quang-ngai-ban-quan-ly-du-an-dau-tu-tay-quang-ngai",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-168-2026-qd-ubnd-quang-ngai-quan-ly-hoat-dong-xay-dung-tren-dia-ban-459313-d2.html",
+     "title": "Quyết định 168/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Quảng Ngãi ban hành Quy định về một số nội dung quản lý hoạt động xây dựng trên địa bàn tỉnh Quảng Ngãi",
+     "date": "2026-12-02",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://baodauthau.vn/quang-ngai-2350-ty-dong-nang-cap-cac-doan-con-lai-tren-quoc-lo-24-post216089.html",
+     "title": "Báo Đấu thầu: Quảng Ngãi: 2.350 tỷ đồng nâng cấp các đoạn còn lại trên Quốc lộ 24",
+     "date": "2026-12-21",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "evidenceDate": "2026-12-02"
+  },
+  {
+   "id": "tinh-thai-nguyen-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong-va-nong-nghiep-phia-bac",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-366-nq-hdnd-thai-nguyen-bo-sung-danh-muc-phan-bo-ke-hoach-dau-tu-cong-2026-457261-d2.html",
+     "title": "Nghị quyết 366/NQ-HĐND của Hội đồng nhân dân tỉnh Thái Nguyên bổ sung danh mục và phân bổ Kế hoạch đầu tư công năm 2026 thực hiện Chương trình mục tiêu quốc gia về phát triển văn hóa giai đoạn 2025 - 2035, giai đoạn I: Từ năm 2025 đến năm 2030",
+     "date": "2026-11-17",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-11-17"
+  },
+  {
+   "id": "tinh-thai-nguyen-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong-va-nong-nghiep-tinh-thai-nguyen",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-18-20122026-post216226.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 18 - 20/12/2026",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-thanh-hoa-ban-quan-ly-du-an-dau-tu-cong-trinh-giao-thong-thanh-hoa",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-3707-qd-ubnd-thanh-hoa-2026-giao-ke-hoach-dau-tu-cong-trung-han-von-ngan-sach-trung-uong-454562-d2.html",
+     "title": "Quyết định 3707/QĐ-UBND của Ủy ban nhân dân tỉnh Thanh Hóa về việc giao kế hoạch đầu tư công trung hạn vốn ngân sách trung ương giai đoạn 2026 - 2030 của tỉnh Thanh Hóa (đợt 1)",
+     "date": "2026-11-03",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-13-15112026-post212977.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 13 - 15/11/2026",
+     "date": "2026-11-17",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "evidenceDate": "2026-11-03"
+  },
+  {
+   "id": "tinh-thanh-hoa-ban-quan-ly-du-an-dau-tu-xay-dung-cac-cong-trinh-nong-nghiep-va-phat-trien-nong-thon-thanh-hoa",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-96-2026-qd-ubnd-thanh-hoa-quy-che-phoi-hop-va-trach-nhiem-khao-sat-gia-xay-dung-447664-d2.html",
+     "title": "Quyết định 96/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Thanh Hóa ban hành Quy chế phối hợp và quy định trách nhiệm, chế tài xử lý đối với các cơ quan, tổ chức, cá nhân có liên quan trong việc khảo sát, thu thập thông tin giá các yếu tố chi phí trực tiếp cấu th…",
+     "date": "2026-09-15",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://baodauthau.vn/thanh-hoa-chi-dinh-hung-dung-thuc-hien-goi-thau-nang-cap-va-lam-ke-de-bao-quang-phuc-30386-ty-dong-post215755.html",
+     "title": "Báo Đấu thầu: Thanh Hóa: Chỉ định Hùng Dũng thực hiện gói thầu nâng cấp và làm kè đê bao Quảng Phúc 30,386 tỷ đồng",
+     "date": "2026-12-16",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "evidenceDate": "2026-09-15"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-cac-cong-trinh-giao-thong-thanh-pho-ho-chi-minh",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-126-nq-hdnd-tp-hcm-2026-dieu-chinh-ke-hoach-dau-tu-cong-trung-han-2026-2030-456526-d2.html",
+     "title": "Nghị quyết 126/NQ-HĐND của Hội đồng nhân dân Thành phố Hồ Chí Minh về điều chỉnh Kế hoạch đầu tư công trung hạn giai đoạn 2026 - 2030 của Thành phố Hồ Chí Minh",
+     "date": "2026-10-30",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/tphcm-thuc-hien-phan-bo-som-244236-ty-dong-von-dau-tu-cong-2027-tang-chu-dong-cho-chu-dau-tu-nha-thau-post215835.html",
+     "title": "Báo Đấu thầu: TP.HCM thực hiện phân bổ sớm 244.236 tỷ đồng vốn đầu tư công 2027: Tăng chủ động cho chủ đầu tư, nhà thầu",
+     "date": "2026-12-17",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/goi-thau-1822-ty-dong-tai-vanh-dai-2-tphcm-sau-lam-ro-chi-co-1-nha-thau-du-post215279.html",
+     "title": "Báo Đấu thầu: Gói thầu 1.822 tỷ đồng tại Vành đai 2 TP.HCM: Sau làm rõ chỉ có 1 nhà thầu dự",
+     "date": "2026-12-11",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "evidenceDate": "2026-10-30"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-cac-cong-trinh-dan-dung-va-cong-nghiep-thanh-pho-ho-chi-minh",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/tphcm-lien-danh-3-thanh-vien-trung-goi-thau-thiet-bi-chan-doan-hinh-anh-phau-thuat-311416-ty-dong-post215052.html",
+     "title": "Báo Đấu thầu: TP.HCM: Liên danh 3 thành viên trúng gói thầu thiết bị chẩn đoán hình ảnh, phẫu thuật 311,416 tỷ đồng",
+     "date": "2026-12-09",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/tphcm-1397-ty-dong-xay-moi-2-phan-khu-thuoc-benh-vien-benh-nhiet-doi-post215011.html",
+     "title": "Báo Đấu thầu: TP.HCM: 1.397 tỷ đồng xây mới 2 phân khu thuộc Bệnh viện Bệnh Nhiệt đới",
+     "date": "2026-12-09",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-gia-lai-ban-quan-ly-du-an-cac-cong-trinh-giao-thong-va-dan-dung-tinh-gia-lai",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-4967-qd-ubnd-gia-lai-2026-dieu-chinh-ke-hoach-von-dau-tu-cong-chuong-trinh-phat-trien-van-hoa-458669-d2.html",
+     "title": "Quyết định 4967/QĐ-UBND của Ủy ban nhân dân tỉnh Gia Lai về việc điều chỉnh kế hoạch vốn đầu tư công năm 2026 thực hiện Chương trình mục tiêu quốc gia về phát triển văn hóa giai đoạn 2025 - 2035, giai đoạn I từ năm 2025 đến năm 2030 trên địa bàn tỉnh",
+     "date": "2026-11-21",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-19112026-post213521.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 19/11/2026",
+     "date": "2026-11-23",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "evidenceDate": "2026-11-21"
+  },
+  {
+   "id": "thanh-pho-hai-phong-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong-hai-phong",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-4-thanh-vien-trung-goi-thau-giam-sat-thi-cong-xay-dung-tuyen-ct08-tri-gia-2046-ty-dong-tai-hai-phong-post215917.html",
+     "title": "Báo Đấu thầu: Liên danh 4 thành viên trúng gói thầu giám sát thi công xây dựng tuyến CT.08 trị giá 20,46 tỷ đồng tại Hải Phòng",
+     "date": "2026-12-17",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-hai-phong-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-dan-dung-va-cong-nghiep-hai-phong",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-4-thanh-vien-trung-goi-thau-xay-truong-hoc-317-ty-dong-tai-hai-phong-post214896.html",
+     "title": "Báo Đấu thầu: Liên danh 4 thành viên trúng gói thầu xây trường học 317 tỷ đồng tại Hải Phòng",
+     "date": "2026-12-08",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-52-nq-hdnd-hai-phong-2026-ke-hoach-dau-tu-cong-thanh-pho-nam-2027-454661-d2.html",
+     "title": "Nghị quyết 52/NQ-HĐND của Hội đồng nhân dân Thành phố Hải Phòng về dự kiến kế hoạch đầu tư công thành phố năm 2027",
+     "date": "2026-10-29",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-10-29"
+  },
+  {
+   "id": "thanh-pho-hai-phong-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-nong-nghiep-va-phat-trien-nong-thon-hai-phong",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/sunpark-land-hp-muon-dau-tu-khu-dan-cu-moi-thon-tat-thuong-1062-ty-dong-tai-hai-phong-post214729.html",
+     "title": "Báo Đấu thầu: Sunpark Land HP muốn đầu tư Khu dân cư mới thôn Tất Thượng 106,2 tỷ đồng tại Hải Phòng",
+     "date": "2026-12-07",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-52-nq-hdnd-hai-phong-2026-ke-hoach-dau-tu-cong-thanh-pho-nam-2027-454661-d2.html",
+     "title": "Nghị quyết 52/NQ-HĐND của Hội đồng nhân dân Thành phố Hải Phòng về dự kiến kế hoạch đầu tư công thành phố năm 2027",
+     "date": "2026-10-29",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-10-29"
+  },
+  {
+   "id": "tinh-dak-lak-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-dan-dung-va-cong-nghiep-tinh-dak-lak",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/tai-chinh/nghi-quyet-50-nq-hdnd-dak-lak-2026-gia-han-von-du-an-ngan-sach-tinh-den-2027-461331-d2.html",
+     "title": "Nghị quyết 50/NQ-HĐND của Hội đồng nhân dân tỉnh Đắk Lắk gia hạn thời gian bố trí vốn thực hiện dự án sang năm 2027 đối với các dự án sử dụng vốn ngân sách tỉnh",
+     "date": "2026-12-09",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-12-09"
+  },
+  {
+   "id": "tinh-dak-lak-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong-va-nong-nghiep-phat-trien-nong-thon-tinh-dak-lak",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/tai-chinh/nghi-quyet-50-nq-hdnd-dak-lak-2026-gia-han-von-du-an-ngan-sach-tinh-den-2027-461331-d2.html",
+     "title": "Nghị quyết 50/NQ-HĐND của Hội đồng nhân dân tỉnh Đắk Lắk gia hạn thời gian bố trí vốn thực hiện dự án sang năm 2027 đối với các dự án sử dụng vốn ngân sách tỉnh",
+     "date": "2026-12-09",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-12-09"
+  },
+  {
+   "id": "tinh-dak-lak-ban-quan-ly-du-an-dau-tu-xay-dung-buon-ma-thuot",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/tai-chinh/nghi-quyet-50-nq-hdnd-dak-lak-2026-gia-han-von-du-an-ngan-sach-tinh-den-2027-461331-d2.html",
+     "title": "Nghị quyết 50/NQ-HĐND của Hội đồng nhân dân tỉnh Đắk Lắk gia hạn thời gian bố trí vốn thực hiện dự án sang năm 2027 đối với các dự án sử dụng vốn ngân sách tỉnh",
+     "date": "2026-12-09",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-12-09"
+  },
+  {
+   "id": "tinh-dak-lak-ban-quan-ly-du-an-dau-tu-xay-dung-buon-ho",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/tai-chinh/nghi-quyet-50-nq-hdnd-dak-lak-2026-gia-han-von-du-an-ngan-sach-tinh-den-2027-461331-d2.html",
+     "title": "Nghị quyết 50/NQ-HĐND của Hội đồng nhân dân tỉnh Đắk Lắk gia hạn thời gian bố trí vốn thực hiện dự án sang năm 2027 đối với các dự án sử dụng vốn ngân sách tỉnh",
+     "date": "2026-12-09",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-12-09"
+  },
+  {
+   "id": "tinh-dak-lak-ban-quan-ly-du-an-dau-tu-xay-dung-ea-kar",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/tai-chinh/nghi-quyet-50-nq-hdnd-dak-lak-2026-gia-han-von-du-an-ngan-sach-tinh-den-2027-461331-d2.html",
+     "title": "Nghị quyết 50/NQ-HĐND của Hội đồng nhân dân tỉnh Đắk Lắk gia hạn thời gian bố trí vốn thực hiện dự án sang năm 2027 đối với các dự án sử dụng vốn ngân sách tỉnh",
+     "date": "2026-12-09",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-12-09"
+  },
+  {
+   "id": "tinh-dak-lak-ban-quan-ly-du-an-dau-tu-xay-dung-tuy-hoa",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/tai-chinh/nghi-quyet-50-nq-hdnd-dak-lak-2026-gia-han-von-du-an-ngan-sach-tinh-den-2027-461331-d2.html",
+     "title": "Nghị quyết 50/NQ-HĐND của Hội đồng nhân dân tỉnh Đắk Lắk gia hạn thời gian bố trí vốn thực hiện dự án sang năm 2027 đối với các dự án sử dụng vốn ngân sách tỉnh",
+     "date": "2026-12-09",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-12-09"
+  },
+  {
+   "id": "tinh-dak-lak-ban-quan-ly-du-an-dau-tu-xay-dung-tuy-an",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/tai-chinh/nghi-quyet-50-nq-hdnd-dak-lak-2026-gia-han-von-du-an-ngan-sach-tinh-den-2027-461331-d2.html",
+     "title": "Nghị quyết 50/NQ-HĐND của Hội đồng nhân dân tỉnh Đắk Lắk gia hạn thời gian bố trí vốn thực hiện dự án sang năm 2027 đối với các dự án sử dụng vốn ngân sách tỉnh",
+     "date": "2026-12-09",
+     "kind": "official-document"
+    }
+   ],
+   "evidenceDate": "2026-12-09"
+  },
+  {
+   "id": "tinh-quang-tri-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-dan-dung-cong-nghiep-va-ha-tang-ky-thuat-tinh-quang-tri",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-91-2026-qd-ubnd-quang-tri-bai-bo-quyet-dinh-16-2025-qd-ubnd-ve-chuc-nang-ban-quan-ly-du-an-449766-d2.html",
+     "title": "Quyết định 91/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Quảng Trị bãi bỏ Quyết định 16/2025/QĐ-UBND ngày 08/9/2025 của Ủy ban nhân dân tỉnh ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý Dự án Đầu tư xây dựng tỉnh Quảng Trị",
+     "date": "2026-10-05",
+     "kind": "legal-decision"
+    }
+   ],
+   "evidenceDate": "2026-10-05"
+  },
+  {
+   "id": "tinh-dien-bien-ban-quan-ly-du-an-cac-cong-trinh-nong-nghiep-va-phat-trien-nong-thon-tinh-dien-bien",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-2241-qd-ubnd-dien-bien-2026-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-ban-quan-ly-du-an-nong-nghiep-450109-d2.html",
+     "title": "Quyết định 2241/QĐ-UBND của Ủy ban nhân dân tỉnh Điện Biên về việc quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý dự án các công trình Nông nghiệp và Phát triển nông thôn tỉnh Điện Biên",
+     "date": "2026-10-06",
+     "kind": "legal-decision"
+    }
+   ],
+   "evidenceDate": "2026-10-06"
+  },
+  {
+   "id": "tinh-dien-bien-ban-quan-ly-du-an-cac-cong-trinh-giao-thong-tinh-dien-bien",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-27102026-post211275.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 27/10/2026",
+     "date": "2026-10-29",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-dong-thap-ban-quan-ly-du-an-dau-tu-xay-dung-2",
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-2844-qd-ubnd-dong-thap-2026-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-ban-quan-ly-du-an-dau-tu-xay-dung-2-447339-d2.html",
+     "title": "Quyết định 2844/QĐ-UBND của Ủy ban nhân dân tỉnh Đồng Tháp quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý dự án đầu tư xây dựng 2",
+     "date": "2026-09-07",
+     "kind": "legal-decision"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-dan-dung-thanh-pho-ha-noi",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ha-noi-3-nha-dau-tu-canh-tranh-du-an-giao-duc-quoc-te-1000-ty-dong-post216233.html",
+     "title": "Báo Đấu thầu: Hà Nội: 3 nhà đầu tư cạnh tranh dự án giáo dục quốc tế 1.000 tỷ đồng",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-ha-tinh-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-dan-dung-va-ha-tang-khu-vuc-tinh-ha-tinh",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-thau-xay-dung-va-lap-dat-thiet-bi-truong-chinh-tri-tran-phu-57443-ty-dong-tai-ha-tinh-ve-tay-lien-danh-4-thanh-vien-post212946.html",
+     "title": "Báo Đấu thầu: Gói thầu xây dựng và lắp đặt thiết bị Trường Chính trị Trần Phú 57,443 tỷ đồng tại Hà Tĩnh về tay liên danh 4 thành viên",
+     "date": "2026-11-17",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-da-nang-ban-quan-ly-du-an-dau-tu-xay-dung-cac-cong-trinh-giao-thong-va-nong-nghiep",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/huy-thau-vi-tieu-chi-lech-chuan-can-chuan-hoa-chat-luong-xay-dung-ho-so-moi-thau-post214117.html",
+     "title": "Báo Đấu thầu: Hủy thầu vì tiêu chí lệch chuẩn: Cần chuẩn hóa chất lượng xây dựng hồ sơ mời thầu",
+     "date": "2026-12-01",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-can-tho-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-dan-dung-va-cong-nghiep-thanh-pho-can-tho",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/can-tho-lap-dat-dien-nuoc-iee-247-trung-goi-thau-tu-bo-di-tich-va-noi-that-phong-trung-bay-22438-ty-dong-post215909.html",
+     "title": "Báo Đấu thầu: Cần Thơ: Lắp đặt Điện nước IEE-24/7 trúng gói thầu tu bổ di tích và nội thất phòng trưng bày 22,438 tỷ đồng",
+     "date": "2026-12-17",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-can-tho-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong-va-nong-nghiep-thanh-pho-can-tho",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-3-thanh-vien-trung-goi-thau-giao-thong-350-ty-dong-tai-can-tho-post215960.html",
+     "title": "Báo Đấu thầu: Liên danh 3 thành viên trúng gói thầu giao thông 350 tỷ đồng tại Cần Thơ",
+     "date": "2026-12-18",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-hai-phong-ban-quan-ly-du-an-dau-tu-xay-dung-xa-ninh-giang",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-17112026-post213276.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 17/11/2026",
+     "date": "2026-11-19",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-an-lac",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-11112026-post212698.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 11/11/2026",
+     "date": "2026-11-13",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-an-dong",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/tphcm-dau-tu-gan-300-ty-dong-mo-rong-truong-thpt-hung-vuong-post215562.html",
+     "title": "Báo Đấu thầu: TP.HCM đầu tư gần 300 tỷ đồng mở rộng Trường THPT Hùng Vương",
+     "date": "2026-12-15",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-phu-my",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/khoang-trong-thong-tin-ket-qua-lua-chon-nha-thau-post213117.html",
+     "title": "Báo Đấu thầu: Khoảng trống thông tin kết quả lựa chọn nhà thầu",
+     "date": "2026-11-18",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-xa-ngai-giao",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-5112026-post212135.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 5/11/2026",
+     "date": "2026-11-09",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-xa-lac-dao",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-5112026-post212135.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 5/11/2026",
+     "date": "2026-11-09",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-vinh-long-ban-quan-ly-du-an-dan-dung-va-cong-nghiep-tinh-vinh-long",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/du-an-mua-sam-thiet-bi-dung-chung-cho-cac-truong-tai-vinh-long-lien-danh-mobifone-dec-trung-lon-post215821.html",
+     "title": "Báo Đấu thầu: Dự án Mua sắm thiết bị dùng chung cho các trường tại Vĩnh Long: Liên danh MobiFone - DEC trúng lớn",
+     "date": "2026-12-17",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-khanh-hoa-ban-quan-ly-du-an-dau-tu-xay-dung-tinh-khanh-hoa",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/khanh-hoa-chi-dinh-3-goi-thau-xay-dung-khu-tai-dinh-cu-phuc-vu-duong-sat-toc-do-cao-truc-bac-nam-voi-tong-gia-trung-thau-hon-281-ty-dong-post215139.html",
+     "title": "Báo Đấu thầu: Khánh Hòa: Chỉ định 3 gói thầu xây dựng khu tái định cư phục vụ đường sắt tốc độ cao trục Bắc - Nam với tổng giá trúng thầu hơn 281 tỷ đồng",
+     "date": "2026-12-10",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-tay-ninh-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-dan-dung",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-phuong-dat-kim-khue-trung-goi-thau-xay-lap-hon-42-ty-dong-tai-tay-ninh-post216195.html",
+     "title": "Báo Đấu thầu: Liên danh Phương Đạt - Kim Khuê trúng gói thầu xây lắp hơn 42 tỷ đồng tại Tây Ninh",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-ninh-binh-ban-quan-ly-du-an-dau-tu-xay-dung-so-1-tinh-ninh-binh",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ninh-binh-xay-dung-va-thuong-mai-thanh-trung-trung-goi-thau-cai-tao-duong-truc-chinh-xa-yen-lam-hon-84-ty-dong-post215529.html",
+     "title": "Báo Đấu thầu: Ninh Bình: Xây dựng và Thương mại Thành Trung trúng gói thầu cải tạo đường trục chính xã Yên Lâm hơn 84 tỷ đồng",
+     "date": "2026-12-15",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-tay-ninh-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/du-an-vanh-dai-4-tphcm-nhieu-moi-lo-tu-mat-bang-den-vat-lieu-xay-dung-post215539.html",
+     "title": "Báo Đấu thầu: Dự án Vành đai 4 TP.HCM: Nhiều mối lo từ mặt bằng đến vật liệu xây dựng",
+     "date": "2026-12-15",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "ld-area-ham-thuan-nam",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-29102026-post211529.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 29/10/2026",
+     "date": "2026-11-02",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "thanh-pho-hue-ban-quan-ly-du-an-giao-thong-va-nong-nghiep-thanh-pho-hue",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-lung-lo-long-dai-thinh-trung-goi-thau-ke-chan-cat-bo-bien-hai-duong-49941-ty-dong-post216192.html",
+     "title": "Báo Đấu thầu: Liên danh Lũng Lô - Long Đại Thịnh trúng gói thầu kè chắn cát bờ biển Hải Dương 49,941 tỷ đồng",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-dong-thap-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-dan-dung-va-cong-nghiep-tinh-dong-thap",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-5112026-post212135.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 5/11/2026",
+     "date": "2026-11-09",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-vinh-long-ban-quan-ly-du-an-nong-nghiep-tinh-vinh-long",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/quy-iv-nay-vinh-long-lua-chon-nha-thau-goi-tu-van-hon-25-ty-dong-cho-du-an-de-bao-doc-song-hau-post214651.html",
+     "title": "Báo Đấu thầu: Quý IV này, Vĩnh Long lựa chọn nhà thầu gói tư vấn hơn 25 tỷ đồng cho dự án đê bao dọc sông Hậu",
+     "date": "2026-12-05",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-tay-ninh-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-nong-nghiep",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/mot-minh-tham-du-lien-danh-lhc-vinci-vina-trung-goi-thau-gia-co-be-tong-cot-thep-kenh-chuyen-nuoc-moc-bai-48894-ty-dong-tai-tay-ninh-post213728.html",
+     "title": "Báo Đấu thầu: Một mình tham dự, Liên danh LHC - VINCI VINA trúng gói thầu gia cố bê tông cốt thép kênh chuyển nước Mộc Bài 48,894 tỷ đồng tại Tây Ninh",
+     "date": "2026-11-26",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-ninh-binh-ban-quan-ly-du-an-dau-tu-xay-dung-so-2-tinh-ninh-binh",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ninh-binh-lien-danh-heco-hyci-trung-goi-thau-tu-van-khao-sat-thiet-ke-2185-ty-dong-post215912.html",
+     "title": "Báo Đấu thầu: Ninh Bình: Liên danh HECO - HyCI trúng gói thầu tư vấn khảo sát, thiết kế 21,85 tỷ đồng",
+     "date": "2026-12-17",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-vinh-long-ban-quan-ly-du-an-giao-thong-tinh-vinh-long",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/vinh-long-dau-tu-2187-ty-dong-xay-dung-duong-vo-van-kiet-keo-dai-post213103.html",
+     "title": "Báo Đấu thầu: Vĩnh Long đầu tư 2.187 tỷ đồng xây dựng đường Võ Văn Kiệt kéo dài",
+     "date": "2026-11-18",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-ninh-binh-ban-quan-ly-du-an-dau-tu-xay-dung-so-3",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ninh-binh-224-ty-dong-xay-duong-noi-vanh-dai-4-vanh-dai-5-post216222.html",
+     "title": "Báo Đấu thầu: Ninh Bình: 224 tỷ đồng xây đường nối Vành đai 4 - Vành đai 5",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-lang-son-ban-quan-ly-du-an-dau-tu-xay-dung-tinh-lang-son",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lang-son-lien-danh-3-thanh-vien-trung-goi-thau-xay-dung-va-thiet-bi-cong-vien-trung-tam-luong-van-tri-35253-ty-dong-post213725.html",
+     "title": "Báo Đấu thầu: Lạng Sơn: Liên danh 3 thành viên trúng gói thầu xây dựng và thiết bị Công viên trung tâm Lương Văn Tri 35,253 tỷ đồng",
+     "date": "2026-11-25",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-dong-thap-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong-tinh-dong-thap",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-3-thanh-vien-trung-goi-thau-cai-tao-nut-giao-an-binh-tri-gia-60655-ty-dong-tai-dong-thap-post214810.html",
+     "title": "Báo Đấu thầu: Liên danh 3 thành viên trúng gói thầu cải tạo nút giao An Bình trị giá 60,655 tỷ đồng tại Đồng Tháp",
+     "date": "2026-12-07",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  },
+  {
+   "id": "tinh-khanh-hoa-ban-quan-ly-du-an-phat-trien-tinh-khanh-hoa",
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/xay-dung-trung-chinh-trung-goi-thau-giao-thong-601-ty-dong-tai-khanh-hoa-post215564.html",
+     "title": "Báo Đấu thầu: Xây dựng Trung Chính trúng gói thầu giao thông 601 tỷ đồng tại Khánh Hòa",
+     "date": "2026-12-15",
+     "kind": "bidding-newspaper"
+    }
+   ]
+  }
+ ],
+ "upsert": [
+  {
+   "id": "thanh-pho-dong-nai-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong-thanh-pho-dong-nai",
+   "provinceName": "Thành phố Đồng Nai",
+   "legalName": "Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông thành phố Đồng Nai",
+   "aliases": [
+    "Ban QLDA ĐTXD công trình giao thông thành phố Đồng Nai",
+    "Ban QLDA công trình giao thông Đồng Nai",
+    "Ban giao thông Đồng Nai"
+   ],
+   "status": "established",
+   "evidenceDate": "2026-11-17",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-121-2026-qd-ubnd-dong-nai-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-ban-quan-ly-du-an-giao-thong-456784-d2.html",
+     "title": "Quyết định 121/2026/QĐ-UBND của Ủy ban nhân dân Thành phố Đồng Nai ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông thành phố Đồng Nai",
+     "date": "2026-11-17",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://baodauthau.vn/du-an-vanh-dai-4-tphcm-nhieu-moi-lo-tu-mat-bang-den-vat-lieu-xay-dung-post215539.html",
+     "title": "Báo Đấu thầu: Dự án Vành đai 4 TP.HCM: Nhiều mối lo từ mặt bằng đến vật liệu xây dựng",
+     "date": "2026-12-15",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Một trong ba Ban chuyên ngành cấp thành phố của Đồng Nai, thay cho Ban Quản lý dự án đầu tư xây dựng thành phố (trước là tỉnh) Đồng Nai. Tên theo quyết định của UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026). Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "effectiveDate": "2026-11-17"
+  },
+  {
+   "id": "thanh-pho-dong-nai-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-dan-dung-thanh-pho-dong-nai",
+   "provinceName": "Thành phố Đồng Nai",
+   "legalName": "Ban Quản lý dự án Đầu tư xây dựng Công trình dân dụng thành phố Đồng Nai",
+   "aliases": [
+    "Ban QLDA ĐTXD công trình dân dụng thành phố Đồng Nai",
+    "Ban QLDA công trình dân dụng Đồng Nai",
+    "Ban dân dụng Đồng Nai"
+   ],
+   "status": "established",
+   "evidenceDate": "2026-11-17",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-122-2026-qd-ubnd-dong-nai-quy-dinh-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-ban-quan-ly-du-an-456786-d2.html",
+     "title": "Quyết định 122/2026/QĐ-UBND của Ủy ban nhân dân Thành phố Đồng Nai ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý dự án Đầu tư xây dựng Công trình dân dụng thành phố Đồng Nai",
+     "date": "2026-11-17",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-27-29112026-post214140.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 27 - 29/11/2026",
+     "date": "2026-12-01",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Một trong ba Ban chuyên ngành cấp thành phố của Đồng Nai, thay cho Ban Quản lý dự án đầu tư xây dựng thành phố (trước là tỉnh) Đồng Nai. Tên theo quyết định của UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026). Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "effectiveDate": "2026-11-17"
+  },
+  {
+   "id": "thanh-pho-dong-nai-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-nong-nghiep-thanh-pho-dong-nai",
+   "provinceName": "Thành phố Đồng Nai",
+   "legalName": "Ban Quản lý dự án Đầu tư xây dựng Công trình nông nghiệp thành phố Đồng Nai",
+   "aliases": [
+    "Ban QLDA ĐTXD công trình nông nghiệp thành phố Đồng Nai",
+    "Ban QLDA công trình nông nghiệp Đồng Nai",
+    "Ban nông nghiệp Đồng Nai"
+   ],
+   "status": "established",
+   "evidenceDate": "2026-11-17",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-120-2026-qd-ubnd-dong-nai-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-ban-quan-ly-du-an-nong-nghiep-456783-d2.html",
+     "title": "Quyết định 120/2026/QĐ-UBND của Ủy ban nhân dân Thành phố Đồng Nai ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý dự án Đầu tư xây dựng Công trình nông nghiệp thành phố Đồng Nai",
+     "date": "2026-11-17",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://baodauthau.vn/goi-thau-xay-dung-kien-co-hoa-kenh-thoat-nuoc-suoi-nuoc-trong-70629-ty-dong-tai-dong-nai-huy-thau-du-co-2-nha-thau-tham-du-post215134.html",
+     "title": "Báo Đấu thầu: Gói thầu xây dựng kiên cố hóa kênh thoát nước suối Nước Trong 70,629 tỷ đồng tại Đồng Nai: Hủy thầu dù có 2 nhà thầu tham dự",
+     "date": "2026-12-10",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Một trong ba Ban chuyên ngành cấp thành phố của Đồng Nai, thay cho Ban Quản lý dự án đầu tư xây dựng thành phố (trước là tỉnh) Đồng Nai. Tên theo quyết định của UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026). Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "effectiveDate": "2026-11-17"
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-so-02",
+   "provinceName": "Tỉnh Hưng Yên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng số 02",
+   "aliases": [
+    "Ban Quản lý dự án đầu tư xây dựng số 02 tỉnh Hưng Yên",
+    "Ban QLDA ĐTXD số 02 tỉnh Hưng Yên",
+    "Ban số 02 Hưng Yên",
+    "Ban số 2 Hưng Yên"
+   ],
+   "status": "established",
+   "evidenceDate": "2025-08-14",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-22-2025-qd-ubnd-hung-yen-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-ban-quan-ly-du-an-442289-d2.html",
+     "title": "Quyết định 22/2025/QĐ-UBND của Ủy ban nhân dân tỉnh Hưng Yên quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý dự án đầu tư xây dựng số 02 thuộc Ủy ban nhân dân tỉnh Hưng Yên",
+     "date": "2025-08-14",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-3428-qd-ubnd-hung-yen-2026-chuc-nang-nhiem-vu-quyen-han-ban-quan-ly-du-an-giao-thong-454868-d2.html",
+     "title": "Quyết định 3428/QĐ-UBND của Ủy ban nhân dân tỉnh Hưng Yên về việc quy định chức năng, nhiệm vụ, quyền hạn, cơ cấu tổ chức của Ban Quản lý dự án đầu tư xây dựng công trình giao thông thuộc Ủy ban nhân dân tỉnh Hưng Yên",
+     "date": "2026-11-03",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://baodauthau.vn/hung-yen-mot-minh-du-thau-nam-minh-phat-trung-goi-thau-hon-42-ty-dong-tai-xa-binh-dinh-post212197.html",
+     "title": "Báo Đấu thầu: Hưng Yên: Một mình dự thầu, Nam Minh Phát trúng gói thầu hơn 42 tỷ đồng tại xã Bình Định",
+     "date": "2026-11-10",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo Quyết định 22/2025/QĐ-UBND ngày 14/8/2025 của UBND tỉnh Hưng Yên. Tên theo quyết định của UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026). Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "supersededFrom": "2026-09-29",
+   "supersededNote": "Quyết định 3057/QĐ-UBND ngày 29/9/2026 của UBND tỉnh Hưng Yên (được viện dẫn trong Quyết định 3428/QĐ-UBND ngày 03/11/2026) thành lập ba Ban công trình giao thông, công trình dân dụng, công trình nông nghiệp trên cơ sở tổ chức lại Ban Quản lý dự án đầu tư xây dựng số 1 và số 02. Hồ sơ đăng trước đó trên e-GP vẫn mang tên cũ, nên bản ghi được giữ để tìm các hồ sơ đó."
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong",
+   "provinceName": "Tỉnh Hưng Yên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng công trình giao thông",
+   "aliases": [
+    "Ban Quản lý dự án đầu tư xây dựng công trình giao thông tỉnh Hưng Yên",
+    "Ban QLDA ĐTXD công trình giao thông tỉnh Hưng Yên",
+    "Ban giao thông Hưng Yên"
+   ],
+   "status": "established",
+   "evidenceDate": "2026-11-30",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/tai-chinh/quyet-dinh-67-2026-qd-ubnd-hung-yen-quy-che-phoi-hop-khao-sat-thong-tin-gia-xay-dung-458570-d2.html",
+     "title": "Quyết định 67/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Hưng Yên ban hành Quy chế phối hợp và quy định trách nhiệm, chế tài xử lý đối với các cơ quan, tổ chức, cá nhân có liên quan trong việc khảo sát, thu thập thông tin giá các yếu tố chi phí trực tiếp cấu thà…",
+     "date": "2026-11-30",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-3428-qd-ubnd-hung-yen-2026-chuc-nang-nhiem-vu-quyen-han-ban-quan-ly-du-an-giao-thong-454868-d2.html",
+     "title": "Quyết định 3428/QĐ-UBND của Ủy ban nhân dân tỉnh Hưng Yên về việc quy định chức năng, nhiệm vụ, quyền hạn, cơ cấu tổ chức của Ban Quản lý dự án đầu tư xây dựng công trình giao thông thuộc Ủy ban nhân dân tỉnh Hưng Yên",
+     "date": "2026-11-03",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://baodauthau.vn/hung-yen-moi-thau-goi-xay-duong-tu-pho-hien-den-hung-ha-hon-12000-ty-dong-post215289.html",
+     "title": "Báo Đấu thầu: Hưng Yên: Mời thầu gói xây đường từ Phố Hiến đến Hưng Hà hơn 12.000 tỷ đồng",
+     "date": "2026-12-11",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Thành lập theo Quyết định 3057/QĐ-UBND ngày 29/9/2026 của UBND tỉnh Hưng Yên trên cơ sở tổ chức lại Ban Quản lý dự án đầu tư xây dựng số 1 và số 02 (tên quyết định được viện dẫn trong Quyết định 3428/QĐ-UBND ngày 03/11/2026). Tên theo quyết định của UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026). Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-dan-dung",
+   "provinceName": "Tỉnh Hưng Yên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng công trình dân dụng",
+   "aliases": [
+    "Ban Quản lý dự án đầu tư xây dựng công trình dân dụng tỉnh Hưng Yên",
+    "Ban QLDA ĐTXD công trình dân dụng tỉnh Hưng Yên",
+    "Ban dân dụng Hưng Yên"
+   ],
+   "status": "established",
+   "evidenceDate": "2026-11-30",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/tai-chinh/quyet-dinh-67-2026-qd-ubnd-hung-yen-quy-che-phoi-hop-khao-sat-thong-tin-gia-xay-dung-458570-d2.html",
+     "title": "Quyết định 67/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Hưng Yên ban hành Quy chế phối hợp và quy định trách nhiệm, chế tài xử lý đối với các cơ quan, tổ chức, cá nhân có liên quan trong việc khảo sát, thu thập thông tin giá các yếu tố chi phí trực tiếp cấu thà…",
+     "date": "2026-11-30",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-3428-qd-ubnd-hung-yen-2026-chuc-nang-nhiem-vu-quyen-han-ban-quan-ly-du-an-giao-thong-454868-d2.html",
+     "title": "Quyết định 3428/QĐ-UBND của Ủy ban nhân dân tỉnh Hưng Yên về việc quy định chức năng, nhiệm vụ, quyền hạn, cơ cấu tổ chức của Ban Quản lý dự án đầu tư xây dựng công trình giao thông thuộc Ủy ban nhân dân tỉnh Hưng Yên",
+     "date": "2026-11-03",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-9122026-post215295.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 9/12/2026",
+     "date": "2026-12-11",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Thành lập theo Quyết định 3057/QĐ-UBND ngày 29/9/2026 của UBND tỉnh Hưng Yên trên cơ sở tổ chức lại Ban Quản lý dự án đầu tư xây dựng số 1 và số 02 (tên quyết định được viện dẫn trong Quyết định 3428/QĐ-UBND ngày 03/11/2026). Tên theo quyết định của UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026). Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-nong-nghiep",
+   "provinceName": "Tỉnh Hưng Yên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng công trình nông nghiệp",
+   "aliases": [
+    "Ban Quản lý dự án đầu tư xây dựng công trình nông nghiệp tỉnh Hưng Yên",
+    "Ban QLDA ĐTXD công trình nông nghiệp tỉnh Hưng Yên",
+    "Ban nông nghiệp Hưng Yên"
+   ],
+   "status": "established",
+   "evidenceDate": "2026-11-30",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/tai-chinh/quyet-dinh-67-2026-qd-ubnd-hung-yen-quy-che-phoi-hop-khao-sat-thong-tin-gia-xay-dung-458570-d2.html",
+     "title": "Quyết định 67/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Hưng Yên ban hành Quy chế phối hợp và quy định trách nhiệm, chế tài xử lý đối với các cơ quan, tổ chức, cá nhân có liên quan trong việc khảo sát, thu thập thông tin giá các yếu tố chi phí trực tiếp cấu thà…",
+     "date": "2026-11-30",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-3428-qd-ubnd-hung-yen-2026-chuc-nang-nhiem-vu-quyen-han-ban-quan-ly-du-an-giao-thong-454868-d2.html",
+     "title": "Quyết định 3428/QĐ-UBND của Ủy ban nhân dân tỉnh Hưng Yên về việc quy định chức năng, nhiệm vụ, quyền hạn, cơ cấu tổ chức của Ban Quản lý dự án đầu tư xây dựng công trình giao thông thuộc Ủy ban nhân dân tỉnh Hưng Yên",
+     "date": "2026-11-03",
+     "kind": "legal-decision"
+    }
+   ],
+   "notes": "Thành lập theo Quyết định 3057/QĐ-UBND ngày 29/9/2026 của UBND tỉnh Hưng Yên trên cơ sở tổ chức lại Ban Quản lý dự án đầu tư xây dựng số 1 và số 02 (tên quyết định được viện dẫn trong Quyết định 3428/QĐ-UBND ngày 03/11/2026). Tên theo quyết định của UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026). Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-nghe-an-ban-quan-ly-du-an-cong-trinh-giao-thong-nghe-an",
+   "provinceName": "Tỉnh Nghệ An",
+   "legalName": "Ban Quản lý dự án công trình giao thông Nghệ An",
+   "aliases": [
+    "Ban QLDA công trình giao thông Nghệ An",
+    "Ban giao thông Nghệ An"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-12-02",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-83-2026-qd-ubnd-nghe-an-quy-che-phoi-hop-khao-sat-cung-cap-thong-tin-gia-vat-lieu-xay-dung-458791-d2.html",
+     "title": "Quyết định 83/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Nghệ An ban hành Quy chế phối hợp khảo sát, thu thập, cung cấp thông tin và xây dựng, công bố thông tin về giá vật liệu xây dựng trên địa bàn tỉnh Nghệ An",
+     "date": "2026-12-02",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://baodauthau.vn/goi-thau-tu-van-khao-sat-lap-bao-cao-nghien-cuu-kha-thi-cho-du-an-mo-rong-quoc-lo-7-tri-gia-20673-ty-dong-tai-nghe-an-ve-tay-lien-danh-3-thanh-vien-post215152.html",
+     "title": "Báo Đấu thầu: Gói thầu tư vấn khảo sát, lập báo cáo nghiên cứu khả thi cho dự án mở rộng Quốc lộ 7 trị giá 20,673 tỷ đồng tại Nghệ An về tay liên danh 3 thành viên",
+     "date": "2026-12-10",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-nghe-an-ban-quan-ly-du-an-nong-nghiep-va-moi-truong-nghe-an",
+   "provinceName": "Tỉnh Nghệ An",
+   "legalName": "Ban Quản lý dự án Nông nghiệp và Môi trường Nghệ An",
+   "aliases": [
+    "Ban QLDA Nông nghiệp và Môi trường Nghệ An",
+    "Ban nông nghiệp Nghệ An"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-12-02",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-83-2026-qd-ubnd-nghe-an-quy-che-phoi-hop-khao-sat-cung-cap-thong-tin-gia-vat-lieu-xay-dung-458791-d2.html",
+     "title": "Quyết định 83/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Nghệ An ban hành Quy chế phối hợp khảo sát, thu thập, cung cấp thông tin và xây dựng, công bố thông tin về giá vật liệu xây dựng trên địa bàn tỉnh Nghệ An",
+     "date": "2026-12-02",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://baodauthau.vn/goi-thau-xay-dung-kenh-dan-so-1-tri-gia-297413-ty-dong-tai-nghe-an-ve-tay-lien-danh-3-thanh-vien-post214792.html",
+     "title": "Báo Đấu thầu: Gói thầu xây dựng Kênh dẫn số 1 trị giá 297,413 tỷ đồng tại Nghệ An về tay liên danh 3 thành viên",
+     "date": "2026-12-07",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-ca-mau-ban-quan-ly-du-an-xay-dung-cong-trinh-giao-thong-ca-mau",
+   "provinceName": "Tỉnh Cà Mau",
+   "legalName": "Ban Quản lý dự án xây dựng công trình giao thông Cà Mau",
+   "aliases": [
+    "Ban Quản lý dự án xây dựng công trình giao thông tỉnh Cà Mau",
+    "Ban QLDA xây dựng công trình giao thông Cà Mau",
+    "Ban giao thông Cà Mau"
+   ],
+   "status": "established",
+   "evidenceDate": "2026-11-13",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-45-nq-hdnd-ca-mau-2026-giao-bo-sung-danh-muc-dieu-chinh-ke-hoach-dau-tu-cong-457096-d2.html",
+     "title": "Nghị quyết 45/NQ-HĐND của Hội đồng nhân dân tỉnh Cà Mau về việc giao, bổ sung danh mục và điều chỉnh Kế hoạch đầu tư công trung hạn giai đoạn 2026-2030; điều chỉnh dự toán thu, chi ngân sách địa phương năm 2026; bổ sung danh mục, điều chỉnh và bổ sung kế ho…",
+     "date": "2026-11-13",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-021-2025-qd-ubnd-cua-uy-ban-nhan-dan-tinh-ca-mau-quy-dinh-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-cua-ban-quan-ly-du-an-xay-dung-cong-trinh-giao-thong-ca-mau-409980-d2.html",
+     "title": "Quyết định 021/2025/QĐ-UBND của Ủy ban nhân dân tỉnh Cà Mau quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý dự án xây dựng công trình giao thông Cà Mau",
+     "date": "2025-08-25",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://baodauthau.vn/ca-mau-duyet-du-an-xay-duong-noi-vanh-dai-2-gan-3485-ty-dong-post212510.html",
+     "title": "Báo Đấu thầu: Cà Mau duyệt dự án xây đường nối Vành đai 2 gần 348,5 tỷ đồng",
+     "date": "2026-11-12",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo Quyết định 021/2025/QĐ-UBND ngày 25/8/2025; Nghị quyết 45/NQ-HĐND ngày 13/11/2026 ghi \"…giao thông tỉnh Cà Mau\". Tên theo quyết định của UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026). Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-ca-mau-ban-quan-ly-du-an-cong-trinh-nong-nghiep-tinh-ca-mau",
+   "provinceName": "Tỉnh Cà Mau",
+   "legalName": "Ban Quản lý dự án công trình Nông nghiệp tỉnh Cà Mau",
+   "aliases": [
+    "Ban QLDA công trình Nông nghiệp tỉnh Cà Mau",
+    "Ban nông nghiệp Cà Mau"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-11-13",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-45-nq-hdnd-ca-mau-2026-giao-bo-sung-danh-muc-dieu-chinh-ke-hoach-dau-tu-cong-457096-d2.html",
+     "title": "Nghị quyết 45/NQ-HĐND của Hội đồng nhân dân tỉnh Cà Mau về việc giao, bổ sung danh mục và điều chỉnh Kế hoạch đầu tư công trung hạn giai đoạn 2026-2030; điều chỉnh dự toán thu, chi ngân sách địa phương năm 2026; bổ sung danh mục, điều chỉnh và bổ sung kế ho…",
+     "date": "2026-11-13",
+     "kind": "official-document"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-ca-mau-ban-quan-ly-du-an-khu-vuc-phuoc-long",
+   "provinceName": "Tỉnh Cà Mau",
+   "legalName": "Ban Quản lý dự án khu vực Phước Long",
+   "aliases": [
+    "Ban QLDA khu vực Phước Long"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-17",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ca-mau-lien-danh-2-thanh-vien-trung-goi-thau-xay-dung-duong-thoat-nuoc-va-via-he-xa-phuoc-long-23099-ty-dong-post213079.html",
+     "title": "Báo Đấu thầu: Cà Mau: Liên danh 2 thành viên trúng gói thầu xây dựng đường, thoát nước và vỉa hè xã Phước Long 23,099 tỷ đồng",
+     "date": "2026-11-17",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/goi-thau-hon-23-ty-dong-tai-phuoc-long-ca-mau-nhieu-yeu-cau-lam-ro-hsmt-3-nha-thau-canh-tranh-post210379.html",
+     "title": "Báo Đấu thầu: Gói thầu hơn 23 tỷ đồng tại Phước Long (Cà Mau): Nhiều yêu cầu làm rõ HSMT, 3 nhà thầu cạnh tranh",
+     "date": "2026-10-20",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-ca-mau-ban-quan-ly-du-an-khu-vuc-hong-dan",
+   "provinceName": "Tỉnh Cà Mau",
+   "legalName": "Ban Quản lý dự án khu vực Hồng Dân",
+   "aliases": [
+    "Ban QLDA khu vực Hồng Dân"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-20",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-thau-hon-23-ty-dong-tai-phuoc-long-ca-mau-nhieu-yeu-cau-lam-ro-hsmt-3-nha-thau-canh-tranh-post210379.html",
+     "title": "Báo Đấu thầu: Gói thầu hơn 23 tỷ đồng tại Phước Long (Cà Mau): Nhiều yêu cầu làm rõ HSMT, 3 nhà thầu cạnh tranh",
+     "date": "2026-10-20",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-ca-mau-ban-quan-ly-du-an-khu-vuc-hoa-binh",
+   "provinceName": "Tỉnh Cà Mau",
+   "legalName": "Ban Quản lý dự án khu vực Hòa Bình",
+   "aliases": [
+    "Ban QLDA khu vực Hòa Bình"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-11",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-9122026-post215295.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 9/12/2026",
+     "date": "2026-12-11",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-an-giang-ban-quan-ly-du-an-dau-tu-xay-dung-giao-thong-tinh-an-giang",
+   "provinceName": "Tỉnh An Giang",
+   "legalName": "Ban Quản lý dự án Đầu tư Xây dựng - Giao thông tỉnh An Giang",
+   "aliases": [
+    "Ban QLDA Đầu tư Xây dựng - Giao thông tỉnh An Giang",
+    "Ban giao thông An Giang"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-08-26",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-4039-qd-ubnd-an-giang-dieu-chinh-bo-sung-ke-hoach-dau-tu-cong-2026-445650-d2.html",
+     "title": "Quyết định 4039/QĐ-UBND của Ủy ban nhân dân tỉnh An Giang về việc điều chỉnh, bổ sung kế hoạch đầu tư công năm 2026 nguồn vốn ngân sách địa phương trên địa bàn tỉnh An Giang",
+     "date": "2026-08-26",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/an-giang-nghien-cuu-dieu-chinh-gia-hop-dong-cong-trinh-phuc-vu-hoi-nghi-apec-post207711.html",
+     "title": "Báo Đấu thầu: An Giang nghiên cứu điều chỉnh giá hợp đồng công trình phục vụ hội nghị APEC",
+     "date": "2026-09-19",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-lao-cai-ban-quan-ly-du-an-dau-tu-xay-dung-tinh-lao-cai",
+   "provinceName": "Tỉnh Lào Cai",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng tỉnh Lào Cai",
+   "aliases": [
+    "Ban QLDA ĐTXD tỉnh Lào Cai",
+    "Ban QLDA tỉnh Lào Cai"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-08-11",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-40-nq-hdnd-lao-cai-2026-dieu-chinh-phan-bo-ke-hoach-dau-tu-cong-444908-d2.html",
+     "title": "Nghị quyết 40/NQ-HĐND của Hội đồng nhân dân tỉnh Lào Cai điều chỉnh, phân bổ kế hoạch đầu tư công năm 2026 - tỉnh Lào Cai",
+     "date": "2026-08-11",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-30112026-post214302.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 30/11/2026",
+     "date": "2026-12-02",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-lao-cai-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong-tinh-lao-cai",
+   "provinceName": "Tỉnh Lào Cai",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng công trình giao thông tỉnh Lào Cai",
+   "aliases": [
+    "Ban QLDA ĐTXD công trình giao thông tỉnh Lào Cai",
+    "Ban giao thông Lào Cai"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-08-11",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-40-nq-hdnd-lao-cai-2026-dieu-chinh-phan-bo-ke-hoach-dau-tu-cong-444908-d2.html",
+     "title": "Nghị quyết 40/NQ-HĐND của Hội đồng nhân dân tỉnh Lào Cai điều chỉnh, phân bổ kế hoạch đầu tư công năm 2026 - tỉnh Lào Cai",
+     "date": "2026-08-11",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/lao-cai-315-ty-dong-nang-cap-duong-tinh-157-doan-van-hoa-phong-hai-post215559.html",
+     "title": "Báo Đấu thầu: Lào Cai: 315 tỷ đồng nâng cấp Đường tỉnh 157 đoạn Vạn Hòa - Phong Hải",
+     "date": "2026-12-15",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-phu-tho-ban-quan-ly-du-an-khu-vuc-vinh-phuc",
+   "provinceName": "Tỉnh Phú Thọ",
+   "legalName": "Ban Quản lý dự án Khu vực Vĩnh Phúc",
+   "aliases": [
+    "Ban QLDA khu vực Vĩnh Phúc"
+   ],
+   "status": "established",
+   "evidenceDate": "2026-10-14",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-38-nq-hdnd-phu-tho-2026-dieu-chinh-phan-bo-ke-hoach-dau-tu-cong-451688-d2.html",
+     "title": "Nghị quyết 38/NQ-HĐND của Hội đồng nhân dân tỉnh Phú Thọ về việc điều chỉnh và phân bổ kế hoạch đầu tư công năm 2026 (đợt 5)",
+     "date": "2026-10-14",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-30-2025-qd-ubnd-cua-uy-ban-nhan-dan-tinh-phu-tho-quy-dinh-vi-tri-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-cua-ban-quan-ly-du-an-khu-vuc-vinh-phuc-410861-d2.html",
+     "title": "Quyết định 30/2025/QĐ-UBND của Ủy ban nhân dân tỉnh Phú Thọ quy định vị trí, chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý dự án Khu vực Vĩnh Phúc",
+     "date": "2025-09-09",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://baodauthau.vn/hai-lien-danh-canh-tranh-goi-xay-truong-thpt-nguyen-van-chat-phu-tho-tri-gia-hon-146-ty-dong-post215449.html",
+     "title": "Báo Đấu thầu: Hai liên danh cạnh tranh gói xây Trường THPT Nguyễn Văn Chất (Phú Thọ) trị giá hơn 146 tỷ đồng",
+     "date": "2026-12-15",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo quyết định của UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026). Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-quang-ngai-ban-quan-ly-du-an-dau-tu-xay-dung-cac-cong-trinh-dan-dung-va-cong-nghiep-tinh-quang-ngai",
+   "provinceName": "Tỉnh Quảng Ngãi",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng các công trình dân dụng và công nghiệp tỉnh Quảng Ngãi",
+   "aliases": [
+    "Ban QLDA ĐTXD các công trình dân dụng và công nghiệp tỉnh Quảng Ngãi",
+    "Ban dân dụng Quảng Ngãi"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-12-02",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-168-2026-qd-ubnd-quang-ngai-quan-ly-hoat-dong-xay-dung-tren-dia-ban-459313-d2.html",
+     "title": "Quyết định 168/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Quảng Ngãi ban hành Quy định về một số nội dung quản lý hoạt động xây dựng trên địa bàn tỉnh Quảng Ngãi",
+     "date": "2026-12-02",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://baodauthau.vn/quang-ngai-sap-xay-cong-vien-thien-but-800-ty-dong-post215325.html",
+     "title": "Báo Đấu thầu: Quảng Ngãi sắp xây Công viên Thiên Bút 800 tỷ đồng",
+     "date": "2026-12-11",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-thai-nguyen-ban-quan-ly-du-an-dau-tu-xay-dung-cac-cong-trinh-dan-dung-va-cong-nghiep-tinh-thai-nguyen",
+   "provinceName": "Tỉnh Thái Nguyên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng các công trình dân dụng và công nghiệp tỉnh Thái Nguyên",
+   "aliases": [
+    "Ban QLDA ĐTXD các công trình dân dụng và công nghiệp tỉnh Thái Nguyên",
+    "Ban dân dụng Thái Nguyên"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-11-17",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-366-nq-hdnd-thai-nguyen-bo-sung-danh-muc-phan-bo-ke-hoach-dau-tu-cong-2026-457261-d2.html",
+     "title": "Nghị quyết 366/NQ-HĐND của Hội đồng nhân dân tỉnh Thái Nguyên bổ sung danh mục và phân bổ Kế hoạch đầu tư công năm 2026 thực hiện Chương trình mục tiêu quốc gia về phát triển văn hóa giai đoạn 2025 - 2035, giai đoạn I: Từ năm 2025 đến năm 2030",
+     "date": "2026-11-17",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/goi-thau-tuyen-duong-dien-chieu-sang-27353-ty-dong-tai-thai-nguyen-ve-tay-lien-danh-thanh-quy-anh-quang-post216187.html",
+     "title": "Báo Đấu thầu: Gói thầu tuyến đường điện chiếu sáng 27,353 tỷ đồng tại Thái Nguyên về tay Liên danh Thành Quý - Anh Quang",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-thai-nguyen-ban-quan-ly-cac-du-an-von-nuoc-ngoai-tinh-thai-nguyen",
+   "provinceName": "Tỉnh Thái Nguyên",
+   "legalName": "Ban Quản lý các dự án vốn nước ngoài tỉnh Thái Nguyên",
+   "aliases": [
+    "Ban QLDA vốn nước ngoài tỉnh Thái Nguyên"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-11-17",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-365-nq-hdnd-thai-nguyen-dieu-chinh-ke-hoach-dau-tu-cong-2026-lan-3-457260-d2.html",
+     "title": "Nghị quyết 365/NQ-HĐND của Hội đồng nhân dân tỉnh Thái Nguyên về việc điều chỉnh Kế hoạch đầu tư công năm 2026 tỉnh Thái Nguyên (lần 3)",
+     "date": "2026-11-17",
+     "kind": "official-document"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-thanh-hoa-ban-quan-ly-du-an-dau-tu-xay-dung-cac-cong-trinh-dan-dung-va-cong-nghiep-thanh-hoa",
+   "provinceName": "Tỉnh Thanh Hóa",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng các công trình dân dụng và công nghiệp Thanh Hóa",
+   "aliases": [
+    "Ban QLDA ĐTXD các công trình dân dụng và công nghiệp Thanh Hóa",
+    "Ban dân dụng Thanh Hóa"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-11-03",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-3707-qd-ubnd-thanh-hoa-2026-giao-ke-hoach-dau-tu-cong-trung-han-von-ngan-sach-trung-uong-454562-d2.html",
+     "title": "Quyết định 3707/QĐ-UBND của Ủy ban nhân dân tỉnh Thanh Hóa về việc giao kế hoạch đầu tư công trung hạn vốn ngân sách trung ương giai đoạn 2026 - 2030 của tỉnh Thanh Hóa (đợt 1)",
+     "date": "2026-11-03",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-96-2026-qd-ubnd-thanh-hoa-quy-che-phoi-hop-va-trach-nhiem-khao-sat-gia-xay-dung-447664-d2.html",
+     "title": "Quyết định 96/2026/QĐ-UBND của Ủy ban nhân dân tỉnh Thanh Hóa ban hành Quy chế phối hợp và quy định trách nhiệm, chế tài xử lý đối với các cơ quan, tổ chức, cá nhân có liên quan trong việc khảo sát, thu thập thông tin giá các yếu tố chi phí trực tiếp cấu th…",
+     "date": "2026-09-15",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-11112026-post212698.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 11/11/2026",
+     "date": "2026-11-13",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-ha-tang-do-thi-thanh-pho-ho-chi-minh",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng hạ tầng đô thị Thành phố Hồ Chí Minh",
+   "aliases": [
+    "Ban QLDA ĐTXD hạ tầng đô thị Thành phố Hồ Chí Minh",
+    "Ban hạ tầng đô thị TP.HCM"
+   ],
+   "status": "official-observed",
+   "evidenceDate": "2026-12-09",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-158-nq-hdnd-tp-hcm-2026-dieu-chinh-ke-hoach-dau-tu-cong-ngan-sach-dia-phuong-461670-d2.html",
+     "title": "Nghị quyết 158/NQ-HĐND của Hội đồng nhân dân Thành phố Hồ Chí Minh về điều chỉnh Kế hoạch đầu tư công năm 2026 nguồn vốn ngân sách địa phương",
+     "date": "2026-12-09",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://luatvietnam.vn/dau-tu/nghi-quyet-126-nq-hdnd-tp-hcm-2026-dieu-chinh-ke-hoach-dau-tu-cong-trung-han-2026-2030-456526-d2.html",
+     "title": "Nghị quyết 126/NQ-HĐND của Hội đồng nhân dân Thành phố Hồ Chí Minh về điều chỉnh Kế hoạch đầu tư công trung hạn giai đoạn 2026 - 2030 của Thành phố Hồ Chí Minh",
+     "date": "2026-10-30",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://baodauthau.vn/nha-thau-chuyen-nghiep-vuong-chuyen-sai-bao-dam-du-thau-post216084.html",
+     "title": "Báo Đấu thầu: Nhà thầu chuyên nghiệp vướng chuyện sai bảo đảm dự thầu",
+     "date": "2026-12-21",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo văn bản của HĐND/UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026); chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-gia-lai-ban-quan-ly-cac-du-an-dau-tu-xay-dung-tinh-gia-lai",
+   "provinceName": "Tỉnh Gia Lai",
+   "legalName": "Ban Quản lý các dự án đầu tư xây dựng tỉnh Gia Lai",
+   "aliases": [
+    "Ban QLDA đầu tư xây dựng tỉnh Gia Lai",
+    "Ban Quản lý các dự án ĐTXD tỉnh Gia Lai"
+   ],
+   "status": "established",
+   "evidenceDate": "2026-11-21",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/dau-tu/quyet-dinh-4967-qd-ubnd-gia-lai-2026-dieu-chinh-ke-hoach-von-dau-tu-cong-chuong-trinh-phat-trien-van-hoa-458669-d2.html",
+     "title": "Quyết định 4967/QĐ-UBND của Ủy ban nhân dân tỉnh Gia Lai về việc điều chỉnh kế hoạch vốn đầu tư công năm 2026 thực hiện Chương trình mục tiêu quốc gia về phát triển văn hóa giai đoạn 2025 - 2035, giai đoạn I từ năm 2025 đến năm 2030 trên địa bàn tỉnh",
+     "date": "2026-11-21",
+     "kind": "official-document"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-1736-qd-ubnd-cua-uy-ban-nhan-dan-tinh-gia-lai-quy-dinh-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-cua-ban-quan-ly-cac-du-an-dau-tu-xay-dung-tinh-gia-lai-411028-d2.html",
+     "title": "Quyết định 1736/QĐ-UBND của Ủy ban nhân dân tỉnh Gia Lai quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Ban Quản lý các dự án đầu tư xây dựng tỉnh Gia Lai",
+     "date": "2025-09-10",
+     "kind": "legal-decision"
+    },
+    {
+     "url": "https://baodauthau.vn/chi-dinh-dau-tu-xay-dung-van-tin-thuc-hien-goi-thau-khac-phuc-khan-cap-quoc-lo-28-tri-gia-132-ty-dong-tai-ban-quan-ly-du-an-dau-tu-xay-dung-so-3-post216184.html",
+     "title": "Báo Đấu thầu: Chỉ định Đầu tư xây dựng Vạn Tín thực hiện gói thầu khắc phục khẩn cấp Quốc lộ 28 trị giá 132 tỷ đồng tại Ban Quản lý dự án đầu tư xây dựng số 3",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên theo quyết định của UBND cấp tỉnh nêu ở nguồn (đọc nguyên văn tại luatvietnam.vn ngày 22/12/2026). Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong-thanh-pho-ha-noi",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng công trình giao thông thành phố Hà Nội",
+   "aliases": [
+    "Ban QLDA ĐTXD công trình giao thông thành phố Hà Nội",
+    "Ban giao thông Hà Nội"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-01",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ha-noi-lien-danh-4-thanh-vien-trung-goi-thau-giao-thong-414-ty-dong-post208684.html",
+     "title": "Báo Đấu thầu: Hà Nội: Liên danh 4 thành viên trúng gói thầu giao thông 414 tỷ đồng",
+     "date": "2026-10-01",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-ha-tang-ky-thuat-va-nong-nghiep-thanh-pho-ha-noi",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng công trình hạ tầng kỹ thuật và nông nghiệp thành phố Hà Nội",
+   "aliases": [
+    "Ban QLDA ĐTXD công trình hạ tầng kỹ thuật và nông nghiệp thành phố Hà Nội",
+    "Ban hạ tầng kỹ thuật và nông nghiệp Hà Nội"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-18",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ha-noi-cong-ty-cp-quang-tay-trung-goi-thau-cai-tao-sua-chua-ho-chua-nuoc-suoi-hai-131875-ty-dong-post213086.html",
+     "title": "Báo Đấu thầu: Hà Nội: Công ty CP Quảng Tây trúng gói thầu cải tạo, sửa chữa hồ chứa nước Suối Hai 131,875 tỷ đồng",
+     "date": "2026-11-18",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-ha-tinh-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-giao-thong-va-phat-trien-do-thi-tinh-ha-tinh",
+   "provinceName": "Tỉnh Hà Tĩnh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng công trình giao thông và phát triển đô thị tỉnh Hà Tĩnh",
+   "aliases": [
+    "Ban QLDA ĐTXD công trình giao thông và phát triển đô thị tỉnh Hà Tĩnh",
+    "Ban giao thông Hà Tĩnh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ha-tinh-goi-thau-xay-lap-hon-102-ty-dong-tai-du-an-nang-cap-tuyen-de-dong-mon-ve-tay-lien-danh-3-thanh-vien-post216172.html",
+     "title": "Báo Đấu thầu: Hà Tĩnh: Gói thầu xây lắp hơn 102 tỷ đồng tại dự án nâng cấp tuyến đê Đồng Môn về tay liên danh 3 thành viên",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/ha-tinh-669-ty-dong-xay-tuyen-ket-noi-nut-giao-duong-bo-cao-toc-bac-nam-post213275.html",
+     "title": "Báo Đấu thầu: Hà Tĩnh: 669 tỷ đồng xây tuyến kết nối nút giao đường bộ cao tốc Bắc - Nam",
+     "date": "2026-11-19",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-ha-tinh-ban-quan-ly-du-an-dau-tu-xay-dung-cong-trinh-nong-nghiep-va-phat-trien-nong-thon-tinh-ha-tinh",
+   "provinceName": "Tỉnh Hà Tĩnh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng công trình nông nghiệp và phát triển nông thôn tỉnh Hà Tĩnh",
+   "aliases": [
+    "Ban QLDA ĐTXD công trình nông nghiệp và phát triển nông thôn tỉnh Hà Tĩnh",
+    "Ban nông nghiệp Hà Tĩnh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-26",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-thau-tu-van-khao-sat-lap-bao-cao-nghien-cuu-kha-thi-21835-ty-dong-tai-ha-tinh-ve-tay-lien-danh-3-thanh-vien-post210925.html",
+     "title": "Báo Đấu thầu: Gói thầu tư vấn khảo sát, lập báo cáo nghiên cứu khả thi 21,835 tỷ đồng tại Hà Tĩnh về tay liên danh 3 thành viên",
+     "date": "2026-10-26",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "tinh-ha-tinh-ban-quan-ly-du-an-dau-tu-xay-dung-khu-vuc-khu-kinh-te-tinh-ha-tinh",
+   "provinceName": "Tỉnh Hà Tĩnh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng khu vực Khu kinh tế tỉnh Hà Tĩnh",
+   "aliases": [
+    "Ban QLDA ĐTXD khu vực Khu kinh tế tỉnh Hà Tĩnh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-17",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ha-tinh-dau-tu-hon-905-ty-dong-chong-ngap-khu-kinh-te-vung-ang-post215791.html",
+     "title": "Báo Đấu thầu: Hà Tĩnh đầu tư hơn 905 tỷ đồng chống ngập Khu kinh tế Vũng Áng",
+     "date": "2026-12-17",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/ha-tinh-lien-danh-3-thanh-vien-trung-goi-thau-99-ty-dong-nang-cap-de-khang-ninh-post213913.html",
+     "title": "Báo Đấu thầu: Hà Tĩnh: Liên danh 3 thành viên trúng gói thầu 99 tỷ đồng nâng cấp đê Khang Ninh",
+     "date": "2026-11-27",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "thanh-pho-quang-ninh-ban-quan-ly-du-an-dau-tu-xay-dung-khu-vuc-ii-thanh-pho-quang-ninh",
+   "provinceName": "Thành phố Quảng Ninh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng khu vực II thành phố Quảng Ninh",
+   "aliases": [
+    "Ban QLDA ĐTXD khu vực II thành phố Quảng Ninh",
+    "Ban khu vực II Quảng Ninh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-thanh-duong-dai-hung-quang-ninh-trung-goi-thau-hon-106-ty-dong-tai-du-an-tram-bom-tieu-thoat-nuoc-quang-yen-post216180.html",
+     "title": "Báo Đấu thầu: Liên danh Thành Dương - Đại Hưng Quảng Ninh trúng gói thầu hơn 106 tỷ đồng tại dự án Trạm bơm tiêu thoát nước Quảng Yên",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "thanh-pho-da-nang-ban-quan-ly-cac-du-an-dau-tu-co-so-ha-tang-uu-tien-thanh-pho-da-nang",
+   "provinceName": "Thành phố Đà Nẵng",
+   "legalName": "Ban Quản lý các dự án đầu tư cơ sở hạ tầng ưu tiên thành phố Đà Nẵng",
+   "aliases": [
+    "Ban Quản lý các dự án đầu tư cơ sở hạ tầng ưu tiên Đà Nẵng",
+    "Ban hạ tầng ưu tiên Đà Nẵng"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-16",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-13112026-post212818.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 13/11/2026",
+     "date": "2026-11-16",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-9-11102026-post209767.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 9 - 11/10/2026",
+     "date": "2026-10-13",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "thanh-pho-can-tho-ban-quan-ly-du-an-dau-tu-xay-dung-su-dung-nguon-von-ho-tro-phat-trien-chinh-thuc-thanh-pho-can-tho",
+   "provinceName": "Thành phố Cần Thơ",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng sử dụng nguồn vốn hỗ trợ phát triển chính thức thành phố Cần Thơ",
+   "aliases": [
+    "Ban Quản lý dự án ODA thành phố Cần Thơ",
+    "Ban QLDA ODA Cần Thơ"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-03",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-thau-tram-bom-cai-khe-tai-can-tho-trao-cho-nha-thau-gia-cao-nhat-mot-nha-thau-khong-dong-thuan-ket-qua-post214426.html",
+     "title": "Báo Đấu thầu: Gói thầu trạm bơm Cái Khế tại Cần Thơ trao cho nhà thầu giá cao nhất: Một nhà thầu không đồng thuận kết quả",
+     "date": "2026-12-03",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/chuan-bi-tim-nha-thau-cai-tao-6-tuyen-kenh-rach-tai-can-tho-gan-288-ty-dong-post211190.html",
+     "title": "Báo Đấu thầu: Chuẩn bị tìm nhà thầu cải tạo 6 tuyến kênh rạch tại Cần Thơ gần 288 tỷ đồng",
+     "date": "2026-10-28",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn."
+  },
+  {
+   "id": "thanh-pho-bac-ninh-ban-quan-ly-du-an-xay-dung-hop-thinh",
+   "provinceName": "Thành phố Bắc Ninh",
+   "legalName": "Ban Quản lý dự án xây dựng Hợp Thịnh",
+   "aliases": [
+    "Ban QLDA xây dựng Hợp Thịnh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-02",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/bac-ninh-moi-thau-3-tuyen-nhanh-ket-noi-dt296-voi-vanh-dai-iv-vung-thu-do-post214183.html",
+     "title": "Báo Đấu thầu: Bắc Ninh mời thầu 3 tuyến nhánh kết nối ĐT296 với Vành đai IV Vùng Thủ đô",
+     "date": "2026-12-02",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-bac-ninh-ban-quan-ly-du-an-xay-dung-lien-bao",
+   "provinceName": "Thành phố Bắc Ninh",
+   "legalName": "Ban Quản lý dự án xây dựng Liên Bão",
+   "aliases": [
+    "Ban QLDA xây dựng Liên Bão"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-21",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/bac-ninh-moi-thau-goi-thau-xay-truong-thcs-gan-124-ty-dong-tai-xa-lien-bao-post210518.html",
+     "title": "Báo Đấu thầu: Bắc Ninh: Mời thầu gói thầu xây trường THCS gần 124 tỷ đồng tại xã Liên Bão",
+     "date": "2026-10-21",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-bac-ninh-ban-quan-ly-du-an-xay-dung-son-dong",
+   "provinceName": "Thành phố Bắc Ninh",
+   "legalName": "Ban Quản lý dự án xây dựng Sơn Động",
+   "aliases": [
+    "Ban QLDA xây dựng Sơn Động"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-04",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-2112026-post211754.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 2/11/2026",
+     "date": "2026-11-04",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-bac-ninh-ban-quan-ly-du-an-xay-dung-yen-phong",
+   "provinceName": "Thành phố Bắc Ninh",
+   "legalName": "Ban Quản lý dự án xây dựng Yên Phong",
+   "aliases": [
+    "Ban QLDA xây dựng Yên Phong"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-14",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-12102026-post209920.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 12/10/2026",
+     "date": "2026-10-14",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-bac-ninh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-mao-dien",
+   "provinceName": "Thành phố Bắc Ninh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Mão Điền",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Mão Điền"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-04",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-2112026-post211754.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 2/11/2026",
+     "date": "2026-11-04",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-bac-ninh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-van-ha",
+   "provinceName": "Thành phố Bắc Ninh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Vân Hà",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Vân Hà"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-17",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-13-15112026-post212977.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 13 - 15/11/2026",
+     "date": "2026-11-17",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-can-tho-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-cai-rang",
+   "provinceName": "Thành phố Cần Thơ",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Cái Răng",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Cái Răng"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-14",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-thau-xay-lap-tai-phuong-cai-rang-can-tho-loai-nha-thau-xay-dung-pci-vi-cat-dan-tai-lieu-post215424.html",
+     "title": "Báo Đấu thầu: Gói thầu xây lắp tại phường Cái Răng (Cần Thơ): Loại nhà thầu Xây dựng PCI vì “cắt dán” tài liệu",
+     "date": "2026-12-14",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/can-tho-lien-danh-hang-an-hiep-cuong-thinh-vuong-trung-goi-thau-gan-113-ty-dong-tai-phuong-cai-rang-post206353.html",
+     "title": "Báo Đấu thầu: Cần Thơ: Liên danh Hằng An - Hiệp Cường - Thịnh Vượng trúng gói thầu gần 113 tỷ đồng tại phường Cái Răng",
+     "date": "2026-09-05",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-can-tho-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-hung-phu",
+   "provinceName": "Thành phố Cần Thơ",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Hưng Phú",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Hưng Phú"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-14",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-thau-xay-lap-tai-phuong-cai-rang-can-tho-loai-nha-thau-xay-dung-pci-vi-cat-dan-tai-lieu-post215424.html",
+     "title": "Báo Đấu thầu: Gói thầu xây lắp tại phường Cái Răng (Cần Thơ): Loại nhà thầu Xây dựng PCI vì “cắt dán” tài liệu",
+     "date": "2026-12-14",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-phuong-chuong-my",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng phường Chương Mỹ",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng phường Chương Mỹ"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-09-28",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ha-noi-lien-danh-4-thanh-vien-trung-goi-thau-giao-thong-hon-31-ty-dong-post208339.html",
+     "title": "Báo Đấu thầu: Hà Nội: Liên danh 4 thành viên trúng gói thầu giao thông hơn 31 tỷ đồng",
+     "date": "2026-09-28",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-phuong-cau-giay",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng phường Cầu Giấy",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng phường Cầu Giấy"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-05",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-3112026-post211888.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 3/11/2026",
+     "date": "2026-11-05",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-phuong-giang-vo",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng phường Giảng Võ",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng phường Giảng Võ"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-07",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ha-noi-chuan-bi-cai-tao-nang-cap-cong-vien-indira-gandhi-post214655.html",
+     "title": "Báo Đấu thầu: Hà Nội chuẩn bị cải tạo, nâng cấp công viên Indira Gandhi",
+     "date": "2026-12-07",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-phuong-linh-nam",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng phường Lĩnh Nam",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng phường Lĩnh Nam"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-14",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-10122026-post215437.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 10/12/2026",
+     "date": "2026-12-14",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-phuong-thuong-cat",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng phường Thượng Cát",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng phường Thượng Cát"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ha-noi-lien-danh-vninvest-hoang-ha-truong-anh-trung-goi-thau-xay-lap-htkt-khu-tai-dinh-cu-hon-124-ty-dong-post216193.html",
+     "title": "Báo Đấu thầu: Hà Nội: Liên danh VNInvest - Hoàng Hà - Trường Anh trúng gói thầu xây lắp HTKT khu tái định cư hơn 124 tỷ đồng",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-phuong-vinh-hung",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng phường Vĩnh Hưng",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng phường Vĩnh Hưng"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-11",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-9112026-post212403.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 9/11/2026",
+     "date": "2026-11-11",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-phuong-xuan-dinh",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng phường Xuân Đỉnh",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng phường Xuân Đỉnh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-21",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-17122026-post216093.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 17/12/2026",
+     "date": "2026-12-21",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-phuong-dai-mo",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng phường Đại Mỗ",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng phường Đại Mỗ"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ha-noi-lien-danh-3-thanh-vien-trung-goi-thau-hon-145-ty-dong-xay-duong-ket-noi-cac-khu-tai-dinh-cu-phuong-dai-mo-post216174.html",
+     "title": "Báo Đấu thầu: Hà Nội: Liên danh 3 thành viên trúng gói thầu hơn 145 tỷ đồng xây đường kết nối các khu tái định cư phường Đại Mỗ",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-an-khanh",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã An Khánh",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã An Khánh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-17",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/cong-ty-cp-quan-ly-du-an-dau-tu-xay-dung-trung-goi-thau-tu-bo-di-tich-chua-an-tho-31-ty-dong-tai-xa-an-khanh-post215914.html",
+     "title": "Báo Đấu thầu: Công ty CP Quản lý dự án Đầu tư xây dựng trúng gói thầu tu bổ di tích chùa An Thọ 31 tỷ đồng tại xã An Khánh",
+     "date": "2026-12-17",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-chuong-duong",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Chương Dương",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Chương Dương"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-11",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-4-thanh-vien-trung-goi-thau-xay-dung-truong-thcs-to-hieu-hon-63-ty-dong-post215350.html",
+     "title": "Báo Đấu thầu: Liên danh 4 thành viên trúng gói thầu xây dựng Trường THCS Tô Hiệu hơn 63 tỷ đồng",
+     "date": "2026-12-11",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-27-29112026-post214140.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 27 - 29/11/2026",
+     "date": "2026-12-01",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-ha-bang",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Hạ Bằng",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Hạ Bằng"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/xay-dung-tong-hop-tan-sang-trung-goi-thau-duong-giao-thong-ranh-thoat-nuoc-28151-ty-dong-tai-xa-ha-bang-post216188.html",
+     "title": "Báo Đấu thầu: Xây dựng Tổng hợp Tấn Sang trúng gói thầu đường giao thông, rãnh thoát nước 28,151 tỷ đồng tại xã Hạ Bằng",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-kieu-phu",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Kiều Phú",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Kiều Phú"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-09",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-5112026-post212135.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 5/11/2026",
+     "date": "2026-11-09",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-4112026-post212014.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 4/11/2026",
+     "date": "2026-11-06",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-me-linh",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Mê Linh",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Mê Linh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-29",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-27102026-post211275.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 27/10/2026",
+     "date": "2026-10-29",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-ngoc-hoi",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Ngọc Hồi",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Ngọc Hồi"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-10",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/ha-noi-cong-ty-cp-kinh-doanh-vat-tu-va-xay-dung-trung-goi-thau-xay-lap-32189-ty-dong-post209637.html",
+     "title": "Báo Đấu thầu: Hà Nội: Công ty CP Kinh doanh Vật tư và Xây dựng trúng gói thầu xây lắp 32,189 tỷ đồng",
+     "date": "2026-10-10",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-phu-dong",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Phù Đổng",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Phù Đổng"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-02",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-30112026-post214302.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 30/11/2026",
+     "date": "2026-12-02",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-phuc-son",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Phúc Sơn",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Phúc Sơn"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-01",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-27-29112026-post214140.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 27 - 29/11/2026",
+     "date": "2026-12-01",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-phuc-thinh",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Phúc Thịnh",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Phúc Thịnh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-27",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-25112026-post213912.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 25/11/2026",
+     "date": "2026-11-27",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-9112026-post212403.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 9/11/2026",
+     "date": "2026-11-11",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-thu-lam",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Thư Lâm",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Thư Lâm"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-06",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-4112026-post212014.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 4/11/2026",
+     "date": "2026-11-06",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-trung-gia",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Trung Giã",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Trung Giã"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-18-20122026-post216226.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 18 - 20/12/2026",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-tay-phuong",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Tây Phương",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Tây Phương"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-23",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-19112026-post213521.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 19/11/2026",
+     "date": "2026-11-23",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-dai-thanh",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Đại Thanh",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Đại Thanh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/chi-dinh-dau-tu-xay-dung-va-ky-thuat-29-thuc-hien-goi-thau-cai-tao-nghia-trang-dong-vanh-26484-ty-dong-tai-xa-dai-thanh-post216183.html",
+     "title": "Báo Đấu thầu: Chỉ định Đầu tư xây dựng và Kỹ thuật 29 thực hiện gói thầu cải tạo nghĩa trang Đồng Vánh 26,484 tỷ đồng tại xã Đại Thanh",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-11112026-post212698.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 11/11/2026",
+     "date": "2026-11-13",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-dai-xuyen",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Đại Xuyên",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Đại Xuyên"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-28",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-26102026-post211157.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 26/10/2026",
+     "date": "2026-10-28",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ha-noi-ban-quan-ly-du-an-dau-tu-ha-tang-xa-ung-hoa",
+   "provinceName": "Thành phố Hà Nội",
+   "legalName": "Ban Quản lý dự án đầu tư - hạ tầng xã Ứng Hòa",
+   "aliases": [
+    "Ban QLDA đầu tư - hạ tầng xã Ứng Hòa"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-16",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-13112026-post212818.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 13/11/2026",
+     "date": "2026-11-16",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-26102026-post211157.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 26/10/2026",
+     "date": "2026-10-28",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-hai-phong-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-duong-kinh",
+   "provinceName": "Thành phố Hải Phòng",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Dương Kinh",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Dương Kinh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-09",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-nha-thau-tu-tuyen-sao-do-trung-goi-thau-xay-dung-ha-tang-38275-ty-dong-tai-phuong-duong-kinh-post215051.html",
+     "title": "Báo Đấu thầu: Liên danh nhà thầu Tú Tuyến - Sao Đỏ trúng gói thầu xây dựng hạ tầng 38,275 tỷ đồng tại phường Dương Kinh",
+     "date": "2026-12-09",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-hai-phong-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-phu-lien",
+   "provinceName": "Thành phố Hải Phòng",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Phù Liễn",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Phù Liễn"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-08",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-khoi-nguyen-viet-cuong-trung-goi-thau-xay-dung-ha-tang-ky-thuat-hon-25-ty-dong-tai-phuong-phu-lien-post214853.html",
+     "title": "Báo Đấu thầu: Liên danh Khởi Nguyên - Việt Cường trúng gói thầu xây dựng hạ tầng kỹ thuật hơn 25 tỷ đồng tại phường Phù Liễn",
+     "date": "2026-12-08",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-an-hoi-tay",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường An Hội Tây",
+   "aliases": [
+    "Ban QLDA ĐTXD phường An Hội Tây"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-21",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-17122026-post216093.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 17/12/2026",
+     "date": "2026-12-21",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-10122026-post215437.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 10/12/2026",
+     "date": "2026-12-14",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-an-nhon",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường An Nhơn",
+   "aliases": [
+    "Ban QLDA ĐTXD phường An Nhơn"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-19",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-17112026-post213276.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 17/11/2026",
+     "date": "2026-11-19",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-binh-hung-hoa",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Bình Hưng Hòa",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Bình Hưng Hòa"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-23",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-19112026-post213521.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 19/11/2026",
+     "date": "2026-11-23",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-binh-phu",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Bình Phú",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Bình Phú"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/tphcm-190-ty-dong-xay-dung-moi-tru-so-lien-co-quan-phuong-binh-phu-post216232.html",
+     "title": "Báo Đấu thầu: TP.HCM: 190 tỷ đồng xây dựng mới trụ sở liên cơ quan phường Bình Phú",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-binh-tan",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Bình Tân",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Bình Tân"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-27",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-25112026-post213912.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 25/11/2026",
+     "date": "2026-11-27",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-13112026-post212818.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 13/11/2026",
+     "date": "2026-11-16",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-long-binh",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Long Bình",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Long Bình"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-02",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/cong-ty-tnhh-mot-thanh-vien-59-trung-goi-thau-xay-lap-va-thiet-bi-truong-tieu-hoc-long-thanh-my-97126-ty-dong-tai-phuong-long-binh-post214262.html",
+     "title": "Báo Đấu thầu: Công ty TNHH Một thành viên 59 trúng gói thầu xây lắp và thiết bị Trường Tiểu học Long Thạnh Mỹ 97,126 tỷ đồng tại phường Long Bình",
+     "date": "2026-12-02",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-phuoc-long",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Phước Long",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Phước Long"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-21",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/tphcm-dau-tu-gan-164-ty-dong-xay-dung-moi-truong-thcs-phuoc-long-post216097.html",
+     "title": "Báo Đấu thầu: TP.HCM đầu tư gần 164 tỷ đồng xây dựng mới Trường THCS Phước Long",
+     "date": "2026-12-21",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-27-29112026-post214140.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 27 - 29/11/2026",
+     "date": "2026-12-01",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-tan-hiep",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Tân Hiệp",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Tân Hiệp"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/phuong-tan-hiep-lien-danh-thien-hung-thanh-tan-thuan-trung-goi-thau-thoat-nuoc-va-duong-giao-thong-22942-ty-dong-post216179.html",
+     "title": "Báo Đấu thầu: Phường Tân Hiệp: Liên danh Thiên Hùng - Thành Tân Thuận trúng gói thầu thoát nước và đường giao thông 22,942 tỷ đồng",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-tan-dong-hiep",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Tân Đông Hiệp",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Tân Đông Hiệp"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-06",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-ten-nhung-goi-thau-gia-tang-yeu-cau-khac-biet-post211991.html",
+     "title": "Báo Đấu thầu: Gọi tên những gói thầu gia tăng yêu cầu khác biệt",
+     "date": "2026-11-06",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-3112026-post211888.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 3/11/2026",
+     "date": "2026-11-05",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-tay-nam",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Tây Nam",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Tây Nam"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/phuong-tay-nam-lien-danh-cong-nghe-xay-dung-so-6-thanh-tan-thuan-trung-goi-thau-nang-cap-duong-42225-ty-dong-post216189.html",
+     "title": "Báo Đấu thầu: Phường Tây Nam: Liên danh Công nghệ & Xây dựng số 6 - Thành Tân Thuận trúng gói thầu nâng cấp đường 42,225 tỷ đồng",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-dong-hoa",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Đông Hòa",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Đông Hòa"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-thau-xay-dung-duong-hon-39-ty-dong-tai-phuong-dong-hoa-ve-tay-lien-danh-4-thanh-vien-post216194.html",
+     "title": "Báo Đấu thầu: Gói thầu xây dựng đường hơn 39 tỷ đồng tại phường Đông Hòa về tay liên danh 4 thành viên",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-xa-binh-my",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Bình Mỹ",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Bình Mỹ"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-04",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-2112026-post211754.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 2/11/2026",
+     "date": "2026-11-04",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-xa-hung-long",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Hưng Long",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Hưng Long"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-13",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-9-11102026-post209767.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 9 - 11/10/2026",
+     "date": "2026-10-13",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-ho-chi-minh-ban-quan-ly-du-an-dau-tu-xay-dung-xa-thanh-an",
+   "provinceName": "Thành phố Hồ Chí Minh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Thanh An",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Thanh An"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-02",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-29102026-post211529.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 29/10/2026",
+     "date": "2026-11-02",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "thanh-pho-da-nang-ban-quan-ly-du-an-dau-tu-xay-dung-xa-nui-thanh",
+   "provinceName": "Thành phố Đà Nẵng",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Núi Thành",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Núi Thành"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-14",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-12102026-post209920.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 12/10/2026",
+     "date": "2026-10-14",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-xa-khoai-chau",
+   "provinceName": "Tỉnh Hưng Yên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Khoái Châu",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Khoái Châu"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-04",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-2112026-post211754.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 2/11/2026",
+     "date": "2026-11-04",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-xa-nhu-quynh",
+   "provinceName": "Tỉnh Hưng Yên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Như Quỳnh",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Như Quỳnh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-27",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-25112026-post213912.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 25/11/2026",
+     "date": "2026-11-27",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-2112026-post211754.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 2/11/2026",
+     "date": "2026-11-04",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-xa-tien-hoa",
+   "provinceName": "Tỉnh Hưng Yên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Tiên Hoa",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Tiên Hoa"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-12",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-sunrise-hai-nam-trung-goi-thau-hon-80-ty-dong-tai-hung-yen-post212543.html",
+     "title": "Báo Đấu thầu: Liên danh Sunrise - Hải Nam trúng gói thầu hơn 80 tỷ đồng tại Hưng Yên",
+     "date": "2026-11-12",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-xa-van-giang",
+   "provinceName": "Tỉnh Hưng Yên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Văn Giang",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Văn Giang"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-25",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/minh-phuong-trung-tiep-goi-thau-tren-100-ty-dong-tai-hung-yen-post213649.html",
+     "title": "Báo Đấu thầu: Minh Phương trúng tiếp gói thầu trên 100 tỷ đồng tại Hưng Yên",
+     "date": "2026-11-25",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-xa-yen-my",
+   "provinceName": "Tỉnh Hưng Yên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Yên Mỹ",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Yên Mỹ"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-03",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-3110-1112026-post211662.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 31/10 - 1/11/2026",
+     "date": "2026-11-03",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-hung-yen-ban-quan-ly-du-an-dau-tu-xay-dung-xa-dong-tien-hai",
+   "provinceName": "Tỉnh Hưng Yên",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Đông Tiền Hải",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Đông Tiền Hải"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-11",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-9122026-post215295.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 9/12/2026",
+     "date": "2026-12-11",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-khanh-hoa-ban-quan-ly-du-an-xa-bac-ai-tay",
+   "provinceName": "Tỉnh Khánh Hòa",
+   "legalName": "Ban Quản lý dự án xã Bác Ái Tây",
+   "aliases": [
+    "Ban QLDA xã Bác Ái Tây"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-04",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-thau-xay-dung-truong-mam-non-29097-ty-dong-tai-xa-bac-ai-tay-ve-tay-lien-danh-3-thanh-vien-post214611.html",
+     "title": "Báo Đấu thầu: Gói thầu xây dựng trường mầm non 29,097 tỷ đồng tại xã Bác Ái Tây về tay liên danh 3 thành viên",
+     "date": "2026-12-04",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-lao-cai-ban-quan-ly-du-an-dau-tu-xay-dung-xa-bat-xat",
+   "provinceName": "Tỉnh Lào Cai",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Bát Xát",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Bát Xát"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-18",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/cung-doc-ho-so-moi-thau-ngay-18122026-post216028.html",
+     "title": "Báo Đấu thầu: Cùng đọc hồ sơ mời thầu ngày 18/12/2026",
+     "date": "2026-12-18",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-lang-son-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-dong-kinh",
+   "provinceName": "Tỉnh Lạng Sơn",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Đông Kinh",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Đông Kinh"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-17",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-13-15112026-post212977.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 13 - 15/11/2026",
+     "date": "2026-11-17",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-nghe-an-ban-quan-ly-du-an-dau-tu-xay-dung-xa-an-chau",
+   "provinceName": "Tỉnh Nghệ An",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã An Châu",
+   "aliases": [
+    "Ban QLDA ĐTXD xã An Châu"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-14",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-10122026-post215437.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 10/12/2026",
+     "date": "2026-12-14",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-ninh-binh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-hoa-lu",
+   "provinceName": "Tỉnh Ninh Bình",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Hoa Lư",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Hoa Lư"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-28",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-26102026-post211157.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 26/10/2026",
+     "date": "2026-10-28",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-ninh-binh-ban-quan-ly-du-an-dau-tu-xay-dung-xa-hai-hung",
+   "provinceName": "Tỉnh Ninh Bình",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Hải Hưng",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Hải Hưng"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-22",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-18-20122026-post216226.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 18 - 20/12/2026",
+     "date": "2026-12-22",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-phu-tho-ban-quan-ly-du-an-phuong-hoa-binh",
+   "provinceName": "Tỉnh Phú Thọ",
+   "legalName": "Ban Quản lý dự án phường Hòa Bình",
+   "aliases": [
+    "Ban QLDA phường Hòa Bình"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-06",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-4112026-post212014.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 4/11/2026",
+     "date": "2026-11-06",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-phu-tho-ban-quan-ly-du-an-xa-thai-hoa",
+   "provinceName": "Tỉnh Phú Thọ",
+   "legalName": "Ban Quản lý dự án xã Thái Hòa",
+   "aliases": [
+    "Ban QLDA xã Thái Hòa"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-21",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-2-thanh-vien-trung-goi-thau-xay-lap-ha-tang-khu-dat-dau-gia-20714-ty-dong-post210607.html",
+     "title": "Báo Đấu thầu: Liên danh 2 thành viên trúng gói thầu xây lắp hạ tầng khu đất đấu giá 20,714 tỷ đồng",
+     "date": "2026-10-21",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-phu-tho-ban-quan-ly-du-an-xa-xuan-lang",
+   "provinceName": "Tỉnh Phú Thọ",
+   "legalName": "Ban Quản lý dự án xã Xuân Lãng",
+   "aliases": [
+    "Ban QLDA xã Xuân Lãng"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-11",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-9122026-post215295.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 9/12/2026",
+     "date": "2026-12-11",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-phu-tho-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-viet-tri",
+   "provinceName": "Tỉnh Phú Thọ",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Việt Trì",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Việt Trì"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-19",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-17112026-post213276.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 17/11/2026",
+     "date": "2026-11-19",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-quang-ngai-ban-quan-ly-du-an-va-dich-vu-cong-ich-xa-mang-den",
+   "provinceName": "Tỉnh Quảng Ngãi",
+   "legalName": "Ban Quản lý dự án và Dịch vụ công ích xã Măng Đen",
+   "aliases": [
+    "Ban QLDA và Dịch vụ công ích xã Măng Đen"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-09",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/mang-den-lien-danh-nam-hai-group-dat-viet-trung-goi-thau-duong-dh34-hon-80-ty-dong-post209509.html",
+     "title": "Báo Đấu thầu: Măng Đen: Liên danh Nam Hải Group - Đất Việt trúng gói thầu đường ĐH34 hơn 80 tỷ đồng",
+     "date": "2026-10-09",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-thanh-hoa-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-hac-thanh",
+   "provinceName": "Tỉnh Thanh Hóa",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Hạc Thành",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Hạc Thành"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-21",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-17122026-post216093.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 17/12/2026",
+     "date": "2026-12-21",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-thai-nguyen-ban-quan-ly-du-an-phuong-bach-quang",
+   "provinceName": "Tỉnh Thái Nguyên",
+   "legalName": "Ban Quản lý dự án phường Bách Quang",
+   "aliases": [
+    "Ban QLDA phường Bách Quang"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-14",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/lien-danh-5-thanh-vien-trung-goi-thau-khu-tai-dinh-cu-84305-ty-dong-tai-thai-nguyen-post209890.html",
+     "title": "Báo Đấu thầu: Liên danh 5 thành viên trúng gói thầu khu tái định cư 84,305 tỷ đồng tại Thái Nguyên",
+     "date": "2026-10-14",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-thai-nguyen-ban-quan-ly-du-an-xa-tan-cuong",
+   "provinceName": "Tỉnh Thái Nguyên",
+   "legalName": "Ban Quản lý dự án xã Tân Cương",
+   "aliases": [
+    "Ban QLDA xã Tân Cương"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-12-10",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/thai-nguyen-1-nha-dau-tu-nop-ho-so-du-thau-du-an-khu-phuc-hop-do-thi-sinh-thai-6746-ty-dong-post215182.html",
+     "title": "Báo Đấu thầu: Thái Nguyên: 1 nhà đầu tư nộp hồ sơ dự thầu dự án khu phức hợp đô thị sinh thái 6.746 tỷ đồng",
+     "date": "2026-12-10",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-tuyen-quang-ban-quan-ly-du-an-va-dich-vu-phuong-ha-giang-2",
+   "provinceName": "Tỉnh Tuyên Quang",
+   "legalName": "Ban Quản lý dự án và dịch vụ phường Hà Giang 2",
+   "aliases": [
+    "Ban QLDA và dịch vụ phường Hà Giang 2"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-16",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-13112026-post212818.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 13/11/2026",
+     "date": "2026-11-16",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-tay-ninh-ban-quan-ly-du-an-xa-ben-luc",
+   "provinceName": "Tỉnh Tây Ninh",
+   "legalName": "Ban Quản lý dự án xã Bến Lức",
+   "aliases": [
+    "Ban QLDA xã Bến Lức"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-11-06",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-4112026-post212014.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 4/11/2026",
+     "date": "2026-11-06",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-tay-ninh-ban-quan-ly-du-an-dau-tu-xay-dung-phuong-tan-an",
+   "provinceName": "Tỉnh Tây Ninh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng phường Tân An",
+   "aliases": [
+    "Ban QLDA ĐTXD phường Tân An"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-10-20",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/diem-tin-ke-hoach-lua-chon-nha-thau-mot-so-goi-thau-lon-ngay-16-18102026-post210426.html",
+     "title": "Báo Đấu thầu: Điểm tin kế hoạch lựa chọn nhà thầu một số gói thầu lớn ngày 16 - 18/10/2026",
+     "date": "2026-10-20",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-tay-ninh-ban-quan-ly-du-an-dau-tu-xay-dung-xa-binh-thanh",
+   "provinceName": "Tỉnh Tây Ninh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Bình Thành",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Bình Thành"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-09-24",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-thau-90-ty-dong-tai-ban-qlda-dtxd-xa-binh-thanh-tinh-tay-ninh-phuong-dat-truot-thau-dang-tiec-post208070.html",
+     "title": "Báo Đấu thầu: Gói thầu 90 tỷ đồng tại Ban QLDA ĐTXD xã Bình Thành, tỉnh Tây Ninh: Phương Đạt trượt thầu đáng tiếc",
+     "date": "2026-09-24",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  },
+  {
+   "id": "tinh-tay-ninh-ban-quan-ly-du-an-dau-tu-xay-dung-xa-thanh-hoa",
+   "provinceName": "Tỉnh Tây Ninh",
+   "legalName": "Ban Quản lý dự án đầu tư xây dựng xã Thạnh Hóa",
+   "aliases": [
+    "Ban QLDA ĐTXD xã Thạnh Hóa"
+   ],
+   "status": "observed-operating",
+   "evidenceDate": "2026-09-24",
+   "formerNames": [],
+   "sources": [
+    {
+     "url": "https://baodauthau.vn/goi-thau-90-ty-dong-tai-ban-qlda-dtxd-xa-binh-thanh-tinh-tay-ninh-phuong-dat-truot-thau-dang-tiec-post208070.html",
+     "title": "Báo Đấu thầu: Gói thầu 90 tỷ đồng tại Ban QLDA ĐTXD xã Bình Thành, tỉnh Tây Ninh: Phương Đạt trượt thầu đáng tiếc",
+     "date": "2026-09-24",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Tên chủ đầu tư theo tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính), lấy từ thông tin đăng trên Hệ thống mạng đấu thầu quốc gia; chưa đọc quyết định thành lập. Chưa đối chiếu mã e-GP: phần mềm tìm theo tên, nếu không ra kết quả hãy thử gõ tên ngắn hơn.",
+   "organizationLevel": "commune-board"
+  }
+ ]
+}
