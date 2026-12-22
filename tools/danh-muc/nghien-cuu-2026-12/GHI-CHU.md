@@ -264,7 +264,7 @@ Người dùng duyệt mở thêm 18 trang mạng cho máy làm việc. Kết qu
   vov.vn, qppl.vinhlong.gov.vn (trang trả lời 403); news.laodong.vn (chặn máy bằng cookie — không vượt).
 
 **Nguồn chính của đợt hai: Báo Đấu thầu cả năm 2026.** `api.baodauthau.vn/api/morenews-zone-36-<trang>.html` là địa chỉ của nút
-"Xem thêm" (chuyên mục 36 "Thông báo mời thầu", chuyên mục 2 "Đấu thầu"). Đã đọc 2.895 bài, 3.153 lượt nêu tên. Làm lại bằng
+"Xem thêm" (chuyên mục 36 "Thông báo mời thầu", chuyên mục 2 "Đấu thầu"). Đã đọc 2.896 bài, 3.195 lượt nêu tên. Làm lại bằng
 `tools/danh-muc/bao-dau-thau.py` (liệt kê → tải → rút tên). Tên xã/phường được đối chiếu với bảng của Quyết định 19/2025/QĐ-TTg
 (3.307 đơn vị) vì báo có chỗ ghi nhầm tỉnh: "Ban … Long Bình (TP. Đồng Nai)" thật ra là của TP.HCM, "Ban … khu vực 3 (TP. Hải
 Phòng)" thật ra là của Huế (dự án Trường THPT Hương Thủy).
@@ -283,6 +283,15 @@ Phòng)" thật ra là của Huế (dự án Trường THPT Hương Thủy).
 không phải 17/11/2026 (ngày ban hành quy định chức năng). Đắk Lắk: tên đúng là "Ban Quản lý **các** dự án đầu tư xây dựng khu
 vực phía Đông tỉnh Đắk Lắk".
 
+**Công cụ rút tên từng bỏ sót (đã sửa cùng ngày):** chỉ nhận tỉnh khi báo ghi "(tỉnh Lâm Đồng)", còn "(Lâm Đồng)", "…, tỉnh Lâm Đồng" và
+cách viết tắt "BQLDA" thì bỏ qua. Sửa xong rút lại từ cùng các bài đã tải: thêm 7 Ban cấp xã (Kinh Bắc, Tân An — Bắc Ninh; Tân Ân — Cà
+Mau; Phú Túc — Gia Lai; Tân Hưng — Hưng Yên; Đô Lương — Nghệ An; Mỹ Thạnh — Tây Ninh), thấy lại 3 Ban cũ (khu vực Cư Jút, khu vực Tuy
+Phong, Ban giải phóng mặt bằng Khu kinh tế Gia Lai).
+
+**Đồng Nai không thấy Ban QLDA cấp xã nào.** Trong các bài năm 2026, chủ đầu tư cấp xã ở Đồng Nai là UBND, Phòng Kinh tế, Phòng Kinh tế -
+Hạ tầng và Đô thị, Phòng Văn hóa - Xã hội hoặc Trung tâm Dịch vụ tổng hợp của xã/phường; riêng phường Trấn Biên có "Ban Quản lý dịch vụ công
+ích" (post215553, việc công ích, không phải Ban QLDA nên không đưa vào).
+
 **Điều phải nhớ khi dùng số liệu này:**
 - 23 trong 126 Ban "đầu tư - hạ tầng" của Hà Nội được GHÉP tên theo mẫu chung, chưa thấy nêu đích danh; ghi chú của từng bản ghi
   nói rõ. 103 Ban còn lại thấy đích danh trên Báo Đấu thầu.
@@ -292,9 +301,12 @@ vực phía Đông tỉnh Đắk Lắk".
   thầu chép tên chủ đầu tư, chưa đối chiếu trực tiếp trên e-GP.
 
 **Còn lại cho đợt rà sau:**
-- 29 bản ghi cũ chưa thấy lại: Sơn La 13, Lâm Đồng 7 (Lâm Hà, Tuy Phong, Hàm Tân, Phú Quý, Gia Nghĩa, Tuy Đức, Cư Jút), Quảng Trị 2,
-  Bắc Ninh 2, và Tuyên Quang số 01, phường Tứ Minh (Hải Phòng), xã Con Cuông (Nghệ An), xã Minh Long (Quảng Ngãi), Ban giải phóng
-  mặt bằng Khu kinh tế (Gia Lai) mỗi nơi 1.
+- 26 bản ghi cũ chưa thấy lại: Sơn La 13, Lâm Đồng 5 (Lâm Hà, Hàm Tân, Phú Quý, Gia Nghĩa, Tuy Đức), Quảng Trị 2, Bắc Ninh 2, và
+  Tuyên Quang số 01, phường Tứ Minh (Hải Phòng), xã Con Cuông (Nghệ An), xã Minh Long (Quảng Ngãi) mỗi nơi 1.
+- Các Ban Quản lý Đầu tư và Xây dựng Thủy lợi của Bộ Nông nghiệp và Môi trường **chưa có** trong danh mục (danh mục xếp theo tỉnh,
+  mỗi Ban này làm ở nhiều tỉnh). Đã thấy: Ban Thủy lợi 8 nhập vào Ban Thủy lợi 7 theo Quyết định 3564/QĐ-BNNMT ngày 29/8/2025
+  (luatvietnam.vn, chưa đọc nguyên văn); Ban Thủy lợi 7 mời thầu hồ Ia Thul, Gia Lai (Báo Đấu thầu 09/12/2026, post214998); Ban Thủy
+  lợi 1 và 10 cũng được nêu trong năm 2026.
 - Đồng Nai: chưa có danh sách tên đủ 22 Ban khu vực cũ (mới biết số 07, 08, 10, Hớn Quản, Lộc Ninh…); đang dùng một dòng tên chung.
 - Ninh Bình: các Ban cũ công trình giao thông, dân dụng và công nghiệp, nông nghiệp, Hà Nam (15, 19, 29, 138/2025/QĐ-UBND) chưa biết
   nhập vào Ban số mấy. Tây Ninh: Ban Long An (27/2025/QĐ-UBND) tương tự. Chưa đưa vào.

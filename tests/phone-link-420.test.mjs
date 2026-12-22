@@ -427,7 +427,7 @@ test('CI Windows: biên dịch CẢ HAI cầu nối trước npm test; giữ c�
   assert.throws(() => extractExe(block(a, ''), CI_EXES[1]), /cho GiaoSuCuiBap\.DienThoai\.exe/);
 });
 
-/* Cài THẬT: chỉ trên Windows của CI (máy ảo dùng một lần). Trên máy anh Thắng bài này
+/* Cài THẬT: chỉ trên Windows của CI (máy ảo dùng một lần). Trên máy của người dùng bài này
    không chạy — nó cài/gỡ đúng thư mục và khoá HKCU của Link điện thoại thật. */
 const CI_WIN = WIN && process.env.CI === 'true' && fs.existsSync(path.join(root, 'native-agent', 'GiaoSuCuiBap.DienThoai.exe'));
 test('Windows (CI): cài thật — tải cloudflared đúng mã, ghi tệp kê khai + HKCU, kiểm tra, cài lại, gỡ sạch', CI_WIN ? { timeout: 300000 } : { skip: 'chỉ chạy trên Windows của CI (cài/gỡ thật)' }, () => {

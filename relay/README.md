@@ -5,7 +5,7 @@
 `../native-agent/DIEN-THOAI-GIAO-THUC.md`, mục "Địa chỉ cố định".
 
 ```bash
-CLOUDFLARE_API_TOKEN=… node relay/trien-khai.mjs --tai-khoan-con truongan            # lần đầu: in MÃ GHÉP NỐI
+CLOUDFLARE_API_TOKEN=… node relay/trien-khai.mjs --tai-khoan-con anbinh            # lần đầu: in MÃ GHÉP NỐI
 CLOUDFLARE_API_TOKEN=… node relay/trien-khai.mjs --chi-cap-nhat                       # cập nhật giao diện, giữ mã
 ```
 

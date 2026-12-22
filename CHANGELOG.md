@@ -7,11 +7,11 @@ Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi B�
 **Danh mục Ban quản lý dự án, đợt hai — và hai lỗi làm người dùng tưởng thiếu Ban, thiếu hồ sơ.** Làm tiếp yêu cầu của người dùng ngày
 22/12/2026 ("cập nhật hết tất cả các tỉnh thành") sau khi người dùng mở thêm 18 trang mạng cho máy làm việc.
 
-Kết quả: **278 → 774 bản ghi** — 667 Ban hiện hành và 107 tên cũ; 57 mã e-GP đã đối chiếu giữ nguyên.
-- 484 Ban cấp xã, phường, đặc khu ở 27 tỉnh/thành (4.25.3 có 124, ở 21 tỉnh/thành). Nhiều nhất: Hà Nội 126, TP.HCM 98, Tây Ninh 32.
+Kết quả: **278 → 781 bản ghi** — 674 Ban hiện hành và 107 tên cũ; 57 mã e-GP đã đối chiếu giữ nguyên.
+- 491 Ban cấp xã, phường, đặc khu ở 27 tỉnh/thành (4.25.3 có 124, ở 21 tỉnh/thành). Nhiều nhất: Hà Nội 126, TP.HCM 98, Tây Ninh 33.
 - 183 Ban cấp tỉnh, khu vực và Ban chuyên một việc.
-- Trong 173 bản ghi gốc, 144 đã thấy lại ở nguồn mới; 29 **chưa thấy lại** và giữ nguyên (Sơn La 13, Lâm Đồng 7, còn lại
-  rải rác ở 7 tỉnh/thành).
+- Trong 173 bản ghi gốc, 147 đã thấy lại ở nguồn mới; 26 **chưa thấy lại** và giữ nguyên (Sơn La 13, Lâm Đồng 5, còn lại
+  rải rác ở 6 tỉnh/thành).
 
 ### Sửa
 
@@ -62,7 +62,7 @@ Kết quả: **278 → 774 bản ghi** — 667 Ban hiện hành và 107 tên cũ
 
 ### Giới hạn — cần biết khi dùng
 
-- **Chưa đối chiếu trên e-GP thật.** 717 bản ghi chưa có mã e-GP và được tìm theo tên. 449 Ban hiện hành chỉ có tin báo chí (chủ yếu
+- **Chưa đối chiếu trên e-GP thật.** 724 bản ghi chưa có mã e-GP và được tìm theo tên. 456 Ban hiện hành chỉ có tin báo chí (chủ yếu
   Báo Đấu thầu, chép tên chủ đầu tư từ Hệ thống mạng đấu thầu quốc gia) làm nguồn, và được ghi rõ như vậy.
 - **23 trong 126 Ban của Hà Nội được ghép tên theo mẫu chung** ("Ban Quản lý dự án đầu tư - hạ tầng xã/phường …"): Hà Nội lập Ban ở
   cả 126 xã, phường, 103 Ban đã thấy đích danh, 23 Ban này thì chưa. Ghi chú của từng bản ghi nói rõ.

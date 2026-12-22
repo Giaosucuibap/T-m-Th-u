@@ -6,7 +6,7 @@
  *  node tools/test/phone-relay.mjs <thư-mục-tiện-ích> <thư-mục-web-remote>
  *  (cần xvfb-run, Mono, chứng chỉ tools/test/certs; WebKit: gói webkit2gtk-driver)
  *
- *  Tình huống anh Thắng gặp: đi công trường, máy tính ở công ty khởi động lại
+ *  Tình huống người dùng gặp: đi công trường, máy tính ở công ty khởi động lại
  *  → link cũ chết, phải về quét mã. Bài này chứng minh với địa chỉ cố định:
  *   1. Ghép nối máy tính với địa chỉ cố định (sai mã bị từ chối) → mã QR không đổi.
  *   2. iPhone mở địa chỉ cố định → tìm gói → kết quả (mọi lệnh đi qua địa chỉ cố định).

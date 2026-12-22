@@ -1,7 +1,7 @@
 # Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, viết cho người dùng đọc.
 # Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
 Ô Chủ đầu tư: khung gợi ý rộng hơn, thấy nhiều Ban cùng lúc (trước đây trên iPad mỗi lần chỉ thấy một Ban).
-Danh mục nay có 774 tên Ban ở 34 tỉnh/thành: Đồng Nai đủ 3 Ban mới, Hà Nội đủ 126 Ban xã, phường.
+Danh mục nay có 781 tên Ban ở 34 tỉnh/thành: Đồng Nai đủ 3 Ban mới, Hà Nội đủ 126 Ban xã, phường.
 Chọn Ban ở Đồng Nai, Bắc Ninh, Quảng Ninh không còn sót hồ sơ cũ ghi "tỉnh" thay vì "thành phố".
 Gõ tên quận, huyện cũ (ví dụ "quận 12") ra ngay Ban mới thay nó; tên cũ nằm cuối danh sách và ghi rõ.
 Sửa lỗi tra cứu báo "e-GP gửi yêu cầu tìm kiếm theo dạng mới" (có từ 4.25.2).

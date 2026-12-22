@@ -48,7 +48,7 @@ phát triển — mục 4 nói rõ từng việc và ai làm được.
   giả lập, người dùng chen lượt → mục bị gián đoạn và thử lại, không chạy đè.
 - **Còn lại (nói thẳng):** tra theo tỉnh, e-GP không lọc ngày ở máy chủ cho loại tra cứu này — tiện ích đọc tối
   đa 2.000 dòng mới nhất, tháng xa có thể thiếu (bảng độ phủ ghi rõ). Dịch vụ máy chủ vẫn hơn ở độ dày lịch
-  sử toàn quốc; với thị trường của Trường An (Lâm Đồng, chủ đầu tư quen), kho này đủ dùng sau vài đêm nạp.
+  sử toàn quốc; với thị trường của công ty anh (Lâm Đồng, chủ đầu tư quen), kho này đủ dùng sau vài đêm nạp.
 
 ### 2.4 "Kiến trúc nặng ở một chỗ" — đã bắt đầu tách, có quy tắc
 - `lib/runtime-telegram.js` tách trọn phần Telegram; `lib/message-registry.js` — **mỗi lệnh đúng một chủ**,
@@ -114,4 +114,4 @@ Vì vậy **không có phần mềm tra cứu e-GP nào chạy trên máy ngư�
 1. Anh chạy kiểm chứng và gửi tệp; mình đối chiếu, sửa nếu e-GP thật khác giả lập.
 2. Gửi lại zip 4.17.1 → hợp nhất thành **một bản duy nhất** (lấy đọc HSMT PDF/OCR, nhật ký bền vững của tác giả).
 3. Tách tiếp phần biên bản mở thầu / kế hoạch / trúng thầu khỏi `background.js` theo sổ đăng ký lệnh.
-4. Gợi ý "gói vừa sức Trường An" dựa trên năng lực đã khai — chờ anh xác nhận tiêu chí năng lực dùng để chấm.
+4. Gợi ý "gói vừa sức công ty" dựa trên năng lực đã khai — chờ anh xác nhận tiêu chí năng lực dùng để chấm.

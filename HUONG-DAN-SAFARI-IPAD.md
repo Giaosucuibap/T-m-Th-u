@@ -59,7 +59,7 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật 22/12/2026 — bản 4.25.4.** Bản đang phát hành là **4.25.4**: danh mục Ban quản lý dự án có **774 tên** ở 34
+> **Cập nhật 22/12/2026 — bản 4.25.4.** Bản đang phát hành là **4.25.4**: danh mục Ban quản lý dự án có **781 tên** ở 34
 > tỉnh/thành, và chọn Ban không còn sót hồ sơ cũ.
 > - **Ô Chủ đầu tư:** khung gợi ý rộng hơn nhiều. Trước đây trên iPad mỗi lần chỉ thấy một Ban nên dễ tưởng tỉnh chỉ có một; nay chọn
 >   Đồng Nai là thấy cả ba Ban mới cùng lúc. Đầu khung ghi có bao nhiêu gợi ý, còn thì cuộn xuống. Ô **Xã / Phường / Ban QLDA**

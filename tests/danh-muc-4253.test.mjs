@@ -1,5 +1,5 @@
 /* 4.25.3 và 4.25.4 — Rà lại danh mục Ban quản lý dự án của 34 tỉnh/thành (22/12/2026, hai đợt trong ngày).
- * Anh Thắng báo: chọn Đồng Nai chỉ ra MỘT Ban cũ, trong khi tỉnh đã tách thành Ban giao thông, Ban dân dụng, Ban nông nghiệp.
+ * Người dùng báo: chọn Đồng Nai chỉ ra MỘT Ban cũ, trong khi tỉnh đã tách thành Ban giao thông, Ban dân dụng, Ban nông nghiệp.
  *  - Dữ liệu phát hành phải đúng là kết quả của công cụ tools/danh-muc/cap-nhat-danh-muc.mjs áp tệp rà soát
  *    tools/danh-muc/ra-soat-2026-12.json (chạy lại không đổi gì), và giữ các bất biến: id không trùng, nguồn https có ngày,
  *    không ngày tương lai, mỗi tỉnh còn ít nhất một Ban, không mất mã e-GP đã đối chiếu.
@@ -237,7 +237,7 @@ test('thứ tự gợi ý: Ban của cả tỉnh, Ban khu vực, Ban xã/phườ
   assert.ok(last('Đắk Lắk', 2, 'tỉnh Đắk Lắk'), 'hai Ban của tỉnh Đắk Lắk đứng trước Buôn Hồ, Buôn Ma Thuột');
   assert.equal(inProvince('Huế')[0].name, 'Ban Quản lý dự án giao thông và nông nghiệp thành phố Huế');
   assert.ok(inProvince('Bắc Ninh').slice(0, 4).every((entry) => /thành phố Bắc Ninh số [12]$/.test(entry.name)));
-  assert.equal(data.entries.filter((entry) => !entry.supersededFrom && communeLevel(entry)).length, 484, 'số Ban cấp xã ghi trong CHANGELOG');
+  assert.equal(data.entries.filter((entry) => !entry.supersededFrom && communeLevel(entry)).length, 491, 'số Ban cấp xã ghi trong CHANGELOG');
   // Gõ chữ thì vẫn xếp theo độ khớp trước.
   const typed = directory.search({ province: 'Hà Nội', query: 'giao thông' }).entries;
   assert.equal(typed[0].name, 'Ban Quản lý dự án đầu tư xây dựng công trình giao thông thành phố Hà Nội');

@@ -71,7 +71,7 @@ Không muốn dùng GitHub? Anh có thể tự thêm mã vào phần cài đặt
 ## Chặng 2 — Bản TestFlight (bản chính thức nội bộ, biểu tượng riêng)
 
 Cần **tài khoản Apple Developer Program**, 99 USD/năm.
-- **Đăng ký theo doanh nghiệp** (Công ty TNHH xây lắp Trường An): cần **mã D-U-N-S** (miễn phí, thường
+- **Đăng ký theo doanh nghiệp** (tên công ty của anh): cần **mã D-U-N-S** (miễn phí, thường
   1–2 tuần). Trên App Store sẽ hiện tên công ty.
 - **Đăng ký cá nhân**: nhanh hơn, nhưng hiện tên anh.
 

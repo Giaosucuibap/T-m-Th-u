@@ -1,7 +1,7 @@
 /* ============================================================================
  *  TRIỂN KHAI ĐỊA CHỈ CỐ ĐỊNH (Cloudflare Worker) LÊN TÀI KHOẢN CLOUDFLARE CỦA CHỦ PHẦN MỀM
  *
- *  node relay/trien-khai.mjs [--ten thau] [--tai-khoan-con truongan] [--chi-cap-nhat]
+ *  node relay/trien-khai.mjs [--ten thau] [--tai-khoan-con anbinh] [--chi-cap-nhat]
  *
  *  Cần biến môi trường CLOUDFLARE_API_TOKEN (mẫu quyền "Edit Cloudflare Workers").
  *  Các bước:
@@ -69,7 +69,7 @@ if (!kv) {
 console.log('3/6 Tên miền workers.dev…');
 let sub = (await cf('GET', `/accounts/${ACCOUNT}/workers/subdomain`)).j.result?.subdomain || '';
 if (!sub) {
-  if (!SUB) fail('tài khoản chưa có tên workers.dev — chạy lại với --tai-khoan-con <tên> (ví dụ truongan).');
+  if (!SUB) fail('tài khoản chưa có tên workers.dev — chạy lại với --tai-khoan-con <tên> (ví dụ anbinh).');
   const put = await cf('PUT', `/accounts/${ACCOUNT}/workers/subdomain`, { subdomain: SUB });
   if (!put.ok) fail(`không đăng ký được ${SUB}.workers.dev: ${JSON.stringify(put.j.errors || put.j).slice(0, 300)}`);
   sub = SUB;

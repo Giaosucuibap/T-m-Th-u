@@ -26,7 +26,7 @@ import { verifyPointer, readPointer, lastSeenText } from '../mobile-app/src/egp/
 const CODE = '7KQ2M9XD';
 const KEY = 'AbCdEfGhIjKlMnOpQrStUvWxYz012345';
 const TUN = 'https://ba-chu-ngau-nhien.trycloudflare.com';
-const ORIGIN = 'https://thau.truongan.workers.dev';
+const ORIGIN = 'https://thau.anbinh.workers.dev';
 
 function makeEnv({ upstream } = {}) {
   resetCacheForTests();
@@ -185,11 +185,11 @@ test('runtime thật của tiện ích: ghép nối → đường hầm lên th�
   const rt = createPhoneRuntime({ storage, runtime, version: '4.21.0', fetchImpl, startSearch: async () => ({ ok: false }), cancelSearch: async () => {}, readActiveRun: async () => null, readFinishedRun: async () => ({}) });
   await rt.setEnabled(true);
   const key = ports[0].sent[0].key;
-  const bad = await rt.pairRelay({ url: 'thau.truongan.workers.dev', code: 'AAAA-AAAA' });
+  const bad = await rt.pairRelay({ url: 'thau.anbinh.workers.dev', code: 'AAAA-AAAA' });
   assert.equal(bad.ok, false);
   assert.match(bad.message, /Mã ghép nối không đúng/);
-  assert.equal((await rt.pairRelay({ url: 'http://thau.truongan.workers.dev', code: CODE })).code, 'BAD_URL', 'chỉ https');
-  let s = await rt.pairRelay({ url: 'thau.truongan.workers.dev/', code: '7kq2-m9xd' });
+  assert.equal((await rt.pairRelay({ url: 'http://thau.anbinh.workers.dev', code: CODE })).code, 'BAD_URL', 'chỉ https');
+  let s = await rt.pairRelay({ url: 'thau.anbinh.workers.dev/', code: '7kq2-m9xd' });
   assert.equal(s.relay.claimed, true, JSON.stringify(s));
   assert.equal(s.link, `${ORIGIN}/#k=${key}`, 'mã QR = địa chỉ cố định (không phải đường hầm)');
   assert.equal(JSON.stringify(s).includes('"d"'), false, 'khoá riêng không ra ngoài trang');
@@ -224,9 +224,9 @@ test('trang do máy tính phát trực tiếp (không có Worker): nhận ra ch�
   const html = async () => new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
   assert.deepEqual(await readPointer(KEY, html), { kind: 'direct' });
   assert.deepEqual(await readPointer(KEY, async () => { throw new TypeError('offline'); }), { kind: 'offline' });
-  assert.equal(normalizeRelayUrl('THAU.truongan.workers.dev'), ORIGIN);
+  assert.equal(normalizeRelayUrl('THAU.anbinh.workers.dev'), ORIGIN);
   for (const bad of ['', 'ftp://x.y', 'http://a.b', 'https://x', 'https://a.b/duong', 'https://u:p@a.b', 'https://a.b/?q=1', 'https://a.b/#k=1']) assert.equal(normalizeRelayUrl(bad), '', bad);
-  assert.equal(normalizeRelayUrl('https://thau.truongan.vn:8443/'), 'https://thau.truongan.vn:8443', 'tên miền riêng có cổng riêng');
+  assert.equal(normalizeRelayUrl('https://thau.anbinh.vn:8443/'), 'https://thau.anbinh.vn:8443', 'tên miền riêng có cổng riêng');
   assert.ok(TUNNEL_RE.test(TUN));
 });
 

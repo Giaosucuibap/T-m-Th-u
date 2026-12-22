@@ -1,7 +1,7 @@
 # BÁO CÁO THẨM ĐỊNH PHẦN MỀM "GIÁO SƯ CÙI BẮP"
 
 **Đối tượng thẩm định:** tiện ích Chrome Giáo Sư Cùi Bắp, bản **4.17.3** (hiện trạng) và bản nâng cấp **4.18.0**
-**Ngày:** 06/11/2026 · **Người đặt hàng:** Công ty TNHH xây lắp Trường An
+**Ngày:** 06/11/2026 · **Người đặt hàng:** công ty của người dùng
 **Cách làm:** đọc toàn bộ mã nguồn, chạy kiểm thử tự động, đo trên trình duyệt Chromium thật với máy chủ e-GP giả lập,
 so sánh với thông tin công khai của các phần mềm cùng loại ở Việt Nam.
 
@@ -110,7 +110,7 @@ dứt điểm phần giao diện và tốc độ cảm nhận; hai điểm yếu
 ¹ Theo thông tin nhà cung cấp tự công bố, **chưa kiểm chứng độc lập**; nguồn ở cuối báo cáo.
 
 **Nhận định:** về **độ tin cậy và phân tích đối thủ**, Giáo Sư Cùi Bắp ngang hoặc hơn các gói trả phí. Về **cảnh báo
-24/7 và kho lịch sử**, các dịch vụ trên máy chủ hơn hẳn. Cách dùng hợp lý cho Trường An: dùng Giáo Sư Cùi Bắp làm
+24/7 và kho lịch sử**, các dịch vụ trên máy chủ hơn hẳn. Cách dùng hợp lý cho công ty của anh: dùng Giáo Sư Cùi Bắp làm
 **công cụ phân tích và ra quyết định**, và nếu cần không bỏ lỡ gói nào khi máy tắt thì cân nhắc thêm một gói nhận email
 giá thấp của dịch vụ máy chủ.
 
@@ -170,7 +170,7 @@ Tổ thẩm định **không cam kết** hai chữ "tuyệt đối", vì:
 2. **Kiểm chứng trên e-GP thật sau mỗi bản** (các bài `tests/live-*` đã có) và lưu bằng chứng.
 3. **Tách `background.js`** thành các mô-đun theo chức năng.
 4. **Cảnh báo khi máy tắt**: chạy trên một máy luôn bật, hoặc thêm gói email giá thấp của dịch vụ máy chủ.
-5. **Gợi ý "gói vừa sức Trường An"** dựa trên năng lực thật (thiết bị khoan phụt, nhân sự, hợp đồng tương tự đã khai).
+5. **Gợi ý "gói vừa sức công ty"** dựa trên năng lực thật (thiết bị khoan phụt, nhân sự, hợp đồng tương tự đã khai).
 
 ---
 
