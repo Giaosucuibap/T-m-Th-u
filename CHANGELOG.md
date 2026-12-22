@@ -15,6 +15,17 @@ Kết quả: **173 → 278 bản ghi** (275 Ban hiện hành + 3 tên cũ đư�
 - 114 bản ghi còn lại **chưa thấy lại** trong đợt này và giữ nguyên như bản 05/10/2026 (nhiều nhất: Lâm Đồng 30,
   TP.HCM 33 Ban phường/xã, Sơn La 16).
 
+**Kênh ổn định của bản Safari:** 4.25.3 · bản dựng `acd89260e7af`.
+- Tệp phát hành: 3.584.956 byte, SHA-256 `c4f35eab…4141`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên ngày 22/12/2026, sau khi CI đạt 9/9 việc trên `aeea38b`: Linux, Windows, Chromium, Safari mỗi loại hai
+  lượt; máy mô phỏng iOS; bài đầu-cuối Safari 184/184 ở cả hai lượt, có nâng cấp từ đúng tệp 4.25.2 đã phát hành.
+- Trên `05260fb` một trong hai lượt Safari hỏng 1/184 bước (kịch bản 33, "logo đặt sẵn"): bài thử đọc thanh điều hướng
+  ngay sau khi mở lại trang, trước khi trang kịp dựng. Dựng lại được khi máy bận (hỏng 6/6 lượt), sửa bài thử ở
+  `aeea38b` (đạt 6/6); phần mềm không đổi. Việc iOS lần đầu bị GitHub huỷ vì không có máy Mac nhận việc (chưa chạy
+  bước nào); chạy lại thì đạt.
+- Bản dựng trùng với bản đã chạy các bài đầu-cuối tại chỗ và trên CI. Trên kênh chỉ `cuibap.js` và `phien-ban.json` đổi.
+- Máy đang dùng bản cũ sẽ thấy hộp "Có bản mới" và được hỏi trước khi cập nhật.
+
 **Nguồn của đợt rà, và giới hạn của nó.** Từ máy làm việc chỉ đọc được hai loại nguồn:
 1. Nguyên văn văn bản của UBND/HĐND cấp tỉnh trên luatvietnam.vn (quyết định quy định chức năng, quy chế phối hợp, nghị
    quyết và quyết định giao kế hoạch đầu tư công — các văn bản này ghi tên chủ đầu tư).
