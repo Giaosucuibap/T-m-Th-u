@@ -38,6 +38,77 @@ function loadProvinces(send) {
   return provinceRequest;
 }
 
+/* --------------------------------------------------------------------------
+ *  ĐẶT CHỖ CHO DANH SÁCH THẢ XUỐNG — ô tỉnh/xã phường ở tệp này và ô Chủ đầu tư (investor-input.js, từ 4.25.4) dùng chung
+ * ------------------------------------------------------------------------ */
+/** Khung giới hạn bề ngang của danh sách: phần tử cha gần nhất có cắt nội dung, không thì vùng nội dung của trang. */
+function frameRect(host) {
+  for (let el = host; el && el !== document.documentElement; el = el.parentElement) {
+    if (el.tagName === 'MAIN' || el.tagName === 'DIALOG' || getComputedStyle(el).overflowX !== 'visible') return el.getBoundingClientRect();
+  }
+  return document.documentElement.getBoundingClientRect();
+}
+/** Đặt danh sách ngay dưới ô nhập. Ô nhập hẹp (biểu mẫu bốn cột trên iPad, máy tính): danh sách vẫn rộng `wanted` px để đọc
+ *  được — nới sang phải nếu còn chỗ, không thì canh theo mép phải của ô. Không bao giờ vượt khỏi khung chứa. */
+export function placePop(input, host, pop, wanted = POP_WIDTH) {
+  let width = input.offsetWidth, left = input.offsetLeft;
+  if (width < wanted) {
+    const rect = input.getBoundingClientRect(), scale = width ? rect.width / width : 1, frame = frameRect(host);
+    const right = (frame.right - rect.left) / scale - 10, back = (rect.right - frame.left) / scale - 10;
+    const grown = Math.max(width, Math.min(wanted, Math.max(right, back)));
+    if (right < wanted && back > right) left -= grown - width;
+    width = grown;
+  }
+  pop.style.top = `${input.offsetTop + input.offsetHeight + 5}px`; pop.style.left = `${left}px`; pop.style.width = `${width}px`;
+}
+/** Chỗ trống (px màn hình) từ đáy ô nhập tới đáy vùng còn nhìn thấy — đã trừ bàn phím ảo nếu biết. */
+function roomBelow(input) {
+  const rect = input.getBoundingClientRect();
+  let bottom = window.innerHeight;
+  try {
+    const top = window.top;
+    if (top !== window && top.visualViewport && window.frameElement) bottom = Math.min(bottom, top.visualViewport.offsetTop + top.visualViewport.height - window.frameElement.getBoundingClientRect().top);
+    else if (window.visualViewport) bottom = Math.min(bottom, window.visualViewport.offsetTop + window.visualViewport.height);
+  } catch { /* khung khác nguồn: dùng chiều cao của khung */ }
+  return { room: bottom - rect.bottom, scale: input.offsetWidth ? rect.width / input.offsetWidth : 1 };
+}
+/** Ô vừa đưa lên đầu màn hình có thể nằm DƯỚI thanh tiêu đề dính của trang (trên điện thoại thanh đó cao tới
+ *  180 px, hơn mức scroll-margin 96 px của ô): kéo trang xuống đúng phần bị che cho ô và danh sách lộ ra. */
+function uncover(input, host) {
+  for (let pass = 0; pass < 2; pass++) {
+    const rect = input.getBoundingClientRect();
+    const over = document.elementFromPoint(rect.left + Math.min(24, rect.width / 2), rect.top + 3);
+    if (!over || over === input || host.contains(over)) return;
+    let bar = over;
+    while (bar && bar !== document.body && !/sticky|fixed/.test(getComputedStyle(bar).position)) bar = bar.parentElement;
+    if (!bar || bar === document.body) return;
+    const scale = input.offsetWidth ? rect.width / input.offsetWidth : 1;
+    window.scrollBy(0, -Math.ceil((bar.getBoundingClientRect().bottom - rect.top) / (scale || 1) + 10));
+  }
+}
+/** Chiều cao danh sách vừa chỗ còn trống; chật hơn `least` px thì nhích trang cho ô nhập lên. */
+export function fitPop(input, host, pop, { allowScroll = false, least = 210, tallest = 380 } = {}) {
+  let { room, scale } = roomBelow(input);
+  if (room < least) {
+    // Các trang đặt cuộn "mượt" (scroll-behavior:smooth): cuộn mượt thì phép tính chỗ trống ngay sau đó vẫn thấy
+    // vị trí CŨ (đo 21/11/2026: trang mới nhích 7 px, danh sách nằm ngoài màn hình). Tạm tắt để cuộn tức thì.
+    const root = document.documentElement, smooth = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    try {
+      // Máy cảm ứng: bàn phím che nửa dưới — đưa ô nhập lên đầu vùng nhìn. Máy tính: chỉ nhích trang vừa đủ cho danh sách.
+      if (allowScroll && typeof input.scrollIntoView === 'function') { input.scrollIntoView({ block: 'start' }); uncover(input, host); }
+      else if (!TOUCH) window.scrollBy(0, Math.max(0, Math.min(least + 40 - room, input.getBoundingClientRect().top - 90)) / (scale || 1));
+    } finally { root.style.scrollBehavior = smooth; }
+    ({ room, scale } = roomBelow(input));
+  }
+  pop.style.maxHeight = `${Math.round(Math.max(132, Math.min(tallest, room - 14)) / (scale || 1))}px`;
+}
+/** Bàn phím ảo mở/đóng, xoay máy, đổi cỡ cửa sổ. */
+export function onViewportChange(fn) {
+  window.addEventListener('resize', fn);
+  try { const vv = (window.top !== window && window.top.visualViewport) || window.visualViewport; if (vv) vv.addEventListener('resize', fn); } catch { /* khung khác nguồn */ }
+}
+
 /** Một dòng trong danh mục xã/phường — nhãn do ward-picker.js đặt: "Tên · mã … · tỉnh … · hiện hành". */
 function plainOption(label) {
   const parts = String(label || '').split(' · ').map((p) => p.trim()).filter(Boolean);
@@ -96,70 +167,13 @@ export function attachSuggest(input, { kind = 'plain', multi = false, bare = fal
   const range = () => tokenAt(input.value, input.selectionStart ?? input.value.length, multi);
   const valueOf = (option) => (bare ? bareName(option.value) : option.value);
 
-  /** Khung giới hạn bề ngang của danh sách: phần tử cha gần nhất có cắt nội dung, không thì vùng nội dung của trang. */
-  function frameRect() {
-    for (let el = host; el && el !== document.documentElement; el = el.parentElement) {
-      if (el.tagName === 'MAIN' || el.tagName === 'DIALOG' || getComputedStyle(el).overflowX !== 'visible') return el.getBoundingClientRect();
-    }
-    return document.documentElement.getBoundingClientRect();
-  }
   function place() {
-    const top = input.offsetTop + input.offsetHeight;
-    // Ô nhập hẹp (biểu mẫu bốn cột trên iPad xoay ngang, máy tính): danh sách vẫn rộng đủ đọc — nới sang phải nếu
-    // còn chỗ, không thì canh theo mép phải của ô. Không bao giờ vượt khỏi khung chứa.
-    let width = input.offsetWidth, left = input.offsetLeft;
-    if (width < POP_WIDTH) {
-      const rect = input.getBoundingClientRect(), scale = width ? rect.width / width : 1, frame = frameRect();
-      const right = (frame.right - rect.left) / scale - 10, back = (rect.right - frame.left) / scale - 10;
-      if (right >= POP_WIDTH) width = POP_WIDTH;
-      else if (back >= POP_WIDTH) { left -= POP_WIDTH - width; width = POP_WIDTH; }
-      else width = Math.max(width, Math.min(POP_WIDTH, right));
-    }
-    pop.style.top = `${top + 5}px`; pop.style.left = `${left}px`; pop.style.width = `${width}px`;
+    placePop(input, host, pop);
     clear.style.top = `${input.offsetTop}px`; clear.style.height = `${input.offsetHeight}px`; clear.style.left = `${input.offsetLeft + input.offsetWidth - clear.offsetWidth}px`;
-  }
-  /** Chỗ trống (px màn hình) từ đáy ô nhập tới đáy vùng còn nhìn thấy — đã trừ bàn phím ảo nếu biết. */
-  function roomBelow() {
-    const rect = input.getBoundingClientRect();
-    let bottom = window.innerHeight;
-    try {
-      const top = window.top;
-      if (top !== window && top.visualViewport && window.frameElement) bottom = Math.min(bottom, top.visualViewport.offsetTop + top.visualViewport.height - window.frameElement.getBoundingClientRect().top);
-      else if (window.visualViewport) bottom = Math.min(bottom, window.visualViewport.offsetTop + window.visualViewport.height);
-    } catch { /* khung khác nguồn: dùng chiều cao của khung */ }
-    return { room: bottom - rect.bottom, scale: input.offsetWidth ? rect.width / input.offsetWidth : 1 };
-  }
-  /** Ô vừa đưa lên đầu màn hình có thể nằm DƯỚI thanh tiêu đề dính của trang (trên điện thoại thanh đó cao tới
-   *  180 px, hơn mức scroll-margin 96 px của ô): kéo trang xuống đúng phần bị che cho ô và danh sách lộ ra. */
-  function uncover() {
-    for (let pass = 0; pass < 2; pass++) {
-      const rect = input.getBoundingClientRect();
-      const over = document.elementFromPoint(rect.left + Math.min(24, rect.width / 2), rect.top + 3);
-      if (!over || over === input || host.contains(over)) return;
-      let bar = over;
-      while (bar && bar !== document.body && !/sticky|fixed/.test(getComputedStyle(bar).position)) bar = bar.parentElement;
-      if (!bar || bar === document.body) return;
-      const scale = input.offsetWidth ? rect.width / input.offsetWidth : 1;
-      window.scrollBy(0, -Math.ceil((bar.getBoundingClientRect().bottom - rect.top) / (scale || 1) + 10));
-    }
   }
   function size(allowScroll) {
     if (!open) return;
-    place();
-    let { room, scale } = roomBelow();
-    if (room < 210) {
-      // Các trang đặt cuộn "mượt" (scroll-behavior:smooth): cuộn mượt thì phép tính chỗ trống ngay sau đó vẫn thấy
-      // vị trí CŨ (đo 21/11/2026: trang mới nhích 7 px, danh sách nằm ngoài màn hình). Tạm tắt để cuộn tức thì.
-      const root = document.documentElement, smooth = root.style.scrollBehavior;
-      root.style.scrollBehavior = 'auto';
-      try {
-        // Máy cảm ứng: bàn phím che nửa dưới — đưa ô nhập lên đầu vùng nhìn. Máy tính: chỉ nhích trang vừa đủ cho danh sách.
-        if (allowScroll && typeof input.scrollIntoView === 'function') { input.scrollIntoView({ block: 'start' }); uncover(); }
-        else if (!TOUCH) window.scrollBy(0, Math.max(0, Math.min(250 - room, input.getBoundingClientRect().top - 90)) / (scale || 1));
-      } finally { root.style.scrollBehavior = smooth; }
-      ({ room, scale } = roomBelow());
-    }
-    pop.style.maxHeight = `${Math.round(Math.max(132, Math.min(380, room - 14)) / (scale || 1))}px`;
+    place(); fitPop(input, host, pop, { allowScroll });
   }
 
   function render() {
@@ -287,8 +301,7 @@ export function attachSuggest(input, { kind = 'plain', multi = false, bare = fal
   clear.addEventListener('click', () => { commit('', 0); input.focus(); show(); });
   document.addEventListener('pointerdown', (event) => { if (open && event.target !== input && !pop.contains(event.target) && event.target !== clear) hide(); }, true);
   function again() { if (open) size(document.activeElement === input && TOUCH); else if (!clear.hidden) place(); }
-  window.addEventListener('resize', again);
-  try { const vv = (window.top !== window && window.top.visualViewport) || window.visualViewport; if (vv) vv.addEventListener('resize', again); } catch { /* khung khác nguồn */ }
+  onViewportChange(again);
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (open || !clear.hidden) place(); }).observe(input);
   sync();
 

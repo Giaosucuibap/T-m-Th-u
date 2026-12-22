@@ -8,13 +8,16 @@
  *    - retire     : bản ghi không còn là đơn vị hiện hành (đã tổ chức lại, giải thể, đổi tên) — phải nêu lý do
  *                   và nguồn; bị GỠ khỏi dữ liệu phát hành, phần lý do nằm lại trong tệp rà soát;
  *    - supersede  : Ban đã được tổ chức lại/đổi tên nhưng hồ sơ đăng trước đó trên e-GP vẫn mang TÊN CŨ. Bản ghi được GIỮ,
- *                   gắn supersededFrom (ngày) và supersededNote; phần mềm hiện là "Tên cũ", xếp sau các Ban hiện hành.
+ *                   gắn supersededFrom (ngày, hoặc tháng yyyy-mm khi nguồn không nêu ngày) và supersededNote; phần mềm hiện là "Tên cũ", xếp sau các Ban hiện hành.
  *                   Dùng thay cho retire khi người dùng còn cần tìm kế hoạch/thông báo đăng dưới tên cũ;
  *    - confirm    : bản ghi đang có được thấy lại trong nguồn mới — chỉ THÊM nguồn và ghi ngày rà; tên, mã e-GP và mọi
- *                   thứ khác giữ nguyên. evidenceDate (nếu nêu) phải là ngày của một nguồn trong chính mục đó;
+ *                   thứ khác giữ nguyên. evidenceDate (nếu nêu) phải là ngày của một nguồn trong chính mục đó.
+ *                   Được kèm formerNames: tên các Ban cũ mà Ban này thay thế (phần mềm nối hai chiều "thay cho" / "thay bằng");
  *    - upsert     : bản ghi mới hoặc bản ghi sửa. Mỗi bản ghi phải có tên pháp lý, tỉnh/thành hiện hành và ít nhất
  *                   một nguồn https có ngày. Không bao giờ điền mã e-GP hay mã số thuế ở đây: mã e-GP chỉ đến từ
  *                   hồ sơ e-GP có đối chiếu (bản ghi cũ giữ nguyên mã khi tên pháp lý không đổi).
+ *  confirm, supersede và upsert được kèm searchName: chữ gửi lên ô tìm của e-GP khi người dùng đã chọn tỉnh, dùng cho Ban mà
+ *  hồ sơ ghi tên NGẮN hơn tên pháp lý (ví dụ thiếu "Thành phố Hồ Chí Minh"). Chỉ được BỚT chữ của tên pháp lý, không được thêm.
  *  Công cụ từ chối ghi khi: nguồn không phải https, ngày ở tương lai so với ngày rà, trùng tên trong một tỉnh,
  *  tỉnh không thuộc 34 tỉnh/thành hiện hành, gỡ một bản ghi rồi lại thêm đúng id đó, hoặc một tỉnh hết sạch bản ghi.
  *  --kiem: chỉ kiểm tra và in tóm tắt, không ghi tệp.
@@ -40,6 +43,14 @@ export const nameKey = (name, province) => {
   return key;
 };
 const isDate = (value) => /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(String(value || ''));
+/** Mốc tổ chức lại: ngày đủ, hoặc chỉ tháng khi nguồn không nêu ngày — không bịa ngày. */
+const isSince = (value, reviewedAt) => /^\d{4}-(?:0[1-9]|1[0-2])(?:-\d{2})?$/.test(String(value || '')) && String(value) <= reviewedAt;
+/** searchName chỉ được là tên pháp lý bớt chữ, và còn đủ chữ để không khớp tràn sang Ban khác. */
+const searchNameProblem = (searchName, legalName) => {
+  const words = fold(searchName).split(' '), legal = fold(legalName).split(' '), have = new Set(legal);
+  if (searchName !== String(searchName).trim() || words.length < 8) return 'searchName quá ngắn (cần ít nhất 8 chữ) hoặc thừa khoảng trắng.';
+  return words.length < legal.length && words.every((word) => have.has(word)) ? '' : 'searchName phải ngắn hơn tên pháp lý và chỉ gồm chữ có trong tên đó.';
+};
 const DEAD = new Set(['inactive', 'dissolved', 'superseded', 'unverified', 'proposal', 'needs-verification', 'needs-review', 'uncertain']);
 const LIVE = new Set(['established', 'official-observed', 'observed-operating']);
 
@@ -92,11 +103,13 @@ export function applyReview(original, review) {
     if (!provinces.has(item.provinceName)) problems.push(`${owner}: "${item.provinceName}" không thuộc 34 tỉnh/thành hiện hành của danh mục.`);
     if (!LIVE.has(item.status)) problems.push(`${owner}: status phải là một trong ${[...LIVE].join(', ')}.`);
     if (!isDate(item.evidenceDate)) problems.push(`${owner}: thiếu evidenceDate.`);
+    if ('searchName' in item && searchNameProblem(item.searchName, item.legalName)) problems.push(`${owner}: ${searchNameProblem(item.searchName, item.legalName)}`);
     if ('eGpCode' in item || 'egpCode' in item || 'taxCode' in item || 'egpProof' in item) problems.push(`${owner}: không được điền mã e-GP/mã số thuế trong tệp rà soát.`);
     checkSources(owner, item.sources, reviewedAt, problems);
     if (isDate(item.evidenceDate) && Array.isArray(item.sources) && !item.sources.some((s) => s.date === item.evidenceDate)) problems.push(`${owner}: evidenceDate ${item.evidenceDate} không trùng ngày của nguồn nào (nguồn chính sẽ không được chọn đúng).`);
   }
-  const knownIds = new Set(data.entries.map((entry) => entry.id));
+  const known = new Map(data.entries.map((entry) => [entry.id, entry]));
+  const knownIds = new Set(known.keys());
   const supersede = review.supersede || [];
   const supersedeIds = new Set();
   for (const item of supersede) {
@@ -105,12 +118,13 @@ export function applyReview(original, review) {
     supersedeIds.add(item.id);
     if (!knownIds.has(item.id)) problems.push(`${owner}: không có bản ghi này trong danh mục.`);
     if (retireIds.has(item.id) || upsertIds.has(item.id)) problems.push(`${owner}: bản ghi đã nằm trong retire hoặc upsert của cùng đợt rà.`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.from || '')) || item.from > reviewedAt) problems.push(`${owner}: from phải là ngày yyyy-mm-dd không sau ngày rà.`);
+    if (!isSince(item.from, reviewedAt)) problems.push(`${owner}: from phải là ngày yyyy-mm-dd (hoặc tháng yyyy-mm khi nguồn không nêu ngày) không sau ngày rà.`);
     if (!item.note) problems.push(`${owner}: thiếu note (vì sao là tên cũ, Ban nào thay).`);
+    if ('searchName' in item && searchNameProblem(item.searchName, known.get(item.id)?.name)) problems.push(`${owner}: ${searchNameProblem(item.searchName, known.get(item.id)?.name)}`);
     checkSources(owner, item.sources, reviewedAt, problems);
   }
   for (const item of upsert) {
-    if (('supersededFrom' in item || 'supersededNote' in item) && !(/^\d{4}-\d{2}-\d{2}$/.test(String(item.supersededFrom || '')) && item.supersededFrom <= reviewedAt && item.supersededNote)) problems.push(`upsert ${item.id}: supersededFrom (yyyy-mm-dd, không sau ngày rà) và supersededNote phải đi cùng nhau.`);
+    if (('supersededFrom' in item || 'supersededNote' in item) && !(isSince(item.supersededFrom, reviewedAt) && item.supersededNote)) problems.push(`upsert ${item.id}: supersededFrom (yyyy-mm-dd hoặc yyyy-mm, không sau ngày rà) và supersededNote phải đi cùng nhau.`);
   }
   const confirm = review.confirm || [];
   const confirmIds = new Set();
@@ -121,6 +135,8 @@ export function applyReview(original, review) {
     if (!knownIds.has(item.id)) problems.push(`${owner}: không có bản ghi này trong danh mục.`);
     if (retireIds.has(item.id) || upsertIds.has(item.id) || supersedeIds.has(item.id)) problems.push(`${owner}: bản ghi đã nằm trong retire, supersede hoặc upsert của cùng đợt rà.`);
     if ('eGpCode' in item || 'egpCode' in item || 'taxCode' in item || 'egpProof' in item || 'legalName' in item || 'name' in item) problems.push(`${owner}: confirm chỉ được thêm nguồn, không đổi tên hay mã.`);
+    if ('searchName' in item && searchNameProblem(item.searchName, known.get(item.id)?.name)) problems.push(`${owner}: ${searchNameProblem(item.searchName, known.get(item.id)?.name)}`);
+    if ('formerNames' in item && !(Array.isArray(item.formerNames) && item.formerNames.length && item.formerNames.every((name) => typeof name === 'string' && name && name === name.trim()))) problems.push(`${owner}: formerNames phải là danh sách tên không trống.`);
     checkSources(owner, item.sources, reviewedAt, problems);
     if (item.evidenceDate && !(isDate(item.evidenceDate) && Array.isArray(item.sources) && item.sources.some((s) => s.date === item.evidenceDate))) problems.push(`${owner}: evidenceDate ${item.evidenceDate} không trùng ngày của nguồn nào trong mục này.`);
   }
@@ -144,6 +160,7 @@ export function applyReview(original, review) {
       ...(item.parentOrganizationName ? { parentOrganizationName: item.parentOrganizationName } : {}),
       ...(item.establishmentDecisionReference ? { establishmentDecisionReference: item.establishmentDecisionReference } : {}),
       ...(item.supersededFrom ? { supersededFrom: item.supersededFrom, supersededNote: item.supersededNote } : {}),
+      ...(item.searchName ? { searchName: item.searchName } : {}),
       name: item.legalName, unitType: 'project-board', eGpCode: null, taxCode: null
     };
     if (old) {
@@ -168,16 +185,15 @@ export function applyReview(original, review) {
     entries = entries.map((entry) => {
       if (entry.id !== item.id) return entry;
       summary.superseded.push(item.id);
-      return { ...entry, sources: withSources(entry, item.sources), reviewedAt, supersededFrom: item.from, supersededNote: item.note };
+      return { ...entry, sources: withSources(entry, item.sources), reviewedAt, supersededFrom: item.from, supersededNote: item.note, ...(item.searchName ? { searchName: item.searchName } : {}) };
     });
   }
   for (const item of confirm) {
     entries = entries.map((entry) => {
       if (entry.id !== item.id) return entry;
-      const have = new Set((entry.sources || []).map((source) => source.url));
-      const extra = item.sources.filter((source) => !have.has(source.url)).map((s) => ({ url: s.url, title: s.title, date: s.date, kind: s.kind, ...(s.notes ? { notes: s.notes } : {}) }));
       summary.confirmed.push(item.id);
-      return { ...entry, sources: [...(entry.sources || []), ...extra], reviewedAt, ...(item.evidenceDate ? { evidenceDate: item.evidenceDate } : {}) };
+      return { ...entry, sources: withSources(entry, item.sources), reviewedAt, ...(item.evidenceDate ? { evidenceDate: item.evidenceDate } : {}),
+        ...(item.formerNames ? { formerNames: [...new Set([...(entry.formerNames || []), ...item.formerNames])] } : {}), ...(item.searchName ? { searchName: item.searchName } : {}) };
     });
   }
   // Bất biến của dữ liệu phát hành.

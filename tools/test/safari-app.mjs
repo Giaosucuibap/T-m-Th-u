@@ -2,6 +2,8 @@
  *  KỊCH BẢN ĐẦU-CUỐI: GIÁO SƯ CÙI BẮP CHẠY THẲNG TRÊN SAFARI (iPad / iPhone)
  *
  *  node tools/test/safari-app.mjs [--nhanh] [--chi <số kịch bản>[,<số>…]]
+ *  Chạy nhiều nhóm cùng lúc: mỗi nhóm một MOCK_PORT, WEBKIT_DISPLAY và SAFARI_OUT riêng, ví dụ
+ *    MOCK_PORT=9800 WEBKIT_DISPLAY=200 SAFARI_OUT=safari-app-2 node tools/test/safari-app.mjs --chi 5,6,7
  *
  *  Chạy bằng WebKit (nhân của Safari) cỡ iPad Pro 1024×1366 và iPhone 390×844, mở trang
  *  muasamcong GIẢ LẬP qua proxy ánh xạ tên miền (đúng tên muasamcong.mof.gov.vn), rồi
@@ -40,7 +42,7 @@ import { brandModuleSource } from '../release/dat-thuong-hieu.mjs';
 import { encodeRgbPng } from '../../ios-app/scripts/tao-bieu-tuong.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const OUT = path.join(ROOT, 'test-results', 'safari-app');
+const OUT = path.join(ROOT, 'test-results', process.env.SAFARI_OUT || 'safari-app');
 fs.mkdirSync(OUT, { recursive: true });
 const QUICK = process.argv.includes('--nhanh');
 const ONLY = process.argv.includes('--chi') ? String(process.argv[process.argv.indexOf('--chi') + 1]).split(',').map(Number) : [];
@@ -739,11 +741,11 @@ numbered('Thao tác LÙI của Safari (vuốt từ mép trái, nút ‹) — tr�
 /* Chạy cho TỪNG bản đã phát hành mà người dùng có thể đang dùng: 4.21.0 (chưa có cơ chế chọn bản), 4.22.0 (đã có
    cơ chế đó và đã ghi sổ phiên bản trong máy), 4.23.0 — bản chạy trên iPad của người dùng từ 21/11/2026 — và
    4.24.0 (phát hành 30/11/2026, vài giờ trước 4.24.1), 4.24.1 — bản trên kênh ổn định cho tới khi 4.25.0 thay nó — và
-   4.25.0 (phát hành 01/12/2026, trên kênh ổn định cho tới khi 4.25.1 thay nó), 4.25.1 và 4.25.2 (19/12/2026 — bản đang
-   chạy trên iPad của người dùng khi 4.25.3 ra).
+   4.25.0 (phát hành 01/12/2026, trên kênh ổn định cho tới khi 4.25.1 thay nó), 4.25.1 và 4.25.2 (19/12/2026), và 4.25.3
+   (22/12/2026 — trên kênh ổn định vài giờ, cho tới khi 4.25.4 thay nó).
    Mỗi lần phát hành, thêm tệp vừa bị thay vào tools/test/fixtures (gzip -9 -n của safari/dist/cuibap.js TRƯỚC khi
    chạy --phat-hanh). */
-for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
+for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
   const OLD = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'tools/test/fixtures', FIXTURE))).toString('utf8');
   const oldInfo = bundleInfo(OLD), newInfo = { version: PACK.version, build: PACK.build };
   const V = oldInfo.version, VR = V.replace(/\./g, '\\.');
@@ -787,13 +789,16 @@ for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028
     });
 
     await step(`"Để sau": bản ${V} chạy tiếp như cũ (bản mới trao quyền), có lời nhắc bấm được; 3 ngày không hỏi lại`, async () => {
-      await pick('secondary'); await up();
+      await pick('secondary');
+      // Lời nhắc tự ẩn sau 9 giây (bản nào cũng vậy) nên phải xem NGAY khi phần mềm vừa mở. Đến 4.25.3 bài này chạy xong cả
+      // một lượt tìm gói rồi mới xem lời nhắc: máy bận một chút, lượt tìm quá 9 giây, là báo hỏng oan rồi kéo hỏng các bước sau.
+      await s.until(() => s.shell('return [...R.querySelectorAll(\'.toast[data-id="ban-moi"]\')].some(t => /Có bản mới/.test(t.querySelector("b").textContent) && t.querySelector(".row button")?.textContent === "Cập nhật")'), 60000, 'lời nhắc có bản mới, kèm nút Cập nhật');
+      await up();
       let r = await running();
       assert.deepEqual([r.version, r.build], [oldInfo.version, oldInfo.build]);
       assert.equal(r.hand.to, oldInfo.build); assert.equal(r.hand.from, newInfo.build); assert.equal(r.hand.why, 'hoan');
       assert.match(r.src, new RegExp(`bản đang dùng ${VR}`));
       assertFullRun(facts(await s.tbmt()));
-      await s.until(() => s.shell('return [...R.querySelectorAll(\'.toast[data-id="ban-moi"] b\')].some(b => /Có bản mới/.test(b.textContent))'), 15000, 'lời nhắc có bản mới');
       const st = await meta('phat-hanh');
       assert.equal(st.dung.build, oldInfo.build); assert.equal(st.moi.build, newInfo.build); assert.ok(st.hoan.until > Date.now() + 2 * 86400e3);
       assert.deepEqual([await slotBuild('js'), await slotBuild('dung')], [newInfo.build, oldInfo.build], 'bản mới cất ở js, bản đang dùng ở dung');
@@ -1014,6 +1019,22 @@ numbered('MÀN CẢM ỨNG — các trang của phần mềm: chỗ bấm từ 4
         assert.match(await s.ui('return (D.querySelector(".touch-tip") || {}).textContent || ""'), /không phải xác suất trúng thầu/);
         await s.ui('D.querySelector("main h1, main h2").click(); return true;');
         assert.equal(await s.ui('return D.querySelectorAll(".touch-tip").length'), 0);
+      });
+      await step(`${name} · ô Chủ đầu tư ở trang Kế hoạch: chọn Đồng Nai là thấy ngay ba Ban mới cùng lúc, danh sách đủ rộng để đọc, không tràn màn hình`, async () => {
+        await s.open('plans.html');
+        await s.ui(`const p = D.getElementById('province'), i = D.getElementById('investor'); p.value = 'Thành phố Đồng Nai'; for (const e of ['input', 'change']) p.dispatchEvent(new W.Event(e, { bubbles: true }));
+          i.value = ''; i.focus(); i.dispatchEvent(new W.Event('input', { bubbles: true })); return true;`);
+        const box = await s.until(() => s.ui(`const l = D.querySelector('.investor-directory-list'); if (!l || l.hidden || !l.querySelector('[role="option"]')) return null;
+          const r = l.getBoundingClientRect(), head = l.querySelector('.investor-directory-head'), top = head.getBoundingClientRect().bottom;
+          const seen = [...l.querySelectorAll('[role="option"]')].filter((o) => { const b = o.getBoundingClientRect(); return b.top >= top - 2 && b.bottom <= Math.min(r.bottom, W.innerHeight) + 2; }).map((o) => o.querySelector('strong').textContent);
+          return { rong: Math.round(r.width), trai: Math.round(r.left), phai: Math.round(r.right), khung: W.innerWidth, seen, head: head.textContent, total: l.querySelectorAll('[role="option"]').length };`), 15000, 'danh sách Ban của Đồng Nai');
+        assert.equal(box.total, 5, 'ba Ban mới và hai dòng tên cũ');
+        assert.match(box.head, /^5 gợi ý ở Thành phố Đồng Nai/);
+        assert.ok(box.rong >= (device === 'ipad' ? 560 : 300) && box.trai >= 0 && box.phai <= box.khung + 1, JSON.stringify(box));
+        assert.ok(box.seen.length >= 3 && ['dân dụng', 'giao thông', 'nông nghiệp'].every((word, i) => box.seen[i].includes(word)), `thấy cùng lúc ${box.seen.length} Ban: ${box.seen.join(' | ')}`);
+        await s.ui(`[...D.querySelectorAll('.investor-directory-list [role="option"]')].find((o) => /giao thông/.test(o.textContent)).click(); return true;`);
+        assert.equal(await s.ui('return D.getElementById("investor").value'), 'Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông Đồng Nai', 'tên gửi đi không mang chữ "thành phố" để ra cả hồ sơ ghi "tỉnh"');
+        console.log(`        danh sách Ban rộng ${box.rong}px, thấy cùng lúc ${box.seen.length}/${box.total}`);
       });
       await step(`${name} · không còn chỗ bấm nào dưới 44 px trên các màn hình chính (kể cả khi mở danh mục và các khối thu gọn)`, async () => {
         const report = [];

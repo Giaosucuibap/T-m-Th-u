@@ -26,8 +26,10 @@ export function webkitAvailable() {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const freePort = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 
+/** Chạy nhiều nhóm kịch bản cùng lúc thì cho mỗi nhóm một dải số màn hình riêng (WEBKIT_DISPLAY=200, 300…) để không giành nhau. */
 async function freeDisplay() {
-  for (let n = 91; n < 140; n++) if (!fs.existsSync(`/tmp/.X11-unix/X${n}`) && !fs.existsSync(`/tmp/.X${n}-lock`)) return n;
+  const from = Number(process.env.WEBKIT_DISPLAY || 91);
+  for (let n = from; n < from + 49; n++) if (!fs.existsSync(`/tmp/.X11-unix/X${n}`) && !fs.existsSync(`/tmp/.X${n}-lock`)) return n;
   throw new Error('Không còn số màn hình Xvfb trống');
 }
 

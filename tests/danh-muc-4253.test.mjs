@@ -1,28 +1,41 @@
-/* 4.25.3 — Rà lại danh mục Ban quản lý dự án của 34 tỉnh/thành (22/12/2026).
+/* 4.25.3 và 4.25.4 — Rà lại danh mục Ban quản lý dự án của 34 tỉnh/thành (22/12/2026, hai đợt trong ngày).
  * Anh Thắng báo: chọn Đồng Nai chỉ ra MỘT Ban cũ, trong khi tỉnh đã tách thành Ban giao thông, Ban dân dụng, Ban nông nghiệp.
  *  - Dữ liệu phát hành phải đúng là kết quả của công cụ tools/danh-muc/cap-nhat-danh-muc.mjs áp tệp rà soát
  *    tools/danh-muc/ra-soat-2026-12.json (chạy lại không đổi gì), và giữ các bất biến: id không trùng, nguồn https có ngày,
  *    không ngày tương lai, mỗi tỉnh còn ít nhất một Ban, không mất mã e-GP đã đối chiếu.
  *  - Ban đã tổ chức lại KHÔNG bị xoá: hồ sơ đăng trước đó trên e-GP vẫn mang tên cũ, nên bản ghi được giữ, ghi rõ
  *    "Tên cũ" và xếp sau các Ban hiện hành (Báo Đấu thầu ngày 24/11/2026 còn gọi tên Ban cũ của Đồng Nai).
- *  - Ban chỉ có Báo Đấu thầu làm nguồn KHÔNG được ghi là "Nguồn chính thức".
- *  - Ban cấp tỉnh đứng trước Ban cấp xã/phường trong danh sách gợi ý. */
+ *  - Ban chỉ có báo (Báo Đấu thầu hay báo khác) làm nguồn KHÔNG được ghi là "Nguồn chính thức".
+ *  - Ban của cả tỉnh đứng trước, rồi Ban khu vực/trực thuộc, rồi Ban cấp xã/phường, cuối cùng là tên cũ.
+ *  - Tên gửi lên ô tìm của e-GP không mang chữ "tỉnh"/"thành phố" đứng trước tên tỉnh: Đồng Nai, Bắc Ninh, Quảng Ninh vừa đổi từ
+ *    tỉnh sang thành phố, hồ sơ cũ và mới ghi khác nhau; e-GP lại đòi khớp MỌI chữ nên trước đây chọn đúng Ban vẫn sót hồ sơ. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ORGANIZATION_DIRECTORY } from '../GiaoSuCuiBap/lib/organization-directory-data.js';
-import { createOrganizationDirectory, officialDirectoryEntries } from '../GiaoSuCuiBap/lib/organization-directory.js';
+import { createOrganizationDirectory, officialDirectoryEntries, portalSearchName } from '../GiaoSuCuiBap/lib/organization-directory.js';
 import { applyReview, readData, nameKey, fold } from '../tools/danh-muc/cap-nhat-danh-muc.mjs';
 import { createWardPicker } from '../GiaoSuCuiBap/ward-picker.js';
+import { matchesInvestorFilter } from '../GiaoSuCuiBap/lib/investor-filter.js';
+import { buildKhlcntQueries } from '../GiaoSuCuiBap/lib/khlcnt.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const review = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/danh-muc/ra-soat-2026-12.json'), 'utf8'));
 const data = ORGANIZATION_DIRECTORY;
 const directory = createOrganizationDirectory(data);
 const inProvince = (province) => directory.search({ province, limit: 500, officialOnly: true }).entries;
-const communeLevel = (name) => /(?:^|\s)(?:xã|phường|đặc khu)\s/iu.test(name);
+const communeLevel = (entry) => entry.organizationLevel === 'commune-board' || /(?:^|\s)(?:xã|phường|đặc khu)\s/iu.test(entry.name);
+/** Thứ tự gợi ý: 0 Ban của cả tỉnh · 1 Ban khu vực, trực thuộc, chuyên một việc · 2 Ban xã/phường/đặc khu · 3 tên cũ.
+ *  Ban của cả tỉnh: tên có tên tỉnh, có số thứ tự ("số 1") hoặc loại công trình; chỉ có địa danh ("Buôn Hồ") là Ban khu vực. */
+const rankOf = (entry) => {
+  if (entry.former) return 3;
+  if (communeLevel(entry)) return 2;
+  if (['subordinate-board', 'specialized-board'].includes(entry.organizationLevel) || /dự án(?: đầu tư xây dựng)?(?: và phát triển quỹ đất)? khu vực(?:\s|$)/iu.test(entry.name)) return 1;
+  const province = entry.provinceName.replace(/^(?:Tỉnh|Thành phố) /, '');
+  return entry.name.includes(province) || /công trình|\ssố \d/iu.test(entry.name) ? 0 : 1;
+};
 
 test('danh mục: tệp phát hành đúng là kết quả của công cụ, chạy lại tệp rà soát không đổi gì', () => {
   const stored = readData();
@@ -32,7 +45,7 @@ test('danh mục: tệp phát hành đúng là kết quả của công cụ, ch�
   assert.equal(summary.retired.length, 0, 'bản ghi phải gỡ đã được gỡ');
   assert.equal(summary.alreadyRetired.length, review.retire.length);
   assert.equal(summary.superseded.length, review.supersede.length);
-  assert.equal(review.supersede.length, 2);
+  assert.equal(review.supersede.length, 4);
   assert.equal(summary.added.length, 0, 'bản ghi phải thêm đã có đủ');
   assert.equal(summary.droppedCodes.length, 0);
 });
@@ -57,7 +70,7 @@ test('danh mục: bất biến của dữ liệu phát hành', () => {
   }
   for (const province of data.provinces) assert.ok(data.entries.some((entry) => entry.provinceName === province && !entry.supersededFrom), `${province} không còn Ban hiện hành nào`);
   for (const entry of data.entries.filter((candidate) => candidate.supersededFrom)) {
-    assert.match(entry.supersededFrom, /^\d{4}-\d{2}-\d{2}$/, entry.id);
+    assert.match(entry.supersededFrom, /^\d{4}-(?:0[1-9]|1[0-2])(?:-\d{2})?$/, entry.id);
     assert.ok(entry.supersededFrom <= data.checkedAt && entry.supersededNote.length > 40, entry.id);
   }
   assert.equal(data.coverage.officialRecords, data.entries.length);
@@ -89,23 +102,30 @@ test('Đồng Nai: ba Ban chuyên ngành đứng trước; Ban cũ còn đó nh�
       'Ban Quản lý dự án Đầu tư xây dựng Công trình dân dụng thành phố Đồng Nai',
       'Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông thành phố Đồng Nai',
       'Ban Quản lý dự án Đầu tư xây dựng Công trình nông nghiệp thành phố Đồng Nai',
-      'Ban Quản lý dự án đầu tư xây dựng thành phố Đồng Nai'], province);
+      'Ban Quản lý dự án đầu tư xây dựng thành phố Đồng Nai',
+      'Ban Quản lý dự án khu vực'], province);
   }
   const all = inProvince('Đồng Nai');
   const road = all.find((entry) => entry.name.includes('giao thông'));
   assert.match(road.evidenceLabel, /^Nguồn chính thức · 2026-11-17 · tìm theo tên/);
-  assert.equal(road.queryValue, road.name, 'chưa có mã e-GP thì tìm theo tên');
+  assert.equal(road.eGpCode, '');
+  assert.equal(road.queryValue, 'Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông Đồng Nai', 'chưa có mã e-GP thì tìm theo tên, bỏ chữ "thành phố"');
   assert.ok(!road.former);
-  const old = all.at(-1);
+  const old = all.at(-2);
   assert.equal(old.id, 'tinh-dong-nai-ban-quan-ly-du-an-dau-tu-xay-dung-tinh-dong-nai');
   assert.equal(old.former, true);
-  assert.equal(old.evidenceLabel, 'Tên cũ · đã tổ chức lại từ 17/11/2026 · chỉ để tìm hồ sơ đăng dưới tên này');
+  assert.equal(old.evidenceLabel, 'Tên cũ · đã tổ chức lại từ 25/07/2026 · chỉ để tìm hồ sơ đăng dưới tên này', 'mốc là ngày quyết định thành lập ba Ban mới, không phải ngày ban hành quy định chức năng (17/11/2026)');
   assert.ok(old.sources.some((source) => /quyet-dinh-120-2026-qd-ubnd-dong-nai/.test(source.url)), 'kèm quyết định bãi bỏ');
+  // 22 Ban khu vực cũ ("khu vực 07", "khu vực Lộc Ninh"…): một dòng tên chung, tìm ra hồ sơ của mọi Ban có đủ các chữ đó.
+  const regional = all.at(-1);
+  assert.equal(regional.former, true);
+  for (const name of ['Ban Quản lý dự án khu vực 07', 'Ban Quản lý dự án khu vực Lộc Ninh']) assert.equal(matchesInvestorFilter({ investorName: name }, regional.queryValue).ok, true, name);
+  for (const name of [road.name, old.name]) assert.equal(matchesInvestorFilter({ investorName: name }, regional.queryValue).ok, false, name);
   // Gõ tên gọi tắt vẫn ra đúng Ban mới; gõ tên cũ thì ra đúng bản ghi tên cũ, không tự đổi sang Ban mới.
   const resolved = directory.resolve('Ban giao thông Đồng Nai', 'Đồng Nai');
   assert.equal(resolved.ok, true);
-  assert.equal(resolved.value, road.name);
-  assert.equal(directory.resolve('Ban Quản lý dự án đầu tư xây dựng tỉnh Đồng Nai', 'Đồng Nai').value, old.name);
+  assert.equal(resolved.value, road.queryValue);
+  assert.equal(directory.resolve('Ban Quản lý dự án đầu tư xây dựng tỉnh Đồng Nai', 'Đồng Nai').value, 'Ban Quản lý dự án đầu tư xây dựng Đồng Nai');
 });
 
 test('Hưng Yên: Ban số 1 và số 02 thành tên cũ, ba Ban mới đứng trước; Ban xã Lạc Đạo giữ nguyên', () => {
@@ -140,44 +160,84 @@ test('các tỉnh có Ban cấp tỉnh mới: tên đúng như nguồn đã đ�
   }
 });
 
-test('nhãn nguồn: Ban chỉ có Báo Đấu thầu làm nguồn không được ghi là "Nguồn chính thức"', () => {
+test('đợt hai: Vĩnh Long đủ Ban khu vực, Cần Thơ và Huế có tên cũ, Hà Nội đủ 126 Ban cấp xã', () => {
+  const vinhLong = inProvince('Vĩnh Long');
+  assert.equal(vinhLong.filter((entry) => /^Ban Quản lý dự án khu vực /.test(entry.name) && !entry.former).length, 26);
+  assert.ok(vinhLong.filter((entry) => /khu vực/.test(entry.name)).every((entry) => entry.parentOrganizationName === 'Ban Quản lý dự án dân dụng và công nghiệp tỉnh Vĩnh Long'));
+  const canTho = inProvince('Cần Thơ').filter((entry) => entry.former);
+  assert.equal(canTho.length, 28, '28 Ban khu vực đã giải thể');
+  assert.ok(canTho.every((entry) => entry.evidenceLabel.startsWith('Tên cũ · đã tổ chức lại từ tháng 05/2026 · ')), 'nguồn chỉ nêu "vừa có quyết định" nên ghi theo tháng, không bịa ngày');
+  const hue = inProvince('Huế');
+  assert.deepEqual(hue.filter((entry) => !entry.former).map((entry) => entry.name), ['Ban Quản lý dự án giao thông và nông nghiệp thành phố Huế', 'Ban Quản lý dự án di tích Cố đô Huế', 'Ban quản lý dự án Đầu tư xây dựng Bắc Sông Hương',
+    'Ban Quản lý dự án đầu tư xây dựng khu vực khu kinh tế, công nghiệp', 'Ban quản lý dự án Đầu tư xây dựng Nam Sông Hương'], 'Ban của cả thành phố trước, rồi các Ban khu vực và trực thuộc');
+  assert.equal(hue.filter((entry) => entry.former).length, 6);
+  assert.equal(hue.find((entry) => entry.name === 'Ban Quản lý dự án Đầu tư xây dựng khu vực 2').evidenceLabel, 'Tên cũ · từ 01/10/2026 thay bằng Ban QLDA ĐTXD Bắc Sông Hương · chỉ để tìm hồ sơ đăng dưới tên này');
+  const hanoi = inProvince('Hà Nội').filter((entry) => / - hạ tầng (?:xã|phường) /.test(entry.name));
+  assert.equal(hanoi.length, 126);
+  // Ban nào của Hà Nội ghép tên theo mẫu chung thì ghi chú phải nói rõ là chưa thấy nêu đích danh.
+  const derived = data.entries.filter((entry) => /GHÉP theo mẫu chung/.test(entry.notes || ''));
+  assert.ok(derived.length > 0 && derived.length <= 25, `${derived.length}`);
+  for (const entry of derived) { assert.equal(entry.provinceName, 'Thành phố Hà Nội'); assert.match(entry.notes, /chưa thấy nêu đích danh/); }
+  // Tên trên e-GP thường viết tắt: gõ "Ban QLDA ĐTXD …" vẫn ra đúng Ban dù danh mục chỉ lưu tên đủ.
+  const typed = directory.resolve('Ban QLDA ĐTXD phường Yên Bái', 'Lào Cai');
+  assert.equal(typed.value, 'Ban Quản lý dự án đầu tư xây dựng phường Yên Bái');
+});
+
+test('nhãn nguồn: Ban chỉ có báo chí làm nguồn không được ghi là "Nguồn chính thức"', () => {
   let pressOnly = 0;
   for (const entry of officialDirectoryEntries(data)) {
     const kinds = entry.sources.map((source) => source.kind);
-    for (const source of entry.sources) if (source.kind === 'bidding-newspaper') assert.equal(new URL(source.url).host, 'baodauthau.vn', entry.id);
+    for (const source of entry.sources) {
+      const host = new URL(source.url).host;
+      if (source.kind === 'bidding-newspaper') assert.equal(host, 'baodauthau.vn', entry.id);
+      if (source.kind === 'newspaper') assert.ok(['tuoitre.vn', 'tienphong.vn', 'nhandan.vn', 'baolaocai.vn'].includes(host), `${entry.id}: ${host}`);
+      if (/^official|^legal/.test(source.kind || '')) assert.ok(!['baodauthau.vn', 'tuoitre.vn', 'tienphong.vn', 'nhandan.vn', 'baolaocai.vn'].includes(host), `${entry.id}: báo chí bị ghi là nguồn chính thức`);
+    }
     const primary = entry.sources.find((source) => source.date === entry.evidenceDate) || entry.sources[0];
-    if (entry.former) { assert.match(entry.evidenceLabel, /^Tên cũ · đã tổ chức lại từ \d{2}\/\d{2}\/\d{4}/, entry.id); continue; }
+    if (entry.former) { assert.match(entry.evidenceLabel, /^Tên cũ · (?:đã tổ chức lại từ (?:\d{2}\/\d{2}|tháng \d{2})\/\d{4}|từ (?:\d{2}\/\d{2}|tháng \d{2})\/\d{4} thay bằng Ban [^·]+) · chỉ để tìm hồ sơ đăng dưới tên này/, entry.id); continue; }
     if (primary.kind === 'bidding-newspaper') assert.match(entry.evidenceLabel, /^Theo Báo Đấu thầu · \d{4}-\d{2}-\d{2}/, entry.id);
+    else if (primary.kind === 'newspaper') assert.match(entry.evidenceLabel, /^Theo báo chí · \d{4}-\d{2}-\d{2}/, entry.id);
     else assert.match(entry.evidenceLabel, /^Nguồn chính thức/, entry.id);
-    if (kinds.every((kind) => kind === 'bidding-newspaper')) {
+    if (kinds.every((kind) => kind === 'bidding-newspaper' || kind === 'newspaper')) {
       pressOnly += 1;
       assert.equal(entry.status, 'official', 'vẫn là bản ghi của danh mục');
       const raw = data.entries.find((candidate) => candidate.id === entry.id);
       assert.equal(raw.status, 'observed-operating', `${entry.id}: chỉ thấy hoạt động, chưa có văn bản thành lập`);
-      assert.match(raw.notes, /Báo Đấu thầu/, `${entry.id}: ghi chú phải nói rõ nguồn`);
-      assert.match(entry.evidenceLabel, /^Theo Báo Đấu thầu/);
+      assert.match(raw.notes, /Báo Đấu thầu|bài báo/, `${entry.id}: ghi chú phải nói rõ nguồn`);
+      assert.match(entry.evidenceLabel, /^Theo (?:Báo Đấu thầu|báo chí)/);
     }
   }
-  assert.ok(pressOnly >= 70, `có ${pressOnly} Ban chỉ theo Báo Đấu thầu`);
+  assert.ok(pressOnly >= 400, `có ${pressOnly} Ban chỉ theo báo chí`);
   const fake = { checkedAt: '2026-12-22', entries: [
     { id: 'a', name: 'Ban Quản lý dự án xã An Bình', provinceName: 'Tỉnh Lâm Đồng', evidenceDate: '2026-12-01', sources: [{ url: 'https://baodauthau.vn/x-post1.html', title: 't', date: '2026-12-01', kind: 'bidding-newspaper' }] },
     { id: 'b', name: 'Ban Quản lý dự án An Bình', provinceName: 'Tỉnh Lâm Đồng', evidenceDate: '2026-11-01', sources: [{ url: 'https://example.gov.vn/qd.pdf', title: 'QĐ', date: '2026-11-01', kind: 'legal-decision' }, { url: 'https://baodauthau.vn/x-post2.html', title: 't', date: '2026-12-02', kind: 'bidding-newspaper' }] }] };
   const [a, b] = officialDirectoryEntries(fake);
   assert.equal(a.evidenceLabel, 'Theo Báo Đấu thầu · 2026-12-01 · tìm theo tên; chưa xác nhận mã e-GP');
   assert.equal(b.evidenceLabel, 'Nguồn chính thức · 2026-11-01 · tìm theo tên; chưa xác nhận mã e-GP');
-  assert.match(createOrganizationDirectory(fake).search({ province: 'Lâm Đồng' }).coverage.text, /văn bản chính thức hoặc tin của Báo Đấu thầu/);
+  assert.match(createOrganizationDirectory(fake).search({ province: 'Lâm Đồng' }).coverage.text, /văn bản chính thức hoặc tin báo chí/);
 });
 
-test('thứ tự gợi ý: Ban cấp tỉnh, rồi Ban cấp xã/phường, cuối cùng là tên cũ — ở mọi tỉnh', () => {
+test('thứ tự gợi ý: Ban của cả tỉnh, Ban khu vực, Ban xã/phường, cuối cùng là tên cũ — ở mọi tỉnh', () => {
   for (const province of data.provinces) {
     const entries = inProvince(province);
     assert.equal(entries.length, data.entries.filter((entry) => entry.provinceName === province).length, province);
-    const ranks = entries.map((entry) => entry.former ? 2 : communeLevel(entry.name) ? 1 : 0);
+    const ranks = entries.map(rankOf);
     assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), `${province}: sai thứ tự ${ranks.join('')}`);
   }
+  assert.deepEqual(inProvince('Lâm Đồng').slice(0, 4).map((entry) => entry.name.replace('Ban Quản lý dự án đầu tư xây dựng ', '')), ['số 1', 'số 2', 'số 3', 'khu vực Bảo Lâm']);
+  assert.deepEqual(inProvince('Vĩnh Long').slice(0, 3).map((entry) => entry.name), ['Ban Quản lý dự án dân dụng và công nghiệp tỉnh Vĩnh Long', 'Ban Quản lý dự án giao thông tỉnh Vĩnh Long', 'Ban Quản lý dự án nông nghiệp tỉnh Vĩnh Long'], 'ba Ban của tỉnh không bị 26 Ban khu vực chen giữa');
   const hanoi = inProvince('Hà Nội').map((entry) => entry.name);
   assert.ok(hanoi.length >= 25);
   assert.ok(hanoi.slice(0, 3).every((name) => /thành phố Hà Nội$/.test(name)), hanoi.slice(0, 3).join(' | '));
+  // Tên không nói rõ cấp nào: Ban của phường Tô Châu, của các xã ở Bắc Ninh, Ban khu vực gọi theo địa danh (Buôn Hồ, Bắc Sông Hương).
+  const last = (province, count, prefix) => inProvince(province).slice(0, count).map((entry) => entry.name.slice(-prefix.length)).every((tail) => tail === prefix);
+  const angiang = inProvince('An Giang').map((entry) => entry.name);
+  assert.ok(last('An Giang', 3, 'tỉnh An Giang'), 'ba Ban của tỉnh An Giang đứng đầu');
+  assert.ok(angiang.indexOf('Ban Quản lý dự án đầu tư xây dựng Tô Châu') > angiang.indexOf('Ban Quản lý dự án đầu tư xây dựng khu vực Phú Quốc'), 'Ban của phường Tô Châu nằm sau Ban khu vực');
+  assert.ok(last('Đắk Lắk', 2, 'tỉnh Đắk Lắk'), 'hai Ban của tỉnh Đắk Lắk đứng trước Buôn Hồ, Buôn Ma Thuột');
+  assert.equal(inProvince('Huế')[0].name, 'Ban Quản lý dự án giao thông và nông nghiệp thành phố Huế');
+  assert.ok(inProvince('Bắc Ninh').slice(0, 4).every((entry) => /thành phố Bắc Ninh số [12]$/.test(entry.name)));
+  assert.equal(data.entries.filter((entry) => !entry.supersededFrom && communeLevel(entry)).length, 484, 'số Ban cấp xã ghi trong CHANGELOG');
   // Gõ chữ thì vẫn xếp theo độ khớp trước.
   const typed = directory.search({ province: 'Hà Nội', query: 'giao thông' }).entries;
   assert.equal(typed[0].name, 'Ban Quản lý dự án đầu tư xây dựng công trình giao thông thành phố Hà Nội');
@@ -195,10 +255,71 @@ test('mọi tên và tên gọi tắt dẫn về đúng một Ban — không ph�
       const resolved = directory.resolve(label, entry.provinceName);
       if (known.test(entry.id) && !resolved.ok) continue;
       assert.equal(resolved.ok, true, `${entry.id}: "${label}" → ${resolved.error}`);
-      assert.equal(resolved.value, entry.queryValue, `${entry.id}: "${label}" dẫn sang đơn vị khác`);
+      assert.equal(resolved.value, entry.eGpCode || entry.searchName || entry.queryValue, `${entry.id}: "${label}" dẫn sang đơn vị khác`);
     }
   }
   assert.ok(labels > 700);
+});
+
+test('tên gửi lên e-GP: hồ sơ ghi "tỉnh", "thành phố" hay "TP." đều khớp, không Ban nào bị loại oan', () => {
+  const nameOf = (province) => province.replace(/^(?:Tỉnh|Thành phố) /, '');
+  let checked = 0;
+  for (const entry of officialDirectoryEntries(data)) {
+    if (entry.eGpCode) continue;
+    const written = new RegExp(`(?:tỉnh|thành phố) ${nameOf(entry.provinceName)}`, 'iu');
+    if (!written.test(entry.name)) continue;
+    checked += 1;
+    for (const level of ['tỉnh', 'thành phố', 'TP.', 'TP']) {
+      const onPortal = entry.name.replace(written, `${level} ${nameOf(entry.provinceName)}`);
+      for (const query of [entry.queryValue, directory.resolve(entry.queryValue, entry.provinceName).value]) assert.equal(matchesInvestorFilter({ investorName: onPortal }, query).ok, true, `${onPortal} ⟵ ${query}`);
+    }
+  }
+  assert.ok(checked >= 60, `${checked}`);
+  // Đúng tên ghi trên e-GP khi còn là tỉnh (đối chiếu ngày 18/8 và 17/9/2026: "…khu vực I tỉnh Quảng Ninh", "…tỉnh Bắc Ninh số 2").
+  const quangNinh2 = inProvince('Quảng Ninh').find((entry) => / khu vực II /.test(entry.name));
+  assert.equal(quangNinh2.queryValue, 'Ban Quản lý dự án đầu tư xây dựng khu vực II Quảng Ninh');
+  assert.equal(matchesInvestorFilter({ investorName: 'Ban Quản lý dự án đầu tư xây dựng khu vực II tỉnh Quảng Ninh' }, quangNinh2.queryValue).ok, true);
+  assert.equal(matchesInvestorFilter({ investorName: 'Ban Quản lý dự án đầu tư xây dựng khu vực I tỉnh Quảng Ninh' }, quangNinh2.queryValue).ok, false, 'khu vực I và II không lẫn nhau');
+  const bacNinh1 = inProvince('Bắc Ninh').find((entry) => /Giao thông.*số 1$/.test(entry.name));
+  assert.equal(matchesInvestorFilter({ investorName: 'Ban Quản lý dự án Giao thông và Nông nghiệp tỉnh Bắc Ninh số 1' }, bacNinh1.queryValue).ok, true);
+  // Chỉ bỏ chữ chỉ cấp đứng ngay trước tên của CHÍNH tỉnh đó; tên khác giữ nguyên.
+  assert.equal(portalSearchName('Ban Quản lý dự án đầu tư xây dựng khu vực thành phố Thủ Đức', 'Thành phố Hồ Chí Minh'), 'Ban Quản lý dự án đầu tư xây dựng khu vực thành phố Thủ Đức');
+  assert.equal(portalSearchName('Ban Quản lý dự án đầu tư xây dựng tỉnh Bình Dương', 'Thành phố Hồ Chí Minh'), 'Ban Quản lý dự án đầu tư xây dựng tỉnh Bình Dương');
+  assert.equal(portalSearchName('BAN QUẢN LÝ DỰ ÁN KHU VỰC TÁNH LINH, TỈNH LÂM ĐỒNG', 'Tỉnh Lâm Đồng'), 'BAN QUẢN LÝ DỰ ÁN KHU VỰC TÁNH LINH, LÂM ĐỒNG');
+  // Truy vấn thật sự gửi đi mang đúng tên đã bỏ chữ, vẫn kẹp mã tỉnh.
+  const [query] = buildKhlcntQueries({ investor: directory.resolve('Ban giao thông Đồng Nai', 'Đồng Nai').value, provinces: ['75'] });
+  assert.equal(query.keyWord, 'Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông Đồng Nai');
+  assert.equal(query.matchType, 'all-0');
+  assert.ok(query.filters.some((filter) => filter.fieldName === 'locations.provCode' && filter.fieldValues.includes('75')));
+});
+
+test('TP.HCM: 37 Ban khu vực cũ nối đúng 37 Ban phường, xã theo Quyết định 699/QĐ-UBND', () => {
+  const all = inProvince('Hồ Chí Minh'), old = all.filter((entry) => / xây dựng khu vực /.test(entry.name));
+  assert.equal(old.length, 37);
+  assert.ok(old.every((entry) => entry.former && entry.supersededFrom === '2026-02-01' && entry.sources.some((source) => /quyet-dinh-699-qd-ubnd/.test(source.url))));
+  const heirs = old.map((entry) => entry.evidenceLabel.match(/từ 01\/02\/2026 thay bằng Ban QLDA ĐTXD ((?:phường|xã) [^·]+) · /)?.[1]);
+  assert.equal(new Set(heirs).size, 37, 'mỗi Ban cũ có đúng một Ban thay, không trùng');
+  const pairs = { 'Quận 1': 'phường Bến Thành', 'Quận 12': 'phường Thới An', 'huyện Bình Chánh': 'xã Tân Nhựt', 'huyện Củ Chi': 'xã Tân An Hội', 'Thuận An': 'phường Lái Thiêu', 'Vũng Tàu': 'phường Tam Thắng', 'Long Đất': 'xã Đất Đỏ', 'thành phố Thủ Đức': 'phường Cát Lái' };
+  for (const [before, after] of Object.entries(pairs)) {
+    assert.match(old.find((entry) => entry.name.endsWith('khu vực ' + before)).evidenceLabel, new RegExp(`thay bằng Ban QLDA ĐTXD ${after} · `), before);
+    const now = all.find((entry) => entry.name === 'Ban Quản lý dự án đầu tư xây dựng ' + after);
+    assert.match(now.evidenceLabel, new RegExp(`^Nguồn chính thức · 2026-01-30 · thay cho Ban QLDA ĐTXD khu vực ${before} · `));
+    // Gõ tên quận/huyện cũ: Ban đang hoạt động hiện trước, tên cũ hiện ngay sau.
+    const typed = directory.search({ province: 'Hồ Chí Minh', query: before }).entries.map((entry) => entry.name);
+    assert.ok(typed.indexOf(now.name) >= 0 && typed.indexOf(now.name) < typed.indexOf('Ban Quản lý dự án đầu tư xây dựng khu vực ' + before), `${before}: ${typed.join(' | ')}`);
+  }
+  // Gõ trọn tên cũ vẫn ra đúng bản ghi tên cũ, không tự đổi sang Ban mới.
+  assert.equal(directory.resolve('Ban Quản lý dự án đầu tư xây dựng khu vực Quận 12', 'Hồ Chí Minh').value, 'Ban Quản lý dự án đầu tư xây dựng khu vực Quận 12');
+  // e-GP ghi "… các công trình giao thông" không kèm tên thành phố: đã chọn tỉnh thì tìm bằng tên ngắn, chưa chọn tỉnh thì giữ tên thành phố.
+  const road = all.find((entry) => /các công trình giao thông Thành phố Hồ Chí Minh$/.test(entry.name));
+  assert.equal(road.queryValue, 'Ban Quản lý dự án đầu tư xây dựng các công trình giao thông Hồ Chí Minh');
+  assert.equal(directory.resolve(road.queryValue, 'Hồ Chí Minh').value, 'Ban Quản lý dự án đầu tư xây dựng các công trình giao thông');
+  assert.equal(directory.resolve(road.queryValue).value, road.queryValue);
+  assert.equal(directory.resolve('Ban Quản lý dự án đầu tư xây dựng các công trình giao thông').value, 'Ban Quản lý dự án đầu tư xây dựng các công trình giao thông', 'gõ tay không kèm tỉnh thì để nguyên, không đoán là của tỉnh nào');
+  for (const entry of data.entries.filter((candidate) => candidate.searchName)) {
+    const legal = new Set(fold(entry.name).split(' '));
+    assert.ok(fold(entry.searchName).split(' ').every((word) => legal.has(word)) && entry.searchName.length < entry.name.length, entry.id);
+  }
 });
 
 test('ô chọn xã/phường: Ban tên cũ mang chữ "(tên cũ)" ngay trong dòng gợi ý và vẫn chọn được', async () => {
@@ -210,16 +331,16 @@ test('ô chọn xã/phường: Ban tên cũ mang chữ "(tên cũ)" ngay trong d
     send: async () => ({ ok: true, wardIdentities: [], organizationOptions, organizationCoverage: directory.search({ province: 'Đồng Nai' }).coverage }) });
   await picker.load();
   const labels = [...list.innerHTML.matchAll(/value="([^"]*)"/g)].map((match) => match[1]);
-  assert.equal(labels.length, 4);
+  assert.equal(labels.length, 5);
   assert.ok(labels.slice(0, 3).every((label) => /Công trình (?:dân dụng|giao thông|nông nghiệp) thành phố Đồng Nai · Thành phố Đồng Nai · tìm theo tên$/.test(label)), labels.join('\n'));
   assert.equal(labels[3], 'Ban QLDA · Ban Quản lý dự án đầu tư xây dựng thành phố Đồng Nai (tên cũ) · Thành phố Đồng Nai · tìm theo tên');
-  assert.match(hint.textContent, /^0 xã\/phường · 4 Ban QLDA\..*rà soát 2026-12-22/);
+  assert.match(hint.textContent, /^0 xã\/phường · 5 Ban QLDA\..*rà soát 2026-12-22/);
   ward.value = labels[3];
   picker.read();
-  assert.equal(investor.value, 'Ban Quản lý dự án đầu tư xây dựng thành phố Đồng Nai', 'chọn tên cũ thì tìm đúng theo tên cũ');
+  assert.equal(investor.value, 'Ban Quản lý dự án đầu tư xây dựng Đồng Nai', 'chọn tên cũ thì tìm đúng theo tên cũ, khớp cả hồ sơ ghi "tỉnh" lẫn "thành phố"');
   ward.value = labels[1];
   picker.read();
-  assert.equal(investor.value, 'Ban Quản lý dự án đầu tư xây dựng thành phố Đồng Nai; Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông thành phố Đồng Nai');
+  assert.equal(investor.value, 'Ban Quản lý dự án đầu tư xây dựng Đồng Nai; Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông Đồng Nai');
 });
 
 test('công cụ cập nhật: từ chối đợt rà sai, không ghi nửa chừng', () => {
@@ -243,6 +364,11 @@ test('công cụ cập nhật: từ chối đợt rà sai, không ghi nửa ch�
   assert.throws(() => run({ supersede: [{ id: 'b-ban-quan-ly-hai', from: '2026-12-01', note: 'đã tổ chức lại', sources: [source] }] }), /không còn bản ghi nào/, 'tỉnh phải còn ít nhất một Ban hiện hành');
   assert.throws(() => run({ supersede: [{ id: 'a-ban-quan-ly-mot', from: '2026-12-01', note: 'x', sources: [source] }], confirm: [{ id: 'a-ban-quan-ly-mot', sources: [source] }] }), /retire, supersede hoặc upsert/);
   assert.throws(() => run({ confirm: [{ id: 'a-ban-quan-ly-mot', sources: [source], legalName: 'Tên khác' }] }), /không đổi tên hay mã/);
+  assert.throws(() => run({ confirm: [{ id: 'a-ban-quan-ly-mot', sources: [source], formerNames: [' Ban cũ'] }] }), /formerNames/);
+  const longName = 'Ban Quản lý dự án đầu tư xây dựng công trình giao thông tỉnh A';
+  assert.throws(() => run({ upsert: [item({ legalName: longName, searchName: 'Ban Quản lý dự án đầu tư xây dựng công trình thủy lợi' })] }), /chỉ gồm chữ có trong tên đó/);
+  assert.throws(() => run({ upsert: [item({ legalName: longName, searchName: 'Ban giao thông' })] }), /quá ngắn/);
+  assert.throws(() => run({ confirm: [{ id: 'a-ban-quan-ly-mot', sources: [source], searchName: 'Ban Quản lý dự án đầu tư xây dựng Một' }] }), /chỉ gồm chữ có trong tên đó/);
   assert.equal(JSON.stringify(base), before, 'dữ liệu gốc không bị đụng tới khi đợt rà bị từ chối');
 
   const { data: next, summary } = run({ upsert: [item()], confirm: [{ id: 'a-ban-quan-ly-mot', sources: [source], evidenceDate: '2026-12-01' }] });
@@ -253,6 +379,11 @@ test('công cụ cập nhật: từ chối đợt rà sai, không ghi nửa ch�
   assert.equal(one.sources.length, 2);
   assert.equal(one.evidenceDate, '2026-12-01');
   assert.equal(next.entries.map((entry) => entry.id).join(), 'a-ban-quan-ly-mot,a-ban-quan-ly-ba,b-ban-quan-ly-hai', 'bản ghi mới nằm cạnh các Ban cùng tỉnh');
+  // Nối tên cũ và tên ngắn trên e-GP: chỉ là phần thêm, tên pháp lý và mã không đổi.
+  const linked = run({ upsert: [item({ legalName: longName, searchName: 'Ban Quản lý dự án đầu tư xây dựng công trình giao thông' })], confirm: [{ id: 'a-ban-quan-ly-mot', sources: [source], formerNames: ['Ban Quản lý dự án Không'] }] }).data.entries;
+  assert.equal(linked.find((entry) => entry.id === 'a-ban-quan-ly-ba').searchName, 'Ban Quản lý dự án đầu tư xây dựng công trình giao thông');
+  assert.deepEqual(linked[0].formerNames, ['Ban Quản lý dự án Không']);
+  assert.equal(linked[0].name, 'Ban Quản lý dự án Một'); assert.equal(linked[0].eGpCode, 'vn0123456789');
   // Tổ chức lại: Ban cũ được GIỮ kèm ngày và lý do, mã đã đối chiếu vẫn đi theo nó; Ban mới đứng cạnh.
   const split = run({ upsert: [item()], supersede: [{ id: 'a-ban-quan-ly-mot', from: '2026-12-01', note: 'Đã tổ chức lại thành Ban Ba theo QĐ thử.', sources: [source] }] });
   const kept = split.data.entries.find((entry) => entry.id === 'a-ban-quan-ly-mot');

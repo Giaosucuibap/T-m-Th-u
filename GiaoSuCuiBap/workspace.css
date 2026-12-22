@@ -84,15 +84,18 @@ html[data-density="comfortable"] .ws-result{padding:23px}html[data-density="comf
 
 /* Shared, source-labelled owner directory; never turn organizations into ward codes. */
 .investor-directory-control{position:relative;min-width:0}
-.investor-directory-list{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:65;max-height:340px;overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid #b4cbc1;border-radius:10px;box-shadow:0 12px 26px #173c2b26;text-align:left}
+.investor-directory-control input{scroll-margin-top:96px}
+.investor-directory-list{position:absolute;box-sizing:border-box;top:calc(100% + 5px);left:0;z-index:65;max-height:340px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#fff;border:1px solid #b4cbc1;border-radius:10px;box-shadow:0 12px 26px #173c2b26;text-align:left}
 .investor-directory-list[hidden],.investor-directory-selections[hidden],.investor-directory-message[hidden]{display:none}
-.investor-directory-option{position:relative;padding:11px 13px;cursor:pointer;border-bottom:1px solid #e5eee8;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.investor-directory-head{position:sticky;top:0;z-index:1;padding:8px 13px;background:var(--surface-2,#f7faf7);border-bottom:1px solid var(--line,#e5eee8);color:var(--muted,#566e60);font-size:13px;font-weight:600;line-height:1.5}
+.investor-directory-option{position:relative;padding:9px 13px;cursor:pointer;border-bottom:1px solid #e5eee8;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+html[data-touch] .investor-directory-option{padding:11px 14px}
+.investor-directory-option.is-former strong{color:var(--muted,#566e60);font-weight:500}
 .investor-directory-option:hover,.investor-directory-option.is-active{background:#eaf5ef;box-shadow:inset 3px 0 #087e6b}
-.investor-directory-option strong,.investor-directory-meta,.investor-directory-evidence{display:block}
+.investor-directory-option strong{display:block}
 .investor-directory-option strong{font-size:14px;color:#183d31;font-weight:650}
-.investor-directory-meta{font-size:13.5px;color:#4a6c5b;margin-top:3px}
-.investor-directory-evidence{font-size:13px;color:#647466;margin-top:3px}
-.investor-directory-source{display:inline-block;font-size:13px;color:#075e4e;text-decoration:underline;text-underline-offset:2px;margin-top:4px}
+.investor-directory-meta{font-size:13px;color:#4a6c5b}
+.investor-directory-source{display:inline-block;font-size:13px;color:#075e4e;text-decoration:underline;text-underline-offset:2px;margin-left:8px;white-space:nowrap}
 .investor-directory-coverage{padding:9px 12px;background:#f7faf7;color:#566e60;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
 .investor-directory-selections{display:grid;gap:5px;margin-top:7px;min-width:0}
 .investor-directory-chip{position:relative;padding:7px 28px 7px 9px;border:1px solid #cce0d3;border-radius:7px;background:#f0f7f2;min-width:0;line-height:1.5;overflow-wrap:anywhere}
@@ -105,7 +108,7 @@ html[data-density="comfortable"] .ws-result{padding:23px}html[data-density="comf
 .investor-multi-hint,.investor-directory-message{display:block;font-size:13.5px;line-height:1.7;margin-top:6px;overflow-wrap:anywhere}
 .investor-directory-message.is-error{color:#8c3e1c}
 .investor-directory-control input[aria-invalid="true"]{border-color:#b65b38}
-@media(max-width:540px){.investor-directory-list{max-height:270px}.investor-directory-option{padding:10px}.investor-directory-option strong{font-size:14px}}
+
 
 /* Nhãn Mới/Đổi so với lượt trước cùng tiêu chí (4.17.0) */
 .pill.diff-new{background:#dcfce7;border-color:#86efac;color:#14532d}.pill.diff-changed{background:#fef3c7;border-color:#fcd34d;color:#78350f}.pill.diff-unseen{background:#e0f2fe;border-color:#7dd3fc;color:#0c4a6e}

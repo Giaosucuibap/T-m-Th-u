@@ -253,3 +253,52 @@ Việc còn lại cho đợt rà sau (cần đọc được cổng thông tin c�
 - Đắk Lắk: "Ban QLDA ĐTXD phường Buôn Ma Thuột" (Báo Đấu thầu 02/11/2026) so với "Ban QLDA ĐTXD Buôn Ma Thuột" đang có.
 - Sơn La, Lai Châu, Cao Bằng, Lâm Đồng, Huế, Đồng Tháp, Quảng Trị, Điện Biên, Tuyên Quang: mới thấy lại được một phần hoặc chưa thấy lại.
 - Đối chiếu mã e-GP cho 105 bản ghi mới (cần chạy trên e-GP thật).
+
+---
+# PHẦN 4 — Đợt hai trong ngày 22/12/2026 (bản 4.25.4)
+
+Người dùng duyệt mở thêm 18 trang mạng cho máy làm việc. Kết quả đọc:
+- **Đọc được (11):** tuoitre.vn, tienphong.vn, nhandan.vn, baolaocai.vn, hatinh.gov.vn, laichau.gov.vn, congbao.khanhhoa.gov.vn,
+  datafiles.nghean.gov.vn (chỉ theo đường dẫn tệp), pbgdpl.cantho.gov.vn, khodulieu.sohoa.tuyenquang.gov.vn, api.baodauthau.vn.
+- **Không đọc được (7):** vbpl.moj.gov.vn, dongnai.gov.vn, www.quangninh.gov.vn, datafiles.hanoi.gov.vn (máy chủ ngắt kết nối);
+  vov.vn, qppl.vinhlong.gov.vn (trang trả lời 403); news.laodong.vn (chặn máy bằng cookie — không vượt).
+
+**Nguồn chính của đợt hai: Báo Đấu thầu cả năm 2026.** `api.baodauthau.vn/api/morenews-zone-36-<trang>.html` là địa chỉ của nút
+"Xem thêm" (chuyên mục 36 "Thông báo mời thầu", chuyên mục 2 "Đấu thầu"). Đã đọc 2.895 bài, 3.153 lượt nêu tên. Làm lại bằng
+`tools/danh-muc/bao-dau-thau.py` (liệt kê → tải → rút tên). Tên xã/phường được đối chiếu với bảng của Quyết định 19/2025/QĐ-TTg
+(3.307 đơn vị) vì báo có chỗ ghi nhầm tỉnh: "Ban … Long Bình (TP. Đồng Nai)" thật ra là của TP.HCM, "Ban … khu vực 3 (TP. Hải
+Phòng)" thật ra là của Huế (dự án Trường THPT Hương Thủy).
+
+**Văn bản gốc đọc thêm (luatvietnam.vn):**
+- TP.HCM: Quyết định 699/QĐ-UBND ngày 30/01/2026 liệt kê đủ 37 Ban khu vực và 37 Ban phường, xã thay thế; 570 và 571/QĐ-UBND ngày
+  26/01/2026 hợp nhất các Ban cấp tỉnh của Bình Dương, Bà Rịa - Vũng Tàu. Cả ba có hiệu lực từ 01/02/2026. Máy đọc lại bảng đổi
+  tên trong nguyên văn và so từng cặp.
+- Hải Phòng: 47, 48, 92–104/2025/QĐ-UBND (2 Ban cấp thành phố, 13 Ban khu vực); tổ chức lại từ 01/02/2026 theo Báo Đấu thầu
+  12/12/2025 (post190575). 12 Ban khu vực phía Hải Dương cũ chưa có văn bản nêu tên.
+- Ninh Bình: 89, 20/2025/QĐ-UBND (hai Ban của Nam Định, nay là Ban số 2 — post211062). Quảng Trị: 16/2025 và 91/2026/QĐ-UBND.
+  Cà Mau: 15/2026/QĐ-UBND. Cần Thơ: 2261/QĐ-UBND (28 Ban khu vực). Vĩnh Long: 75–102/2025/QĐ-UBND (26 Ban; thiếu số 78 và 85).
+  Huế: 77, 78, 79, 92/2025/QĐ-UBND và 2605/QĐ-UBND (Ban khu kinh tế, công nghiệp).
+
+**Sửa sai của đợt một:** mốc tổ chức lại của Đồng Nai là **25/7/2026** (ngày quyết định thành lập ba Ban — Tuổi Trẻ, Nhân Dân),
+không phải 17/11/2026 (ngày ban hành quy định chức năng). Đắk Lắk: tên đúng là "Ban Quản lý **các** dự án đầu tư xây dựng khu
+vực phía Đông tỉnh Đắk Lắk".
+
+**Điều phải nhớ khi dùng số liệu này:**
+- 23 trong 126 Ban "đầu tư - hạ tầng" của Hà Nội được GHÉP tên theo mẫu chung, chưa thấy nêu đích danh; ghi chú của từng bản ghi
+  nói rõ. 103 Ban còn lại thấy đích danh trên Báo Đấu thầu.
+- Nghệ An: hai tên nông nghiệp là một Ban đổi tên — suy ra từ cùng một dự án (CW2.x, hồ Hưng Hòa - trạm bơm Hói Chùa) đổi tên chủ
+  đầu tư giữa 13/6 và 26/6/2026; chưa đọc quyết định đổi tên.
+- `searchName` (7 Ban): chữ gửi lên e-GP khi đã chọn tỉnh, dùng khi hồ sơ ghi tên ngắn hơn tên pháp lý. Căn cứ là cách Báo Đấu
+  thầu chép tên chủ đầu tư, chưa đối chiếu trực tiếp trên e-GP.
+
+**Còn lại cho đợt rà sau:**
+- 29 bản ghi cũ chưa thấy lại: Sơn La 13, Lâm Đồng 7 (Lâm Hà, Tuy Phong, Hàm Tân, Phú Quý, Gia Nghĩa, Tuy Đức, Cư Jút), Quảng Trị 2,
+  Bắc Ninh 2, và Tuyên Quang số 01, phường Tứ Minh (Hải Phòng), xã Con Cuông (Nghệ An), xã Minh Long (Quảng Ngãi), Ban giải phóng
+  mặt bằng Khu kinh tế (Gia Lai) mỗi nơi 1.
+- Đồng Nai: chưa có danh sách tên đủ 22 Ban khu vực cũ (mới biết số 07, 08, 10, Hớn Quản, Lộc Ninh…); đang dùng một dòng tên chung.
+- Ninh Bình: các Ban cũ công trình giao thông, dân dụng và công nghiệp, nông nghiệp, Hà Nam (15, 19, 29, 138/2025/QĐ-UBND) chưa biết
+  nhập vào Ban số mấy. Tây Ninh: Ban Long An (27/2025/QĐ-UBND) tương tự. Chưa đưa vào.
+- Khánh Hòa: "Ban Quản lý dự án, hạ tầng" thuộc Ban Quản lý Khu kinh tế (1113/QĐ-UBND) — tên quá chung, chưa đưa vào.
+- Tuyên Quang: 18 Ban khu vực (84/2025/QĐ-UBND) được đề xuất chấm dứt hồi tháng 8/2026, chưa rõ kết quả và chưa có tên.
+- Cao Bằng: hai Ban sáp nhập ngày 8/7/2026 chưa biết tên cũ.
+- Đối chiếu mã e-GP cho các bản ghi mới (cần chạy trên e-GP thật).

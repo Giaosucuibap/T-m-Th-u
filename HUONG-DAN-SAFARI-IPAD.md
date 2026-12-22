@@ -59,14 +59,27 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật 22/12/2026 — bản 4.25.3.** Bản đang phát hành là **4.25.3**: rà lại danh mục Ban quản lý dự án của 34
+> **Cập nhật 22/12/2026 — bản 4.25.4.** Bản đang phát hành là **4.25.4**: danh mục Ban quản lý dự án có **774 tên** ở 34
+> tỉnh/thành, và chọn Ban không còn sót hồ sơ cũ.
+> - **Ô Chủ đầu tư:** khung gợi ý rộng hơn nhiều. Trước đây trên iPad mỗi lần chỉ thấy một Ban nên dễ tưởng tỉnh chỉ có một; nay chọn
+>   Đồng Nai là thấy cả ba Ban mới cùng lúc. Đầu khung ghi có bao nhiêu gợi ý, còn thì cuộn xuống.
+> - **Đồng Nai, Bắc Ninh, Quảng Ninh** vừa đổi từ tỉnh sang thành phố. Hồ sơ cũ trên muasamcong ghi "tỉnh", hồ sơ mới ghi "thành
+>   phố"; nay chọn Ban là ra cả hai. Vì vậy ô Chủ đầu tư hiện tên không có chữ "tỉnh" hay "thành phố" — đó là đúng.
+> - Thêm Ban cấp xã, phường ở 27 tỉnh/thành (Hà Nội đủ 126 xã, phường).
+> - Gõ tên quận, huyện cũ ở TP.HCM (ví dụ **"quận 12"**) ra ngay Ban mới thay nó, kèm dòng tên cũ. Muốn xem cả hồ sơ đăng từ trước
+>   thì chọn thêm dòng ghi **"(tên cũ)"**.
+> - Ban của cả tỉnh luôn hiện trước, rồi Ban khu vực, Ban xã phường, cuối cùng là tên cũ.
+> - Phần lớn Ban mới **chưa có mã e-GP**, phần mềm tìm theo tên. Nếu chọn Ban mà không ra kết quả, anh gõ tên ngắn hơn vào ô Chủ
+>   đầu tư (ví dụ "giao thông Đồng Nai"). **Danh mục chưa đối chiếu trên e-GP thật.**
+> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.25.4"** hiện ra, bấm **Cập nhật**.
+
+> **Cùng ngày — bản 4.25.3** (đã được 4.25.4 thay): đợt rà đầu tiên danh mục Ban quản lý dự án của 34
 > tỉnh/thành (173 → 278 bản ghi).
 > - Chọn **Đồng Nai** nay ra 3 Ban giao thông, dân dụng, nông nghiệp; Ban cũ vẫn còn ở cuối danh sách, ghi **"(tên
 >   cũ)"**, để tìm kế hoạch đã đăng trước khi tách. Muốn không sót thì chọn cả Ban mới lẫn tên cũ.
 > - Thêm Ban cấp tỉnh ở 17 tỉnh/thành và 76 Ban cấp xã/phường, khu vực. Ban cấp tỉnh luôn hiện trước.
 > - Ban mới **chưa có mã e-GP**, phần mềm tìm theo tên. Nếu chọn Ban mà không ra kết quả, anh gõ tên ngắn hơn vào ô Chủ
 >   đầu tư (ví dụ "giao thông Đồng Nai").
-> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.25.3"** hiện ra, bấm **Cập nhật**.
 > - Nguồn của đợt rà: văn bản UBND/HĐND các tỉnh và tin của Báo Đấu thầu. **Chưa đối chiếu trên e-GP thật.**
 
 ## A. Cài một lần (khoảng 3 phút)

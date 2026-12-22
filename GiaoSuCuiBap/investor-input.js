@@ -1,7 +1,13 @@
 import { parseInvestorFilter } from './lib/investor-filter.js';
 import { foldText } from './lib/core.js';
+import { TOUCH } from './lib/device.js';
+import { placePop, fitPop, onViewportChange } from './lib/suggest.js';
 
 const controllers = new WeakMap();
+/** Board names are long and the form field is one narrow column: a list as
+ * narrow as the field showed a single board at a time on an iPad, which read
+ * as "this province has only one". */
+const LIST_WIDTH = 600, LIST_HEIGHT = 560, LIST_LIMIT = 40;
 const textKey = value => String(value ?? '').trim().toLocaleLowerCase('vi');
 const defaultSend = (type, payload) => chrome.runtime.sendMessage({type, payload});
 const safeSource = value => {
@@ -41,6 +47,11 @@ function evidenceText(entry) {
   const source = entry.evidenceLabel || (observed ? 'Đã thấy trên e-GP; chưa xác minh hoạt động' : 'Nguồn chính thức');
   return `${source}${entry.sourceDate && !entry.former && !source.includes(entry.sourceDate) ? ' · ' + entry.sourceDate : ''}`;
 }
+
+/** The row already says "(tên cũ)" and whether the code is known; the full
+ * wording is shown under the field once the board is chosen. */
+const listEvidence = entry => evidenceText(entry).replace(/^Tên cũ · /, '').replace(' · chỉ để tìm hồ sơ đăng dưới tên này', '')
+  .replace(/ · (?:tìm theo tên; chưa xác nhận mã e-GP|mã e-GP đã đối chiếu)$/, '');
 
 /** Shared entry point for an organization chosen from the combined area picker. */
 export function selectInvestorDirectoryEntry(input, entry, {append = false} = {}) {
@@ -104,6 +115,11 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
     message.hidden = !text;
     message.classList.toggle('is-error', error);
   };
+  const fit = (allowScroll = false) => {
+    if (list.hidden) return;
+    placePop(input, wrap, list, LIST_WIDTH);
+    fitPop(input, wrap, list, {allowScroll, least: 380, tallest: LIST_HEIGHT});
+  };
   const close = () => {
     list.hidden = true;
     active = -1;
@@ -163,10 +179,16 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
   }
   function render(result) {
     entries = (result.entries || []).filter(entry => entry && entry.name && entry.queryValue
-      && (!provinceField || directoryEntryWithinProvince(entry, provinceValue()))).slice(0, 20);
+      && (!provinceField || directoryEntryWithinProvince(entry, provinceValue()))).slice(0, LIST_LIMIT);
     list.replaceChildren();
     active = -1;
     input.removeAttribute('aria-activedescendant');
+    const opened = list.hidden;
+    const count = Number.isFinite(Number(result.total)) ? Number(result.total) : entries.length;
+    const head = document.createElement('div');
+    head.className = 'investor-directory-head';
+    head.textContent = `${count} gợi ý${provinceValue() ? ` ở ${provinceValue()}` : ''}${count > entries.length ? ` · đang hiện ${entries.length}, gõ thêm chữ để thu hẹp` : ''}`;
+    if (entries.length) list.append(head);
     entries.forEach((entry, index) => {
       const option = document.createElement('div');
       option.className = 'investor-directory-option';
@@ -175,14 +197,13 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
       option.setAttribute('aria-selected', 'false');
       option.dataset.index = String(index);
       const name = document.createElement('strong');
-      name.textContent = entry.name;
+      name.textContent = entry.name + (entry.former ? ' (tên cũ)' : '');
       const meta = document.createElement('span');
       meta.className = 'investor-directory-meta';
-      meta.textContent = [entry.provinceName, entry.eGpCode ? `Mã e-GP ${entry.eGpCode}` : 'Tìm theo tên; chưa có mã e-GP'].filter(Boolean).join(' · ');
-      const evidence = document.createElement('span');
-      evidence.className = 'investor-directory-evidence';
-      evidence.textContent = evidenceText(entry);
-      option.append(name, meta, evidence);
+      // One province chosen: every row is in it, so the row does not repeat it.
+      meta.textContent = [/[,;]/.test(provinceValue()) || !provinceValue() ? entry.provinceName : '', entry.eGpCode ? `Mã e-GP ${entry.eGpCode}` : 'Tìm theo tên; chưa có mã e-GP', listEvidence(entry)].filter(Boolean).join(' · ');
+      if (entry.former) option.classList.add('is-former');
+      option.append(name, meta);
       const source = safeSource(entry.sourceUrl);
       if (source) {
         const link = document.createElement('a');
@@ -199,11 +220,16 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
     });
     const footer = document.createElement('div');
     footer.className = 'investor-directory-coverage';
-    const count = Number.isFinite(Number(result.total)) ? Number(result.total) : entries.length;
-    footer.textContent = [entries.length ? `${entries.length}/${count} gợi ý${count > entries.length ? ' · gõ thêm để thu hẹp' : ''}` : 'Chưa có gợi ý khớp; có thể nhập tên hoặc mã để tra cứu.', result.coverage?.text].filter(Boolean).join(' · ');
+    footer.textContent = [entries.length ? '' : 'Chưa có gợi ý khớp; có thể nhập tên hoặc mã để tra cứu.', result.coverage?.text].filter(Boolean).join(' · ');
     list.append(footer);
     list.hidden = false;
+    list.scrollTop = 0;
     input.setAttribute('aria-expanded', 'true');
+    fit(opened && TOUCH);
+    // The on-screen keyboard slides up after the field is focused and the
+    // resize event does not always reach a framed page: measure again.
+    if (opened && TOUCH) for (const ms of [380, 900]) setTimeout(() => fit(document.activeElement === input), ms);
+    if (list.scrollHeight > list.clientHeight + 4) head.textContent += ' · cuộn xuống để xem hết';
   }
   async function loadSuggestions() {
     // A validity focus must leave the mismatched selection's remove button
@@ -216,7 +242,7 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
     try {
       let result = cache.get(key);
       if (!result || Date.now() - result.at > 60_000) {
-        const response = await send('INVESTOR_DIRECTORY', {province: atProvince, query, limit: 20});
+        const response = await send('INVESTOR_DIRECTORY', {province: atProvince, query, limit: LIST_LIMIT});
         if (!response?.ok) throw new Error(response?.message || 'Chưa tải được danh mục chủ đầu tư.');
         result = {at: Date.now(), value: response};
         cache.set(key, result);
@@ -252,6 +278,7 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
     return true;
   }
   controllers.set(input, {select, validate: syncSelections});
+  onViewportChange(() => fit(TOUCH && document.activeElement === input));
   input.addEventListener('focus', () => { clearTimeout(blurTimer); clearTimeout(timer); loadSuggestions(); });
   input.addEventListener('input', () => {
     syncSelections();

@@ -2,6 +2,70 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.25.4] — 2026-12-22
+
+**Danh mục Ban quản lý dự án, đợt hai — và hai lỗi làm người dùng tưởng thiếu Ban, thiếu hồ sơ.** Làm tiếp yêu cầu của người dùng ngày
+22/12/2026 ("cập nhật hết tất cả các tỉnh thành") sau khi người dùng mở thêm 18 trang mạng cho máy làm việc.
+
+Kết quả: **278 → 774 bản ghi** — 667 Ban hiện hành và 107 tên cũ; 57 mã e-GP đã đối chiếu giữ nguyên.
+- 484 Ban cấp xã, phường, đặc khu ở 27 tỉnh/thành (4.25.3 có 124, ở 21 tỉnh/thành). Nhiều nhất: Hà Nội 126, TP.HCM 98, Tây Ninh 32.
+- 183 Ban cấp tỉnh, khu vực và Ban chuyên một việc.
+- Trong 173 bản ghi gốc, 144 đã thấy lại ở nguồn mới; 29 **chưa thấy lại** và giữ nguyên (Sơn La 13, Lâm Đồng 7, còn lại
+  rải rác ở 7 tỉnh/thành).
+
+### Sửa
+
+- **Khung gợi ý của ô Chủ đầu tư quá hẹp nên mỗi lần chỉ thấy MỘT Ban.** Trên iPad dọc (1024×1366) khung chỉ rộng bằng ô nhập,
+  204 px, cao 340 px, mỗi Ban chiếm gần hết khung — dễ tưởng tỉnh chỉ có một Ban. Nay khung rộng tới 600 px, cao tới 560 px,
+  mỗi Ban hai dòng; đầu khung ghi số gợi ý và nhắc cuộn xuống khi còn. Đo bằng nhân Safari: chọn Đồng Nai thấy cùng lúc 5/5 dòng
+  trên iPad, 4/5 trên iPhone. Hiện tới 40 Ban một lượt (trước là 20) nên Lâm Đồng ra đủ 31. Dùng chung cách đặt chỗ với ô chọn
+  tỉnh: không tràn màn hình, không nằm dưới bàn phím. Đã xem ở cả 9 trang có ô này, ba cỡ màn hình.
+- **Chọn đúng Ban mà vẫn sót hồ sơ.** Đồng Nai, Bắc Ninh, Quảng Ninh vừa đổi từ tỉnh sang thành phố: hồ sơ đăng trước đó trên
+  e-GP ghi "… **tỉnh** Đồng Nai", danh mục ghi "… **thành phố** Đồng Nai", mà e-GP đòi khớp mọi chữ. Nay tên gửi lên ô tìm bỏ
+  chữ "tỉnh"/"thành phố" đứng trước tên tỉnh, nên hồ sơ ghi "tỉnh", "thành phố" hay "TP." đều ra. Đo trên 67 Ban tìm theo tên
+  có đuôi này, mỗi Ban bốn cách ghi: trước đây 192 trong 268 cách ghi bị loại oan, nay không còn.
+- **7 Ban được tìm bằng tên ngắn hơn** khi đã chọn tỉnh, vì tin đấu thầu cho thấy hồ sơ không ghi kèm tên tỉnh/thành: ba Ban cấp
+  thành phố của TP.HCM, Ban giao thông Sơn La, Ban vốn ODA Cần Thơ, Ban số 1 Hưng Yên (tên cũ), Ban khu vực Thủ Đức (tên cũ).
+- **Sai mốc ngày của Đồng Nai.** Bản 4.25.3 ghi Ban cũ "đã tổ chức lại từ 17/11/2026"; đúng là **25/07/2026**, ngày quyết định
+  thành lập ba Ban mới (Tuổi Trẻ, Nhân Dân). 17/11/2026 chỉ là ngày ban hành quy định chức năng.
+- Tên đúng của một Ban Đắk Lắk: "Ban Quản lý **các** dự án đầu tư xây dựng khu vực phía Đông tỉnh Đắk Lắk".
+
+### Thêm
+
+- **Tên cũ của các Ban vừa tổ chức lại (107)**, để tìm hồ sơ đăng trước đó, mỗi tên kèm mốc và lý do:
+  - *TP.HCM (41):* 37 Ban khu vực (Quận 1 … Phú Giáo) theo Quyết định 699/QĐ-UBND, và 4 Ban cấp tỉnh của Bình Dương, Bà Rịa -
+    Vũng Tàu theo Quyết định 570, 571/QĐ-UBND — hiệu lực 01/02/2026.
+  - *Cần Thơ (28)* Ban khu vực giải thể tháng 5/2026; *Hải Phòng (15)* từ 01/02/2026; *Huế (6)* từ 01/10/2026; *Điện Biên (4)*
+    từ 15/4/2026; *Đồng Nai, Hưng Yên, Lào Cai, Ninh Bình* mỗi nơi 2; *Đồng Tháp, Quảng Trị, Đà Nẵng, Cà Mau, Nghệ An* mỗi nơi 1.
+- **Nối tên cũ với Ban thay thế.** Dòng gợi ý của Ban mới ghi "thay cho Ban … khu vực Quận 12", của tên cũ ghi "từ 01/02/2026 thay
+  bằng Ban … phường Thới An". Gõ "quận 12" ra cả hai, Ban đang hoạt động đứng trước. Chỉ nối ở nơi nguồn nêu rõ (51 tên cũ).
+- **Ban hiện hành mới:** 26 Ban khu vực của Vĩnh Long; Ban nông nghiệp và phát triển nông thôn Gia Lai; Ban Thuận Bắc (Khánh Hòa);
+  Ban Đồng Hới (Quảng Trị); Ban khu vực Phú Quốc (An Giang); Ban công trình y tế Cần Thơ; Ban khu kinh tế, công nghiệp và Ban
+  di tích Cố đô Huế; Ban di tích Cổ Loa - Thành cổ Hà Nội; và các Ban cấp xã nói trên.
+- Gõ "Ban QLDA …" hoặc "Ban QLDA ĐTXD …" vẫn ra đúng Ban dù danh mục chỉ lưu tên đủ.
+- `tools/danh-muc/bao-dau-thau.py`: liệt kê, tải và rút tên chủ đầu tư từ Báo Đấu thầu, để các đợt rà sau làm lại được.
+
+### Thay đổi
+
+- **Thứ tự gợi ý:** Ban của cả tỉnh → Ban khu vực, trực thuộc, chuyên một việc → Ban xã/phường → tên cũ. Trước đây Ban số 1, 2, 3
+  Lâm Đồng nằm sau 27 Ban khu vực. Ban có tên không nói rõ cấp (phường Tô Châu ở An Giang, 9 xã/phường ở Bắc Ninh; Buôn Hồ, Tuy Hòa,
+  Nghi Sơn, Bắc Sông Hương… gọi theo địa danh) cũng được xếp đúng nhóm.
+- Nhãn "Theo báo chí" cho Ban chỉ có Tuổi Trẻ, Tiền Phong, Nhân Dân, Báo Lào Cai làm nguồn. Dòng độ phủ của danh mục ghi "văn bản
+  chính thức hoặc tin báo chí".
+- *Bài thử (phần mềm không đổi):* kịch bản nâng cấp tìm lời nhắc "Có bản mới" sau khi chạy xong cả một lượt tìm gói, trong khi lời
+  nhắc tự ẩn sau 9 giây — máy bận là báo hỏng oan. Dựng lại được khi ép tải (bài cũ hỏng 6/8 bước, bài mới đạt 8/8); nay xem lời
+  nhắc ngay khi phần mềm vừa mở.
+
+### Giới hạn — cần biết khi dùng
+
+- **Chưa đối chiếu trên e-GP thật.** 717 bản ghi chưa có mã e-GP và được tìm theo tên. 449 Ban hiện hành chỉ có tin báo chí (chủ yếu
+  Báo Đấu thầu, chép tên chủ đầu tư từ Hệ thống mạng đấu thầu quốc gia) làm nguồn, và được ghi rõ như vậy.
+- **23 trong 126 Ban của Hà Nội được ghép tên theo mẫu chung** ("Ban Quản lý dự án đầu tư - hạ tầng xã/phường …"): Hà Nội lập Ban ở
+  cả 126 xã, phường, 103 Ban đã thấy đích danh, 23 Ban này thì chưa. Ghi chú của từng bản ghi nói rõ.
+- Đồng Nai: 22 Ban khu vực cũ gộp trong một dòng tên chung "Ban Quản lý dự án khu vực" vì chưa có danh sách tên đủ.
+- Danh mục chưa phải kiểm kê toàn bộ: xã, phường không xuất hiện trên Báo Đấu thầu trong năm 2026 thì chưa có. Việc còn lại ghi ở
+  `tools/danh-muc/nghien-cuu-2026-12/GHI-CHU.md`, phần 4.
+
 ## [4.25.3] — 2026-12-22
 
 **Rà lại danh mục Ban quản lý dự án của cả 34 tỉnh/thành.** Người dùng báo (iPad, màn hình "Kế hoạch lựa chọn nhà

@@ -238,10 +238,24 @@ test('ô gợi ý: đóng ngay khi con trỏ sang ô khác; chọn xong thì h�
   assert.match(src, /if \(TOUCH\) input\.blur\(\);/);
   assert.ok(!/TOUCH && !multi\) input\.blur/.test(src));
   // Trang đặt cuộn mượt: phải tắt tạm, nếu không phép tính chỗ trống thấy vị trí cũ và danh sách nằm ngoài màn hình.
-  assert.match(src, /root\.style\.scrollBehavior = 'auto';[\s\S]{0,700}input\.scrollIntoView\(\{ block: 'start' \}\); uncover\(\);[\s\S]{0,400}finally \{ root\.style\.scrollBehavior = smooth; \}/);
+  assert.match(src, /root\.style\.scrollBehavior = 'auto';[\s\S]{0,700}input\.scrollIntoView\(\{ block: 'start' \}\); uncover\(input, host\);[\s\S]{0,400}finally \{ root\.style\.scrollBehavior = smooth; \}/);
   // Bàn phím ảo trượt lên sau khi ô được chọn: tính lại theo visualViewport, và thêm hai nhịp phòng khi sự kiện không tới.
   assert.match(src, /if \(TOUCH\) \{ setTimeout\(again, 380\); setTimeout\(again, 900\); \}/);
-  assert.match(src, /vv\.addEventListener\('resize', again\)/);
+  assert.match(src, /onViewportChange\(again\);/);
+  assert.match(src, /vv\.addEventListener\('resize', fn\)/);
   // Ô nhập hẹp thì danh sách vẫn rộng tối thiểu 300 px khi còn chỗ.
   assert.match(src, /const POP_WIDTH = 300;/);
+});
+
+test('ô Chủ đầu tư: danh sách gợi ý không hẹp theo ô nhập, dùng chung cách đặt chỗ với ô chọn tỉnh (4.25.4)', () => {
+  // Đo 22/12/2026 trên khung 1024×1366: danh sách rộng 204 px, cao 340 px nên mỗi lần chỉ thấy MỘT Ban — dễ tưởng tỉnh chỉ có một Ban.
+  const input = fs.readFileSync(new URL('../GiaoSuCuiBap/investor-input.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(input, /import \{ placePop, fitPop, onViewportChange \} from '\.\/lib\/suggest\.js';/);
+  assert.match(input, /const LIST_WIDTH = 600, LIST_HEIGHT = 560, LIST_LIMIT = 40;/);
+  assert.match(input, /placePop\(input, wrap, list, LIST_WIDTH\);\s*fitPop\(input, wrap, list, \{allowScroll, least: 380, tallest: LIST_HEIGHT\}\);/);
+  assert.match(input, /limit: LIST_LIMIT/, 'Lâm Đồng có 31 Ban: hiện đủ mà không phải gõ thêm');
+  assert.match(input, /entry\.former \? ' \(tên cũ\)' : ''/);
+  const css = fs.readFileSync(new URL('../GiaoSuCuiBap/workspace.css', import.meta.url), 'utf8');
+  const rule = css.match(/\.investor-directory-list\{[^}]*\}/)[0];
+  assert.ok(!/right:0/.test(rule) && /box-sizing:border-box/.test(rule), rule);
 });

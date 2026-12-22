@@ -20,21 +20,59 @@ export const isEgpOrganizationCode = v => /^vn(?:[a-z]\w{5,}|\d{8,}(?:-\d+)?)$/i
 const safeSource = v => {try {const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}};
 const scopeNames = v => String(v||'').split(/[,;\n]+/).map(provinceIdentity).filter(Boolean);
 
-/** A bidding-newspaper report is not a government document: say which one
- * the evidence is, so a press sighting is never shown as "official". */
-const PRESS_SOURCE_KINDS=new Set(['bidding-newspaper']);
-const sourceLabel = source => PRESS_SOURCE_KINDS.has(source?.kind)?'Theo Báo Đấu thầu':'Nguồn chính thức';
-/** Commune-level boards (xã, phường, đặc khu) are listed after the provincial
- * ones: a province can have dozens of them and the provincial boards are the
- * ones people look for first. */
-const boardRank = entry => entry?.former?2:/(?:^|\s)(?:xã|phường|đặc khu)\s/iu.test(String(entry?.name||''))?1:0;
+/** A newspaper report is not a government document: say which one the
+ * evidence is, so a press sighting is never shown as "official". */
+const PRESS_LABELS={'bidding-newspaper':'Theo Báo Đấu thầu',newspaper:'Theo báo chí'};
+const sourceLabel = source => PRESS_LABELS[source?.kind]||'Nguồn chính thức';
+/** People type "Ban QLDA …" or "Ban QLDA ĐTXD …". Derive those forms from the
+ * legal name instead of storing them with every record. */
+const shortNames = name => /^ban quản lý dự án\s/iu.test(name)
+  ? [name.replace(/^ban quản lý dự án đầu tư xây dựng/iu,'Ban QLDA ĐTXD'),name.replace(/^ban quản lý dự án/iu,'Ban QLDA')].filter(short=>short!==name) : [];
+/** Suggestion order: boards that serve the whole province first, then regional,
+ * subordinate and single-purpose boards (a province can have dozens), then
+ * commune-level boards (xã, phường, đặc khu), and old names last. Some boards do
+ * not say which they are: "… xây dựng Tô Châu" belongs to a ward (the record says
+ * so), "… xây dựng Buôn Hồ" to a former district (named after a place only). */
+const COMMUNE_NAME=/(?:^|\s)(?:xã|phường|đặc khu)\s/iu;
+const REGIONAL_NAME=/dự án(?: đầu tư xây dựng)?(?: và phát triển quỹ đất)? khu vực(?:\s|$)/iu;
+const PROVINCE_WIDE_NAME=/công trình|\ssố\s+\d/iu;
+const boardRank = entry => {
+  const name=String(entry?.name||''), level=entry?.organizationLevel;
+  if(entry?.former)return 3;
+  if(level==='commune-board'||COMMUNE_NAME.test(name))return 2;
+  if(['subordinate-board','specialized-board'].includes(level)||REGIONAL_NAME.test(name))return 1;
+  return PROVINCE_WIDE_NAME.test(name)||directoryFold(name).includes(provinceIdentity(entry?.provinceName))?0:1;
+};
 /** A reorganised board keeps its old name on everything it posted before the
  * change. It stays selectable for that, never as a current organisation. */
-const formerDate = raw => /^\d{4}-\d{2}-\d{2}$/.test(String(raw?.supersededFrom||''))?String(raw.supersededFrom).split('-').reverse().join('/'):'';
+const formerDate = raw => {
+  const since=/^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(String(raw?.supersededFrom||''));
+  return since?(since[3]?`${since[3]}/${since[2]}/${since[1]}`:`tháng ${since[2]}/${since[1]}`):'';
+};
+
+/** e-GP keeps the name a board had when each file was posted: "… tỉnh Đồng Nai"
+ * before the province became a city, "… thành phố Đồng Nai" or "TP. Đồng Nai"
+ * after it. A name query needs EVERY chosen word in the record, so the level
+ * word before the province's own name is left out; the province name stays. */
+const LEVEL_WORDS=[['tinh'],['thanh','pho'],['tp']];
+export const portalSearchName = (name,provinceName) => {
+  const parts=cleanText(name).split(' '),folded=parts.map(directoryFold),province=provinceIdentity(provinceName).split(' '),drop=new Set();
+  folded.forEach((_,at)=>{for(const level of LEVEL_WORDS)
+    if([...level,...province].every((word,i)=>folded[at+i]===word))level.forEach((_,i)=>drop.add(at+i));});
+  return parts.filter((_,i)=>!drop.has(i)).join(' ');
+};
+const briefName = name => shortNames(name)[0]||name;
 
 /** Official existence and an e-GP identity are separate evidence. A tax number
  * in a government PDF is never promoted into a portal code. */
 export function officialDirectoryEntries(data={}) {
+  // A board lists the names it took over in formerNames, so an old name can
+  // say who replaced it and the current board can say what it replaced.
+  const nameKeyOf=(name,province)=>provinceIdentity(province)+'|'+legalKey(name), heirs=new Map();
+  for(const raw of array(data.entries))if(!formerDate(raw))for(const old of array(raw.formerNames)){
+    const key=nameKeyOf(old,raw.provinceName);
+    heirs.set(key,[...(heirs.get(key)||[]),cleanText(raw.name||raw.legalName)]);
+  }
   return array(data.entries).flatMap(raw=>{
     const name=cleanText(raw.name||raw.legalName), provinceName=cleanText(raw.provinceName);
     const sources=array(raw.sources).map(s=>({...s,url:safeSource(s.url)})).filter(s=>s.url);
@@ -49,13 +87,15 @@ export function officialDirectoryEntries(data={}) {
     const primary=sources.find(s=>s.date===desiredDate)||sources[0];
     const date=primary.date||desiredDate;
     const provinceAliases=unique([provinceName,provinceIdentity(provinceName),...codesForProvinceName(provinceName)]);
-    const former=formerDate(raw);
+    const former=formerDate(raw), heir=former?unique(heirs.get(nameKeyOf(name,provinceName))||[]):[];
+    const replaced=former?[]:unique(array(raw.formerNames).map(cleanText)).filter(old=>legalKey(old)!==legalKey(name));
+    const searchName=cleanText(raw.searchName);
     return [{...raw,id:raw.id||`official:${provinceIdentity(provinceName)}:${legalKey(name)}`,kind:'organization',name,provinceName,provinceAliases,
-      aliases:unique(array(raw.aliases).map(cleanText)),sources,status:'official',sourceUrl:primary.url,sourceDate:date,
-      checkedAt:raw.verifiedAt||raw.reviewedAt||raw.checkedAt||data.checkedAt||'',eGpCode,queryValue:eGpCode||name,
-      ...(former?{former:true}:{}),
-      evidenceLabel:former?`Tên cũ · đã tổ chức lại từ ${former} · chỉ để tìm hồ sơ đăng dưới tên này${eGpCode?' · mã e-GP đã đối chiếu':''}`
-        :`${sourceLabel(primary)}${date?' · '+date:''}${eGpCode?' · mã e-GP đã đối chiếu':' · tìm theo tên; chưa xác nhận mã e-GP'}`}];
+      aliases:unique([...array(raw.aliases).map(cleanText),...shortNames(name)]),sources,status:'official',sourceUrl:primary.url,sourceDate:date,
+      checkedAt:raw.verifiedAt||raw.reviewedAt||raw.checkedAt||data.checkedAt||'',eGpCode,queryValue:eGpCode||portalSearchName(name,provinceName),
+      ...(searchName?{searchName}:{}),...(former?{former:true}:{}),
+      evidenceLabel:former?`Tên cũ · ${heir.length===1?`từ ${former} thay bằng ${briefName(heir[0])}`:`đã tổ chức lại từ ${former}`} · chỉ để tìm hồ sơ đăng dưới tên này${eGpCode?' · mã e-GP đã đối chiếu':''}`
+        :`${sourceLabel(primary)}${date?' · '+date:''}${replaced.length?` · thay cho ${replaced.slice(0,2).map(briefName).join(' và ')}${replaced.length>2?` và ${replaced.length-2} Ban khác`:''}`:''}${eGpCode?' · mã e-GP đã đối chiếu':' · tìm theo tên; chưa xác nhận mã e-GP'}`}];
   });
 }
 
@@ -114,7 +154,7 @@ export function createOrganizationDirectory(data={}, observations=[]) {
     const seedDate=entry.egpProof?.recordDecisionDate||'';
     const relevant=entry.eGpCode?matches.filter(o=>!seedDate||!o.egpProof?.recordDecisionDate||String(o.egpProof.recordDecisionDate)>=String(seedDate)):matches;
     const codes=unique([entry.eGpCode,...relevant.map(o=>o.eGpCode)].filter(Boolean).map(code=>code.toLowerCase()));
-    if(codes.length>1)return {...entry,eGpCode:'',queryValue:entry.name,codeConflict:true,evidenceLabel:entry.evidenceLabel.replace(/mã e-GP đã đối chiếu|tìm theo tên; chưa xác nhận mã e-GP/,'nhiều mã e-GP cần đối chiếu · tìm theo tên')};
+    if(codes.length>1)return {...entry,eGpCode:'',queryValue:portalSearchName(entry.name,entry.provinceName),codeConflict:true,evidenceLabel:entry.evidenceLabel.replace(/mã e-GP đã đối chiếu|tìm theo tên; chưa xác nhận mã e-GP/,'nhiều mã e-GP cần đối chiếu · tìm theo tên')};
     if(entry.eGpCode||codes.length!==1)return {...entry,codeConflict:Boolean(entry.codeConflict)};
     const latest=matches[0];matches.forEach(o=>consumed.add(o.id));
     return {...entry,eGpCode:latest.eGpCode,queryValue:latest.eGpCode,egpProof:latest.egpProof,evidenceLabel:entry.evidenceLabel.replace('tìm theo tên; chưa xác nhận mã e-GP','mã e-GP đã đối chiếu')};
@@ -122,7 +162,10 @@ export function createOrganizationDirectory(data={}, observations=[]) {
   const indexed=entries.map(entry=>{
     const province=provinceIdentity(entry.provinceName),labels=unique([entry.name,...array(entry.aliases),entry.eGpCode].map(resolveKey));
     const qualified=unique(labels.concat(labels.map(label=>label+' '+province)));
-    return {entry,labels:qualified,words:qualified.map(l=>l.split(' ')),province};
+    // Typing an old name also suggests the board that took it over. Suggestion
+    // only: an exact old name still resolves to the old-name record.
+    const findable=unique(qualified.concat(array(entry.formerNames).map(name=>resolveKey(name)+' '+province)));
+    return {entry,labels:qualified,words:findable.map(l=>l.split(' ')),province,rank:boardRank(entry)};
   });
   const provinceIndex=new Map();
   for(const item of indexed)for(const key of unique([item.province,...array(item.entry.provinceAliases).map(provinceIdentity)])){
@@ -135,12 +178,12 @@ export function createOrganizationDirectory(data={}, observations=[]) {
     const ranked=candidates.filter(i=>(!officialOnly||i.entry.status==='official')).map(i=>{
       const labels=i.labels;
       const score=!q?1:labels.some(l=>l===q)?100:labels.some(l=>l.startsWith(q))?80:i.words.some(words=>tokens.every(t=>words.some(w=>w.startsWith(t))))?50:0;
-      return {entry:i.entry,score};
-    }).filter(i=>i.score).sort((a,b)=>b.score-a.score||(a.entry.status==='official'?0:1)-(b.entry.status==='official'?0:1)||boardRank(a.entry)-boardRank(b.entry)||a.entry.name.localeCompare(b.entry.name,'vi'));
+      return {entry:i.entry,score,rank:i.rank};
+    }).filter(i=>i.score).sort((a,b)=>b.score-a.score||(a.entry.status==='official'?0:1)-(b.entry.status==='official'?0:1)||a.rank-b.rank||a.entry.name.localeCompare(b.entry.name,'vi'));
     const total=ranked.length, count=Math.min(Math.max(Number(limit)||20,1),500);
     const officialCount=candidates.filter(i=>i.entry.status==='official').length;
     return {ok:true,entries:ranked.slice(0,count).map(i=>i.entry),total,coverage:{officialCount,observedCount:candidates.filter(i=>i.entry.status==='observed').length,
-      checkedAt:data.checkedAt||'',text:`${officialCount} đơn vị có nguồn trong danh mục (văn bản chính thức hoặc tin của Báo Đấu thầu)${data.checkedAt?' · rà soát '+data.checkedAt:''}. Danh mục không thay thế xác nhận pháp lý; mã e-GP được ghi riêng khi có hồ sơ đối chiếu.`}};
+      checkedAt:data.checkedAt||'',text:`${officialCount} đơn vị có nguồn trong danh mục (văn bản chính thức hoặc tin báo chí)${data.checkedAt?' · rà soát '+data.checkedAt:''}. Danh mục không thay thế xác nhận pháp lý; mã e-GP được ghi riêng khi có hồ sơ đối chiếu.`}};
   }
   function resolve(value,province='') {
     const parsed=parseInvestorFilter(value);if(!parsed.ok)return parsed;
@@ -151,7 +194,9 @@ export function createOrganizationDirectory(data={}, observations=[]) {
       // semantics. Only exact complete names or explicitly curated aliases
       // resolve; fuzzy suggestions require a human selection.
       const matches=scoped(provinces).filter(i=>i.entry.status==='official'&&i.labels.includes(q));
-      const values=unique(matches.map(i=>i.entry.queryValue));
+      // With the province fixed, a curated searchName drops words that e-GP
+      // does not print for this board; without a province it would be too broad.
+      const values=unique(matches.map(({entry})=>!entry.eGpCode&&entry.searchName&&provinces.length?entry.searchName:entry.queryValue));
       if(unique(matches.map(i=>i.entry.id)).length>1)return {ok:false,error:'ambiguous-directory',message:`Tên “${term}” khớp nhiều đơn vị. Chọn tỉnh và một đơn vị trong danh sách gợi ý.`};
       if(matches.some(i=>i.entry.codeConflict))return {ok:false,error:'ambiguous-directory-code',message:`Đơn vị “${term}” có nhiều mã e-GP cần đối chiếu. Chọn mã cụ thể từ hồ sơ nguồn trong danh sách gợi ý.`};
       if(values.length===1){resolved.push(values[0]);if(values[0]!==term)substitutions.push({input:term,value:values[0],id:matches[0].entry.id,name:matches[0].entry.name,sourceUrl:matches[0].entry.sourceUrl});}
