@@ -13,6 +13,13 @@ Kết quả: **278 → 781 bản ghi** — 674 Ban hiện hành và 107 tên cũ
 - Trong 173 bản ghi gốc, 147 đã thấy lại ở nguồn mới; 26 **chưa thấy lại** và giữ nguyên (Sơn La 13, Lâm Đồng 5, còn lại
   rải rác ở 6 tỉnh/thành).
 
+**Kênh ổn định của bản Safari:** 4.25.4 · bản dựng `381d0a67f1e2`.
+- Tệp phát hành: 4.464.234 byte, SHA-256 `8562cec7…e43e`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên rạng sáng 23/12/2026 (giờ Việt Nam), sau khi CI đạt 11/11 việc trên `ecc1d45`: Linux, Windows, Chromium, Safari và máy
+  mô phỏng iOS mỗi loại hai lượt; bài đầu-cuối Safari 194/194 ở cả hai lượt, có nâng cấp từ đúng tệp 4.25.3 đã phát hành.
+- Trùng từng byte với tệp mà các bài đầu-cuối tại chỗ (194/194) đã chạy. Trên kênh chỉ `cuibap.js` và `phien-ban.json` đổi.
+- Máy đang dùng bản cũ sẽ thấy hộp "Có bản mới" và được hỏi trước khi cập nhật.
+
 ### Sửa
 
 - **Khung gợi ý của ô Chủ đầu tư quá hẹp nên mỗi lần chỉ thấy MỘT Ban.** Trên iPad dọc (1024×1366) khung chỉ rộng bằng ô nhập,
