@@ -18,6 +18,9 @@
  *                   hồ sơ e-GP có đối chiếu (bản ghi cũ giữ nguyên mã khi tên pháp lý không đổi).
  *  confirm, supersede và upsert được kèm searchName: chữ gửi lên ô tìm của e-GP khi người dùng đã chọn tỉnh, dùng cho Ban mà
  *  hồ sơ ghi tên NGẮN hơn tên pháp lý (ví dụ thiếu "Thành phố Hồ Chí Minh"). Chỉ được BỚT chữ của tên pháp lý, không được thêm.
+ *    - ministry   : Ban của một BỘ, đầu tư ở nhiều tỉnh (ví dụ Ban Quản lý Đầu tư và Xây dựng Thủy lợi 7). Không thuộc riêng tỉnh nào
+ *                   nên nằm ở danh sách ministryBoards, ghi authority (tên Bộ) và servesProvinces (các tỉnh phụ trách, lấy từ văn
+ *                   bản; phần nào suy ra thì nói rõ trong notes). Danh sách này thay trọn danh sách của đợt trước.
  *  Công cụ từ chối ghi khi: nguồn không phải https, ngày ở tương lai so với ngày rà, trùng tên trong một tỉnh,
  *  tỉnh không thuộc 34 tỉnh/thành hiện hành, gỡ một bản ghi rồi lại thêm đúng id đó, hoặc một tỉnh hết sạch bản ghi.
  *  --kiem: chỉ kiểm tra và in tóm tắt, không ghi tệp.
@@ -140,6 +143,24 @@ export function applyReview(original, review) {
     checkSources(owner, item.sources, reviewedAt, problems);
     if (item.evidenceDate && !(isDate(item.evidenceDate) && Array.isArray(item.sources) && item.sources.some((s) => s.date === item.evidenceDate))) problems.push(`${owner}: evidenceDate ${item.evidenceDate} không trùng ngày của nguồn nào trong mục này.`);
   }
+  const ministry = review.ministry || [];
+  const ministryIds = new Set(), ministryNames = new Set();
+  for (const item of ministry) {
+    const owner = `ministry ${item.id || item.legalName}`;
+    if (!item.id || !/^[a-z0-9-]{8,160}$/.test(item.id) || ministryIds.has(item.id) || knownIds.has(item.id) || upsertIds.has(item.id)) problems.push(`${owner}: id thiếu, sai dạng hoặc lặp.`);
+    ministryIds.add(item.id);
+    if (!item.legalName || item.legalName !== item.legalName.trim() || /\s{2,}/.test(item.legalName)) problems.push(`${owner}: tên pháp lý trống hoặc thừa khoảng trắng.`);
+    if (!item.authority || item.authority !== item.authority.trim() || 'provinceName' in item) problems.push(`${owner}: phải ghi authority (tên Bộ) và không ghi provinceName.`);
+    if (ministryNames.has(fold(item.legalName))) problems.push(`${owner}: trùng tên với một Ban khác của Bộ.`); ministryNames.add(fold(item.legalName));
+    const serves = Array.isArray(item.servesProvinces) ? item.servesProvinces : [];
+    if (!serves.length || new Set(serves).size !== serves.length) problems.push(`${owner}: servesProvinces trống hoặc lặp tỉnh.`);
+    for (const name of serves) if (!provinces.has(name)) problems.push(`${owner}: "${name}" không thuộc 34 tỉnh/thành hiện hành của danh mục.`);
+    if (!LIVE.has(item.status)) problems.push(`${owner}: status phải là một trong ${[...LIVE].join(', ')}.`);
+    if ('eGpCode' in item || 'egpCode' in item || 'taxCode' in item || 'egpProof' in item) problems.push(`${owner}: không được điền mã e-GP/mã số thuế trong tệp rà soát.`);
+    if (!isDate(item.evidenceDate) || !(Array.isArray(item.sources) && item.sources.some((s) => s.date === item.evidenceDate))) problems.push(`${owner}: evidenceDate phải là ngày của một nguồn trong mục.`);
+    if (('supersededFrom' in item || 'supersededNote' in item) && !(isSince(item.supersededFrom, reviewedAt) && item.supersededNote)) problems.push(`${owner}: supersededFrom và supersededNote phải đi cùng nhau và hợp lệ.`);
+    checkSources(owner, item.sources, reviewedAt, problems);
+  }
   if (problems.length) throw Object.assign(new Error('Đợt rà không hợp lệ:\n- ' + problems.join('\n- ')), { problems });
 
   const before = data.entries.length;
@@ -212,11 +233,23 @@ export function applyReview(original, review) {
   for (const province of data.provinces) if (!entries.some((entry) => entry.provinceName === province && !entry.supersededFrom)) after.push(`Tỉnh/thành không còn bản ghi nào: ${province}`);
   if (after.length) throw Object.assign(new Error('Dữ liệu sau khi áp không hợp lệ:\n- ' + after.join('\n- ')), { problems: after });
 
-  data.entries = entries;
-  data.checkedAt = reviewedAt;
-  data.coverage = { ...data.coverage, provinceCount: data.provinces.length, officialRecords: entries.length, portalIdentities: entries.filter((entry) => entry.eGpCode).length };
-  summary.after = entries.length; summary.portalIdentities = data.coverage.portalIdentities;
-  return { data, summary };
+  const boards = !review.ministry ? data.ministryBoards || [] : ministry.map((item) => {
+    const old = (data.ministryBoards || []).find((board) => board.id === item.id), bound = old?.eGpCode && fold(old.name) === fold(item.legalName) ? old : null;
+    return {
+      id: item.id, authority: item.authority, servesProvinces: data.provinces.filter((name) => item.servesProvinces.includes(name)), legalName: item.legalName,
+      aliases: [...new Set(item.aliases || [])], kind: 'project-board', status: item.status, reviewedAt, evidenceDate: item.evidenceDate,
+      egpCodeVerified: Boolean(bound?.egpCodeVerified), formerNames: [...new Set(item.formerNames || [])],
+      sources: item.sources.map((s) => ({ url: s.url, title: s.title, date: s.date, kind: s.kind, ...(s.notes ? { notes: s.notes } : {}) })),
+      notes: item.notes || '', organizationLevel: 'ministry-board',
+      ...(item.supersededFrom ? { supersededFrom: item.supersededFrom, supersededNote: item.supersededNote } : {}),
+      name: item.legalName, unitType: 'project-board', eGpCode: bound?.eGpCode || null, ...(bound?.egpProof ? { egpProof: bound.egpProof } : {}), taxCode: null
+    };
+  });
+  const { coverage, ministryBoards: _previous, ...rest } = data;
+  const result = { ...rest, checkedAt: reviewedAt, entries, ...(boards.length ? { ministryBoards: boards } : {}),
+    coverage: { ...coverage, provinceCount: data.provinces.length, officialRecords: entries.length, ...(boards.length ? { ministryRecords: boards.length } : {}), portalIdentities: entries.filter((entry) => entry.eGpCode).length } };
+  summary.after = entries.length; summary.portalIdentities = result.coverage.portalIdentities; summary.ministry = boards.map((board) => board.id);
+  return { data: result, summary };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -228,6 +261,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const perProvince = {};
     for (const entry of data.entries) perProvince[entry.provinceName] = (perProvince[entry.provinceName] || 0) + 1;
     console.log(`Rà ngày ${summary.reviewedAt}: ${summary.before} → ${summary.after} bản ghi · gỡ ${summary.retired.length} (đã gỡ từ trước ${summary.alreadyRetired.length}) · thêm ${summary.added.length} · sửa ${summary.updated.length} · thấy lại ${summary.confirmed.length} · chuyển thành tên cũ ${summary.superseded.length} · mã e-GP đã đối chiếu ${summary.portalIdentities}`);
+    if (summary.ministry.length) console.log(`  Ban của Bộ, phụ trách nhiều tỉnh: ${data.ministryBoards.map((board) => `${board.name}${board.supersededFrom ? ' (tên cũ)' : ''} · ${board.servesProvinces.length} tỉnh`).join('; ')}`);
     if (summary.droppedCodes.length) console.log('  Bản ghi đổi tên pháp lý nên KHÔNG giữ mã e-GP cũ: ' + summary.droppedCodes.join(', '));
     console.log('  ' + Object.entries(perProvince).map(([name, count]) => `${name.replace(/^Tỉnh |^Thành phố /, '')} ${count}`).join(' · '));
     if (process.argv.includes('--kiem')) console.log('Chỉ kiểm tra, không ghi tệp.');

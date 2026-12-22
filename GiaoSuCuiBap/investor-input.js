@@ -200,8 +200,8 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
       name.textContent = entry.name + (entry.former ? ' (tên cũ)' : '');
       const meta = document.createElement('span');
       meta.className = 'investor-directory-meta';
-      // One province chosen: every row is in it, so the row does not repeat it.
-      meta.textContent = [/[,;]/.test(provinceValue()) || !provinceValue() ? entry.provinceName : '', entry.eGpCode ? `Mã e-GP ${entry.eGpCode}` : 'Tìm theo tên; chưa có mã e-GP', listEvidence(entry)].filter(Boolean).join(' · ');
+      // One province chosen: every row is in it, so the row does not repeat it. A ministry's board says whose it is.
+      meta.textContent = [entry.authority || /[,;]/.test(provinceValue()) || !provinceValue() ? entry.provinceName : '', entry.eGpCode ? `Mã e-GP ${entry.eGpCode}` : 'Tìm theo tên; chưa có mã e-GP', listEvidence(entry)].filter(Boolean).join(' · ');
       if (entry.former) option.classList.add('is-former');
       option.append(name, meta);
       const source = safeSource(entry.sourceUrl);

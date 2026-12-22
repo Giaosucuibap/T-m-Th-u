@@ -303,10 +303,7 @@ Hạ tầng và Đô thị, Phòng Văn hóa - Xã hội hoặc Trung tâm Dịc
 **Còn lại cho đợt rà sau:**
 - 26 bản ghi cũ chưa thấy lại: Sơn La 13, Lâm Đồng 5 (Lâm Hà, Hàm Tân, Phú Quý, Gia Nghĩa, Tuy Đức), Quảng Trị 2, Bắc Ninh 2, và
   Tuyên Quang số 01, phường Tứ Minh (Hải Phòng), xã Con Cuông (Nghệ An), xã Minh Long (Quảng Ngãi) mỗi nơi 1.
-- Các Ban Quản lý Đầu tư và Xây dựng Thủy lợi của Bộ Nông nghiệp và Môi trường **chưa có** trong danh mục (danh mục xếp theo tỉnh,
-  mỗi Ban này làm ở nhiều tỉnh). Đã thấy: Ban Thủy lợi 8 nhập vào Ban Thủy lợi 7 theo Quyết định 3564/QĐ-BNNMT ngày 29/8/2025
-  (luatvietnam.vn, chưa đọc nguyên văn); Ban Thủy lợi 7 mời thầu hồ Ia Thul, Gia Lai (Báo Đấu thầu 09/12/2026, post214998); Ban Thủy
-  lợi 1 và 10 cũng được nêu trong năm 2026.
+- Các Ban Quản lý Đầu tư và Xây dựng Thủy lợi của Bộ: đã đưa vào ở bản 4.25.5 — xem phần 5.
 - Đồng Nai: chưa có danh sách tên đủ 22 Ban khu vực cũ (mới biết số 07, 08, 10, Hớn Quản, Lộc Ninh…); đang dùng một dòng tên chung.
 - Ninh Bình: các Ban cũ công trình giao thông, dân dụng và công nghiệp, nông nghiệp, Hà Nam (15, 19, 29, 138/2025/QĐ-UBND) chưa biết
   nhập vào Ban số mấy. Tây Ninh: Ban Long An (27/2025/QĐ-UBND) tương tự. Chưa đưa vào.
@@ -314,3 +311,27 @@ Hạ tầng và Đô thị, Phòng Văn hóa - Xã hội hoặc Trung tâm Dịc
 - Tuyên Quang: 18 Ban khu vực (84/2025/QĐ-UBND) được đề xuất chấm dứt hồi tháng 8/2026, chưa rõ kết quả và chưa có tên.
 - Cao Bằng: hai Ban sáp nhập ngày 8/7/2026 chưa biết tên cũ.
 - Đối chiếu mã e-GP cho các bản ghi mới (cần chạy trên e-GP thật).
+
+# PHẦN 5 — Ban Quản lý Đầu tư và Xây dựng Thủy lợi của Bộ Nông nghiệp và Môi trường (bản 4.25.5, 23/12/2026) [ĐỌC]
+
+Mỗi Ban làm chủ đầu tư ở nhiều tỉnh nên không nằm trong danh sách theo tỉnh mà ở phần `ministry` của `ra-soat-2026-12.json`
+(`ministryBoards` trong dữ liệu phát hành). Tên và danh sách tỉnh được máy tìm lại trong chính nguyên văn trước khi ghi.
+
+**Sắp xếp năm 2025.** Quyết định 1811/QĐ-TTg ngày 23/8/2025 (danh sách đơn vị sự nghiệp trực thuộc Bộ) có Ban Thủy lợi 1, 7 và 10; Điều 2
+sáp nhập Ban 2 và 4 vào Ban 1 (khoản 13), Ban 8 vào Ban 7 (khoản 14), Ban 9 vào Ban 10 (khoản 15), xong trước 01/01/2026.
+- Ban 7: Quyết định 3564/QĐ-BNNMT ngày 29/8/2025, hiệu lực 01/9/2025. Địa bàn: Đà Nẵng, Quảng Ngãi, Gia Lai, Khánh Hòa, Đắk Lắk, Lâm Đồng.
+- Ban 10: Quyết định 3565/QĐ-BNNMT, hiệu lực 01/9/2025. Địa bàn: Đồng Nai, TP.HCM, Tây Ninh, Đồng Tháp, Vĩnh Long, Cần Thơ, An Giang,
+  Cà Mau. Trang nguồn ghi ngày ký 03/8/2025, nhưng văn bản lại viện dẫn Quyết định 1811 ngày 23/8/2025 nên ngày đó chép sai; danh mục
+  dùng ngày hiệu lực.
+- Ban 1: **chưa tìm được** quyết định riêng nêu địa bàn sau sáp nhập. Ghép từ quyết định thành lập, quy về tỉnh hiện nay: 117/2006/QĐ-BNN
+  ngày 22/12/2006 (Ban 1: 13 tỉnh nam sông Hồng; Ban 2: 8 tỉnh Việt Bắc, Đông Bắc) và 114/2006/QĐ-BNN (Ban 4: Nghệ An, Hà Tĩnh) được
+  14 tỉnh. Sáu tỉnh còn lại — Hải Phòng, Huế, Hưng Yên, Quảng Ninh, Quảng Trị, Thanh Hóa — là **SUY RA** vì nằm ngoài vùng Ban 7, Ban 10.
+- Địa bàn của tên cũ: Ban 8 theo 111/2006/QĐ-BNN (5 tỉnh Tây Nguyên), Ban 9 theo 110/2006/QĐ-BNN (miền Đông Nam Bộ).
+
+**Năm 2026 trên Báo Đấu thầu** (máy quét 2.896 bài): chỉ thấy Ban 1 (post200722, 208456, và 206820 đọc riêng), Ban 7 (207254, 214998,
+215184) và Ban 10 (203998, 204961, 211796, 212925); không bài nào nêu Ban số khác.
+
+**Chưa đưa vào:** Ban Thủy lợi 3 và 5 — cuối năm 2025 Bộ còn nhắc tới (Quyết định 5917/QĐ-BNNMT: Cửa Đạt, Tả Trạch) nhưng không có trong danh
+sách của Quyết định 1811 và không thấy trên Báo Đấu thầu năm 2026.
+
+**Chưa làm:** đối chiếu mã e-GP của ba Ban. Trang thuvienphapluat có nêu mã số thuế nhưng mã số thuế không phải mã e-GP nên không ghi vào.

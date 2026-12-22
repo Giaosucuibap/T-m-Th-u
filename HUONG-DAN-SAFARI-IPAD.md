@@ -59,8 +59,22 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật 22/12/2026 — bản 4.25.4.** Bản đang phát hành là **4.25.4**: danh mục Ban quản lý dự án có **781 tên** ở 34
-> tỉnh/thành, và chọn Ban không còn sót hồ sơ cũ.
+> **Cập nhật 23/12/2026 — bản 4.25.5.** Bản đang phát hành là **4.25.5**: thêm các **Ban Quản lý Đầu tư và Xây dựng Thủy lợi** của
+> Bộ Nông nghiệp và Môi trường.
+> - Mỗi Ban làm ở nhiều tỉnh nên hiện ở mọi tỉnh mình phụ trách, ngay sau các Ban của tỉnh:
+>   - **Ban Thủy lợi 7:** Lâm Đồng, Khánh Hòa, Đắk Lắk, Gia Lai, Quảng Ngãi, Đà Nẵng.
+>   - **Ban Thủy lợi 10:** Đồng Nai, TP.HCM, Tây Ninh, Đồng Tháp, Vĩnh Long, Cần Thơ, An Giang, Cà Mau.
+>   - **Ban Thủy lợi 1:** từ Huế trở ra Bắc.
+> - Gõ **"thủy lợi 7"** vào ô Chủ đầu tư là ra ngay. Muốn xem cả hồ sơ đăng trước tháng 9/2025 thì chọn thêm dòng **"Ban … Thủy lợi 8
+>   (tên cũ)"**: Ban 8 đã nhập vào Ban 7, Ban 9 vào Ban 10, Ban 2 và Ban 4 vào Ban 1.
+> - Ba Ban này chưa có mã e-GP, phần mềm tìm theo tên, và **chưa đối chiếu trên e-GP thật**. Ban Thủy lợi 1 ở Hải Phòng, Huế, Hưng Yên,
+>   Quảng Ninh, Quảng Trị, Thanh Hóa là suy ra, chưa thấy văn bản nêu tên các tỉnh này.
+> - **Tìm gói đỡ khựng.** Danh mục lớn lên ở 4.25.3 và 4.25.4 làm máy chậm mỗi lần nạp thêm kết quả, máy dùng càng lâu càng chậm; bản này
+>   đã sửa.
+> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.25.5"** hiện ra, bấm **Cập nhật**.
+
+> **Cập nhật 22/12/2026 — bản 4.25.4** (đã được 4.25.5 thay): danh mục Ban quản lý dự án có **781 tên** ở 34 tỉnh/thành, và chọn Ban
+> không còn sót hồ sơ cũ.
 > - **Ô Chủ đầu tư:** khung gợi ý rộng hơn nhiều. Trước đây trên iPad mỗi lần chỉ thấy một Ban nên dễ tưởng tỉnh chỉ có một; nay chọn
 >   Đồng Nai là thấy cả ba Ban mới cùng lúc. Đầu khung ghi có bao nhiêu gợi ý, còn thì cuộn xuống. Ô **Xã / Phường / Ban QLDA**
 >   bên cạnh cũng rộng như vậy: Ban của tỉnh đứng đầu, rồi tới xã, phường.
@@ -72,7 +86,6 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - Ban của cả tỉnh luôn hiện trước, rồi Ban khu vực, Ban xã phường, cuối cùng là tên cũ.
 > - Phần lớn Ban mới **chưa có mã e-GP**, phần mềm tìm theo tên. Nếu chọn Ban mà không ra kết quả, anh gõ tên ngắn hơn vào ô Chủ
 >   đầu tư (ví dụ "giao thông Đồng Nai"). **Danh mục chưa đối chiếu trên e-GP thật.**
-> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.25.4"** hiện ra, bấm **Cập nhật**.
 
 > **Cùng ngày — bản 4.25.3** (đã được 4.25.4 thay): đợt rà đầu tiên danh mục Ban quản lý dự án của 34
 > tỉnh/thành (173 → 278 bản ghi).

@@ -2,6 +2,54 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.25.5] — 2026-12-23
+
+**Thêm các Ban Quản lý Đầu tư và Xây dựng Thủy lợi của Bộ Nông nghiệp và Môi trường** (người dùng yêu cầu ngày 23/12/2026: "thêm ba
+Ban Thủy lợi 1, 7, 10 vào luôn nhé").
+
+Kết quả: **781 → 788 tên** — thêm 3 Ban hiện hành và 4 tên cũ. 781 bản ghi theo tỉnh và 57 mã e-GP đã đối chiếu giữ nguyên.
+
+### Thêm
+
+- **Ban Thủy lợi 1, 7, 10.** Đây là Ban của Bộ, mỗi Ban làm chủ đầu tư ở nhiều tỉnh, nên hiện trong gợi ý của từng tỉnh mình phụ
+  trách, ngay sau các Ban của tỉnh, và ghi rõ "Bộ Nông nghiệp và Môi trường":
+  - *Thủy lợi 7:* Đà Nẵng, Quảng Ngãi, Gia Lai, Đắk Lắk, Khánh Hòa, Lâm Đồng — Quyết định 3564/QĐ-BNNMT ngày 29/8/2025.
+  - *Thủy lợi 10:* Đồng Nai, TP.HCM, Tây Ninh, Đồng Tháp, Vĩnh Long, Cần Thơ, An Giang, Cà Mau — Quyết định 3565/QĐ-BNNMT, hiệu lực
+    từ 01/9/2025.
+  - *Thủy lợi 1:* 20 tỉnh/thành còn lại, từ Huế trở ra. 14 tỉnh có trong các quyết định thành lập năm 2006 (117, 114/2006/QĐ-BNN);
+    6 tỉnh là suy ra — xem "Giới hạn".
+- **Tên cũ của bốn Ban đã sáp nhập năm 2025**, để tìm hồ sơ đăng trước đó: Ban Thủy lợi 8 (nay là Ban 7), Ban Thủy lợi 9 (nay là Ban
+  10), Ban Thủy lợi 2 và 4 (nay là Ban 1). Nằm cuối danh sách, ghi rõ Ban nào thay.
+- Gõ "thủy lợi 7", "BQL thủy lợi 7", có dấu hay không dấu đều ra; "Thủy lợi 1" không lẫn với "Thủy lợi 10". Chưa chọn tỉnh thì gõ kèm
+  tên tỉnh ("thủy lợi 7 lâm đồng") cũng ra.
+- Ba Ban này chưa có mã e-GP nên tìm theo tên. Khi phần mềm gặp mã của Ban đó trong một hồ sơ e-GP ở bất kỳ tỉnh nào thuộc vùng, mã ấy
+  được dùng cho mọi tỉnh Ban đó phụ trách; hồ sơ ở ngoài vùng thì để riêng.
+
+### Sửa
+
+- **Tìm gói bị khựng trên máy đã dùng nhiều — lỗi do danh mục lớn lên ở 4.25.3 và 4.25.4.** Mỗi lần nạp thêm hồ sơ, phần mềm so từng
+  Ban trong danh mục với từng đơn vị đã thấy trên e-GP. Danh mục tăng từ 173 lên 781 tên nên việc này chậm khoảng 4,5 lần. Đo trên
+  nhân Safari: máy đã thấy 300 đơn vị mất 0,74 giây mỗi lần nạp, 1.500 đơn vị mất 3,4 giây. Nay tra thẳng theo tỉnh và tên: còn
+  0,07 và 0,12 giây. Cách nối mã giữ nguyên: so với 4.25.4 trên cùng dữ liệu, danh sách, mã và thứ tự gợi ý giống hệt.
+- README ghi 449 Ban hiện hành chỉ có tin báo chí làm nguồn; đúng là 456 (số trong mục 4.25.4 dưới đây đã đúng).
+
+### Thay đổi
+
+- **Thứ tự gợi ý:** Ban của cả tỉnh → Ban của Bộ → Ban khu vực, trực thuộc, chuyên một việc → Ban xã/phường → tên cũ. Tỉnh chỉ có Ban
+  khu vực (Quảng Ninh, Phú Thọ) thì các Ban đó vẫn đứng trước Ban của Bộ.
+- `tools/danh-muc/cap-nhat-danh-muc.mjs` nhận thêm phần `ministry`: Ban của Bộ nằm ở danh sách riêng (`ministryBoards`), ghi tên Bộ và
+  các tỉnh phụ trách, không ghi tên một tỉnh. Công cụ từ chối bản ghi thiếu nguồn, sai tỉnh hoặc tự điền mã.
+
+### Giới hạn — cần biết khi dùng
+
+- **Chưa đối chiếu trên e-GP thật.** Nếu chọn Ban mà không ra kết quả, gõ ngắn hơn vào ô Chủ đầu tư, ví dụ "thủy lợi 7".
+- **Ban Thủy lợi 1 ở Hải Phòng, Huế, Hưng Yên, Quảng Ninh, Quảng Trị, Thanh Hóa là suy ra:** đây là phần còn lại ngoài vùng của Ban 7 và
+  Ban 10, chưa thấy văn bản nêu tên các tỉnh này. Ghi chú của bản ghi nói rõ.
+- Ban Thủy lợi 2 và 4: mốc "tên cũ" ghi theo ngày ký Quyết định 1811/QĐ-TTg (23/8/2025, yêu cầu xong trước 01/01/2026), chưa đọc
+  quyết định sáp nhập riêng của Bộ.
+- Chưa đưa vào Ban Thủy lợi 3 và 5: cuối năm 2025 Bộ còn nhắc tới, nhưng hai Ban không có trong danh sách đơn vị trực thuộc Bộ (Quyết định
+  1811/QĐ-TTg) và không thấy làm chủ đầu tư trong các bài Báo Đấu thầu năm 2026 đã đọc.
+
 ## [4.25.4] — 2026-12-22
 
 **Danh mục Ban quản lý dự án, đợt hai — và hai lỗi làm người dùng tưởng thiếu Ban, thiếu hồ sơ.** Làm tiếp yêu cầu của người dùng ngày

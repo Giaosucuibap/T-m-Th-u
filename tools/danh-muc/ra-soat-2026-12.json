@@ -15134,5 +15134,308 @@
    "notes": "Hà Nội lập 126 Ban Quản lý dự án đầu tư - hạ tầng cho cả 126 xã, phường (Tiền Phong, 02/7/2025). Tên Ban này GHÉP theo mẫu chung — 103 Ban khác đã thấy đúng mẫu đó trên Báo Đấu thầu — chứ chưa thấy nêu đích danh. Chưa đối chiếu mã e-GP.",
    "organizationLevel": "commune-board"
   }
+ ],
+ "ministry": [
+  {
+   "id": "bo-nnmt-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-1",
+   "authority": "Bộ Nông nghiệp và Môi trường",
+   "legalName": "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 1",
+   "servesProvinces": [
+    "Thành phố Bắc Ninh",
+    "Thành phố Huế",
+    "Thành phố Hà Nội",
+    "Thành phố Hải Phòng",
+    "Thành phố Quảng Ninh",
+    "Tỉnh Cao Bằng",
+    "Tỉnh Hà Tĩnh",
+    "Tỉnh Hưng Yên",
+    "Tỉnh Lai Châu",
+    "Tỉnh Lào Cai",
+    "Tỉnh Lạng Sơn",
+    "Tỉnh Nghệ An",
+    "Tỉnh Ninh Bình",
+    "Tỉnh Phú Thọ",
+    "Tỉnh Quảng Trị",
+    "Tỉnh Sơn La",
+    "Tỉnh Thanh Hóa",
+    "Tỉnh Thái Nguyên",
+    "Tỉnh Tuyên Quang",
+    "Tỉnh Điện Biên"
+   ],
+   "status": "established",
+   "evidenceDate": "2025-08-23",
+   "aliases": [
+    "Ban Thủy lợi 1",
+    "Ban QLĐT&XD Thủy lợi 1",
+    "BQL Thủy lợi 1"
+   ],
+   "formerNames": [
+    "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 2",
+    "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 4"
+   ],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-1811-qd-ttg-cua-thu-tuong-chinh-phu-ban-hanh-danh-sach-cac-don-vi-su-nghiep-cong-lap-truc-thuoc-bo-nong-nghiep-va-moi-truong-409371-d1.html",
+     "title": "Quyết định 1811/QĐ-TTg ngày 23/8/2025 ban hành Danh sách các đơn vị sự nghiệp công lập trực thuộc Bộ Nông nghiệp và Môi trường",
+     "date": "2025-08-23",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-117-2006-qd-bnn-bo-nong-nghiep-va-phat-trien-nong-thon-30285-d1.html",
+     "title": "Quyết định 117/2006/QĐ-BNN thành lập Ban Quản lý Đầu tư và Xây dựng Thuỷ lợi 1",
+     "date": "2006-12-22",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-114-2006-qd-bnn-bo-nong-nghiep-va-phat-trien-nong-thon-29448-d1.html",
+     "title": "Quyết định 114/2006/QĐ-BNN thành lập Ban Quản lý Đầu tư và Xây dựng Thuỷ lợi 4",
+     "date": "2006-12-12",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://baodauthau.vn/2912-ty-dong-dau-tu-du-an-thanh-phan-1-thuoc-he-thong-thuy-loi-bac-hung-hai-post206820.html",
+     "title": "Báo Đấu thầu: 2.912 tỷ đồng đầu tư dự án thành phần 1 thuộc hệ thống thủy lợi Bắc Hưng Hải",
+     "date": "2026-09-10",
+     "kind": "bidding-newspaper"
+    },
+    {
+     "url": "https://baodauthau.vn/lung-lo-dung-dau-lien-danh-trung-goi-thau-654-ty-dong-xay-lap-kenh-tai-nghe-an-post208456.html",
+     "title": "Báo Đấu thầu: Lũng Lô đứng đầu Liên danh trúng gói thầu 654 tỷ đồng xây lắp kênh tại Nghệ An",
+     "date": "2026-09-29",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Nhận thêm Ban Thủy lợi 2 và Ban Thủy lợi 4 (khoản 13 Điều 2 Quyết định 1811/QĐ-TTg). Địa bàn ghép từ các quyết định thành lập, quy về tỉnh hiện nay: Ban 1 và Ban 2 theo Quyết định 117/2006/QĐ-BNN, Ban 4 theo Quyết định 114/2006/QĐ-BNN. SUY RA vì là phần còn lại ngoài địa bàn Ban 7 và Ban 10, chưa thấy văn bản nêu: Huế, Hải Phòng, Quảng Ninh, Hưng Yên, Quảng Trị, Thanh Hóa. Chưa đối chiếu mã e-GP."
+  },
+  {
+   "id": "bo-nnmt-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-7",
+   "authority": "Bộ Nông nghiệp và Môi trường",
+   "legalName": "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 7",
+   "servesProvinces": [
+    "Thành phố Đà Nẵng",
+    "Tỉnh Quảng Ngãi",
+    "Tỉnh Gia Lai",
+    "Tỉnh Khánh Hòa",
+    "Tỉnh Đắk Lắk",
+    "Tỉnh Lâm Đồng"
+   ],
+   "status": "established",
+   "evidenceDate": "2025-08-29",
+   "aliases": [
+    "Ban Thủy lợi 7",
+    "Ban QLĐT&XD Thủy lợi 7",
+    "BQL Thủy lợi 7"
+   ],
+   "formerNames": [
+    "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 8"
+   ],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-3564-qd-bnnmt-cua-bo-nong-nghiep-va-moi-truong-sap-nhap-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-8-vao-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-7-410885-d1.html",
+     "title": "Quyết định 3564/QĐ-BNNMT ngày 29/8/2025 sáp nhập Ban Quản lý Đầu tư và Xây dựng Thủy lợi 8 vào Ban Quản lý Đầu tư và Xây dựng Thủy lợi 7",
+     "date": "2025-08-29",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-1811-qd-ttg-cua-thu-tuong-chinh-phu-ban-hanh-danh-sach-cac-don-vi-su-nghiep-cong-lap-truc-thuoc-bo-nong-nghiep-va-moi-truong-409371-d1.html",
+     "title": "Quyết định 1811/QĐ-TTg ngày 23/8/2025 ban hành Danh sách các đơn vị sự nghiệp công lập trực thuộc Bộ Nông nghiệp và Môi trường",
+     "date": "2025-08-23",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://baodauthau.vn/goi-thau-gan-2400-ty-dong-tai-ban-qldtxd-thuy-loi-7-gia-lai-sua-hsmt-van-con-nhieu-vuong-mac-post214998.html",
+     "title": "Báo Đấu thầu: Gói thầu gần 2.400 tỷ đồng tại Ban QLĐT&XD thủy lợi 7 (Gia Lai): Sửa HSMT, vẫn còn nhiều vướng mắc",
+     "date": "2026-12-09",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Địa bàn theo khoản 2 Điều 1 Quyết định 3564/QĐ-BNNMT; trụ sở tại Khánh Hòa. Chưa đối chiếu mã e-GP."
+  },
+  {
+   "id": "bo-nnmt-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-10",
+   "authority": "Bộ Nông nghiệp và Môi trường",
+   "legalName": "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 10",
+   "servesProvinces": [
+    "Thành phố Đồng Nai",
+    "Thành phố Hồ Chí Minh",
+    "Tỉnh Tây Ninh",
+    "Tỉnh Đồng Tháp",
+    "Tỉnh Vĩnh Long",
+    "Thành phố Cần Thơ",
+    "Tỉnh An Giang",
+    "Tỉnh Cà Mau"
+   ],
+   "status": "established",
+   "evidenceDate": "2025-09-01",
+   "aliases": [
+    "Ban Thủy lợi 10",
+    "Ban QLĐT&XD Thủy lợi 10",
+    "BQL Thủy lợi 10"
+   ],
+   "formerNames": [
+    "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 9"
+   ],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-3565-qd-bnnmt-cua-bo-nong-nghiep-va-moi-truong-sap-nhap-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-9-vao-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-10-410886-d1.html",
+     "title": "Quyết định 3565/QĐ-BNNMT (hiệu lực từ 01/9/2025) sáp nhập Ban Quản lý Đầu tư và Xây dựng Thủy lợi 9 vào Ban Quản lý Đầu tư và Xây dựng Thủy lợi 10",
+     "date": "2025-09-01",
+     "kind": "official-legal-text",
+     "notes": "Trang nguồn ghi ngày ký 03/8/2025, nhưng văn bản viện dẫn Quyết định 1811/QĐ-TTg ngày 23/8/2025 nên ngày đó chép sai; ở đây dùng ngày hiệu lực."
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-1811-qd-ttg-cua-thu-tuong-chinh-phu-ban-hanh-danh-sach-cac-don-vi-su-nghiep-cong-lap-truc-thuoc-bo-nong-nghiep-va-moi-truong-409371-d1.html",
+     "title": "Quyết định 1811/QĐ-TTg ngày 23/8/2025 ban hành Danh sách các đơn vị sự nghiệp công lập trực thuộc Bộ Nông nghiệp và Môi trường",
+     "date": "2025-08-23",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://baodauthau.vn/vinh-long-lien-danh-6-thanh-vien-trung-goi-thau-bao-hiem-xay-dung-cong-trinh-cong-vam-nuoc-trong-va-cong-vam-thom-tri-gia-12939-ty-dong-post212925.html",
+     "title": "Báo Đấu thầu: Vĩnh Long: Liên danh 6 thành viên trúng gói thầu bảo hiểm xây dựng công trình cống Vàm Nước Trong và cống Vàm Thơm trị giá 12,939 tỷ đồng",
+     "date": "2026-11-16",
+     "kind": "bidding-newspaper"
+    }
+   ],
+   "notes": "Địa bàn theo khoản 2 Điều 1 Quyết định 3565/QĐ-BNNMT; trụ sở tại Cần Thơ. Chưa đối chiếu mã e-GP."
+  },
+  {
+   "id": "bo-nnmt-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-2",
+   "authority": "Bộ Nông nghiệp và Môi trường",
+   "legalName": "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 2",
+   "servesProvinces": [
+    "Tỉnh Tuyên Quang",
+    "Tỉnh Cao Bằng",
+    "Tỉnh Thái Nguyên",
+    "Tỉnh Lạng Sơn",
+    "Thành phố Bắc Ninh"
+   ],
+   "status": "established",
+   "evidenceDate": "2025-08-23",
+   "aliases": [
+    "Ban Thủy lợi 2",
+    "Ban QLĐT&XD Thủy lợi 2",
+    "BQL Thủy lợi 2"
+   ],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-1811-qd-ttg-cua-thu-tuong-chinh-phu-ban-hanh-danh-sach-cac-don-vi-su-nghiep-cong-lap-truc-thuoc-bo-nong-nghiep-va-moi-truong-409371-d1.html",
+     "title": "Quyết định 1811/QĐ-TTg ngày 23/8/2025 ban hành Danh sách các đơn vị sự nghiệp công lập trực thuộc Bộ Nông nghiệp và Môi trường",
+     "date": "2025-08-23",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-117-2006-qd-bnn-bo-nong-nghiep-va-phat-trien-nong-thon-30285-d1.html",
+     "title": "Quyết định 117/2006/QĐ-BNN thành lập Ban Quản lý Đầu tư và Xây dựng Thuỷ lợi 1",
+     "date": "2006-12-22",
+     "kind": "official-legal-text"
+    }
+   ],
+   "notes": "Địa bàn: các tỉnh được giao từ 01/01/2007 theo Quyết định 117/2006/QĐ-BNN, quy về tỉnh hiện nay; có thể còn tỉnh khác chưa thấy văn bản. Chưa đối chiếu mã e-GP.",
+   "supersededFrom": "2025-08-23",
+   "supersededNote": "Sáp nhập vào Ban Quản lý Đầu tư và Xây dựng Thủy lợi 1 theo khoản 13 Điều 2 Quyết định 1811/QĐ-TTg ngày 23/8/2025 (hoàn thành trước 01/01/2026). Chưa đọc quyết định riêng của Bộ nên mốc ghi theo ngày ký Quyết định 1811. Hồ sơ đăng trước đó trên e-GP vẫn mang tên cũ."
+  },
+  {
+   "id": "bo-nnmt-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-4",
+   "authority": "Bộ Nông nghiệp và Môi trường",
+   "legalName": "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 4",
+   "servesProvinces": [
+    "Tỉnh Nghệ An",
+    "Tỉnh Hà Tĩnh"
+   ],
+   "status": "established",
+   "evidenceDate": "2025-08-23",
+   "aliases": [
+    "Ban Thủy lợi 4",
+    "Ban QLĐT&XD Thủy lợi 4",
+    "BQL Thủy lợi 4"
+   ],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-1811-qd-ttg-cua-thu-tuong-chinh-phu-ban-hanh-danh-sach-cac-don-vi-su-nghiep-cong-lap-truc-thuoc-bo-nong-nghiep-va-moi-truong-409371-d1.html",
+     "title": "Quyết định 1811/QĐ-TTg ngày 23/8/2025 ban hành Danh sách các đơn vị sự nghiệp công lập trực thuộc Bộ Nông nghiệp và Môi trường",
+     "date": "2025-08-23",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-114-2006-qd-bnn-bo-nong-nghiep-va-phat-trien-nong-thon-29448-d1.html",
+     "title": "Quyết định 114/2006/QĐ-BNN thành lập Ban Quản lý Đầu tư và Xây dựng Thuỷ lợi 4",
+     "date": "2006-12-12",
+     "kind": "official-legal-text"
+    }
+   ],
+   "notes": "Địa bàn theo Quyết định 114/2006/QĐ-BNN. Chưa đối chiếu mã e-GP.",
+   "supersededFrom": "2025-08-23",
+   "supersededNote": "Sáp nhập vào Ban Quản lý Đầu tư và Xây dựng Thủy lợi 1 theo khoản 13 Điều 2 Quyết định 1811/QĐ-TTg ngày 23/8/2025 (hoàn thành trước 01/01/2026). Chưa đọc quyết định riêng của Bộ nên mốc ghi theo ngày ký Quyết định 1811. Hồ sơ đăng trước đó trên e-GP vẫn mang tên cũ."
+  },
+  {
+   "id": "bo-nnmt-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-8",
+   "authority": "Bộ Nông nghiệp và Môi trường",
+   "legalName": "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 8",
+   "servesProvinces": [
+    "Tỉnh Đắk Lắk",
+    "Tỉnh Lâm Đồng",
+    "Tỉnh Gia Lai",
+    "Tỉnh Quảng Ngãi"
+   ],
+   "status": "established",
+   "evidenceDate": "2025-08-29",
+   "aliases": [
+    "Ban Thủy lợi 8",
+    "Ban QLĐT&XD Thủy lợi 8",
+    "BQL Thủy lợi 8"
+   ],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/xay-dung/quyet-dinh-3564-qd-bnnmt-cua-bo-nong-nghiep-va-moi-truong-sap-nhap-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-8-vao-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-7-410885-d1.html",
+     "title": "Quyết định 3564/QĐ-BNNMT ngày 29/8/2025 sáp nhập Ban Quản lý Đầu tư và Xây dựng Thủy lợi 8 vào Ban Quản lý Đầu tư và Xây dựng Thủy lợi 7",
+     "date": "2025-08-29",
+     "kind": "official-legal-text"
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-111-2006-qd-bnn-bo-nong-nghiep-va-phat-trien-nong-thon-29261-d1.html",
+     "title": "Quyết định 111/2006/QĐ-BNN thành lập Ban Quản lý Đầu tư và Xây dựng Thuỷ lợi 8",
+     "date": "2006-12-12",
+     "kind": "official-legal-text"
+    }
+   ],
+   "notes": "Địa bàn theo Quyết định 111/2006/QĐ-BNN (5 tỉnh Tây Nguyên), quy về tỉnh hiện nay. Chưa đối chiếu mã e-GP.",
+   "supersededFrom": "2025-09-01",
+   "supersededNote": "Sáp nhập vào Ban Quản lý Đầu tư và Xây dựng Thủy lợi 7 theo Quyết định 3564/QĐ-BNNMT, hiệu lực từ 01/9/2025. Hồ sơ đăng trước đó trên e-GP vẫn mang tên cũ."
+  },
+  {
+   "id": "bo-nnmt-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-9",
+   "authority": "Bộ Nông nghiệp và Môi trường",
+   "legalName": "Ban Quản lý Đầu tư và Xây dựng Thủy lợi 9",
+   "servesProvinces": [
+    "Thành phố Hồ Chí Minh",
+    "Thành phố Đồng Nai",
+    "Tỉnh Tây Ninh"
+   ],
+   "status": "established",
+   "evidenceDate": "2025-09-01",
+   "aliases": [
+    "Ban Thủy lợi 9",
+    "Ban QLĐT&XD Thủy lợi 9",
+    "BQL Thủy lợi 9"
+   ],
+   "sources": [
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-3565-qd-bnnmt-cua-bo-nong-nghiep-va-moi-truong-sap-nhap-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-9-vao-ban-quan-ly-dau-tu-va-xay-dung-thuy-loi-10-410886-d1.html",
+     "title": "Quyết định 3565/QĐ-BNNMT (hiệu lực từ 01/9/2025) sáp nhập Ban Quản lý Đầu tư và Xây dựng Thủy lợi 9 vào Ban Quản lý Đầu tư và Xây dựng Thủy lợi 10",
+     "date": "2025-09-01",
+     "kind": "official-legal-text",
+     "notes": "Trang nguồn ghi ngày ký 03/8/2025, nhưng văn bản viện dẫn Quyết định 1811/QĐ-TTg ngày 23/8/2025 nên ngày đó chép sai; ở đây dùng ngày hiệu lực."
+    },
+    {
+     "url": "https://luatvietnam.vn/co-cau-to-chuc/quyet-dinh-110-2006-qd-bnn-bo-nong-nghiep-va-phat-trien-nong-thon-29445-d1.html",
+     "title": "Quyết định 110/2006/QĐ-BNN thành lập Ban Quản lý Đầu tư và Xây dựng Thuỷ lợi 9",
+     "date": "2006-12-12",
+     "kind": "official-legal-text"
+    }
+   ],
+   "notes": "Địa bàn theo Quyết định 110/2006/QĐ-BNN (miền Đông Nam Bộ), quy về tỉnh hiện nay. Chưa đối chiếu mã e-GP.",
+   "supersededFrom": "2025-09-01",
+   "supersededNote": "Sáp nhập vào Ban Quản lý Đầu tư và Xây dựng Thủy lợi 10 theo Quyết định 3565/QĐ-BNNMT, hiệu lực từ 01/9/2025. Hồ sơ đăng trước đó trên e-GP vẫn mang tên cũ."
+  }
  ]
 }

@@ -152,6 +152,38 @@ test('415 actual router never resolves a Lâm Đồng-qualified alias to its cod
   }
 });
 
+test('4.25.5 actual router sends a ministry board typed by its short name under its full name, inside the chosen province, at all six entry points',async()=>{
+  const full='Ban Quản lý Đầu tư và Xây dựng Thủy lợi 7';
+  for(const [type,field] of entryPoints){
+    const h=await harness(),r=await h.send(type,{[field]:'Ban Thủy lợi 7',province:'Lâm Đồng',...(type==='TBMT_SEARCH'?{category:'XL'}:{})});
+    assert.equal(r.ok,true,r.message);
+    const {query}=latest(h);
+    assert.equal(query.keyWord,full,type);assert.equal(query.matchType,'all-0',type);
+    assert.ok(query.matchFields.includes('investorName'),type);
+    assert.deepEqual(provinceValues(query),['68','703'],type);
+    assert.equal(h.calls.network.length,0,type);
+    // Đồng Nai belongs to board 10: the typed text stays as it is, never swapped for another board.
+    const other=await harness();assert.equal((await other.send(type,{[field]:'Ban Thủy lợi 7',province:'Tỉnh Đồng Nai',...(type==='TBMT_SEARCH'?{category:'XL'}:{})})).ok,true);
+    assert.equal(latest(other).query.keyWord,'Ban Thủy lợi 7',type);
+  }
+});
+
+test('4.25.5 actual TBMT result gate keeps the chosen ministry board only: not its neighbours by number, not its projects in other provinces',async()=>{
+  const h=await harness();assert.equal((await h.send('TBMT_SEARCH',{investor:'Ban Quản lý Đầu tư và Xây dựng Thủy lợi 7',province:'Lâm Đồng',category:'XL'})).ok,true);
+  const id=h.state.activeRun.id,board=(n,name,extra={})=>notice(n,{investorName:name,investorCode:`vn00000000${n}`,...extra});
+  await finishQuery(h,[
+    board(11,'BAN QUẢN LÝ ĐẦU TƯ VÀ XÂY DỰNG THUỶ LỢI 7'),
+    board(12,'Ban Quản lý Đầu tư và Xây dựng Thủy lợi 17'),
+    board(13,'Ban Quản lý Đầu tư và Xây dựng Thủy lợi 8'),
+    board(14,'Ban Quản lý Đầu tư và Xây dựng Thủy lợi 7',{locations:[{provCode:'75',provName:'Tỉnh Đồng Nai'}]}),
+    board(15,'Ban Quản lý dự án đầu tư xây dựng số 7')
+  ]);
+  const run=h.state.runs.find(r=>r.id===id);
+  assert.equal(run.status,'SUCCESS');assert.equal(run.coverage.match,1);assert.equal(run.coverage.outOfRange,4);
+  const matched=Object.entries(run.resultStates).filter(([,r])=>r.filterState==='MATCH');
+  assert.deepEqual(matched.map(([key])=>h.state.tenders.find(t=>t.key===key).notifyNo),[notice(11).notifyNo]);
+});
+
 test('415 router deduplicates alias and its verified code without changing free geographic OR terms',async()=>{
   const h=await harness(),r=await h.send('PLAN_LOOKUP',{investor:`${alias}; ${boardCode}; Đức Trọng`,province:'Lâm Đồng'});
   assert.equal(r.ok,true,r.message);assert.equal(latest(h).query.keyWord,boardCode);
@@ -193,10 +225,13 @@ test('415 actual plan result gate accepts only the verified owner code in the ch
   assert.equal(job.insufficientPlans.length,1);assert.equal(job.coverage.outOfRange,2);
 });
 
-test('415 AREA_OPTIONS returns all 31 sourced Lâm Đồng boards separately from administrative ward identities',async()=>{
+test('415 AREA_OPTIONS returns all 31 sourced Lâm Đồng boards and the ministry boards that serve it, separately from administrative ward identities',async()=>{
   const h=await harness(),r=await h.send('AREA_OPTIONS',{province:'Tỉnh Lâm Đồng'});
   assert.equal(r.ok,true,r.message);
-  assert.equal(r.organizationOptions.length,31);
+  assert.equal(r.organizationOptions.filter(e=>e.provinceName==='Tỉnh Lâm Đồng').length,31);
+  assert.deepEqual(r.organizationOptions.filter(e=>e.authority).map(e=>[e.name.replace('Ban Quản lý Đầu tư và Xây dựng ',''),Boolean(e.former),e.provinceName]),
+    [['Thủy lợi 7',false,'Bộ Nông nghiệp và Môi trường'],['Thủy lợi 8',true,'Bộ Nông nghiệp và Môi trường']]);
+  assert.equal(r.organizationOptions.length,33);
   const board=r.organizationOptions.find(e=>e.id==='ld-pmb-1');
   assert.equal(board.eGpCode,boardCode);assert.equal(board.queryValue,boardCode);
   assert.equal(board.kind,'organization');assert.equal(board.provinceName,'Tỉnh Lâm Đồng');
@@ -216,8 +251,8 @@ test('4.25.4 e-GP chưa trả danh mục xã/phường: vẫn báo lỗi, nhưng
   const h=await harness({areas:null,wardCatalog:{}}),r=await h.send('AREA_OPTIONS',{province:'Thành phố Đồng Nai'});
   assert.equal(r.ok,false);assert.match(r.message,/Chưa lấy đủ danh mục xã\/phường/);
   assert.equal(r.wardIdentities,undefined,'không bịa xã/phường');
-  assert.deepEqual(r.organizationOptions.map(e=>e.name.replace(/^Ban Quản lý dự án /,'')),['Đầu tư xây dựng Công trình dân dụng thành phố Đồng Nai','Đầu tư xây dựng Công trình giao thông thành phố Đồng Nai','Đầu tư xây dựng Công trình nông nghiệp thành phố Đồng Nai','đầu tư xây dựng thành phố Đồng Nai','khu vực']);
-  assert.match(r.organizationCoverage.text,/^5 đơn vị có nguồn trong danh mục/);
+  assert.deepEqual(r.organizationOptions.map(e=>e.name.replace(/^Ban Quản lý dự án /,'')),['Đầu tư xây dựng Công trình dân dụng thành phố Đồng Nai','Đầu tư xây dựng Công trình giao thông thành phố Đồng Nai','Đầu tư xây dựng Công trình nông nghiệp thành phố Đồng Nai','Ban Quản lý Đầu tư và Xây dựng Thủy lợi 10','đầu tư xây dựng thành phố Đồng Nai','khu vực','Ban Quản lý Đầu tư và Xây dựng Thủy lợi 9']);
+  assert.match(r.organizationCoverage.text,/^7 đơn vị có nguồn trong danh mục/);
   const unknown=await h.send('AREA_OPTIONS',{province:'Tỉnh Không Có'});
   assert.equal(unknown.ok,false);assert.deepEqual(unknown.organizationOptions,[]);
 });
@@ -225,7 +260,8 @@ test('415 AREA_OPTIONS and directory suggestions do not leak Lâm Đồng organi
   const h=await harness(),area=await h.send('AREA_OPTIONS',{province:'Tỉnh Đồng Nai'});
   assert.equal(area.ok,true,area.message);assert.deepEqual(area.wards,['Xã Long Thành']);
   assert.deepEqual(area.wardIdentities.map(w=>[w.code,w.parentCode]),[['90003','75']]);
-  assert.ok(area.organizationOptions.every(e=>e.provinceName.replace(/^(?:Tỉnh|Thành phố) /,'')==='Đồng Nai'),JSON.stringify(area.organizationOptions.map(e=>[e.id,e.provinceName])));
+  // A ministry's board belongs to no province; it may appear only where its record says it serves.
+  assert.ok(area.organizationOptions.every(e=>e.authority?e.servesProvinces.includes('Thành phố Đồng Nai'):e.provinceName.replace(/^(?:Tỉnh|Thành phố) /,'')==='Đồng Nai'),JSON.stringify(area.organizationOptions.map(e=>[e.id,e.provinceName])));
   const suggestions=await h.send('INVESTOR_DIRECTORY',{province:'Tỉnh Đồng Nai',query:'ban 1 tỉnh lâm đồng'});
   assert.equal(suggestions.ok,true);assert.equal(suggestions.entries.length,0);
   assert.equal(h.calls.network.length,0);

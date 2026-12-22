@@ -28,21 +28,30 @@ const sourceLabel = source => PRESS_LABELS[source?.kind]||'Nguồn chính thức
  * legal name instead of storing them with every record. */
 const shortNames = name => /^ban quản lý dự án\s/iu.test(name)
   ? [name.replace(/^ban quản lý dự án đầu tư xây dựng/iu,'Ban QLDA ĐTXD'),name.replace(/^ban quản lý dự án/iu,'Ban QLDA')].filter(short=>short!==name) : [];
-/** Suggestion order: boards that serve the whole province first, then regional,
- * subordinate and single-purpose boards (a province can have dozens), then
- * commune-level boards (xã, phường, đặc khu), and old names last. Some boards do
- * not say which they are: "… xây dựng Tô Châu" belongs to a ward (the record says
- * so), "… xây dựng Buôn Hồ" to a former district (named after a place only). */
+/** Suggestion order: boards that serve the whole province first, then the
+ * ministry's boards that invest there, then regional, subordinate and
+ * single-purpose boards (a province can have dozens), then commune-level boards
+ * (xã, phường, đặc khu), and old names last. Some boards do not say which they
+ * are: "… xây dựng Tô Châu" belongs to a ward (the record says so), "… xây dựng
+ * Buôn Hồ" to a former district (named after a place only). */
 export const isCommuneBoard = entry => entry?.organizationLevel==='commune-board'||/(?:^|\s)(?:xã|phường|đặc khu)\s/iu.test(String(entry?.name||''));
 const REGIONAL_NAME=/dự án(?: đầu tư xây dựng)?(?: và phát triển quỹ đất)? khu vực(?:\s|$)/iu;
 const PROVINCE_WIDE_NAME=/công trình|\ssố\s+\d/iu;
 const boardRank = entry => {
   const name=String(entry?.name||''), level=entry?.organizationLevel;
-  if(entry?.former)return 3;
-  if(isCommuneBoard(entry))return 2;
-  if(['subordinate-board','specialized-board'].includes(level)||REGIONAL_NAME.test(name))return 1;
-  return PROVINCE_WIDE_NAME.test(name)||directoryFold(name).includes(provinceIdentity(entry?.provinceName))?0:1;
+  if(entry?.former)return 4;
+  if(level==='ministry-board')return 1;
+  if(isCommuneBoard(entry))return 3;
+  if(['subordinate-board','specialized-board'].includes(level)||REGIONAL_NAME.test(name))return 2;
+  return PROVINCE_WIDE_NAME.test(name)||directoryFold(name).includes(provinceIdentity(entry?.provinceName))?0:2;
 };
+/** A ministry's board (Ban Quản lý Đầu tư và Xây dựng Thủy lợi 7) invests in
+ * several provinces. Its record names the ministry (authority) and the provinces
+ * it serves instead of one provinceName. */
+const placeOf = raw => cleanText(raw?.provinceName||raw?.authority);
+const servedBy = raw => array(raw?.servesProvinces).map(cleanText).filter(Boolean);
+const placesOf = entry => {const serves=servedBy(entry);return unique((serves.length?serves:[entry?.provinceName]).map(provinceIdentity));};
+const coversProvince = (entry,province) => placesOf(entry).includes(provinceIdentity(province));
 /** A reorganised board keeps its old name on everything it posted before the
  * change. It stays selectable for that, never as a current organisation. */
 const formerDate = raw => {
@@ -61,32 +70,34 @@ export const portalSearchName = (name,provinceName) => {
     if([...level,...province].every((word,i)=>folded[at+i]===word))level.forEach((_,i)=>drop.add(at+i));});
   return parts.filter((_,i)=>!drop.has(i)).join(' ');
 };
-const briefName = name => shortNames(name)[0]||name;
+/** In "thay cho …" / "thay bằng …": the everyday name, so the line stays short on a phone. */
+const briefName = name => shortNames(name)[0]||name.replace(/^Ban Quản lý Đầu tư và Xây dựng (?=Thủy lợi \d)/u,'Ban ');
 
 /** Official existence and an e-GP identity are separate evidence. A tax number
  * in a government PDF is never promoted into a portal code. */
 export function officialDirectoryEntries(data={}) {
   // A board lists the names it took over in formerNames, so an old name can
   // say who replaced it and the current board can say what it replaced.
+  const records=[...array(data.entries),...array(data.ministryBoards)];
   const nameKeyOf=(name,province)=>provinceIdentity(province)+'|'+legalKey(name), heirs=new Map();
-  for(const raw of array(data.entries))if(!formerDate(raw))for(const old of array(raw.formerNames)){
-    const key=nameKeyOf(old,raw.provinceName);
+  for(const raw of records)if(!formerDate(raw))for(const old of array(raw.formerNames)){
+    const key=nameKeyOf(old,placeOf(raw));
     heirs.set(key,[...(heirs.get(key)||[]),cleanText(raw.name||raw.legalName)]);
   }
-  return array(data.entries).flatMap(raw=>{
-    const name=cleanText(raw.name||raw.legalName), provinceName=cleanText(raw.provinceName);
+  return records.flatMap(raw=>{
+    const name=cleanText(raw.name||raw.legalName), provinceName=placeOf(raw), serves=servedBy(raw);
     const sources=array(raw.sources).map(s=>({...s,url:safeSource(s.url)})).filter(s=>s.url);
     if(!name||!provinceName||!sources.length||[raw.status,raw.legalState].some(s=>['inactive','dissolved','superseded','unverified','proposal','needs-verification','needs-review','uncertain'].includes(s)))return [];
     const proof=raw.egpProof, candidateCode=String(raw.eGpCode||raw.egpCode||'');
     const proofBound=isEgpOrganizationCode(candidateCode)&&isEgpUrl(proof?.sourceUrl)
       && proof.reference && proof.codeAtSource?.toLowerCase()===candidateCode.toLowerCase()
-      && provinceIdentity(proof.provinceName)===provinceIdentity(provinceName)
-      && scopedLegalKey(proof.nameAtSource,provinceName)===scopedLegalKey(name,provinceName);
+      && coversProvince({provinceName,servesProvinces:serves},proof.provinceName)
+      && scopedLegalKey(proof.nameAtSource,proof.provinceName)===scopedLegalKey(name,proof.provinceName);
     const eGpCode=proofBound?candidateCode:'';
     const desiredDate=raw.evidenceDate||raw.sourceDate||'';
     const primary=sources.find(s=>s.date===desiredDate)||sources[0];
     const date=primary.date||desiredDate;
-    const provinceAliases=unique([provinceName,provinceIdentity(provinceName),...codesForProvinceName(provinceName)]);
+    const provinceAliases=unique((serves.length?serves:[provinceName]).flatMap(province=>[province,provinceIdentity(province),...codesForProvinceName(province)]));
     const former=formerDate(raw), heir=former?unique(heirs.get(nameKeyOf(name,provinceName))||[]):[];
     const replaced=former?[]:unique(array(raw.formerNames).map(cleanText)).filter(old=>legalKey(old)!==legalKey(name));
     const searchName=cleanText(raw.searchName);
@@ -146,10 +157,19 @@ export function mergeDirectoryObservations(old=[], fresh=[]) {
 /** Index once after an ingest. Never scan the warehouse or call e-GP per key. */
 export function createOrganizationDirectory(data={}, observations=[]) {
   const official=officialDirectoryEntries(data), observed=mergeDirectoryObservations([],observations);
+  // Look organizations up by province and name. Comparing every board with every
+  // organization seen on e-GP took seconds per ingest once the directory had
+  // hundreds of boards, and on Safari that work blocks the page.
+  const placeKey=(name,province)=>province+'|'+scopedLegalKey(name,province), seen=new Map();
+  observed.forEach((o,order)=>{
+    const key=placeKey(o.name,provinceIdentity(o.provinceName));
+    if(!seen.has(key))seen.set(key,[]);seen.get(key).push({o,order});
+  });
+  const seenAs=entry=>placesOf(entry).flatMap(province=>seen.get(placeKey(entry.name,province))||[]).sort((a,b)=>a.order-b.order).map(({o})=>o);
   const consumed=new Set(), entries=official.map(entry=>{
     // A successor's former name is not proof that the former organization's
     // code now belongs to it. Only a current full name links the two sources.
-    const matches=observed.filter(o=>provinceIdentity(o.provinceName)===provinceIdentity(entry.provinceName)&&scopedLegalKey(o.name,o.provinceName)===scopedLegalKey(entry.name,entry.provinceName));
+    const matches=seenAs(entry);
     // Older project history cannot displace a more recent bound identity.
     const seedDate=entry.egpProof?.recordDecisionDate||'';
     const relevant=entry.eGpCode?matches.filter(o=>!seedDate||!o.egpProof?.recordDecisionDate||String(o.egpProof.recordDecisionDate)>=String(seedDate)):matches;
@@ -164,7 +184,7 @@ export function createOrganizationDirectory(data={}, observations=[]) {
     const qualified=unique(labels.concat(labels.map(label=>label+' '+province)));
     // Typing an old name also suggests the board that took it over. Suggestion
     // only: an exact old name still resolves to the old-name record.
-    const findable=unique(qualified.concat(array(entry.formerNames).map(name=>resolveKey(name)+' '+province)));
+    const findable=unique(qualified.concat(array(entry.formerNames).map(name=>resolveKey(name)+' '+province),servedBy(entry).map(place=>labels[0]+' '+provinceIdentity(place))));
     return {entry,labels:qualified,words:findable.map(l=>l.split(' ')),province,rank:boardRank(entry)};
   });
   const provinceIndex=new Map();
@@ -175,10 +195,13 @@ export function createOrganizationDirectory(data={}, observations=[]) {
   const inScope=(item,provinces)=>!provinces.length||provinces.some(p=>item.province===p||array(item.entry.provinceAliases).map(provinceIdentity).includes(p));
   function search({province='',query='',limit=20,officialOnly=false}={}) {
     const provinces=scopeNames(province),q=resolveKey(query),tokens=q.split(' ').filter(Boolean),candidates=scoped(provinces);
+    // Where all of a province's own boards are regional (Quảng Ninh, Phú Thọ),
+    // they still come before the ministry's board.
+    const provinceWide=candidates.some(i=>i.rank===0&&i.entry.status==='official'),rankIn=i=>i.rank===1&&!provinceWide?2.5:i.rank;
     const ranked=candidates.filter(i=>(!officialOnly||i.entry.status==='official')).map(i=>{
       const labels=i.labels;
       const score=!q?1:labels.some(l=>l===q)?100:labels.some(l=>l.startsWith(q))?80:i.words.some(words=>tokens.every(t=>words.some(w=>w.startsWith(t))))?50:0;
-      return {entry:i.entry,score,rank:i.rank};
+      return {entry:i.entry,score,rank:rankIn(i)};
     }).filter(i=>i.score).sort((a,b)=>b.score-a.score||(a.entry.status==='official'?0:1)-(b.entry.status==='official'?0:1)||a.rank-b.rank||a.entry.name.localeCompare(b.entry.name,'vi'));
     const total=ranked.length, count=Math.min(Math.max(Number(limit)||20,1),500);
     const officialCount=candidates.filter(i=>i.entry.status==='official').length;
