@@ -15,6 +15,7 @@ import { dateGate } from './lib/match-gate.js';
 import { matchesAreaCodes } from './lib/area-match.js';
 import { dateRangeFrom, firstStampMs } from './lib/core.js';
 import { runSelfCheck, sealReport, SELF_CHECK_KEY } from './lib/self-check.js';
+import { PLATFORM } from './lib/device.js';
 
 const $ = (id) => document.getElementById(id);
 const msg = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
@@ -202,7 +203,7 @@ async function loadLiveCanary(){
     const live=response.liveCanary||{},status=Object.hasOwn(LIVE_LABEL,live.status)?live.status:'UNKNOWN';
     $('live-status').className=`notice ${status==='GREEN'?'ok':status==='RED'?'error':''}`;
     $('live-status').textContent=`${LIVE_LABEL[status]}${live.reason?' · '+live.reason:''}`;
-    $('live-time').textContent=`Lần kiểm tra: ${live.checkedAt?new Date(live.checkedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'chưa có'} · Lịch kế tiếp: ${live.nextRunAt?new Date(live.nextRunAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'chưa xác định'} · Giờ Việt Nam`;
+    $('live-time').textContent=`Lần kiểm tra: ${live.checkedAt?new Date(live.checkedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'chưa có'} · Lịch kế tiếp: ${live.nextRunAt?new Date(live.nextRunAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):PLATFORM==='safari'?'không tự chạy trên iPad, iPhone — bấm nút dưới đây khi cần':'chưa xác định'} · Giờ Việt Nam`;
     $('live-cases').innerHTML=(live.cases||[]).map(item=>`<p><b>${esc(item.id)}</b> · ${esc(item.type)} · ${esc(item.status)}${item.reason?' — '+esc(item.reason):''}</p>`).join('');
     $('live-run').disabled=status==='RUNNING'||Boolean(state?.settings?.readOnlyMode);
     if(status==='RUNNING'&&!document.hidden)liveTimer=setTimeout(loadLiveCanary,3000);

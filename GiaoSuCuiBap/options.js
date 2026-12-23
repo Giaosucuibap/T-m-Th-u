@@ -1,5 +1,7 @@
 import {validateCriteria} from './lib/workspace.js';
 import {readBackupBytes,fileSizeText} from './lib/telegram-backup.js';
+import {PLATFORM} from './lib/device.js';
+import {autoScanOn} from './lib/pace.js';
 /* Giáo Sư Cùi Bắp — options.js : trang Cấu hình. */
 
 const ids = ['minPrice', 'maxPrice', 'minDaysToClose', 'reportMinScore', 'maxPagesHint', 'dailyTime',
@@ -39,6 +41,8 @@ async function load() {
   const s = (priv?.ok && priv.settings) ? priv.settings : (await msg('GET_STATE')).settings;
   ids.forEach((id) => { $(id).value = s[id] ?? ''; });
   checks.forEach((id) => { $(id).checked = Boolean(s[id]); });
+  // Bản Safari: hai ô quét tự động hiện đúng thứ đang chạy — tắt cho tới khi người dùng tự tích rồi bấm Lưu (lib/pace.js).
+  for (const id of ['autoScan', 'scanOnStartup']) $(id).checked = autoScanOn(s, id, PLATFORM === 'safari');
   lines.forEach((id) => { $(id).value = (s[id] || []).join('\n'); });
   texts.forEach((id) => { $(id).value = s[id] || ''; });
   selects.forEach((id) => { if ($(id)) $(id).value = String(s[id] || '3'); });
@@ -50,6 +54,7 @@ $('form').onsubmit = async (e) => {
   const p = {};
   ids.forEach((id) => { p[id] = id === 'dailyTime' ? $(id).value : Number($(id).value); });
   checks.forEach((id) => { p[id] = $(id).checked; });
+  if (PLATFORM === 'safari') p.autoScanChosen = true;
   lines.forEach((id) => { p[id] = $(id).value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean); });
   texts.forEach((id) => { p[id] = $(id).value.trim(); });
   selects.forEach((id) => { if ($(id)) p[id] = $(id).value; });

@@ -6,7 +6,8 @@
  *
  *  Chạy thử tái hiện được năm chỗ, mỗi chỗ một nhóm bài dưới đây:
  *    1. vừa mở trang đã dựng lại TOÀN BỘ kết quả lượt trước (2.000 kế hoạch: đứng 220 giây trên nhân Safari);
- *    2. vừa mở trang đã mở trang e-GP ở nền; bản Safari còn tải trang e-GP ngay lúc khởi động;
+ *    2. vừa mở trang đã mở trang e-GP ở nền; bản Safari còn tải trang e-GP ngay lúc khởi động, và máy có lưu bộ lọc
+ *       e-GP thì mở phần mềm là tự quét (hai ô quét tự động bật sẵn, viết cho Chrome trên máy tính);
  *    3. sau một lượt tra kế hoạch thì lần lượt mở tới 200 trang chi tiết (tests/doc-gia-theo-yeu-cau-4256);
  *    4. chọn gợi ý tỉnh bằng phím Enter là khởi động luôn một lượt tra cả tỉnh;
  *    5. bấm "Tra cứu" ngay sau khi chọn tỉnh thì cú bấm mất vì dòng chữ phía trên nút đổi số dòng.
@@ -21,7 +22,11 @@ import { pagedList, pageOf, patchItems, searchable } from '../GiaoSuCuiBap/lib/p
 import { sortOrder } from '../GiaoSuCuiBap/lib/table-sort.js';
 import { warmWhenChosen } from '../GiaoSuCuiBap/lib/warm-egp.js';
 import { enterToSearch } from '../GiaoSuCuiBap/lib/enter-search.js';
-import { sameThread, stillViewing, waitForQuiet } from '../GiaoSuCuiBap/lib/pace.js';
+import { sameThread, stillViewing, waitForQuiet, autoScanOn } from '../GiaoSuCuiBap/lib/pace.js';
+import { createLiveCanaryRuntime, CANARY_ALARM } from '../GiaoSuCuiBap/lib/live-canary.js';
+import { createRivalRuntime } from '../GiaoSuCuiBap/lib/runtime-rivals.js';
+import { buildSafeBackupState, buildSafeBackupStateInSteps } from '../GiaoSuCuiBap/lib/backup.js';
+import { DEFAULT_SETTINGS } from '../GiaoSuCuiBap/lib/core.js';
 import { createQueryRuntime } from '../GiaoSuCuiBap/lib/runtime-query.js';
 import { createWardPicker } from '../GiaoSuCuiBap/ward-picker.js';
 
@@ -213,6 +218,64 @@ test('bản Safari: khởi động hỏi dấu đó TRƯỚC khi thử khung, v�
   assert.match(boot, /if \(frameKnownGood\(\)\) \{[^\n]*\n\s*hub\.timing\.egpLater = true;\n\s*recheckFirstFrame\(background\);[\s\S]{0,260}?return;\n\s*\}/);
   assert.match(boot, /rememberFrame\(mode\.ok\);/);
   assert.equal((read('safari/src/40-egp.js').match(/rememberFrame\(false\)/g) || []).length, 2);
+});
+
+test('quét tự động: Chrome theo Cấu hình như cũ; bản Safari tắt cho tới khi người dùng TỰ CHỌN trên chính máy đó', () => {
+  assert.equal(DEFAULT_SETTINGS.autoScan, true); assert.equal(DEFAULT_SETTINGS.scanOnStartup, true); assert.equal(DEFAULT_SETTINGS.autoScanChosen, false);
+  for (const key of ['autoScan', 'scanOnStartup']) {
+    assert.equal(autoScanOn(DEFAULT_SETTINGS, key, false), true, 'Chrome: bật sẵn như trước'); assert.equal(autoScanOn({ ...DEFAULT_SETTINGS, [key]: false }, key, false), false);
+    assert.equal(autoScanOn(DEFAULT_SETTINGS, key, true), false, 'Safari: chưa ai chọn thì không tự chạy');
+    assert.equal(autoScanOn({ ...DEFAULT_SETTINGS, autoScanChosen: true }, key, true), true); assert.equal(autoScanOn({ ...DEFAULT_SETTINGS, autoScanChosen: true, [key]: false }, key, true), false);
+    assert.equal(autoScanOn(undefined, key, true), false);
+  }
+  // Trang Cấu hình trên Safari hiện đúng thứ đang chạy, và bấm Lưu là tự chọn. Mọi chỗ tự quét trong phần nền đều hỏi hàm này.
+  const options = read('GiaoSuCuiBap/options.js'), background = read('GiaoSuCuiBap/background.js');
+  assert.match(options, /for \(const id of \['autoScan', 'scanOnStartup'\]\) \$\(id\)\.checked = autoScanOn\(s, id, PLATFORM === 'safari'\);/);
+  assert.match(options, /if \(PLATFORM === 'safari'\) p\.autoScanChosen = true;/);
+  assert.doesNotMatch(background, /settings\.(?:autoScan|scanOnStartup)\b/, 'không chỗ nào đọc thẳng hai ô này');
+  assert.equal((background.match(/startScan\('(?:scheduled|startup)'\)/g) || []).length, 2);
+  assert.match(background, /if\(alarm\.name===DAILY_ALARM\)\{if\(autoScanOn\(\(await readSafetyState\(\)\)\.settings\)\)await startScan\('scheduled'\);\}/);
+});
+
+test('phép kiểm tra e-GP hằng tuần không tự chạy trên bản Safari — kể cả lượt lỡ giờ lúc mở phần mềm ban đêm; bấm tay vẫn chạy', async () => {
+  const night = Date.parse('2026-12-22T18:30:00.000Z');                                 // 01:30 sáng thứ Tư giờ Việt Nam: trong khung 0–5 giờ
+  for (const safari of [true, false]) {
+    const alarms = new Map([[CANARY_ALARM, { when: 1 }]]); let state = { settings: {}, canaryConfig: {}, liveCanary: { status: 'UNKNOWN', cases: [], nextRunAt: '2026-12-20T19:00:00.000Z' } }, loaded = 0;
+    const runtime = createLiveCanaryRuntime({ automatic: () => !safari, getState: async () => structuredClone(state), save: async (patch) => { state = { ...state, ...structuredClone(patch) }; }, now: () => night, version: '0',
+      alarms: { create: async (name, value) => { alarms.set(name, value); }, clear: async (name) => alarms.delete(name) }, loadCases: async () => { loaded++; throw new Error('dừng ở đây là đủ biết đã bắt đầu chạy'); },
+      runProbe: async () => ({}), readOpening: async () => null, fetchProvinces: async () => [], stopScans: async () => {}, sourceDigest: async () => 'x', notify: async () => ({ ok: false }) });
+    await runtime.hydrate(); for (let i = 0; i < 5; i++) await tick();
+    assert.equal(loaded, safari ? 0 : 1, safari ? 'Safari: mở phần mềm không tự kiểm tra' : 'Chrome: chạy bù như cũ');
+    if (!safari) continue;
+    assert.equal(alarms.has(CANARY_ALARM), false, 'báo thức cũ bị gỡ'); assert.equal(state.liveCanary.nextRunAt, null, 'không ghi một lịch đã bỏ');
+    alarms.set(CANARY_ALARM, { when: 1 }); assert.equal(await runtime.onAlarm({ name: CANARY_ALARM }), true); assert.equal(loaded, 0); assert.equal(alarms.has(CANARY_ALARM), false);
+    await runtime.run({ trigger: 'manual', wait: true }); assert.equal(loaded, 1, 'người dùng bấm thì chạy');
+  }
+  assert.match(read('GiaoSuCuiBap/background.js'), /createLiveCanaryRuntime\(\{automatic:\(\)=>!sameThread\(\),/);
+  assert.match(read('GiaoSuCuiBap/diagnostics.js'), /PLATFORM==='safari'\?'không tự chạy trên iPad, iPhone — bấm nút dưới đây khi cần':'chưa xác định'/, 'trang Chẩn đoán nói rõ vì sao không có lịch');
+});
+
+test('theo dõi đối thủ: lượt TỰ chạy chờ ngơi tay trước MỖI đối thủ rồi mới xét có ai đang tra; người dùng bấm "Tra e-GP" thì không chờ', async () => {
+  for (const force of [false, true]) {
+    const order = []; let state = { settings: {}, observations: [], watchedRivals: [{ taxCode: '5800000111', name: 'A' }, { taxCode: '5800000222', name: 'B' }], rivalWatch: null }, started = 0;
+    const runtime = createRivalRuntime({ getState: async () => state, save: async (patch) => { state = { ...state, ...patch }; }, withLock: async (fn) => fn(), KEYS: { watchedRivals: 'watchedRivals', rivalWatch: 'rivalWatch' },
+      sendTelegram: async () => ({ ok: true }), escapeHtml: String, quiet: async () => { order.push('chờ'); }, blocked: async () => { order.push('xét'); return false; },
+      startWinnerLookup: async ({ taxCode }) => { order.push(taxCode); return { ok: true, lookup: { id: `lk-${++started}` } }; }, readLookup: async () => ({ id: `lk-${started}`, status: 'SUCCESS', packages: [] }), sleep: async () => {}, pollMs: 0, maxPolls: 3 });
+    assert.equal((await runtime.sweep({ force })).checked, 2);
+    assert.deepEqual(order, force ? ['xét', '5800000111', 'xét', '5800000222'] : ['chờ', 'xét', '5800000111', 'chờ', 'xét', '5800000222']);
+  }
+  assert.match(read('GiaoSuCuiBap/background.js'), /quiet:\(\)=>waitForQuiet\(\{quietMs:20_000,maxMs:600_000\}\),\n\s*notify:/);
+});
+
+test('sao lưu Telegram: lúc mở phần mềm chờ ngơi tay; đóng gói từng cụm có nhường luồng mà tệp giống hệt từng ký tự', async () => {
+  assert.match(read('GiaoSuCuiBap/background.js'), /void waitForQuiet\(\{quietMs:5_000,maxMs:600_000\}\)\.then\(\(\)=>backupRuntime\.run\(\)\)\.catch\(\(\)=>\{\}\);/);
+  assert.match(read('GiaoSuCuiBap/lib/runtime-export.js'), /const exportState=await buildSafeBackupStateInSteps\(s,cleanTemplates,DEFAULT_SETTINGS\);/);
+  const tenders = Array.from({ length: 1050 }, (_, i) => ({ key: `IB25${String(i).padStart(8, '0')}`, notifyNo: `IB25${String(i).padStart(8, '0')}`, bidName: `Gói ${i}`, bidPrice: i * 1e6, token: 'bí mật' }));
+  const participations = Array.from({ length: 900 }, (_, i) => ({ key: `IB25${i}`, notifyNo: `IB25${i}`, taxCode: '5800000111', contractorName: `Nhà thầu ${i}` }));
+  for (const state of [{ tenders, participations, settings: { ...DEFAULT_SETTINGS }, runs: [], hunts: [], savedSearches: [] }, { tenders: null, participations: 'hỏng' }, {}, undefined]) {
+    let yielded = 0; const whole = JSON.stringify(buildSafeBackupState(state, {}, DEFAULT_SETTINGS)), steps = JSON.stringify(await buildSafeBackupStateInSteps(state, {}, DEFAULT_SETTINGS, { breathe: async () => { yielded++; } }));
+    assert.equal(steps, whole); assert.equal(yielded, state?.tenders?.length ? 2 + 2 + 1 : 1);
+  }
 });
 
 /* ------------------------------------------------ 3. việc phụ chờ người dùng ngơi tay (Safari) */

@@ -1,10 +1,10 @@
 # Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, viết cho người dùng đọc.
 # Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
 Vào Kế hoạch, Mở thầu, Trúng thầu không còn treo máy: chỉ dựng phần đang xem, có nút sang trang và ô lọc nhanh.
-Chưa chọn gì thì không tự chạy: trang e-GP chỉ tải khi anh bấm tra cứu.
+Chưa chọn gì thì không tự chạy: trang e-GP chỉ tải khi anh bấm tra cứu; quét tự động lúc mở phần mềm nay tắt sẵn.
 Phím Xong ở ô tỉnh chỉ chọn tỉnh, không còn tự khởi động lượt tra cả tỉnh.
 Kế hoạch: có danh sách ngay, tự đọc giá 10 kế hoạch mới nhất. Kế hoạch ghi "Chưa đọc giá" chưa cộng vào tổng; bấm "Đọc hết" để đọc nốt.
 Đang chạm, đang cuộn thì phần chạy ngầm chờ; sang trang khác thì phần đọc giá dừng hẳn.
 Lượt tra đầu tiên sau khi mở phần mềm lâu hơn trước một chút, vì lúc đó trang e-GP mới tải.
-Mở nhanh hơn: phần mềm chạy ngay từ bản lưu sẵn trong máy, không chờ tải lại từ GitHub. Cần đổi sang dấu trang đời 2 một lần: Tuỳ chọn › Mở nhanh hơn.
-Dấu trang đang dùng vẫn chạy như cũ. Quay về bản trước bằng một nút ở Tuỳ chọn › Phiên bản.
+Muốn quét tự động mỗi ngày như trước thì bật ở Cấu hình › Lịch chạy. Bộ săn anh tự đặt giờ vẫn chạy như cũ.
+Dấu trang đang dùng vẫn chạy; muốn mở nhanh hơn thì đổi sang dấu trang đời 2 ở Tuỳ chọn. Quay về bản trước ở Tuỳ chọn › Phiên bản.

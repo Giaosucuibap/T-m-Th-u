@@ -26,6 +26,15 @@ const pace = () => { const p = globalThis.__GSCB_PACE__; return p && typeof p.qu
 /** Trang e-GP có chạy chung luồng với giao diện không (bản Safari)? */
 export const sameThread = () => Boolean(pace());
 
+/**
+ * Quét hằng ngày ('autoScan') và quét bù lúc mở phần mềm ('scanOnStartup') có được TỰ chạy không.
+ * Hai ô này bật sẵn vì viết cho Chrome trên máy tính: trang e-GP nằm ở tab nền riêng, không ai thấy phiền. Trên Safari, "lúc mở" là mỗi lần
+ * chạm vào Cùi Bắp, và lượt quét chiếm luôn màn hình — máy có lưu bộ lọc e-GP thì vừa mở ra đã tự tải trang e-GP và gửi 4 yêu cầu tìm khi
+ * người dùng chưa chọn gì (đo 23/12/2026). Nên ở đó chỉ chạy khi người dùng đã TỰ CHỌN hai ô này trên chính máy ấy (trang Cấu hình ghi
+ * autoScanChosen lúc bấm Lưu). `shared`: trang Cấu hình không ở khung nền nên tự truyền vào.
+ */
+export const autoScanOn = (settings, key = 'autoScan', shared = sameThread()) => Boolean(settings?.[key]) && (!shared || settings.autoScanChosen === true);
+
 /** Người dùng còn đang xem trang `page` không? Trên Chrome không biết được nên coi như còn. */
 export function stillViewing(page) {
   const p = pace();

@@ -65,6 +65,8 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 >   đứng tới 3 phút 40 giây. Nay chỉ dựng phần đang xem (0,3 giây), có nút **← Trước / Tiếp →** và ô **Lọc nhanh** tìm trên cả danh sách.
 > - **Chưa chọn gì thì không có gì chạy.** Trang e-GP chỉ tải khi anh bấm **Tra cứu**. Vì vậy lượt tra đầu tiên sau khi mở phần mềm lâu hơn
 >   trước một chút (chờ trang e-GP tải); các lượt sau như cũ.
+> - **Quét tự động lúc mở phần mềm nay tắt sẵn trên iPad.** Trước đây máy có lưu bộ lọc e-GP thì vừa mở Cùi Bắp là tự quét. Muốn quét mỗi
+>   ngày thì bật lại ở **Cấu hình › Lịch chạy**. Bộ săn anh tự đặt giờ vẫn chạy, nhưng chờ anh ngơi tay 20 giây.
 > - **Phím "Xong" trên bàn phím chỉ chọn tỉnh**, không còn tự khởi động lượt tra cả tỉnh. Muốn tra thì bấm nút **Tra cứu trên e-GP**.
 > - **Giá từng gói đọc theo yêu cầu.** Tra xong là có danh sách ngay; phần mềm tự đọc giá 10 kế hoạch mới phê duyệt nhất, từng cái một,
 >   và chờ khi anh đang chạm hay cuộn. Kế hoạch còn lại mang nhãn **"Chưa đọc giá"** và **chưa cộng vào tổng giá**: bấm **Đọc giá trang

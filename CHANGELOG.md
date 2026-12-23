@@ -20,7 +20,7 @@ Chạy thử tái hiện được lỗi trên cả hai loại máy. Quãng màn 
 
 Trang nào cũng tự mở một trang e-GP dù chưa chọn gì; nay là 0.
 
-### Sửa — năm nguyên nhân cộng lại
+### Sửa — sáu nguyên nhân cộng lại
 
 1. **Vừa mở trang đã dựng lại toàn bộ kết quả lượt trước**, mỗi kế hoạch một bảng. Nay năm trang tra cứu chỉ dựng phần đang xem (Kế
    hoạch, Mở thầu: 20 mục, máy cảm ứng 10; ba trang kia 50 / 25), có nút sang trang và ô **lọc nhanh trên cả danh sách**. Bấm tiêu đề cột
@@ -29,19 +29,26 @@ Trang nào cũng tự mở một trang e-GP dù chưa chọn gì; nay là 0.
    bấy lâu. Nay mở màn hình thì không mở trang e-GP nào. Máy tính: chọn xong một tiêu chí mới mở sẵn. iPad, iPhone: chỉ tải khi bấm tra cứu; lần mở
    phần mềm đầu tiên trên máy vẫn thử một lần rồi nhớ kết quả 30 ngày (trang e-GP hỏng hay đổi giao diện thì quên ngay, lần sau thử lại).
    (`lib/warm-egp.js`, `safari/src/90-main.js`)
-3. **Tra xong kế hoạch thì tự mở lần lượt tới 200 trang chi tiết để lấy giá**, sang trang khác vẫn chạy. Đo với trang e-GP giả lập bận 1,2
+3. **Mở phần mềm trên iPad là tự quét e-GP**, nếu máy có lưu bộ lọc e-GP và 18 giờ qua chưa quét. Hai ô "Quét mỗi ngày" và "Quét bù khi mở"
+   ở Cấu hình bật sẵn vì viết cho Chrome trên máy tính; trên iPad "lúc mở" là mỗi lần chạm vào Cùi Bắp. Đo trên máy có kho 3.000 gói: tự
+   tải trang e-GP, gửi 4 yêu cầu tìm, màn hình đứng 13–22% của 15 giây đầu, từng nhịp tới 0,71 giây; nay không tải, không gửi gì, đứng 1%,
+   dài nhất 0,10 giây. Trên iPad, iPhone hai ô này tắt cho tới khi người dùng tự bật, và phép kiểm tra e-GP hằng tuần (25 truy vấn) không còn tự chạy. (`autoScanOn` trong `lib/pace.js`)
+4. **Tra xong kế hoạch thì tự mở lần lượt tới 200 trang chi tiết để lấy giá**, sang trang khác vẫn chạy. Đo với trang e-GP giả lập bận 1,2
    giây mỗi lần mở: sau lượt tra màn hình đứng 96% thời gian, sang trang khác vẫn 91%. Nay chỉ tự đọc các kế hoạch mới phê duyệt nhất (máy
    tính 20, iPad 10); trên iPad đọc từng trang một, nghỉ giữa hai trang, chờ khi người dùng đang chạm hay cuộn, và thôi hẳn khi rời trang.
    Cùng phép đo: 58% trong lúc đọc 10 kế hoạch (từng nhịp dưới 0,35 giây) rồi về 0; sang trang khác là 0%.
-4. **Chọn gợi ý tỉnh bằng phím Enter (phím "Xong" trên iPad) là khởi động luôn một lượt tra cả tỉnh** ở trang Kế hoạch, Trúng thầu, Địa
+5. **Chọn gợi ý tỉnh bằng phím Enter (phím "Xong" trên iPad) là khởi động luôn một lượt tra cả tỉnh** ở trang Kế hoạch, Trúng thầu, Địa
    bàn — lỗi có từ 4.23.0, và đúng là "tự chạy khi chưa chọn Ban". Nay Enter ở ô gợi ý chỉ chọn. Ô gõ tự do: Enter là tra trên máy tính,
    trên máy cảm ứng chỉ cất bàn phím.
-5. **Bấm "Tra cứu" ngay sau khi chọn tỉnh thì cú bấm có lúc mất**, vì dòng chữ dưới ô xã/phường đổi số dòng làm nút xê đi.
+6. **Bấm "Tra cứu" ngay sau khi chọn tỉnh thì cú bấm có lúc mất**, vì dòng chữ dưới ô xã/phường đổi số dòng làm nút xê đi.
 
 Kèm theo:
 - Trang Kế hoạch hiện số liệu nhanh hơn trên máy có kho 5.000 gói: 1,85 → 1,04 giây; Trúng thầu 3,43 → 1,27 giây (các lệnh lúc mở trang
   không còn đọc cả kho gói).
-- Lượt chạy theo giờ hẹn trên iPad chờ người dùng ngơi tay 20 giây rồi mới bắt đầu (lượt lỡ giờ trước đây chạy ngay lúc mở phần mềm).
+- Lượt chạy theo giờ hẹn trên iPad chờ người dùng ngơi tay 20 giây rồi mới bắt đầu (lượt lỡ giờ trước đây chạy ngay lúc mở phần mềm). Lượt
+  tự kiểm tra các đối thủ đang theo dõi chờ lại trước mỗi đối thủ.
+- Sao lưu tự động lên Telegram trên iPad không còn chen vào lúc vừa mở phần mềm: chờ ngơi tay 5 giây, đóng gói từng cụm. Kho 5.000 gói:
+  nhịp khựng dài nhất 0,68 → 0,09 giây; nội dung tệp giống hệt.
 - Tên kế hoạch không còn trắng chữ khi rê chuột.
 
 ### Thay đổi cách dùng — cần biết
@@ -53,17 +60,19 @@ Kèm theo:
 - Mở lại trang có dòng *"Kết quả lượt tra trước · … Không có gì đang chạy"*.
 - iPad, iPhone: từ lần mở thứ hai thanh trên cùng ghi "Sẵn sàng" thay cho "Đã nối e-GP" cho tới lượt tra đầu tiên. **Lượt tra đầu tiên vì
   thế lâu hơn trước**, bằng đúng thời gian tải trang e-GP (lúc đó mới tải); các lượt sau như cũ.
+- **iPad, iPhone: quét tự động tắt sẵn.** Muốn quét mỗi ngày hay quét bù khi mở thì bật ở *Cấu hình › Lịch chạy*; phần mềm chờ ngơi tay 20 giây
+  rồi mới quét. Bộ săn người dùng tự đặt giờ vẫn chạy như cũ. Máy tính không đổi.
 - iPad, iPhone: biên bản mở thầu đọc từng gói một thay vì hai gói cùng lúc — chậm hơn, đổi lại màn hình không đứng.
 - Bộ săn kế hoạch chạy trên iPad mỗi lượt đọc giá tối đa 10 kế hoạch mới nhất; trên Chrome giữ mức cũ 200.
 
 ### Kiểm thử
 
-- 34 bài đơn vị mới (`tests/khong-treo-4256`, `tests/doc-gia-theo-yeu-cau-4256` và hai bài thêm vào tệp cũ). Phá mã có chủ ý 39 chỗ: 38 chỗ bài
+- 39 bài đơn vị mới (`tests/khong-treo-4256`, `tests/doc-gia-theo-yeu-cau-4256` và hai bài thêm vào tệp cũ). Phá mã có chủ ý 50 chỗ: 49 chỗ bài
   kiểm bắt được, chỗ còn lại không làm đổi hành vi.
 - `tools/test/khong-treo.mjs` (Chromium, chạy trên CI): nạp kết quả cũ cỡ lớn, đo màn hình đứng, đếm tab e-GP, đi đúng đường người dùng.
   Chạy trên 4.25.5 thì hỏng 11/12 bước, trên bản này đạt 12/12.
 - Kịch bản Safari mới (cuối `tools/test/safari-app.mjs`): cùng việc đó trên nhân Safari cỡ iPad, với trang e-GP giả lập nặng; thêm phần mất mạng
-  đúng lúc tra lượt đầu rồi có mạng lại.
+  đúng lúc tra lượt đầu rồi có mạng lại, và mở phần mềm trên máy đã dùng lâu (có bộ lọc, lượt quét cũ, báo thức quá hạn).
 - Trường hợp nặng nhất phần mềm cho phép (e-GP trả 2.000 kế hoạch) trên nhân Safari: lấy danh sách 55 giây, quãng đứng dài nhất 0,14 giây;
   đọc giá 0,16 giây; lần lọc nhanh đầu tiên 0,42 giây.
 - `tools/test/mock-egp.mjs`: thêm `cpu=N` (trang e-GP bận N mili-giây), `plandetail` (trang chi tiết kế hoạch), `plans=N`.

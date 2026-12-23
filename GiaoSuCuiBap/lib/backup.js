@@ -246,3 +246,22 @@ export function buildSafeBackupState(state = {}, cleanTemplates = {}, defaults =
   };
   return payload;
 }
+
+/**
+ * Như buildSafeBackupState nhưng làm từng cụm rồi nhường luồng (4.25.6): kho 5.000 gói làm một hơi mất 0,2–0,5 giây, và bản Safari làm việc
+ * này trên đúng luồng của giao diện. Kết quả giống hệt, kể cả thứ tự khoá — dấu vân sao lưu tính trên chuỗi JSON.
+ */
+export async function buildSafeBackupStateInSteps(state = {}, cleanTemplates = {}, defaults = {}, { step = 400, breathe = () => new Promise((resolve) => setTimeout(resolve, 0)) } = {}) {
+  const inSteps = async (rows, most, clean) => {
+    const list = (Array.isArray(rows) ? rows : []).slice(0, most), out = [];
+    for (let i = 0; i < list.length; i += step) {
+      if (i) await breathe();
+      for (const row of list.slice(i, i + step)) out.push(clean(row));
+    }
+    return out;
+  };
+  const tenders = await inSteps(state.tenders, 10000, safeTenderForBackup);
+  const participations = await inSteps(state.participations, 30000, safeParticipationForBackup);
+  await breathe();
+  return { ...buildSafeBackupState({ ...state, tenders: [], participations: [] }, cleanTemplates, defaults), tenders, participations };
+}

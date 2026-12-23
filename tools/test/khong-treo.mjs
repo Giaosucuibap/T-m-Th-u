@@ -183,7 +183,9 @@ try {
   results.push(false); console.log(`  HỎNG kịch bản dừng giữa chừng: ${String(error?.stack || error).slice(0, 900)}`);
 } finally {
   const gone = new Promise((resolve) => browser.once('exit', resolve)); browser.kill(); await Promise.race([gone, sleep(5000)]);
-  fs.rmSync(UD, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  // Tiến trình con của Chromium còn ghi vào hồ sơ tạm một lúc sau khi tiến trình chính đã tắt (ENOTEMPTY). maxRetries của rmSync không chữa được: nó chỉ
+  // thử lại việc xoá thư mục, không xoá tệp vừa sinh thêm. Dọn lại từ đầu, và dọn không hết thì cũng không được làm đỏ bài đo.
+  for (let i = 0; i < 12; i++) { try { fs.rmSync(UD, { recursive: true, force: true }); break; } catch { await sleep(250); } }
 }
 const failed = results.filter((ok) => !ok).length;
 console.log(`\nVào trang không treo, chưa chọn gì thì không tự chạy: ĐẠT ${results.length - failed}/${results.length}`);

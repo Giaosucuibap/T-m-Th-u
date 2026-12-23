@@ -7,6 +7,9 @@
  * ========================================================================== */
 import { backupDecision, backupFingerprint, backupCaption, backupReasonText, packBackup, fileSizeText, BACKUP_STATE_KEY } from './telegram-backup.js';
 
+/** Nhường luồng một nhịp giữa hai bước nặng: bản Safari đóng gói cả kho ngay trên luồng của giao diện (4.25.6). */
+const breathe = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 export function createBackupRuntime({ getState, local, backupObject, sendDocument, now = () => Date.now() }) {
   let running = null;
 
@@ -27,7 +30,9 @@ export function createBackupRuntime({ getState, local, backupObject, sendDocumen
     if (!early.send) return { ok: false, skipped: true, reason: early.reason, message: backupReasonText(early.reason), last };
 
     const payload = await backupObject();
+    await breathe();
     const fingerprint = backupFingerprint(payload);
+    await breathe();
     const decision = backupDecision({ ...base, fingerprint });
     const stamp = new Date(now()).toISOString();
     if (!decision.send) {

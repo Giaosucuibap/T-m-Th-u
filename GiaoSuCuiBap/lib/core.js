@@ -30,6 +30,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   dailyTime: '06:05',
   autoScan: true,
   scanOnStartup: true,
+  // Bản Safari: người dùng đã tự chọn hai ô quét tự động ở trên trên chính máy này (4.25.6, autoScanOn trong lib/pace.js).
+  autoScanChosen: false,
   scanTimeoutSeconds: 75,
   autoExportMobileReport: false,
   openScheduledTabActive: false,

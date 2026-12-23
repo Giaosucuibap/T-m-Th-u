@@ -1,7 +1,7 @@
 import { EGP_HOSTS, EGP_TAB_PATTERNS, isEgpOrigin } from './lib/egp-host.js';
 import { createDirectoryRuntime } from './lib/runtime-directory.js';
 import { createPlanDetailReader } from './lib/plan-detail-reader.js';
-import { sameThread, stillViewing, waitForQuiet } from './lib/pace.js';
+import { sameThread, stillViewing, waitForQuiet, autoScanOn } from './lib/pace.js';
 import { parseInvestorFilter } from './lib/investor-filter.js';
 import { explainDiscount, PRICE_BASIS_SOURCE } from './lib/provenance.js';
 import { investorScopes, lookupBatch, batchTask, batchHasNext, provinceEvidence, enrichProvince, batchCoverage } from './lib/investor-query-plan.js';
@@ -632,7 +632,7 @@ async function ensureDailyAlarm(){
   const s=await getState();
   await chrome.alarms.clear(DAILY_ALARM);
   if(s.settings.readOnlyMode){await chrome.alarms.clear(DEADLINE_ALARM);await ensureHuntAlarms([]);return;}
-  if(s.settings.autoScan)await chrome.alarms.create(DAILY_ALARM,{when:nextDailyTime(s.settings.dailyTime),periodInMinutes:1440});
+  if(autoScanOn(s.settings))await chrome.alarms.create(DAILY_ALARM,{when:nextDailyTime(s.settings.dailyTime),periodInMinutes:1440});
   await chrome.alarms.create(DEADLINE_ALARM,{periodInMinutes:30});
   await ensureHuntAlarms(s.hunts);
   await ensureBulletinAlarm(s);
@@ -3785,7 +3785,7 @@ async function handleJobTimeout(id){
 
 const nativeAgent=createNativeAgent({runtime:chrome.runtime});
 const queryRuntime=createQueryRuntime({getState:()=>readQueryControlState(chrome.storage.local),tabs:chrome.tabs,sendToTab:(...args)=>sendToTab(...args),waitForTab,routeResults:(...args)=>routeKqlcntResults(...args),routeDone:(...args)=>routeKqlcntDone(...args),markCacheHit});
-const liveCanaryRuntime=createLiveCanaryRuntime({getState:readLookupState,readStatus:readHealthState,save,runProbe:(...args)=>queryRuntime.runProbe(...args),readOpening,fetchProvinces,stopScans:stopScansForSchema,alarms:chrome.alarms,loadCases:async()=>(await fetch(chrome.runtime.getURL('data/live-canary-cases.json'))).json(),sourceDigest:()=>canarySourceDigest(async file=>(await fetch(chrome.runtime.getURL(file))).arrayBuffer(),crypto),version:chrome.runtime.getManifest().version,
+const liveCanaryRuntime=createLiveCanaryRuntime({automatic:()=>!sameThread(),getState:readLookupState,readStatus:readHealthState,save,runProbe:(...args)=>queryRuntime.runProbe(...args),readOpening,fetchProvinces,stopScans:stopScansForSchema,alarms:chrome.alarms,loadCases:async()=>(await fetch(chrome.runtime.getURL('data/live-canary-cases.json'))).json(),sourceDigest:()=>canarySourceDigest(async file=>(await fetch(chrome.runtime.getURL(file))).arrayBuffer(),crypto),version:chrome.runtime.getManifest().version,
   // Báo ĐỎ/hồi phục qua Telegram khi người dùng đã bật Telegram (4.17.0).
   notify:async text=>{const s=await getState();if(!s.settings.telegramEnabled||s.settings.readOnlyMode)return {ok:false,message:'Chưa bật gửi Telegram trong Cấu hình.'};return sendTelegram(s.settings,text,{kind:'canary'});}});
 const ingestRuntime=createIngestRuntime({getState:(...args)=>getState(...args),save:(...args)=>save(...args),scoredWithGate:(...args)=>scoredWithGate(...args),publicFilterCriteria:(...args)=>publicFilterCriteria(...args),KEYS,withLock});
@@ -3831,6 +3831,7 @@ const rivalRuntime=createRivalRuntime({getState:(...a)=>getState(...a),save:(...
   sendTelegram:(...a)=>sendTelegram(...a),escapeHtml:(...a)=>escapeHtml(...a),startWinnerLookup:(...a)=>startWinnerLookup(...a),
   readLookup:async()=>(await appStorage.get({[KEYS.winnerLookup]:null}))[KEYS.winnerLookup],flushObservations:()=>flushObservations(),
   blocked:async()=>Boolean(schemaIsRed(await readSafetyState())||activeListJob(await readQueryControlState(chrome.storage.local))||bbmtWaiter),
+  quiet:()=>waitForQuiet({quietMs:20_000,maxMs:600_000}),
   notify:({title,message})=>chrome.notifications.create({type:'basic',iconUrl:'icons/icon128.png',title,message}).catch(()=>{})});
 // 4.22.0 — bản đọc E-HSMT do trợ lý AI của người dùng trả về (phần mềm không tự gọi AI).
 const hsmtRuntime=createHsmtRuntime({getState:(...a)=>getState(...a),save:(...a)=>save(...a),withLock:(...a)=>withLock(...a),KEYS});
@@ -3875,10 +3876,12 @@ chrome.runtime.onStartup.addListener(async()=>{
   void maybeSendBulletin().catch(()=>{});
   // Trạm săn: ghi khoảng Chrome/máy không chạy, xếp chạy bù lượt săn lỡ giờ, nhắn Telegram.
   void huntRuntime.heartbeat({startup:true}).catch(()=>{});
-  // Sao lưu tự động: mở máy sau hơn một ngày thì gửi bù ngay, không chờ nhịp 30 phút.
-  void backupRuntime.run().catch(()=>{});
+  // Sao lưu tự động: mở máy sau hơn một ngày thì gửi bù ngay, không chờ nhịp 30 phút (bản Safari: chờ ngơi tay 5 giây).
+  void waitForQuiet({quietMs:5_000,maxMs:600_000}).then(()=>backupRuntime.run()).catch(()=>{});
+  if(!autoScanOn((await readSafetyState()).settings,'scanOnStartup'))return;
+  await waitForQuiet({quietMs:20_000,maxMs:600_000});      // bản Safari: không quét chen vào lúc người dùng vừa mở phần mềm và đang bấm
   const s=await getState();
-  if(!s.settings.scanOnStartup||!s.template)return;
+  if(!s.template)return;
   const now=Date.now();
   const lastSuccess=s.runs.find(r=>r.status==='SUCCESS');
   const lastPartial=s.runs.find(r=>r.status==='PARTIAL');
@@ -3897,7 +3900,7 @@ chrome.alarms.onAlarm.addListener(async alarm=>{
   if(await liveCanaryRuntime.onAlarm(alarm))return;
   if(await historyRuntime.onAlarm(alarm))return;
   if(!alarm.name.startsWith(TIMEOUT_PREFIX)&&(await readSafetyState()).settings.readOnlyMode)return;
-  if(alarm.name===DAILY_ALARM)await startScan('scheduled');
+  if(alarm.name===DAILY_ALARM){if(autoScanOn((await readSafetyState()).settings))await startScan('scheduled');}
   else if(alarm.name===DEADLINE_ALARM){await huntRuntime.heartbeat().catch(()=>{});await reviewDeadlines();void backupRuntime.run().catch(()=>{});
     // Đối thủ đang theo dõi: so kho với lần xem trước; đến lượt (mỗi ngày một lần) thì tra e-GP các gói họ đã trúng.
     void rivalRuntime.evaluate().then(()=>rivalRuntime.sweep()).catch(()=>{});}

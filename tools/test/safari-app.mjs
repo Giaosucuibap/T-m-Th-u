@@ -2204,6 +2204,36 @@ numbered('VÀO TRANG KHÔNG ĐƯỢC TREO, CHƯA CHỌN GÌ THÌ KHÔNG ĐƯỢC
       const st = await s.state(); assert.equal(typeof st.timing.egp, 'number'); assert.equal(Boolean(st.timing.egpLater), false); assert.equal(st.mode.mode, 'frame');
     });
   });
+  /* Máy đã dùng lâu: có bộ lọc e-GP đã lưu, chưa quét trong 18 giờ, báo thức hằng ngày quá hạn. Hai ô quét tự động bật sẵn (viết cho Chrome trên máy
+     tính), nên tới 4.25.5 vừa mở phần mềm là tự tải trang e-GP và gửi 4 yêu cầu tìm khi người dùng chưa chọn gì. */
+  await session({ chaos: 'autoload,cpu=800', label: 'khong-treo-tu-quet', opts: OPT }, async (s) => {
+    const store = (keys) => s.wk.exec('const W = window.__GSCB_SAFARI__._hub.ui.currentFrame().contentWindow; return W.chrome.storage.local.get(arguments[0]);', [keys]);
+    const pages = () => (s.mockLog().match(/\[mock\] PAGE host/g) || []).length, asked = () => (s.mockLog().match(/\[mock\] SEARCH/g) || []).length;
+    // Sổ các lượt quét nằm trong kho gói (IndexedDB), không nằm ở chrome.storage: hỏi qua phần nền.
+    const scans = async () => { const r = await s.send('GET_STATE', {}); return { now: r?.activeRun || null, done: (r?.runs || []).filter((run) => ['startup', 'scheduled'].includes(run.mode)) }; };
+    /** Đóng qua đêm rồi mở lại: mọi báo thức đã lưu đều quá hạn. */
+    const reopen = async () => {
+      await s.wk.exec('const h = window.__GSCB_SAFARI__._hub; const a = JSON.parse(h.store.getMeta("alarms") || "[]").map((x) => ({ ...x, scheduledTime: Date.now() - 3600000 })); h.alarms.stop(); return h.store.setMeta("alarms", JSON.stringify(a)).then(() => true);');
+      await s.wk.goto(START_URL); await sleep(1800); const before = { pages: pages(), asked: asked() }; await s.tap(); await s.ready(); return before;
+    };
+    await step('Mở phần mềm trên máy có lưu bộ lọc e-GP, lượt quét gần nhất đã cũ, báo thức hằng ngày quá hạn: KHÔNG tự quét, không tải trang e-GP nào', async () => {
+      const got = await s.until(async () => (await store({ lastObservedTemplate: null })).lastObservedTemplate, 20000, 'phần mềm quan sát được bộ lọc của trang e-GP');
+      const template = { ...got, id: 'loc-1', name: 'Bộ lọc thử' };
+      await s.wk.exec('const W = window.__GSCB_SAFARI__._hub.ui.currentFrame().contentWindow; return W.chrome.storage.local.set({ searchTemplate: arguments[0], searchTemplates: [arguments[0]] }).then(() => true);', [template]);
+      const before = await reopen(); await s.open('plans.html'); await sleep(7000);
+      assert.deepEqual({ pages: pages(), asked: asked() }, before, 'phần mềm tự hỏi e-GP khi chưa ai chọn gì'); assert.deepEqual(await scans(), { now: null, done: [] });
+    });
+    await step('Trang Cấu hình trên iPad: hai ô quét tự động hiện TẮT, có lời giải thích; tự tích rồi Lưu thì lần mở sau có quét, sau khi ngơi tay 20 giây', async () => {
+      await s.open('options.html'); await sleep(900);
+      const look = await s.ui('const v = (id) => D.getElementById(id); return { day: v("autoScan").checked, open: v("scanOnStartup").checked, help: v("scheduleOfflineHelp").textContent.trim(), canary: Boolean(v("canary-config").offsetParent) };');
+      assert.deepEqual([look.day, look.open, look.canary], [false, false, false]); assert.match(look.help, /^Trên iPad, iPhone hai ô quét tự động tắt sẵn/);
+      await s.ui('D.getElementById("scanOnStartup").click(); D.querySelector("#form button[type=submit], #form .btn[type=submit]").click(); return true;');
+      await s.until(async () => (await store({ settings: {} })).settings.autoScanChosen === true, 8000, 'lưu lựa chọn'); const saved = (await store({ settings: {} })).settings; assert.deepEqual([saved.autoScan, saved.scanOnStartup], [false, true]);
+      const before = await reopen(), opened = Date.now(); await sleep(8000); assert.equal(asked(), before.asked, 'còn trong quãng chờ ngơi tay');
+      await s.until(async () => asked() > before.asked, 40000, 'người dùng đã chọn thì có quét'); assert.ok(Date.now() - opened > 15000, 'chờ ngơi tay rồi mới quét');
+      const run = await s.until(async () => (await scans()).done.find((r) => !['STARTING', 'OPENING', 'RUNNING', 'LISTING'].includes(r.status)), 60000, 'quét xong'); assert.deepEqual([run.mode, run.status], ['startup', 'SUCCESS'], run.message); assert.deepEqual((await s.state()).errors, []);
+    });
+  });
 });
 
 const picked = ONLY.length ? ONLY.map((n) => scenarios[n - 1]).filter(Boolean) : QUICK ? scenarios.slice(0, 2) : scenarios;

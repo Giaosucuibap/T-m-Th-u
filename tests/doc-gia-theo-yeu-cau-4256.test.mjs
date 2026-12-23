@@ -280,6 +280,22 @@ test('bản Safari: bấm Dừng lúc phần đọc giá đang chờ ngơi tay r
   }
 });
 
+test('mở phần mềm trên iPad không tự quét e-GP dù máy có lưu bộ lọc và lượt quét gần nhất đã cũ; tự chọn ở Cấu hình thì chạy; Chrome như trước', async (t) => {
+  // Đo 23/12/2026 (nhân Safari, 4.25.5): chỉ mở phần mềm, chưa chọn gì, đã tự tải trang e-GP và gửi 4 yêu cầu tìm.
+  t.after(() => { delete globalThis.__GSCB_PACE__; });
+  const template = { id: 'loc-1', name: 'Bộ lọc', url: 'https://muasamcong.mpi.gov.vn/o/egp-portal-contractor-selection-v2/services/smart/search', method: 'POST', body: '[{"pageSize":10,"pageNumber":0,"query":[]}]' };
+  for (const [name, safari, settings, expected] of [['Safari, chưa ai chọn', true, {}, false], ['Safari, đã tự chọn', true, { autoScanChosen: true }, true], ['Chrome', false, {}, true]]) {
+    if (safari) globalThis.__GSCB_PACE__ = { quietFor: () => 1e9, page: () => 'home.html', restMs: 0 }; else delete globalThis.__GSCB_PACE__;
+    for (const how of ['startup', 'daily']) {
+      const h = await harness({ initial: { settings: { ...DEFAULT_SETTINGS, ...settings }, searchTemplate: template, searchTemplates: [template], runs: [], provinceCatalog: { fetchedAt: new Date().toISOString(), provinces: [], wardsByProvince: {} } } });
+      if (how === 'startup') for (const fn of h.chrome.runtime.onStartup.listeners) await fn(); else for (const fn of h.chrome.alarms.onAlarm.listeners) await fn({ name: 'gscb-daily' });
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      assert.equal(Boolean(h.state.activeRun || (h.state.runs || []).length), expected, `${name} — ${how === 'startup' ? 'lúc mở' : 'báo thức hằng ngày'}`);
+      if (how === 'startup') assert.equal(h.alarms.has('gscb-daily'), expected, `${name}: báo thức hằng ngày`);
+    }
+  }
+});
+
 test('kế hoạch CHƯA ĐỌC GIÁ khác kế hoạch THIẾU DỮ LIỆU', () => {
   const criteria = { province: 'Tỉnh Lâm Đồng', provinces: ['68', '703'], fromDate: '2026-07-07', toDate: '2026-10-05' };
   const classify = (record, extra = {}) => { const c = classifyPlansByCriteria([normalizeKhlcntPlan(record)], { ...criteria, ...extra }); return { plan: c.insufficient[0] || c.match[0] || c.outOfRange[0], criteria: { ...criteria, ...extra } }; };

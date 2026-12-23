@@ -23,7 +23,7 @@ export function readRivalWatch(raw) {
 }
 
 export function createRivalRuntime({ getState, save, withLock, KEYS, sendTelegram, notify = () => {}, escapeHtml, startWinnerLookup, readLookup, flushObservations = async () => {},
-  blocked = async () => false, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = () => Date.now(), pollMs = 2000, maxPolls = 150 }) {
+  blocked = async () => false, quiet = async () => {}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = () => Date.now(), pollMs = 2000, maxPolls = 150 }) {
   let sweeping = null;
 
   async function evaluate({ silent = false } = {}) {
@@ -81,6 +81,7 @@ export function createRivalRuntime({ getState, save, withLock, KEYS, sendTelegra
     let checked = 0;
     const notes = [];
     for (const rival of due) {
+      if (!force) await quiet();            // lượt tự chạy trên bản Safari: người dùng vừa cầm lại máy thì chờ họ ngơi tay rồi mới sang đối thủ kế (4.25.6)
       if (await blocked()) { notes.push('Đang có lượt tra cứu khác hoặc e-GP đang được kiểm tra; phần còn lại sẽ kiểm tra sau.'); break; }
       const started = await startWinnerLookup({ taxCode: rival.taxCode, contractorName: rival.name, focusTab: false });
       if (!started?.ok || !started.lookup?.id) { notes.push(started?.message || 'Chưa bắt đầu được lượt tra e-GP.'); break; }

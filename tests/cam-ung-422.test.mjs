@@ -123,7 +123,12 @@ test('lớp vỏ Safari: câu viết cho Chrome được đổi cho đúng; câu
   assert.equal(wording('Cảnh báo trên máy tính và Telegram'), 'Cảnh báo trong Cùi Bắp và Telegram');
   assert.equal(wording('Dữ liệu chính được xử lý và lưu trong Chrome trên máy này.'), 'Dữ liệu chính được xử lý và lưu trong Safari trên máy này.');
   assert.equal(wording('Đã lưu bộ săn và đăng ký lịch Chrome.'), 'Đã lưu bộ săn và đặt lịch.');
-  assert.match(wording('Chrome không thể tự đánh thức máy đang tắt hoặc ngủ. Lượt bị trễ sẽ chạy bù sau khi Chrome hoạt động lại nếu tùy chọn quét bù được bật.'), /^Safari không tự đánh thức được máy đang tắt hoặc ngủ\. Lượt bị trễ sẽ chạy bù sau khi anh mở lại Cùi Bắp/);
+  // Từ 4.25.6 hai ô quét tự động tắt sẵn trên Safari, nên câu giải thích lịch chạy phải nói đúng việc đó (trước chỉ đổi chữ "Chrome").
+  const schedule = [...read('GiaoSuCuiBap', 'options.html').matchAll(/id="scheduleOfflineHelp"[^>]*>([^<]+)</g)].map((m) => m[1]);
+  assert.equal(schedule.length, 1);
+  assert.match(schedule[0], /^Chrome không thể tự đánh thức máy đang tắt hoặc ngủ\./, 'trên máy tính câu cũ giữ nguyên');
+  assert.match(wording(schedule[0]), /^Trên iPad, iPhone hai ô quét tự động tắt sẵn.*chỉ quét khi Cùi Bắp đang mở, và chờ anh ngơi tay 20 giây/);
+  assert.equal(wording('Chrome không thể tự đánh thức máy đang tắt.'), 'Safari không tự đánh thức được máy đang tắt.');
   const same = 'Gói thầu xây lắp kênh mương, giá 18.500.000.000 đ';
   assert.equal(wording(same), same);
 });

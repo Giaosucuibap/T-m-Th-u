@@ -2,7 +2,7 @@ import { transparencyIndex } from './transparency.js';
 import { hardFilterReason } from './hard-filter.js';
 import { GATE_LABEL } from './match-gate.js';
 import { DEFAULT_SETTINGS, safeFilename, BID_STATUS_LABEL, VN_UTC_OFFSET_HOURS } from './core.js';
-import { buildSafeBackupState } from './backup.js';
+import { buildSafeBackupStateInSteps } from './backup.js';
 import { bbmtReadStateOf, findBidder, openingFinancialPricePending } from './bbmt.js';
 import { DECISION_STATE_LABEL, normalizeDecisionState, statusOf, filterAndSort } from './decision.js';
 import { createResultView, verifyExportKeys } from './result-view.js';
@@ -234,7 +234,7 @@ async function backupObject(){
   const cleanTemplates=sanitizedTemplateState(s);
   // Danh sách trắng: không xuất activeRun, runs[].queue, cache, log Telegram,
   // request lồng hoặc bất kỳ khóa nào có dấu hiệu bí mật.
-  const exportState=buildSafeBackupState(s,cleanTemplates,DEFAULT_SETTINGS);
+  const exportState=await buildSafeBackupStateInSteps(s,cleanTemplates,DEFAULT_SETTINGS);
   return {version:chrome.runtime.getManifest().version,
     exportedAt:new Date().toISOString(),
     backupMode:'SAFE',

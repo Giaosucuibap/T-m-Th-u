@@ -72,7 +72,9 @@ export async function canarySourceDigest(readFile, cryptoApi = globalThis.crypto
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-export function createLiveCanaryRuntime({ getState, readStatus = getState, save, runProbe, readOpening, fetchProvinces, stopScans, alarms,
+/* `automatic`: có được tự chạy theo lịch không. Bản Safari trả false (4.25.6): 25 truy vấn chạy chung luồng với giao diện, và lượt lỡ giờ nổ
+   ngay lúc mở phần mềm trong khung 0–5 giờ. Ở đó chỉ chạy khi người dùng bấm ở trang Chẩn đoán. */
+export function createLiveCanaryRuntime({ getState, readStatus = getState, automatic = () => true, save, runProbe, readOpening, fetchProvinces, stopScans, alarms,
   /* `version` KHÔNG có giá trị mặc định là cố ý. Bằng chứng canary chỉ có
      nghĩa khi gắn với đúng phiên bản đã chạy nó. Mặc định ghim cứng ở đây đã
      cũ đi sau mỗi lần nâng bản (bản 4.16.0 vẫn ghi '4.15.0'), và nếu một chỗ
@@ -104,7 +106,11 @@ export function createLiveCanaryRuntime({ getState, readStatus = getState, save,
   }
   async function schedule({ catchUp = false } = {}) {
     const state = await getState(), config = canaryConfig(state.canaryConfig);
-    if (!config.enabled || state.settings?.readOnlyMode) { await alarms.clear(CANARY_ALARM); return; }
+    if (!automatic() || !config.enabled || state.settings?.readOnlyMode) {
+      await alarms.clear(CANARY_ALARM);
+      if (state.liveCanary?.nextRunAt) await save({ liveCanary: { ...state.liveCanary, nextRunAt: null } });   // trang Chẩn đoán không ghi một "lịch kế tiếp" đã bỏ
+      return;
+    }
     const next = nextCanaryTime(now(), config, catchUp);
     await alarms.create(CANARY_ALARM, { when: next });
     await save({ liveCanary: { ...(state.liveCanary || { status: 'UNKNOWN', cases: [] }), nextRunAt: new Date(next).toISOString() } });
@@ -208,7 +214,7 @@ export function createLiveCanaryRuntime({ getState, readStatus = getState, save,
   async function onAlarm(alarm) {
     if (alarm.name !== CANARY_ALARM) return false;
     const state = await getState();
-    if (!canaryConfig(state.canaryConfig).enabled || state.settings?.readOnlyMode) { await alarms.clear(CANARY_ALARM); return true; }
+    if (!automatic() || !canaryConfig(state.canaryConfig).enabled || state.settings?.readOnlyMode) { await alarms.clear(CANARY_ALARM); return true; }
     if (!offPeak(now())) await schedule({ catchUp: true });
     else if (!(await run({ trigger: canaryConfig(state.canaryConfig).frequency === 'daily' ? 'nightly' : 'weekly' })).ok) await schedule({ catchUp: true });
     return true;
@@ -220,9 +226,9 @@ export function createLiveCanaryRuntime({ getState, readStatus = getState, save,
     if (state.liveCanary?.status === 'RUNNING' && !running) await save({ liveCanary: { ...state.liveCanary, status: 'UNKNOWN', reason: 'Lượt kiểm tra bị gián đoạn khi Chrome hoặc service worker đóng; sẽ chạy lại trong giờ thấp điểm.' } });
     const due = Date.parse(state.liveCanary?.nextRunAt || '');
     if (Number.isFinite(due) && due <= now()) {
-      if (offPeak(now()) && canaryConfig(state.canaryConfig).enabled && !state.settings?.readOnlyMode) { if (!(await run({ trigger: 'catch-up' })).ok) await schedule({ catchUp: true }); }
+      if (automatic() && offPeak(now()) && canaryConfig(state.canaryConfig).enabled && !state.settings?.readOnlyMode) { if (!(await run({ trigger: 'catch-up' })).ok) await schedule({ catchUp: true }); }
       else await schedule({ catchUp: true });
-    } else if (Number.isFinite(due) && canaryConfig(state.canaryConfig).enabled && !state.settings?.readOnlyMode) await alarms.create(CANARY_ALARM, { when: due });
+    } else if (automatic() && Number.isFinite(due) && canaryConfig(state.canaryConfig).enabled && !state.settings?.readOnlyMode) await alarms.create(CANARY_ALARM, { when: due });
     else await schedule();
   }
   return { status, configure, run, onAlarm, hydrate, isRunning: () => Boolean(running) };
