@@ -22,6 +22,9 @@ function startBackground() {
     win.history.replaceState(null, '', `${VIRT}_nen.html`);
     const ctx = newContext('background', win, { url: () => `${EXT_ORIGIN}/background.js` });
     win.chrome = makeChrome(ctx);
+    win.__GSCB_PLATFORM__ = 'safari';
+    // Trang e-GP chạy chung luồng với giao diện: việc phụ của nền chờ người dùng ngơi tay (4.25.6 — lib/pace.js).
+    win.__GSCB_PACE__ = { quietFor: () => Date.now() - hub.touchedAt, page: () => hub.ui?.currentPage?.() || '' };
     patchFetch(win);
     guardTransactions(win);                  // kho lịch sử (IndexedDB riêng của phần nền): không để giao dịch dở khi trang bị ẩn
     win.addEventListener('error', (event) => note('error', 'nền', `${event.message || 'Lỗi script'}${event.lineno ? ` (dòng ${event.lineno})` : ''}`));
@@ -132,6 +135,46 @@ function stampSession() {
     try { now = TOP.localStorage.getItem(SESSION_KEY) || id; } catch { /* không đọc được: coi như chưa đổi */ }
     if (now !== id) { note('info', 'khởi động', 'Trang được lấy lại từ bộ đệm Quay lại sau khi Cùi Bắp đã chạy ở trang khác: bản này dừng.'); retire('ra-dong'); }
   });
+}
+
+/* MÁY ĐÃ TỪNG DỰNG ĐƯỢC KHUNG THÌ THÔI THỬ LÚC MỞ (4.25.6). Phép thử dưới đây tải nguyên trang tra cứu e-GP — một ứng dụng
+   nặng — vào khung ẩn ngay sau khi giao diện lên, chung luồng với giao diện: đúng lúc người dùng bắt đầu bấm thì màn hình
+   khựng, dù họ chưa hỏi gì e-GP ("tự chạy ngầm khi chưa chọn tỉnh", 23/12/2026). Câu trả lời chỉ đổi khi Safari hoặc e-GP
+   đổi, nên lần nào dựng được thì ghi lại; các lần mở sau (cùng máy, cùng bản Safari, cùng địa chỉ, trong 30 ngày) bỏ phép
+   thử, trang e-GP chỉ tải khi người dùng bấm tra cứu. Tải hỏng ở bất kỳ lúc nào thì xoá dấu, lần mở sau lại thử như cũ.
+   Safari đời cũ (không có Navigation API) luôn thử: ở đó trang trong khung có thể làm cả trang muasamcong tải lại. */
+const FRAME_OK = 'khung-egp', FRAME_OK_DAYS = 30;
+function frameKnownGood() {
+  if (!NAV_API || OPTS.probeAlways || OPTS.forceTop) return false;
+  try {
+    const saved = JSON.parse(hub.store.getMeta(FRAME_OK) || 'null');
+    return Boolean(saved && saved.ua === TOP.navigator.userAgent && saved.host === TOP.location.hostname && Date.now() - saved.at < FRAME_OK_DAYS * 86_400_000 && saved.at <= Date.now());
+  } catch { return false; }
+}
+function rememberFrame(ok) {
+  if (!hub.store || (!ok && !hub.store.getMeta(FRAME_OK))) return;
+  void hub.store.setMeta(FRAME_OK, ok ? JSON.stringify({ ua: TOP.navigator.userAgent, host: TOP.location.hostname, at: Date.now() }) : '');
+}
+/** Phiên bỏ phép thử lúc mở: trang e-GP ĐẦU TIÊN người dùng cần tới tải xong thì soi lại (chỉ đọc, không đụng lượt tra). Có trang nào hiện ô tìm
+ *  kiếm hay bảng kết quả là còn dùng được. Hết hạn mà không trang nào hiện (e-GP đổi giao diện, đang bảo trì…) thì quên dấu. */
+async function frameStillWorks(background, ms = OPTS.recheckMs || 20_000) {
+  for (const until = Date.now() + ms; ; await sleep(500)) {
+    for (const content of [...hub.contexts].filter((ctx) => ctx.kind === 'content')) {
+      const probe = await routeMessage(background, { type: 'KQLCNT_PROBE' }, [content]).catch(() => null);
+      if (probe?.ok && !probe.pageError && (probe.searchView || probe.resultsView)) return true;
+    }
+    if (hub.retired || Date.now() >= until) return Boolean(hub.retired);      // tab này đã nhường quyền chạy: không kết luận gì
+  }
+}
+function recheckFirstFrame(background) {
+  hub.frameCheck = () => {
+    hub.frameCheck = null;
+    void frameStillWorks(background).then((ok) => {
+      if (ok) return;
+      rememberFrame(false);
+      note('info', 'khởi động', 'Trang tra cứu e-GP trong khung ẩn không hiện ô tìm kiếm: lần mở sau thử lại từ đầu.');
+    });
+  };
 }
 
 /** Thử dựng trang tra cứu e-GP trong khung ẩn. Được → chế độ đầy đủ; không → chế độ hạn chế. */
@@ -250,9 +293,17 @@ async function boot() {
     if (TOP.location.hostname !== EGP_HOSTS[0]) hub.ui.toast({ title: 'Anh đang ở địa chỉ cũ của e-GP', sticky: true, link: `https://${EGP_HOSTS[0]}/vi/web/guest/contractor-selection?render=search`,
       message: `Phần mềm chạy đúng nhất ở ${EGP_HOSTS[0]}. Chạm "Mở" để sang địa chỉ mới, rồi chạm lại dấu trang Cùi Bắp.` });
 
+    if (frameKnownGood()) {                  // máy này đã chạy được: không tải trang e-GP khi chưa ai hỏi gì
+      hub.timing.egpLater = true;
+      recheckFirstFrame(background);
+      note('info', 'khởi động', 'Máy này đã dựng được trang e-GP ở lần trước: để dành tới khi tra cứu mới tải.');
+      hub.ui.refreshStatus();
+      return;
+    }
     const mode = await chooseMode(background);
     if (hub.retired) return;
     hub.timing.egp = Date.now() - started;
+    rememberFrame(mode.ok);
     if (!mode.ok) {
       note('error', 'khởi động', `Không dựng được trang e-GP trong khung ẩn: ${mode.reason}`);
       if (hasContentScript(TOP.location.href)) {

@@ -21,13 +21,17 @@ try {
   const src = window.__GSCB_SRC__ || {};
   out.src = { ref: src.ref, cached: Boolean(src.cached), nap: src.nap, kieu: src.kieu, hong: src.hong || '', ms: src.ms };
   out.app = Boolean(window.__GSCB_APP__);
-  await until(() => hub.tabs && hub.tabs.list().some((tab) => tab.content), 120000, 'nối được trang e-GP');
+  // 4.25.6: máy đã từng dựng được trang e-GP thì lần mở sau KHÔNG tải trang đó cho tới khi có lượt tra cứu (egpLater).
+  await until(() => hub.tabs && (hub.timing.egpLater || hub.tabs.list().some((tab) => tab.content)), 120000, 'nối được trang e-GP');
+  const later = Boolean(hub.timing.egpLater);
+  if (later) await sleep(3000);            // để yên ba giây như người dùng đang chọn tiêu chí, rồi đếm trang e-GP tự mở (phải là 0)
+  out.idle = hub.tabs.list().filter((tab) => tab.kind !== 'top').length;
   out.mode = hub.tabs.state.mode;
   out.navigationApi = Boolean(hub.tabs.state.navigationApi);
   out.navigationLive = hub.tabs.state.navigationLive;
   // Mốc "nối e-GP" được ghi ngay sau khi trang e-GP đầu tiên vào chỗ: chờ nó một nhịp rồi mới đọc.
-  try { await until(() => typeof hub.timing.egp === 'number', 15000, 'mốc nối e-GP'); } catch (late) { /* để trống */ }
-  out.timing = { background: hub.timing.background, ui: hub.timing.ui, egp: hub.timing.egp, persisted: hub.timing.persisted };
+  if (!later) try { await until(() => typeof hub.timing.egp === 'number', 15000, 'mốc nối e-GP'); } catch (late) { /* để trống */ }
+  out.timing = { background: hub.timing.background, ui: hub.timing.ui, egp: hub.timing.egp, egpLater: later, persisted: hub.timing.persisted };
   const frame = hub.ui.currentFrame().contentWindow;
   out.page = frame.location.pathname.split('/').pop();
   const send = (type, payload) => frame.chrome.runtime.sendMessage({ type, payload: payload || {} });

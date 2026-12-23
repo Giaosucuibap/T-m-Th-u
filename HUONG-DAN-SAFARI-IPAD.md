@@ -59,7 +59,21 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật 23/12/2026 — bản 4.25.5.** Bản đang phát hành là **4.25.5**: thêm các **Ban Quản lý Đầu tư và Xây dựng Thủy lợi** của
+> **Cập nhật tối 23/12/2026 — bản 4.25.6.** Bản đang phát hành là **4.25.6**: sửa việc **vào trang Kế hoạch là treo máy** và phần mềm
+> **tự chạy ngầm khi chưa chọn gì**.
+> - **Vào trang là dùng được ngay.** Trước đây mở trang Kế hoạch là máy dựng lại hết kết quả lượt trước; có 2.000 kế hoạch thì màn hình
+>   đứng tới 3 phút 40 giây. Nay chỉ dựng phần đang xem (0,3 giây), có nút **← Trước / Tiếp →** và ô **Lọc nhanh** tìm trên cả danh sách.
+> - **Chưa chọn gì thì không có gì chạy.** Trang e-GP chỉ tải khi anh bấm **Tra cứu**. Vì vậy lượt tra đầu tiên sau khi mở phần mềm lâu hơn
+>   trước một chút (chờ trang e-GP tải); các lượt sau như cũ.
+> - **Phím "Xong" trên bàn phím chỉ chọn tỉnh**, không còn tự khởi động lượt tra cả tỉnh. Muốn tra thì bấm nút **Tra cứu trên e-GP**.
+> - **Giá từng gói đọc theo yêu cầu.** Tra xong là có danh sách ngay; phần mềm tự đọc giá 10 kế hoạch mới phê duyệt nhất, từng cái một,
+>   và chờ khi anh đang chạm hay cuộn. Kế hoạch còn lại mang nhãn **"Chưa đọc giá"** và **chưa cộng vào tổng giá**: bấm **Đọc giá trang
+>   này**, **Đọc hết**, hoặc nút trên từng kế hoạch. Sang trang khác là thôi đọc.
+> - Mới thử **trong phòng thử** (nhân Safari cỡ iPad, trang e-GP giả lập nặng). **Chưa thử trên iPad thật và e-GP thật**; nếu còn khựng, anh
+>   chụp giúp em bảng **Chẩn đoán**.
+> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.25.6"** hiện ra, bấm **Cập nhật**.
+
+> **Cập nhật 23/12/2026 — bản 4.25.5** (đã được 4.25.6 thay): thêm các **Ban Quản lý Đầu tư và Xây dựng Thủy lợi** của
 > Bộ Nông nghiệp và Môi trường.
 > - Mỗi Ban làm ở nhiều tỉnh nên hiện ở mọi tỉnh mình phụ trách, ngay sau các Ban của tỉnh:
 >   - **Ban Thủy lợi 7:** Lâm Đồng, Khánh Hòa, Đắk Lắk, Gia Lai, Quảng Ngãi, Đà Nẵng.
@@ -71,7 +85,6 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 >   Quảng Ninh, Quảng Trị, Thanh Hóa là suy ra, chưa thấy văn bản nêu tên các tỉnh này.
 > - **Tìm gói đỡ khựng.** Danh mục lớn lên ở 4.25.3 và 4.25.4 làm máy chậm mỗi lần nạp thêm kết quả, máy dùng càng lâu càng chậm; bản này
 >   đã sửa.
-> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.25.5"** hiện ra, bấm **Cập nhật**.
 
 > **Cập nhật 22/12/2026 — bản 4.25.4** (đã được 4.25.5 thay): danh mục Ban quản lý dự án có **781 tên** ở 34 tỉnh/thành, và chọn Ban
 > không còn sót hồ sơ cũ.

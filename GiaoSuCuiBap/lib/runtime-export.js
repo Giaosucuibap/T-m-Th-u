@@ -7,6 +7,7 @@ import { bbmtReadStateOf, findBidder, openingFinancialPricePending } from './bbm
 import { DECISION_STATE_LABEL, normalizeDecisionState, statusOf, filterAndSort } from './decision.js';
 import { createResultView, verifyExportKeys } from './result-view.js';
 import { categoryLabel, normalizeCategory } from './tender-categories.js';
+import { dedupeKhlcnt, isUnreadKhlcntPlan } from './khlcnt.js';
 
 const countValue=value=>value!==null&&value!==undefined&&value!==''&&typeof value!=='boolean'&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
 const own=(value,key)=>Object.prototype.hasOwnProperty.call(value||{},key);
@@ -648,7 +649,11 @@ async function exportAreaXlsx(){
 
 async function exportPlansCsv(payload={}){
   const s=await getState();
-  const list=((s.planLookup&&s.planLookup.plans)||[]).filter(p=>!payload.onlyUnannounced||p.hasUnannounced);
+  /* 4.25.6 — trang Kế hoạch hiện cả các kế hoạch khớp nhưng CHƯA ĐỌC giá từng gói (đọc theo yêu cầu, không còn tự đọc 200 kế
+     hoạch), nên tệp Excel cũng phải có: đủ tên gói, cột giá để trống và ghi rõ. */
+  const matched=(s.planLookup&&s.planLookup.plans)||[],have=new Set(matched.map(p=>p.key));
+  const unread=((s.planLookup&&s.planLookup.insufficientPlans)||[]).filter(p=>!have.has(p.key)&&isUnreadKhlcntPlan(p,s.planLookup.criteria||{})),unreadKeys=new Set(unread.map(p=>p.key));
+  const list=(unread.length?dedupeKhlcnt([...matched,...unread]):matched).filter(p=>!payload.onlyUnannounced||p.hasUnannounced);
   const rows=[];
   for(const p of list){
     const base={
@@ -657,7 +662,7 @@ async function exportPlansCsv(payload={}){
       investorName:p.investorName,investorCode:p.investorCode,location:p.location,
       planTypeLabel:p.planTypeLabel,decisionDate:p.decisionDate,
       publicDate:p.publicDate,
-      note:p.hasUnannounced?'Còn gói chưa có TBMT':'',
+      note:[p.hasUnannounced?'Còn gói chưa có TBMT':'',unreadKeys.has(p.key)?'Chưa đọc giá từng gói':''].filter(Boolean).join(' · '),
       investTotal:numOrNull(p.investTotal),detailUrl:p.detailUrl
     };
     if(!p.packages.length){ rows.push({...base,packageName:'',packagePrice:null}); continue; }
@@ -667,7 +672,8 @@ async function exportPlansCsv(payload={}){
   return exportWorkbook(`GiaoSuCuiBap/KHLCNT-${stamp()}.xlsx`,{
     sheetName:'Kế hoạch LCNT',
     reconciliation:{source:s.planLookup,criteria:s.planLookup?.criteria,view:{onlyUnannounced:Boolean(payload.onlyUnannounced)},unit:'kế hoạch lựa chọn nhà thầu',timeBasis:'Ngày phê duyệt kế hoạch (decisionDate)',exportedRecords:list.length,exportedRows:rows.length,rows},
-    exportInfo:{scope:`${list.length} kế hoạch, ${rows.length} dòng gói thầu${payload.onlyUnannounced?' trong kế hoạch còn gói chưa mời thầu':''}.`,coverage:s.planLookup?.coverage?.text,notes:['Mỗi dòng tương ứng một gói trong kế hoạch. Tổng mức đầu tư của kế hoạch lặp lại theo gói: không cộng cột này để tính tổng danh mục.']},
+    exportInfo:{scope:`${list.length} kế hoạch, ${rows.length} dòng gói thầu${payload.onlyUnannounced?' trong kế hoạch còn gói chưa mời thầu':''}.`,coverage:s.planLookup?.coverage?.text,notes:['Mỗi dòng tương ứng một gói trong kế hoạch. Tổng mức đầu tư của kế hoạch lặp lại theo gói: không cộng cột này để tính tổng danh mục.',
+      ...(list.some(p=>unreadKeys.has(p.key))?[`${list.filter(p=>unreadKeys.has(p.key)).length} kế hoạch chưa đọc giá từng gói (e-GP để giá ở trang chi tiết): cột giá để trống. Muốn có giá thì bấm "Đọc hết" ở trang Kế hoạch rồi xuất lại.`]:[])]},
     columns:[
       {header:'Mã KHLCNT',key:'planNoStand',width:20},
       {header:'Tên kế hoạch',key:'name',width:46},

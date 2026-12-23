@@ -33,7 +33,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   scanTimeoutSeconds: 75,
   autoExportMobileReport: false,
   openScheduledTabActive: false,
-  // Mở sẵn trang tra cứu e-GP ở tab nền khi mở màn hình tra cứu (4.17.0).
+  // Mở sẵn trang tra cứu e-GP ở tab nền khi người dùng đã chọn tiêu chí (4.17.0; từ 4.25.6 không còn mở ngay khi mở trang).
   keepEgpTabWarm: true,
   alertMinScore: 85,
   telegramEnabled: false,

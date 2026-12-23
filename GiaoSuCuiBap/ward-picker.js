@@ -17,7 +17,7 @@ export function wardCatalogErrorMessage(error){
 }
 
 export function createWardPicker({send,province,ward,list,hint,investor}){
-  let options=[],organizations=[],saved=[],request=0,transferring=false;
+  let options=[],organizations=[],saved=[],request=0,transferring=false,loadedFor='';
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const organizationChoice=()=>{
     if(transferring)return false;
@@ -50,13 +50,20 @@ export function createWardPicker({send,province,ward,list,hint,investor}){
     return {ward:value};
   };
   const fill=()=>{list.innerHTML=[...organizations.filter(leading),...options,...organizations.filter(o=>!leading(o))].map(o=>`<option value="${esc(o.label)}"></option>`).join('');};
+  /* 4.25.6 — trang gọi load() cả khi đổi tỉnh lẫn khi con trỏ rời ô tỉnh. Lần thứ hai không được lấy lại danh mục vừa có: dòng chữ
+     dưới ô đổi từ ba dòng về một dòng, nút "Tra cứu" xê lên đúng lúc người dùng đang bấm nó, và cú bấm mất (thấy trong Chromium
+     thật 23/12/2026). Cũng vì vậy, câu "Đang lấy…" chỉ hiện khi danh mục về chậm hơn một nhịp bấm chuột. */
   async function load(){
-    const id=++request,selectedProvince=province.value.trim();options=[];organizations=[];list.innerHTML='';
+    const selectedProvince=province.value.trim();
+    if(selectedProvince&&selectedProvince===loadedFor)return;
+    const id=++request;loadedFor=selectedProvince;options=[];organizations=[];list.innerHTML='';
     if(!selectedProvince){hint.textContent='Chọn tỉnh trước để xem xã/phường và Ban QLDA có nguồn.';return;}
-    hint.textContent='Đang lấy danh mục xã/phường và Ban QLDA…';
+    const wait=setTimeout(()=>{if(id===request)hint.textContent='Đang lấy danh mục xã/phường và Ban QLDA…';},250);
     try{
       const result=await send('AREA_OPTIONS',{province:selectedProvince});
+      clearTimeout(wait);
       if(id!==request||province.value.trim()!==selectedProvince)return;
+      if(!result?.ok)loadedFor='';                       // lấy hỏng: lần rời ô sau được thử lại
       organizations=investor?(result?.organizationOptions||[]).filter(o=>o.name&&o.queryValue).map(o=>({...o,label:`Ban QLDA · ${o.name}${o.former?' (tên cũ)':''} · ${o.provinceName}${o.eGpCode?' · mã e-GP '+o.eGpCode:' · tìm theo tên'}`})):[];
       if(!result?.ok){
         // Ban QLDA có sẵn trong phần mềm nên vẫn chọn được dù e-GP chưa trả danh mục xã/phường.
@@ -66,10 +73,13 @@ export function createWardPicker({send,province,ward,list,hint,investor}){
       }
       options=(result.wardIdentities||[]).map(o=>({...o,label:`${o.name} · mã ${o.code} · tỉnh ${o.parentCode}${o.current?' · hiện hành':' · mã cũ'}`}));
       fill();
-      hint.textContent=[`${options.length} xã/phường · ${organizations.length} Ban QLDA. Chọn Ban sẽ thêm vào Chủ đầu tư; chọn xã dùng đúng cặp mã xã và tỉnh.`,result.organizationCoverage?.text].filter(Boolean).join(' ');
+      // Trên màn hình chỉ một câu ngắn; phần giải thích nguồn nằm ở chú thích (rê chuột) và ở mục "Cách tra cứu và phạm vi dữ liệu".
+      const reviewed=/rà soát (\d{4})-(\d{2})-(\d{2})/.exec(result.organizationCoverage?.text||'');
+      hint.textContent=`${options.length} xã/phường · ${organizations.length} Ban QLDA${reviewed?` (rà soát ${reviewed[3]}/${reviewed[2]}/${reviewed[1]})`:''}. Chọn Ban thì tên Ban vào ô Chủ đầu tư.`;
+      hint.title=['Chọn xã thì tra theo đúng cặp mã xã và tỉnh.',result.organizationCoverage?.text].filter(Boolean).join(' ');
       const first=saved[0],picked=first&&options.find(o=>o.code===first.code&&o.parentCode===first.parentCode);
       if(picked&&ward.value.trim()===first.name)ward.value=picked.label;
-    }catch(e){if(id===request&&province.value.trim()===selectedProvince)hint.textContent=wardCatalogErrorMessage(e);}
+    }catch(e){clearTimeout(wait);if(id===request){loadedFor='';if(province.value.trim()===selectedProvince)hint.textContent=wardCatalogErrorMessage(e);}}
   }
-  return {read,load,set(identities=[]){saved=Array.isArray(identities)?identities:[];},clear(){saved=[];options=[];organizations=[];ward.value='';ward.setCustomValidity?.('');list.innerHTML='';request++;}};
+  return {read,load,set(identities=[]){saved=Array.isArray(identities)?identities:[];},clear(){saved=[];options=[];organizations=[];loadedFor='';ward.value='';ward.setCustomValidity?.('');list.innerHTML='';request++;}};
 }

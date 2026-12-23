@@ -339,6 +339,26 @@ export function needsKhlcntPackageDetails(plan) {
     pkg.priceBindingPending || pkg.price == null || !tenderFieldOf(pkg));
 }
 
+/** Kế hoạch CHƯA ĐỌC GIÁ (4.25.6): khớp mọi điều đối chiếu được từ danh sách e-GP — địa bàn, chủ đầu tư, ngày phê duyệt, từ khoá
+ *  và lĩnh vực chung của kế hoạch — chỉ còn thiếu giá / lĩnh vực của TỪNG GÓI, là thứ e-GP chỉ ghi ở trang chi tiết. Khác với "chưa
+ *  đủ dữ liệu": dữ liệu có trên e-GP, chỉ là phần mềm chưa mở trang đó. Vẫn không cộng vào tổng giá cho tới khi đọc xong.
+ *  Có đặt khoảng giá thì chưa thể nói là khớp, nên không xếp vào nhóm này. */
+export function isUnreadKhlcntPlan(plan, criteria = {}) {
+  if (!plan || plan.filterState !== 'INSUFFICIENT' || plan.detailReadError || !plan.sourceId || !needsKhlcntPackageDetails(plan)) return false;
+  if (Number(criteria?.minPrice) > 0 || Number(criteria?.maxPrice) > 0) return false;
+  const reasons = Array.isArray(plan.filterReasons) ? plan.filterReasons : [];
+  const nameless = plan.filterReason === 'insufficient-packages';     // danh sách không ghi gói nào: trang chi tiết mới có
+  if (!nameless && !reasons.length) return false;
+  const readable = ['price', 'category', 'construction', ...(nameless ? ['title'] : [])];
+  if (reasons.some(row => row?.state !== 'INSUFFICIENT' || !readable.includes(row.field))) return false;
+  const category = normalizeCategory(criteria?.category);
+  if (!category) return true;
+  const field = categoryField(category);
+  if (!field || !(plan.fieldCodes || []).includes(field)) return false;
+  const packages = plan.packages || [];
+  return !packages.length || packages.some(pkg => matchesTenderCategory({ ...pkg, investField: field, fieldCode: field }, category));
+}
+
 /** Bind an observed, paired native KHLCNT table to its exact list record.
  * The bridge supplies only {url,status,header,packages,capturedAt}; no project
  * approval, aggregate search array or page text can supply a child field.
@@ -701,12 +721,12 @@ export function dedupeKhlcnt(items) {
   // The date control and each result card show approval, so a late-published
   // old plan must not jump ahead of a recently approved plan. Missing approval
   // remains a separate unknown; publication only breaks equal-date ties.
-  const stamp = (row, field) => firstStampMs(row, [field]);
+  // Đọc ngày MỘT lần cho mỗi kế hoạch rồi mới xếp (4.25.6): hàm này chạy lại sau mỗi trang và mỗi chi tiết nhận được; đọc ngày trong
+  // từng phép so thì 2.000 kế hoạch là hơn 80.000 lần đọc.
   const newest = (a, b) => a === b ? 0 : a === null ? 1 : b === null ? -1 : b - a;
-  return [...map.values()].sort((a, b) =>
-    newest(stamp(a, 'decisionDate'), stamp(b, 'decisionDate')) ||
-    newest(stamp(a, 'publicDate'), stamp(b, 'publicDate')) ||
-    String(a.key).localeCompare(String(b.key), 'en'));
+  return [...map.values()].map(row => ({ row, approved: firstStampMs(row, ['decisionDate']), published: firstStampMs(row, ['publicDate']) }))
+    .sort((a, b) => newest(a.approved, b.approved) || newest(a.published, b.published) || String(a.row.key).localeCompare(String(b.row.key), 'en'))
+    .map(entry => entry.row);
 }
 
 /** Thống kê một lượt tra cứu KHLCNT. */

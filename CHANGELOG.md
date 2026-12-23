@@ -2,6 +2,77 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.25.6] — 2026-12-23
+
+**Vào trang Kế hoạch là treo máy, phần mềm tự chạy ngầm khi chưa chọn gì** (người dùng báo tối 23/12/2026: "khi mình bấm vô 1 lựa
+chọn kế hoạch lựa chọn nhà thầu thì hay bị treo lắm vì nó tự chạy ngầm khi chưa chọn tỉnh cũng như ban quản lý dự án và các thông
+tin khác … hãy tìm cách khắc phục triệt để").
+
+Chạy thử tái hiện được lỗi trên cả hai loại máy. Quãng màn hình đứng dài nhất khi **chỉ mở trang, không bấm gì**:
+
+| Máy đang giữ kết quả lượt trước | Nhân Safari cỡ iPad: trước → sau | Chromium 1366×768: trước → sau |
+|---|---|---|
+| Kế hoạch, 500 kế hoạch | 6,5 giây → 0,24 | 3,1 giây → 0,13 |
+| Kế hoạch, 2.000 kế hoạch | **220 giây** → 0,34 | 16,4 giây → 0,22 |
+| Mở thầu, 600 gói | **75 giây** → 0,22 | 7,7 giây → 0,20 |
+| Trúng thầu, 1.500 gói | 9,8 giây → 0,23 | 6,9 giây → 0,26 |
+| Phân tích địa bàn, 1.500 gói | 3,7 giây → 0,20 | 2,4 giây → 0,43 |
+
+Trang nào cũng tự mở một trang e-GP dù chưa chọn gì; nay là 0.
+
+### Sửa — năm nguyên nhân cộng lại
+
+1. **Vừa mở trang đã dựng lại toàn bộ kết quả lượt trước**, mỗi kế hoạch một bảng. Nay năm trang tra cứu chỉ dựng phần đang xem (Kế
+   hoạch, Mở thầu: 20 mục, máy cảm ứng 10; ba trang kia 50 / 25), có nút sang trang và ô **lọc nhanh trên cả danh sách**. Bấm tiêu đề cột
+   vẫn xếp cả danh sách; số tổng hợp và tệp Excel vẫn tính trên toàn bộ. (`lib/paged-list.js`)
+2. **Tự mở trang e-GP khi chưa chọn gì.** Trên iPad trang e-GP chạy chung luồng xử lý với giao diện, nên nó bận bao lâu thì màn hình đứng
+   bấy lâu. Nay mở màn hình thì không mở trang e-GP nào. Máy tính: chọn xong một tiêu chí mới mở sẵn. iPad, iPhone: chỉ tải khi bấm tra cứu; lần mở
+   phần mềm đầu tiên trên máy vẫn thử một lần rồi nhớ kết quả 30 ngày (trang e-GP hỏng hay đổi giao diện thì quên ngay, lần sau thử lại).
+   (`lib/warm-egp.js`, `safari/src/90-main.js`)
+3. **Tra xong kế hoạch thì tự mở lần lượt tới 200 trang chi tiết để lấy giá**, sang trang khác vẫn chạy. Đo với trang e-GP giả lập bận 1,2
+   giây mỗi lần mở: sau lượt tra màn hình đứng 96% thời gian, sang trang khác vẫn 91%. Nay chỉ tự đọc các kế hoạch mới phê duyệt nhất (máy
+   tính 20, iPad 10); trên iPad đọc từng trang một, nghỉ giữa hai trang, chờ khi người dùng đang chạm hay cuộn, và thôi hẳn khi rời trang.
+   Cùng phép đo: 58% trong lúc đọc 10 kế hoạch (từng nhịp dưới 0,35 giây) rồi về 0; sang trang khác là 0%.
+4. **Chọn gợi ý tỉnh bằng phím Enter (phím "Xong" trên iPad) là khởi động luôn một lượt tra cả tỉnh** ở trang Kế hoạch, Trúng thầu, Địa
+   bàn — lỗi có từ 4.23.0, và đúng là "tự chạy khi chưa chọn Ban". Nay Enter ở ô gợi ý chỉ chọn. Ô gõ tự do: Enter là tra trên máy tính,
+   trên máy cảm ứng chỉ cất bàn phím.
+5. **Bấm "Tra cứu" ngay sau khi chọn tỉnh thì cú bấm có lúc mất**, vì dòng chữ dưới ô xã/phường đổi số dòng làm nút xê đi.
+
+Kèm theo:
+- Trang Kế hoạch hiện số liệu nhanh hơn trên máy có kho 5.000 gói: 1,85 → 1,04 giây; Trúng thầu 3,43 → 1,27 giây (các lệnh lúc mở trang
+  không còn đọc cả kho gói).
+- Lượt chạy theo giờ hẹn trên iPad chờ người dùng ngơi tay 20 giây rồi mới bắt đầu (lượt lỡ giờ trước đây chạy ngay lúc mở phần mềm).
+- Tên kế hoạch không còn trắng chữ khi rê chuột.
+
+### Thay đổi cách dùng — cần biết
+
+- **Giá từng gói đọc theo yêu cầu.** Danh sách e-GP chỉ có tên gói; giá nằm ở trang chi tiết từng kế hoạch. Kế hoạch chưa đọc vẫn nằm
+  chung danh sách, mang nhãn **"Chưa đọc giá"**, và **không cộng vào tổng giá**. Bấm *Đọc giá trang này*, *Đọc hết*, hoặc nút trên từng kế
+  hoạch; *Dừng đọc* lúc nào cũng được. Tệp Excel có cả kế hoạch chưa đọc, cột giá để trống và ghi rõ.
+- Đang đọc giá mà bấm một lượt tra mới thì phần đọc giá nhường ngay, không còn báo "một lượt đang chạy".
+- Mở lại trang có dòng *"Kết quả lượt tra trước · … Không có gì đang chạy"*.
+- iPad, iPhone: từ lần mở thứ hai thanh trên cùng ghi "Sẵn sàng" thay cho "Đã nối e-GP" cho tới lượt tra đầu tiên. **Lượt tra đầu tiên vì
+  thế lâu hơn trước**, bằng đúng thời gian tải trang e-GP (lúc đó mới tải); các lượt sau như cũ.
+- iPad, iPhone: biên bản mở thầu đọc từng gói một thay vì hai gói cùng lúc — chậm hơn, đổi lại màn hình không đứng.
+- Bộ săn kế hoạch chạy trên iPad mỗi lượt đọc giá tối đa 10 kế hoạch mới nhất; trên Chrome giữ mức cũ 200.
+
+### Kiểm thử
+
+- 34 bài đơn vị mới (`tests/khong-treo-4256`, `tests/doc-gia-theo-yeu-cau-4256` và hai bài thêm vào tệp cũ). Phá mã có chủ ý 39 chỗ: 38 chỗ bài
+  kiểm bắt được, chỗ còn lại không làm đổi hành vi.
+- `tools/test/khong-treo.mjs` (Chromium, chạy trên CI): nạp kết quả cũ cỡ lớn, đo màn hình đứng, đếm tab e-GP, đi đúng đường người dùng.
+  Chạy trên 4.25.5 thì hỏng 11/12 bước, trên bản này đạt 12/12.
+- Kịch bản Safari mới (cuối `tools/test/safari-app.mjs`): cùng việc đó trên nhân Safari cỡ iPad, với trang e-GP giả lập nặng; thêm phần mất mạng
+  đúng lúc tra lượt đầu rồi có mạng lại.
+- Trường hợp nặng nhất phần mềm cho phép (e-GP trả 2.000 kế hoạch) trên nhân Safari: lấy danh sách 55 giây, quãng đứng dài nhất 0,14 giây;
+  đọc giá 0,16 giây; lần lọc nhanh đầu tiên 0,42 giây.
+- `tools/test/mock-egp.mjs`: thêm `cpu=N` (trang e-GP bận N mili-giây), `plandetail` (trang chi tiết kế hoạch), `plans=N`.
+
+### Giới hạn
+
+- **Chưa thử trên iPad thật và e-GP thật.** Các số trên đo trong phòng thử; trang e-GP thật nặng hay nhẹ hơn trang giả lập thì chưa biết.
+- Bấm tra cứu thì trang e-GP vẫn phải tải: trên iPad màn hình có thể khựng ngắn đúng lúc đó. Đây là giới hạn của cách chạy trong Safari.
+
 ## [4.25.5] — 2026-12-23
 
 **Thêm các Ban Quản lý Đầu tư và Xây dựng Thủy lợi của Bộ Nông nghiệp và Môi trường** (người dùng yêu cầu ngày 23/12/2026: "thêm ba

@@ -338,8 +338,8 @@ function applyNaturalQuery(){
 $('nl-go').addEventListener('click',applyNaturalQuery);
 $('nl-input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyNaturalQuery();}});
 $('clear-view').addEventListener('click',()=>{$('result-q').value='';$('statusFilter').value='';$('minScoreFilter').value='0';$('sortBy').value='decision';$('only').checked=false;$('only-watch').checked=false;$('criteria-state').value='MATCH';$('result-province').value='';$('close-from').value='';$('close-to').value='';page=1;render();});
-$('prev-page').addEventListener('click',()=>{page--;render();$('results-title').scrollIntoView({block:'start'});});
-$('next-page').addEventListener('click',()=>{page++;render();$('results-title').scrollIntoView({block:'start'});});
+$('prev-page').addEventListener('click',()=>{page--;render();$('results-title').scrollIntoView({block:'start',behavior:'instant'});});
+$('next-page').addEventListener('click',()=>{page++;render();$('results-title').scrollIntoView({block:'start',behavior:'instant'});});
 $('list').addEventListener('change',e=>{if(!e.target.matches('[data-select]'))return;const key=e.target.dataset.select;if(e.target.checked){if(selected.size>=4){e.target.checked=false;notify('So sánh tối đa 4 gói. Bỏ chọn một gói để thêm gói khác.',true);return;}selected.add(key);}else selected.delete(key);e.target.closest('article').classList.toggle('selected',selected.has(key));renderSelection();});
 $('list').addEventListener('click',async e=>{
   // Nút "Chi tiết"; trên máy tính bấm ô "+N" cũng mở thẻ (trên máy cảm ứng ô đó nhỏ hơn 44 px nên không làm chỗ chạm).

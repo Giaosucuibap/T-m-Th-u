@@ -165,7 +165,19 @@ function plan(i) {
   };
 }
 
-const PLANS = Array.from({ length: 60 }, (_, i) => plan(i));
+/* plans=N: N kế hoạch (mặc định 60) — thử danh sách dài. Kế hoạch thật của e-GP chỉ ghi TÊN các gói; giá và lĩnh vực là
+   những mảng rời, không ghép được theo thứ tự, nên muốn biết giá từng gói phải mở trang chi tiết (xem plandetail). */
+const PLANS = Array.from({ length: Number((String(process.env.MOCK_CHAOS || '').match(/(?:^|,)plans=(\d+)/) || [])[1]) || 60 }, (_, i) => plan(i));
+const PLAN_DETAIL = '/o/egp-portal-contractor-selection-v2/services/expose/lcnt/bid-po-bidp-plan-project-view/get-by-id';
+/** Phản hồi trang chi tiết kế hoạch, đúng hình dạng đã chụp ngày 05/10/2026 (tests/fixtures/egp-plan-detail-…json). */
+function planDetail(id) {
+  const p = PLANS.find((row) => row.id === String(id));
+  if (!p) return { success: false };
+  return {
+    bidPoBidpPlanProjectDetailView: { id: p.id, planNo: p.planNo, planVersion: '00', name: p.planName, decisionDate: p.decisionDate, publicDate: p.publicDate, bidPack: p.bidName.length },
+    bidpPlanDetailToProjectList: p.bidName.map((name, k) => ({ id: `${p.id}-${k + 1}`, idPlan: p.id, planNo: p.planNo, bidNo: `BP26${p.id}${String(k + 1).padStart(2, '0')}`, bidName: name, bidField: /Mua sắm/.test(name) ? 'HH' : 'XL', bidPrice: p.bidPrice[k], bidPriceUnit: 'VND', investorCode: null, investorName: p.investorName, notifyNo: null, notifyVersion: null }))
+  };
+}
 
 /** e-GP thật BỎ QUA LẶNG LẼ bộ lọc nó không hiểu — không báo lỗi, trả về tất.
  *  Máy chủ giả lập cố tình cư xử y hệt: chỉ tách theo `type`, mặc kệ khoảng
@@ -248,6 +260,11 @@ function datasetFor(env) {
  *   rawhang     : GitHub giả nhận kết nối rồi IM LẶNG (đường truyền nghẽn hẳn, không báo lỗi).
  *   rawskew     : phien-ban.json ghi mã băm của một bản KHÁC tệp cuibap.js đang phát (hai tệp
  *                 chưa kịp đồng bộ trên máy chủ phân phối).
+ *   cpu=N       : mỗi lần mở, trang e-GP bận N ms xử lý (chia 4 nhịp) — e-GP thật là một ứng dụng nặng. Bản Safari dựng
+ *                 trang này CHUNG LUỒNG với giao diện, nên trang bận bao lâu thì màn hình đứng bấy lâu.
+ *   plandetail  : trang chi tiết kế hoạch (step=khlcnt) gọi dữ liệu chi tiết và trả bảng gói có giá, như e-GP thật;
+ *                 không bật thì trang đó không trả gì (tiện ích chờ hết hạn).
+ *   plans=N     : N kế hoạch thay cho 60.
  *   real        : dữ liệu giống thật (mock-real.mjs): tên dài, 34 tỉnh/thành kèm tên cũ, lọc thật theo mã tỉnh. */
 const SHAPE = (String(process.env.MOCK_CHAOS || '').match(/shape=([a-z0-9]+)/) || [])[1] || '';
 const CHAOS = Object.fromEntries(String(process.env.MOCK_CHAOS || '').split(',').filter(Boolean)
@@ -258,7 +275,7 @@ const chaosRandom = () => { chaosSeed = (chaosSeed * 1103515245 + 12345) % 21474
 if (Object.keys(CHAOS).length) console.log('[mock] CHẾ ĐỘ KHÓ TÍNH:', JSON.stringify(CHAOS));
 const PAGE_HTML = fs.readFileSync(path.join(HERE, 'mock-page.html'), 'utf8')
   .replace('<script>', `<script>window.__CHAOS=${JSON.stringify({ early: Boolean(CHAOS.early), busy: Boolean(CHAOS.busy), autoload: Boolean(CHAOS.autoload),
-    side: Boolean(CHAOS.side), sidemulti: Boolean(CHAOS.sidemulti), slowfire: Number(CHAOS.slowfire) || 0, shape: SHAPE, reload: Boolean(CHAOS.reload), bust: Boolean(CHAOS.bust || CHAOS.bustslow), bustslow: Number(CHAOS.bustslow) || 0 })};</script>\n<script>`);
+    side: Boolean(CHAOS.side), sidemulti: Boolean(CHAOS.sidemulti), slowfire: Number(CHAOS.slowfire) || 0, shape: SHAPE, reload: Boolean(CHAOS.reload), bust: Boolean(CHAOS.bust || CHAOS.bustslow), bustslow: Number(CHAOS.bustslow) || 0, cpu: Number(CHAOS.cpu) || 0 })};</script>\n<script>`);
 /** Tiêu đề của mọi trang HTML: thêm X-Frame-Options khi bật xfo, CSP cấm eval khi bật csp. */
 const pageHeaders = () => ({ 'content-type': 'text/html;charset=UTF-8', ...(CHAOS.xfo ? { 'x-frame-options': CHAOS.xfo === 2 ? 'SAMEORIGIN' : 'DENY' } : {}),
   ...(CHAOS.csp ? { 'content-security-policy': "script-src 'self' 'unsafe-inline' blob:" } : {}) });
@@ -517,6 +534,18 @@ const server = https.createServer(
       return;
     }
 
+    if (url.pathname === PLAN_DETAIL && CHAOS.plandetail) {
+      let body = '';
+      req.on('data', (c) => (body += c));
+      req.on('end', () => {
+        let id = ''; try { id = JSON.parse(body).id; } catch { /* thân rỗng */ }
+        console.log(`[mock] CHI TIẾT KẾ HOẠCH ${id}`);
+        res.writeHead(200, { 'content-type': 'application/json;charset=UTF-8' });
+        res.end(JSON.stringify(planDetail(id)));
+      });
+      return;
+    }
+
     if (url.pathname === LOT_OPEN) {
       res.writeHead(200, { 'content-type': 'application/json;charset=UTF-8' });
       res.end(JSON.stringify(REAL ? realBidders(lotOpenCount++) : [
@@ -527,6 +556,16 @@ const server = https.createServer(
     }
 
     if (url.pathname.startsWith('/vi/web/guest/') || url.pathname === '/web/guest/home' || url.pathname === '/') {
+      // Trang chi tiết một kế hoạch (địa chỉ của nó cũng mang notifyNo=undefined, nên phải xét trước trang biên bản).
+      if (CHAOS.plandetail && url.searchParams.get('step') === 'khlcnt') {
+        const id = url.searchParams.get('id') || '';
+        console.log(`[mock] PAGE chi tiết kế hoạch ${id}`);
+        res.writeHead(200, pageHeaders());
+        res.end(`<!doctype html><meta charset=utf-8><title>Kế hoạch ${id}</title><body><h1>Chi tiết kế hoạch lựa chọn nhà thầu</h1><script>
+          let nhip = 0; (function ban() { const het = performance.now() + ${Number(CHAOS.cpu) || 0} / 4; while (performance.now() < het); if (++nhip < 4) return setTimeout(ban, 0);
+            const x = new XMLHttpRequest(); x.open('POST', '${PLAN_DETAIL}'); x.setRequestHeader('content-type', 'application/json'); x.send(JSON.stringify({ id: ${JSON.stringify(id)} })); })();</script></body>`);
+        return;
+      }
       // Trang chi tiết một biên bản. Cứ 2 gói thì 1 gói KHÔNG gọi lotOpenDetail
       // — đúng tình huống thật, và là chỗ trước đây vòng lặp nằm chết 20 giây.
       if (url.searchParams.get('step') === 'bbmt' || url.searchParams.get('notifyNo')) {

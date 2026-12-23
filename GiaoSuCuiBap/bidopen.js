@@ -7,13 +7,15 @@ import { safeSource } from './lib/workspace.js';
 import { openingTimeNotes } from './lib/bbmt-labels.js';
 import { coverageText } from './lib/match-gate.js';
 import { hardFilterReason } from './lib/hard-filter.js';
+import { pageSize } from './lib/device.js';
+import { pagedList } from './lib/paged-list.js';
 
 const $ = id => document.getElementById(id);
 initInvestorInput($('investor'));
 const send = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const show = (el, on) => el.classList.toggle('hidden', !on);
-let SCAN=null, POLL=null, loading=false, refreshAgain=false, starting=false, listHtml='',formRestored=false;
+let SCAN=null, POLL=null, loading=false, refreshAgain=false, starting=false, stateRevision=null, formRestored=false;
 const running = () => ['LISTING','SCANNING','RUNNING'].includes(SCAN?.status);
 /* Lượt đã lưu có thể mang số gói tối đa không nằm trong danh sách chọn (bản cũ,
    bộ săn, hay lượt đọc lại). Trước đây ô chọn khi đó hiện TRỐNG, và lượt quét
@@ -56,11 +58,13 @@ async function start(){
 async function refresh(){
   if(loading){refreshAgain=true;return;}loading=true;
   try{
-    const r=await send('GET_BID_OPEN_STATE');if(!r?.ok)return;SCAN=r.scan;
+    // Khối dữ liệu 600 gói nặng vài MB: hỏi kèm mã phiên bản, chưa đổi thì nền trả lời ngay "chưa đổi" và không vẽ lại gì.
+    const r=await send('GET_BID_OPEN_STATE',{revision:stateRevision});if(!r?.ok||r.unchanged)return;
+    SCAN=r.scan;stateRevision=r.revision??null;
     if(running()&&!POLL)POLL=setInterval(refresh,1500);
     if(!running()&&POLL){clearInterval(POLL);POLL=null;}
     $('go').disabled=starting||running();show($('progress'),running());
-    if(!SCAN){show($('summary'),false);show($('list-title'),false);$('list').innerHTML='';listHtml='';return;}
+    if(!SCAN){show($('summary'),false);show($('list-title'),false);packageList.set([],'');return;}
     if(!formRestored){
       formRestored=true;const c=SCAN.scope||{};
       for(const key of ['field','province','investor','keyword','minPrice','maxPrice'])$(key).value=c[key]||'';
@@ -118,13 +122,22 @@ function packageCard(p,me,insufficient=false){
     <div class="pkg-footer"><span class="small muted">${insufficient?'Chưa đưa vào hàng đợi đọc; mở hồ sơ nguồn để kiểm tra tiêu chí.':timeNotes.length?timeNotes.map(n=>`${esc(n.label)} · ${esc(formatDate(n.at))}`).join('<br>'):'Bảng sẽ hiện ngay khi nhận được dữ liệu.'}</span>
       ${insufficient?'':`<button class="btn light retry-one" data-retry="${esc(p.key)}" ${running()?'disabled':''}>${bidders.length?'Cập nhật biên bản':'Đọc lại gói này'}</button>`}</div></article>`;
 }
+/* Mỗi lúc chỉ dựng một trang gói (lib/paged-list.js): 600 gói, mỗi gói một bảng nhà thầu, dựng hết một lượt là màn hình đứng
+   75 giây trên iPad (đo 23/12/2026). Nhóm chưa đủ dữ liệu nằm trong khung gập, mở ra mới dựng. */
+const PAGE_SIZE=pageSize(20,10);
+const packageList=pagedList({host:$('list'),tools:$('list-tools'),nav:$('list-pages'),size:PAGE_SIZE,noun:'gói',row:x=>packageCard(x.p,x.me),
+  empty:()=>SCAN?.packages?.length?'<div class="notice">Chưa thấy nhà thầu theo dõi trong các bảng đã đọc. Bỏ chọn bộ lọc để xem tiến độ của toàn bộ gói.</div>':''});
+const lackingList=pagedList({host:$('insufficient-list'),nav:$('insufficient-pages'),size:PAGE_SIZE,noun:'gói',row:p=>packageCard(p,null,true)});
+let lacking=[];
+function drawLacking(){if($('insufficient-wrap').open!==false)lackingList.set(lacking,SCAN?.id);}
+$('insufficient-wrap').addEventListener('toggle',drawLacking);
 function render(){
   if(!SCAN)return;
   const packages=SCAN.packages||[],s=summarizeBidOpenings(packages,SCAN.focusTaxCode,SCAN.contractorQuery);
   const insufficient=SCAN.insufficientPackages||[];
   show($('insufficient-wrap'),insufficient.length>0);
   $('insufficient-title').textContent=`${insufficient.length} gói chưa đủ dữ liệu đối chiếu`;
-  $('insufficient-list').innerHTML=insufficient.map(p=>packageCard(p,null,true)).join('');
+  lacking=insufficient;drawLacking();
   const complete=packages.filter(p=>['OK','EMPTY'].includes(bbmtReadStateOf(p))).length;
   const missing=packages.length-complete,watching=Boolean(SCAN.focusTaxCode||SCAN.contractorQuery);
   show($('summary'),packages.length>0);show($('list-title'),packages.length>0);show($('only-wrap'),watching);
@@ -146,9 +159,7 @@ function render(){
   const daBaoLoi=['ERROR','PARTIAL'].includes(SCAN.status);
   $('result-status').textContent=(SCAN.origin==='history'?`Lượt do Kho lịch sử chạy (${SCAN.historyLabel||''}) · `:'')+(running()?`Đang cập nhật từng gói · ${complete}/${packages.length} bảng đã đọc đủ`:daBaoLoi?'':SCAN.message||'');
   const only=watching&&$('only').checked;
-  const cards=packages.flatMap(p=>{const me=watching?findBidder(p.bidders,SCAN.focusTaxCode,SCAN.contractorQuery):null;return only&&!me?[]:[packageCard(p,me)];});
-  const html=cards.join('')||(packages.length?'<div class="notice">Chưa thấy nhà thầu theo dõi trong các bảng đã đọc. Bỏ chọn bộ lọc để xem tiến độ của toàn bộ gói.</div>':'');
-  if(html!==listHtml){$('list').innerHTML=html;listHtml=html;}
+  packageList.set(packages.flatMap(p=>{const me=watching?findBidder(p.bidders,SCAN.focusTaxCode,SCAN.contractorQuery):null;return only&&!me?[]:[{p,me}];}),`${SCAN.id}|${only}`);
   const coverage=SCAN.coverage?(SCAN.coverage.text||coverageText(SCAN.coverage)):'';
   alertBox([coverage,['ERROR','PARTIAL'].includes(SCAN.status)?SCAN.message:'',s.ambiguityNote,insufficient.length?`${insufficient.length} gói chưa đủ dữ liệu được giữ ở nhóm riêng bên dưới.`:''].filter(Boolean).join(' '),SCAN.status==='ERROR');
 }

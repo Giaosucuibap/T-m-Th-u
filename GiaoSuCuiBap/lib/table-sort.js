@@ -8,7 +8,10 @@
  *  chạm lần nữa → đảo chiều. Chỉ đổi THỨ TỰ HIỂN THỊ các dòng đang có; không tra lại, không
  *  lọc, không đổi số liệu — trang dựng lại bảng thì thứ tự gốc trở về.
  *
- *  sortValue / compareValues là hàm thuần (tests/sap-xep-bang-423.test.mjs).
+ *  Bảng chia trang (lib/paged-list.js, 4.25.6) chỉ dựng một trang dòng; bấm tiêu đề cột vẫn xếp CẢ danh sách: bảng
+ *  nào đăng ký bằng sortWholeList thì chữ để so và việc sắp xếp đi qua nơi giữ đủ danh sách.
+ *
+ *  sortValue / compareValues / sortOrder là hàm thuần (tests/sap-xep-bang-423.test.mjs, tests/khong-treo-4256.test.mjs).
  * ========================================================================== */
 
 /**
@@ -44,8 +47,24 @@ export function compareValues(a, b, direction = 1) {
   return (collator ? collator.compare(a.s, b.s) : a.s.localeCompare(b.s)) * direction;
 }
 
+/**
+ * Thứ tự mới của các dòng theo chữ của một cột. Không cho `direction` thì tự chọn chiều của lần chạm đầu: cột số xếp lớn → nhỏ
+ * (thứ người ta muốn xem trước), cột chữ xếp A → Z.
+ * @returns {{order:number[], direction:number}}
+ */
+export function sortOrder(texts, direction = 0) {
+  const values = texts.map(sortValue);
+  const numeric = values.filter((v) => v.kind === 'number').length >= values.filter((v) => v.kind !== 'empty').length * 0.7;
+  const way = direction || (numeric ? -1 : 1);
+  return { order: values.map((_, i) => i).sort((a, b) => compareValues(values[a], values[b], way) || a - b), direction: way };
+}
+
+const wholeLists = new WeakMap();
+/** Bảng này chỉ đang dựng một phần danh sách. `source.texts(cột)`: chữ của cột ở mọi dòng; `source.apply(cột, chiều)`: xếp cả danh sách. */
+export function sortWholeList(table, source) { wholeLists.set(table, source); }
+
 /** Chữ chính của một ô: bỏ dòng phụ (.sub), nút bấm và phần chỉ dành cho máy đọc màn hình. */
-function cellText(cell) {
+export function cellText(cell) {
   let out = '';
   const walker = cell.ownerDocument.createTreeWalker(cell, 4);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -77,16 +96,15 @@ export function enableSort(table) {
     if (!th.textContent.trim()) return;                       // cột vẽ thanh, cột nút bấm
     th.classList.add('fit-sort'); th.tabIndex = 0; th.setAttribute('role', 'columnheader'); th.setAttribute('aria-sort', 'none');
     const go = () => {
-      const live = Array.from(table.rows).filter((row) => row !== head && row.parentElement.tagName !== 'THEAD' && row.cells.length === count);
-      if (live.length < 2) return;
-      const values = new Map(live.map((row) => [row, sortValue(cellText(row.cells[index]))]));
-      const numeric = Array.from(values.values()).filter((v) => v.kind === 'number').length >= Array.from(values.values()).filter((v) => v.kind !== 'empty').length * 0.7;
-      // Lần chạm đầu: cột số xếp lớn → nhỏ (thứ người ta muốn xem trước), cột chữ xếp A → Z.
-      direction = active === index ? -direction : numeric ? -1 : 1;
+      const whole = wholeLists.get(table);
+      const live = whole ? [] : Array.from(table.rows).filter((row) => row !== head && row.parentElement.tagName !== 'THEAD' && row.cells.length === count);
+      const texts = whole ? whole.texts(index) : live.map((row) => cellText(row.cells[index]));
+      if (texts.length < 2) return;
+      const sorted = sortOrder(texts, active === index ? -direction : 0);
+      direction = sorted.direction;
       active = index;
-      const parent = live[0].parentElement;
-      live.map((row, order) => ({ row, order })).sort((a, b) => compareValues(values.get(a.row), values.get(b.row), direction) || a.order - b.order)
-        .forEach(({ row }) => parent.appendChild(row));
+      if (whole) whole.apply(index, direction);
+      else { const parent = live[0].parentElement; for (const i of sorted.order) parent.appendChild(live[i]); }
       Array.from(head.cells).forEach((cell, i) => { if (cell.classList.contains('fit-sort')) cell.setAttribute('aria-sort', i === index ? (direction === 1 ? 'ascending' : 'descending') : 'none'); });
     };
     th.addEventListener('click', go);

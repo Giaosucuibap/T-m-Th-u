@@ -92,6 +92,11 @@ dựng từ MÃ NGUỒN chứ không dùng `safari/dist`. Proxy `tools/test/map-
 đối chiếu từng mã TBMT với tiện ích Chrome thật; 15: thao tác lùi; 16 và 17: nâng cấp từ bản 4.21.0 và từ bản
 4.22.0 (mẫu thử trong `tools/test/fixtures/`); 18: tuỳ chọn; 19: màn cảm ứng; 20: các tính năng 4.22.0.
 
+**Trang e-GP chạy chung luồng với giao diện.** Mỗi "tab" e-GP là một khung cùng nguồn trong trang Cùi Bắp, nên nó bận bao lâu thì màn
+hình đứng bấy lâu. Từ 4.25.6 không trang e-GP nào được tải khi người dùng chưa hỏi gì: `90-main.js` chỉ thử dựng khung ở lần mở đầu
+trên máy rồi nhớ kết quả 30 ngày (khoá `khung-egp`; tải hỏng ở đâu cũng xoá dấu), và việc phụ của phần nền hỏi `__GSCB_PACE__`
+(`GiaoSuCuiBap/lib/pace.js`) để chờ người dùng ngơi tay. Kịch bản cuối của `safari-app.mjs` giữ điều này, với trang e-GP giả lập nặng (`MOCK_CHAOS=cpu=800`).
+
 `tools/test/bang-doc-duoc.mjs` (từ 4.23.0) nạp dữ liệu **giống thật** (`MOCK_CHAOS=real`, `tools/test/mock-real.mjs`:
 tên công ty 40–70 ký tự, số tiền 13 chữ số, 34 tỉnh thành + 34 tên cũ) rồi **đo từng bảng trên từng màn hình** ở cỡ
 iPad Pro 13" trong Safari (1032×1244, 1376×900) và iPhone: ô chữ dưới 10 ký tự mỗi dòng, cột một dòng thừa hơn

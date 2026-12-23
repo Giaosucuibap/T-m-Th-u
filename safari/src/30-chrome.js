@@ -15,6 +15,8 @@ const hub = {
   guard: { blocked: 0, letUntil: 0 },  // số lần chặn trang muasamcong tự chuyển trang; hạn cho chính phần mềm tải lại trang (90-main.js)
   timing: {},             // mốc khởi động (ms): nền, giao diện, nối e-GP
   retired: false,         // tab này đã nhường quyền chạy cho một tab Safari khác
+  frameCheck: null,       // việc làm một lần khi trang e-GP đầu tiên của phiên tải xong (4.25.6, recheckFirstFrame ở 90-main.js)
+  touchedAt: Date.now(),  // lần chạm, gõ, cuộn hay đổi trang gần nhất — việc phụ chờ người dùng ngơi tay (4.25.6, lib/pace.js)
   firstRun: null          // lần đầu trên máy: { page, until } — lệnh mở trang đó của nền chỉ được ghi nhận (90-main.js, 40-egp.js)
 };
 

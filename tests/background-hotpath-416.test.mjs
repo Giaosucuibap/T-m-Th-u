@@ -114,6 +114,21 @@ test('416 GET_PLAN_STATE initial and unchanged revision do not deserialize a 20k
   assertScopedReads(h);
 });
 
+test('4256 lệnh các trang gửi lúc VỪA MỞ không đọc kho gói: mở trang là hiện, không phải chờ dựng lại 20.000 gói',async()=>{
+  // Đo 23/12/2026 (Chrome, kho 5.000 gói): trang Kế hoạch hiện số liệu sau 1,85 giây, trong đó hơn 0,8 giây là hai lệnh dưới đây đọc cả kho chỉ để
+  // xem có lượt tra nào bỏ dở và e-GP có đang trả lời không.
+  const h=await harness({winnerLookup:{...legacy,_viewRevision:'w-1'},winnerLookupViewRevision:'w-1',bidOpenScan:{id:'b',status:'SUCCESS',packages:[],_viewRevision:'b-1'},bidOpenScanViewRevision:'b-1'});
+  h.protectWarehouse();
+  for(const type of ['EGP_HEALTH','RECONCILE_LOOKUPS','STATION_STATUS']){const reply=await h.send(type);assert.equal(reply?.ok!==false,true,type+': '+reply?.message);}
+  // Trang đã có đúng bản này rồi thì nền chỉ trả "không đổi", không gửi lại cả khối kết quả.
+  for(const [type,key,revision] of [['GET_WINNER_STATE','winnerLookup','w-1'],['GET_BID_OPEN_STATE','bidOpenScan','b-1']]){
+    const before=h.calls.gets.length;
+    assert.deepEqual(await h.send(type,{revision}),{ok:true,unchanged:true,revision});
+    assert.equal(h.calls.gets.slice(before).some(keys=>keys?.includes(key)),false,type+' không đọc khối kết quả');
+  }
+  assertScopedReads(h);
+});
+
 test('416 plan start, page ingest and terminal ACK use scoped reads and preserve disjoint counts',async()=>{
   const h=await harness();h.protectWarehouse();const query=await begin(h);
   const reply=await h.send('KQLCNT_RESULTS',page(query,[plan(1),plan(2,'2024-01-29T23:59:59')]),true);assert.equal(reply.ok,true,reply.message);

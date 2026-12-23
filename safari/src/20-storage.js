@@ -165,6 +165,15 @@ function createStore() {
     return out;
   }
 
+  /** Giá trị cũ / mới của một khoá: chỉ dựng lại khi có người đọc tới (4.25.6). Trang nào cũng nghe thay đổi của kho (logo công ty),
+   *  mà mỗi lần ghi một lượt tra cứu là vài MB: dựng sẵn cả hai giá trị cho người chỉ hỏi tên khoá là làm đứng màn hình vô ích. */
+  function lazyValue(change, prop, text, win) {
+    Object.defineProperty(change, prop, { configurable: true, enumerable: true, get() {
+      const value = win.JSON.parse(text);
+      Object.defineProperty(change, prop, { value, writable: true, configurable: true, enumerable: true });
+      return value;
+    } });
+  }
   function announce(changes) {
     const names = Object.keys(changes);
     if (!names.length) return;
@@ -175,8 +184,8 @@ function createStore() {
         copy = new watcher.win.Object();
         for (const name of names) {
           const change = new watcher.win.Object();
-          if (changes[name].oldText !== undefined) change.oldValue = watcher.win.JSON.parse(changes[name].oldText);
-          if (changes[name].newText !== undefined) change.newValue = watcher.win.JSON.parse(changes[name].newText);
+          if (changes[name].oldText !== undefined) lazyValue(change, 'oldValue', changes[name].oldText, watcher.win);
+          if (changes[name].newText !== undefined) lazyValue(change, 'newValue', changes[name].newText, watcher.win);
           copy[name] = change;
         }
       } catch { watchers.delete(watcher); continue; }   // khung đã bị huỷ

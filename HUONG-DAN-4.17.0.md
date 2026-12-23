@@ -12,6 +12,10 @@ Bản này thêm 10 nâng cấp. Dưới đây là **cách dùng** từng cái, 
 
 ## 1. Tab e-GP mở sẵn — tra cứu lượt đầu nhanh hơn
 
+> **Đã đổi từ bản 4.25.6 (23/12/2026):** mở màn hình thì **không** còn mở trang e-GP. Trên máy tính, phần mềm chờ anh chọn xong một tiêu
+> chí (ví dụ chọn tỉnh) rồi mới mở sẵn; trên iPad, iPhone thì chỉ mở khi anh bấm tra cứu. Ô tắt trong *Cấu hình* vẫn ở chỗ cũ, tên mới:
+> **"Khi tôi đã chọn tiêu chí, mở sẵn trang e-GP ở tab nền để lượt đầu nhanh hơn"**. Phần dưới đây là cách chạy cũ.
+
 - **Tự động.** Mở *Tìm gói thầu*, *Mở thầu · Chờ kết quả*, *Kế hoạch LCNT*, *Nhà thầu
   trúng thầu*, *Phân tích địa bàn* hoặc *Hồ sơ chủ đầu tư* → phần mềm mở sẵn trang tra
   cứu e-GP ở **một tab nền**, trong lúc anh còn nhập tiêu chí.

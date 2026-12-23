@@ -441,6 +441,7 @@ function createUi() {
     win.addEventListener('error', (event) => note('error', entry.page, `${event.message || 'Lỗi script'}${event.lineno ? ` (dòng ${event.lineno})` : ''}`));
     win.addEventListener('unhandledrejection', (event) => note('error', entry.page, `Promise bị từ chối: ${event.reason?.message || event.reason}`));
     win.addEventListener('pointerdown', onGesture, true);
+    for (const type of ['pointerdown', 'touchmove', 'wheel', 'scroll', 'keydown', 'input']) win.addEventListener(type, touched, { capture: true, passive: true });
     win.addEventListener('click', (event) => {
       if (event.defaultPrevented || (event.button !== undefined && event.button !== 0)) return;
       const anchor = event.target?.closest?.('a[href]');
@@ -493,9 +494,14 @@ function createUi() {
     return true;
   }
 
+  /** Người dùng vừa chạm, gõ, cuộn hay đổi trang (4.25.6). Trang e-GP chạy chung luồng với giao diện, nên việc phụ của phần nền
+   *  (đọc giá từng gói, lượt chạy theo giờ hẹn) hỏi mốc này trước khi mở thêm một trang e-GP — xem lib/pace.js. */
+  function touched() { hub.touchedAt = Date.now(); }
+
   function navigate(target) {
     const parsed = parseExtensionUrl(target, current?.page);
     if (!parsed) return false;
+    touched();
     if (parsed.page === 'mobile/iphone.html') { toast({ title: 'Anh đang dùng chính bản Safari', message: 'Cùi Bắp đang chạy ngay trên Safari — không cần bản hướng dẫn iPhone cũ nữa.' }); return false; }
     if (!FILES[parsed.page] || extOf(parsed.page) !== '.html') { toast({ title: 'Trang này không có trên Safari', message: parsed.page }); return false; }
     // Cùng trang, chỉ khác dấu #: cuộn tại chỗ như trình duyệt thường làm.
@@ -546,6 +552,7 @@ function createUi() {
       backGesture();
     });
     shadow.addEventListener('pointerdown', onGesture, true);
+    shadow.addEventListener('pointerdown', touched, true);
   }
 
   /* -------------------------------------------------------------------- thông báo */
@@ -632,7 +639,7 @@ function createUi() {
       `e-GP trả về: ${t.lastHeaders ? `HTTP ${t.lastHeaders.status} · X-Frame-Options: ${t.lastHeaders.xfo || '(không)'} · CSP: ${t.lastHeaders.csp || '(không)'}` : '(chưa tải trang nào)'}`,
       `Chuyển trang trong khung e-GP: bắt được ${t.intercepted || 0} · phải đoán ${t.guessedNavigations || 0} · bị chặn nhúng ${t.blockedNavigations || 0} · e-GP cấm eval: ${t.evalBlocked ? 'CÓ (đã chạy bằng script nội tuyến)' : 'không'}`,
       `Trang chính tự chuyển trang bị chặn: ${hub.guard?.blocked || 0} · tệp e-GP đã lưu: ${t.downloads || 0} · thao tác lùi của Safari đã đổi thành quay lại trong Cùi Bắp: ${trapped} (lịch sử tab: ${(() => { try { return TOP.history.length; } catch { return '?'; } })()} mục)`,
-      `Khởi động: lõi ${hub.timing.background ?? '?'} ms · giao diện ${hub.timing.ui ?? '?'} ms · nối e-GP ${hub.timing.egp ?? '?'} ms`,
+      `Khởi động: lõi ${hub.timing.background ?? '?'} ms · giao diện ${hub.timing.ui ?? '?'} ms · nối e-GP ${hub.timing.egpLater && !hub.timing.egp ? 'chờ tới khi anh tra cứu' : `${hub.timing.egp ?? '?'} ms`}`,
       `Kho dữ liệu: ${hub.store.isPersistent() ? 'lưu trên máy (IndexedDB)' : 'CHỈ TRONG BỘ NHỚ'} · ${hub.store.keyCount()} khoá · ${(hub.store.totalBytes() / 1024).toFixed(0)} KB · Safari hứa giữ lâu dài: ${hub.timing.persisted === true ? 'có' : hub.timing.persisted === false ? 'không' : 'không rõ'}`,
       `Giữ máy thức: ${prefs.wake ? (wakeHeld() ? 'đang giữ' : `bật nhưng chưa giữ được${wakeError ? ` (${clampText(wakeError, 60)})` : ''}`) : 'tắt'}${wakeSupported() ? '' : ' · Safari này không hỗ trợ'}`,
       `Trang tiện ích đang mở: ${current ? current.page + current.search : '(chưa)'} · đã mở ${loads} lượt`,
@@ -778,6 +785,7 @@ function createUi() {
     halt(title, text) { const box = el('splash'); box.querySelector('b').textContent = title; el('splash-text').textContent = text; box.classList.remove('gone'); box.classList.add('halted'); box.style.zIndex = '7'; setStatus('bad', title); halted = true; },
     prefs: () => ({ ...prefs, dark: isDark(), wakeHeld: wakeHeld() }),
     backTrap: () => ({ on: trapOn, armed: trapArmed, count: trapped }),
+    currentPage: () => (current ? current.page : ''),
     currentUrl: () => (current ? extensionUrl(current.page, current.search, current.hash) : extensionUrl('search.html')),
     currentFrame: () => frame,
     hasPage: () => trail.length > 0

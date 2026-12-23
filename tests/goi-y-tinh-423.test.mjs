@@ -233,7 +233,8 @@ test('Xã/phường, Ban QLDA: gõ không dấu, có hay không chữ "xã" / "p
 test('ô gợi ý: đóng ngay khi con trỏ sang ô khác; chọn xong thì hạ bàn phím; cuộn tức thì; tính lại khi bàn phím ảo trượt lên', () => {
   const src = fs.readFileSync(new URL('../GiaoSuCuiBap/lib/suggest.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   // Bài đo "kết quả tức thì": danh sách nán lại 160 ms sau khi rời ô, che nút Tìm, lần bấm trễ 0,85 giây.
-  assert.match(src, /const next = event\.relatedTarget;\s*if \(next && next !== clear && !pop\.contains\(next\)\) \{ hide\(\); sync\(\); return; \}/);
+  // 4.25.6: lời nhắc "tỉnh cũ đã sáp nhập" (sync) hiện chậm một nhịp, để nút đang được bấm không bị đẩy xuống giữa lúc bấm.
+  assert.match(src, /const next = event\.relatedTarget;[\s\S]{0,240}if \(next && next !== clear && !pop\.contains\(next\)\) \{ hide\(\); setTimeout\(sync, 250\); return; \}/);
   // Ảnh iPad thật: bàn phím che gần nửa màn hình — chọn xong phải thấy lại biểu mẫu, kể cả ô nhận nhiều tỉnh.
   assert.match(src, /if \(TOUCH\) input\.blur\(\);/);
   assert.ok(!/TOUCH && !multi\) input\.blur/.test(src));

@@ -2,9 +2,13 @@
  *  ĐO: tab e-GP mở sẵn có làm lượt tra cứu ĐẦU TIÊN nhanh hơn không?
  *
  *  Mỗi lượt: đóng mọi tab e-GP (trạng thái "vừa mở Chrome"), mở màn hình
- *  "Tìm gói thầu", chờ THINK giây (người dùng nhập tiêu chí), rồi bấm tra cứu.
- *  Đo từ lúc bấm tới lúc có kết quả. Chạy xen kẽ BẬT / TẮT để hai bên chịu cùng
- *  điều kiện máy, và đếm số tab e-GP sau mỗi lượt (phải đúng 1).
+ *  "Tìm gói thầu", gõ tên tỉnh bằng bàn phím thật, chờ THINK giây (người dùng
+ *  nhập nốt tiêu chí), rồi bấm tra cứu. Đo từ lúc bấm tới lúc có kết quả. Chạy
+ *  xen kẽ BẬT / TẮT để hai bên chịu cùng điều kiện máy, và đếm số tab e-GP sau
+ *  mỗi lượt (phải đúng 1).
+ *
+ *  4.25.6: vừa mở trang thì KHÔNG được có tab e-GP nào (người dùng báo "tự chạy
+ *  ngầm khi chưa chọn tỉnh"); chọn tiêu chí rồi mới mở sẵn (lib/warm-egp.js).
  *
  *  MOCK_CHAOS=pageslow=4000,... node tools/test/prewarm-speed.mjs <ext> [lượt-mỗi-bên] [think-giây]
  * ========================================================================== */
@@ -40,7 +44,13 @@ for (let lan = 0; lan < RUNS * 2; lan++) {
   await ctl.waitForTimeout(500);
   const man = await ctx.newPage();
   await man.goto(`chrome-extension://${ID}/search.html`);
+  await man.waitForTimeout(1500);
+  const chuaChon = egpTabs().length;                         // chưa chọn gì: phải là 0, dù đang BẬT mở sẵn
+  await man.click('#province');
+  await man.keyboard.type(TINH[lan % TINH.length]);
+  await man.keyboard.press('Tab');
   await man.waitForTimeout(THINK);
+  const sauKhiChon = egpTabs().length;                       // BẬT: đã có 1 tab chờ sẵn; TẮT: vẫn 0
   const criteria = { province: TINH[lan % TINH.length], category: LOAI[Math.floor(lan / TINH.length) % LOAI.length],
     keyword: '', investor: '', ward: '', mustKeywords: '', excludeKeywords: '', minPrice: '', maxPrice: '', focusTab: false };
   const t0 = Date.now();
@@ -56,6 +66,8 @@ for (let lan = 0; lan < RUNS * 2; lan++) {
   const soTab = egpTabs().length;
   const nhan = bat ? 'BẬT' : 'TẮT';
   console.log(`  ${nhan} lượt ${Math.floor(lan / 2) + 1}: ${run?.status || start?.message} sau ${giay.toFixed(1)}s, ${soTab} tab e-GP`);
+  if (chuaChon !== 0) hong.push(`${nhan} lượt ${Math.floor(lan / 2) + 1}: chưa chọn gì mà đã mở ${chuaChon} tab e-GP`);
+  if (sauKhiChon !== (bat ? 1 : 0)) hong.push(`${nhan} lượt ${Math.floor(lan / 2) + 1}: chọn tỉnh xong có ${sauKhiChon} tab e-GP (cần ${bat ? 1 : 0})`);
   if (run?.status !== 'SUCCESS' || soTab !== 1) hong.push(`${nhan} lượt ${Math.floor(lan / 2) + 1}: ${run?.status}, ${soTab} tab`);
   else (bat ? ket.bat : ket.tat).push(giay);
   await man.close().catch(() => {});

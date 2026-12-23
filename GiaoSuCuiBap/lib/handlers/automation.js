@@ -4,7 +4,7 @@
  *  sử, theo dõi chủ đầu tư. Hành vi giữ nguyên bản trong switch cũ; phụ thuộc
  *  được truyền vào để kiểm thử từng lệnh mà không cần Chrome.
  * ========================================================================== */
-export function automationHandlers({ getState, save, withLock, KEYS, validateHunt, maxHunts, ensureHuntAlarms, runHuntById, huntRuntime,
+export function automationHandlers({ getState, readHealthState = getState, save, withLock, KEYS, validateHunt, maxHunts, ensureHuntAlarms, runHuntById, huntRuntime,
   liveCanaryRuntime, historyRuntime, wakeTimes, schemaIsRed, canaryBlocked, safeWatches, uuid = () => crypto.randomUUID(), now = () => Date.now() }) {
   return {
     CANARY_STATUS: () => liveCanaryRuntime.status(),
@@ -53,14 +53,15 @@ export function automationHandlers({ getState, save, withLock, KEYS, validateHun
     RUN_HUNT: (p) => runHuntById(p?.id, { forceFull: p?.full === true }),
 
     /* Chỉ đọc: tiện ích có đang tự dừng vì e-GP đổi cấu trúc, bộ săn nào đang lỗi. */
+    // Bảy trang gửi lệnh này ngay khi mở: chỉ đọc vài KB trạng thái, không đọc kho gói thầu (4.25.6).
     EGP_HEALTH: async () => {
-      const s = await getState();
+      const s = await readHealthState();
       const canary = (await liveCanaryRuntime.status().catch(() => null))?.liveCanary || null;
       const failingHunts = (s.hunts || []).filter((h) => h.enabled && ['ERROR', 'TIMEOUT'].includes(h.lastStatus)).slice(0, 5).map((h) => ({ name: h.name, status: h.lastStatus, at: h.lastRunAt || '' }));
       return { ok: true, red: schemaIsRed(s), canaryStatus: canary?.status || 'UNKNOWN', canaryReason: String(canary?.reason || '').slice(0, 200), checkedAt: canary?.checkedAt || null, failingHunts };
     },
     STATION_STATUS: async () => {
-      const s = await getState();
+      const s = await readHealthState();
       return { ok: true, station: await huntRuntime.stationStatus(), huntTimes: wakeTimes(s.hunts, 0), wakeTimes: wakeTimes(s.hunts, 3), readOnly: Boolean(s.settings.readOnlyMode) };
     },
 

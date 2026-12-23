@@ -25,10 +25,19 @@
   .plan{border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:12px;overflow:hidden}
   .plan>header{background:#f8fafc;padding:11px 13px;display:block;position:static;color:var(--text)}
   .plan h3{margin:0 0 4px;font-size:16px;line-height:1.35}
+  /* Thẻ kế hoạch dùng <header>, nên dính kiểu của thanh tiêu đề đời cũ (app.css): bóng đổ giữa thẻ, tên kế hoạch thụt vào và
+     TRẮNG CHỮ khi rê chuột tới. Trả về đúng kiểu của một thẻ. */
+  .plan>header{min-height:0;box-shadow:none;border:0}
+  .plan>header a.link,.plan>header a.link:hover{padding:0;background:none;color:var(--accent);font-size:inherit}
   .plan table{margin:0}
   .tag{display:inline-block;padding:3px 8px;border-radius:999px;font-size:13.5px;font-weight:800;background:#e2e8f0;color:#0f172a}
   .tag-new{background:#dcfce7;color:#166534}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .tag-unread{background:#fef3c7;color:#92400e}
+  .plan .read-one{width:auto;margin-top:8px}
+  #detail-bar{margin-top:12px}
+  #detail-bar .row{gap:10px;flex-wrap:wrap}
+  #detail-bar .btn{width:auto}
 </style>
 <link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css"><link rel="icon" href="icons/icon32.png"></head>
 <body>
@@ -103,7 +112,10 @@
         Loại gói thầu đối chiếu từng gói trong kế hoạch; các nhóm tư vấn thiết kế, giám sát… nhận diện theo tên gói.
         Khi chọn loại, bảng và tổng giá chỉ tính <b>các gói khớp</b> trong những kế hoạch đã tải.
         Khoảng ngày được đối chiếu với <b>ngày phê duyệt</b> trong dữ liệu đã tải; kế hoạch thiếu ngày nằm ở nhóm riêng để xem lại.
-        Danh mục xã/phường lấy từ e-GP và có thể gồm tên huyện/xã trước sáp nhập.
+        Danh sách của e-GP chỉ ghi <b>tên</b> các gói; giá từng gói nằm ở trang chi tiết của từng kế hoạch. Phần mềm tự đọc các kế hoạch
+        mới nhất, phần còn lại đọc khi bạn bấm <b>Đọc giá</b>. Mở trang này mà chưa chọn gì thì phần mềm không mở trang e-GP nào.
+        Danh mục xã/phường lấy từ e-GP và có thể gồm tên huyện/xã trước sáp nhập. Danh mục Ban QLDA lấy từ văn bản chính thức hoặc tin báo chí,
+        không thay thế xác nhận pháp lý; mã e-GP của Ban chỉ ghi khi có hồ sơ đối chiếu.
         Tối đa 2.000 kế hoạch trong một lượt. Khi chưa tải hết, phần đối soát sẽ ghi rõ kết quả một phần;
         thêm Xã/Phường hoặc Chủ đầu tư để thu hẹp phạm vi.
       </div></details>
@@ -118,6 +130,7 @@
       <div class="muted small" style="margin-top:8px">Giáo Sư Cùi Bắp đang thao tác trên tab e-GP. Đừng đóng tab đó.</div>
     </div>
 
+    <p id="last-run" class="muted small hidden" style="margin:14px 0 0"></p>
     <div id="alert" class="notice hidden" style="margin-top:14px"></div>
 
     <div id="summary" class="hidden">
@@ -139,12 +152,25 @@
       </div>
     </div>
 
+    <div id="detail-bar" class="notice hidden" role="status">
+      <div class="row space">
+        <div class="grow"><span id="detail-spin" class="spin hidden"></span><span id="detail-text"></span></div>
+        <div class="row">
+          <button id="read-page" class="btn" type="button">Đọc giá trang này</button>
+          <button id="read-all" class="btn light" type="button">Đọc hết</button>
+          <button id="read-stop" class="btn warn hidden" type="button">Dừng đọc</button>
+        </div>
+      </div>
+    </div>
+
     <label id="only-wrap" class="hidden" style="display:flex;gap:6px;align-items:center;font-weight:600;margin-top:12px">
       <input type="checkbox" id="only" style="width:auto"> Chỉ hiện kế hoạch còn gói chưa đăng thông báo mời thầu
     </label>
 
+    <div id="list-tools" class="list-tools hidden"></div>
     <div id="list"></div>
-    <details id="insufficient-wrap" class="notice hidden"><summary id="insufficient-title">Kế hoạch chưa đủ dữ liệu</summary><p>Nhóm này chưa được tính vào kết quả khớp và tổng giá. Mở hồ sơ e-GP để đối chiếu phần còn thiếu.</p><div id="insufficient-list"></div></details>
+    <div id="list-pages" class="pagination list-pages hidden"></div>
+    <details id="insufficient-wrap" class="notice hidden"><summary id="insufficient-title">Kế hoạch chưa đủ dữ liệu</summary><p>Nhóm này chưa được tính vào kết quả khớp và tổng giá. Mở hồ sơ e-GP để đối chiếu phần còn thiếu.</p><div id="insufficient-list"></div><div id="insufficient-pages" class="pagination list-pages hidden"></div></details>
   </main>
 
   <script type="module" src="plans.js"></script>

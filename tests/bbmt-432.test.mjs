@@ -219,8 +219,28 @@ test('A newly owned tab whose pending URL is about:blank can start a detail read
     setScan:async()=>true,markOpeningReading:async()=>true,recordBidders:async()=>{},finalizeBidOpenScan:async()=>{},
     openBbmtDetail:async(tab,p)=>{reads.push(p.key);return {rows:[bidder()],incomplete:false};},
     chrome:{tabs:{get:async()=>({id:7,pendingUrl:'about:blank'}),remove:async id=>closed.push(id)},alarms:{create:async()=>{}}},
+    sameThread:()=>false,waitForQuiet:async()=>0,
     setTimeout:fn=>{queueMicrotask(fn);return 1;}});
   vm.runInContext(sourceFunction('startBidOpenDetailPhase'),context);
   await context.startBidOpenDetailPhase(scan.id);
   assert.deepEqual(reads,[pkg.key]);assert.deepEqual(closed,[7]);
+});
+test('Trên Safari biên bản mở thầu đọc từng trang một và chờ người dùng ngơi tay trước mỗi gói; Chrome vẫn hai trang, không chờ',async()=>{
+  // Trang e-GP trên Safari chạy chung luồng với giao diện (lib/pace.js): hai trang cùng lúc là kín cả luồng, màn hình đứng.
+  for(const safari of [true,false]){
+    const list=['IB2600001001','IB2600001002','IB2600001003'].map(key=>({...pkg,key})),log=[],opened=[];let live=0,most=0;
+    const scan={id:'scan-pace',status:'SCANNING',tabId:7,packages:list};
+    const context=vm.createContext({getBidScan:async()=>scan,isLookupActive:()=>true,lookupKind:()=>({}),bbmtReadStateOf,
+      bbmtWaiter:null,BBMT_DETAIL_ALARM_MS:60000,TIMEOUT_PREFIX:'fixture:',isEgpUrl:()=>true,
+      setScan:async()=>true,markOpeningReading:async()=>true,recordBidders:async()=>{},finalizeBidOpenScan:async()=>{},
+      openBbmtDetail:async(tab,p)=>{log.push('đọc '+p.key);live++;most=Math.max(most,live);await new Promise(r=>setImmediate(r));live--;return {rows:[bidder()],incomplete:false};},
+      chrome:{tabs:{create:async o=>{opened.push(o.url);return {id:100+opened.length};},get:async id=>({id}),remove:async()=>{}},alarms:{create:async()=>{}}},
+      sameThread:()=>safari,waitForQuiet:async()=>{log.push('chờ ngơi tay');return 0;},
+      setTimeout:fn=>{queueMicrotask(fn);return 1;}});
+    vm.runInContext(sourceFunction('startBidOpenDetailPhase'),context);
+    await context.startBidOpenDetailPhase(scan.id);
+    assert.equal(opened.length,safari?1:2,'số trang biên bản mở cùng lúc');assert.equal(most,safari?1:2);
+    assert.deepEqual(log.filter(x=>x!=='chờ ngơi tay').sort(),list.map(p=>'đọc '+p.key),'đủ ba gói, mỗi gói một lần');
+    if(safari)assert.deepEqual(log,list.flatMap(p=>['chờ ngơi tay','đọc '+p.key]),'gói nào cũng chờ trước khi mở');
+  }
 });

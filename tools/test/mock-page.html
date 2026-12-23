@@ -58,6 +58,8 @@ let page = 0, size = 10, total = 0, totalPages = 1;
  * Hai chế độ này cùng lúc tái hiện đúng cuộc đua "lúc được lúc mất". */
 const CHAOS = window.__CHAOS || {};
 let inFlight = false;
+/* cpu=N: trang bận N ms xử lý lúc mở, chia 4 nhịp (xem mock-egp.mjs). */
+if (CHAOS.cpu) { let nhip = 0; (function ban() { const het = performance.now() + CHAOS.cpu / 4; while (performance.now() < het); if (++nhip < 4) setTimeout(ban, 0); })(); }
 /* bust: mã "chống nhúng khung" kiểu cũ — nằm trong khung thì đòi chuyển cả cửa sổ cấp cao nhất.
    bustslow: địa chỉ đích mang thêm dấu gscb_bust để máy chủ giả lập trả trang đó CHẬM — lệnh chuyển trang còn treo
    trong lúc khung đã dựng xong (như khi mạng chậm). */

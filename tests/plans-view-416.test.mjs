@@ -2,13 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, classifyPlansByCriteria } from '../GiaoSuCuiBap/lib/khlcnt.js';
+import { dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, classifyPlansByCriteria, isUnreadKhlcntPlan } from '../GiaoSuCuiBap/lib/khlcnt.js';
 import { coverageText } from '../GiaoSuCuiBap/lib/match-gate.js';
 import { hardFilterReason } from '../GiaoSuCuiBap/lib/hard-filter.js';
 import { safeSource } from '../GiaoSuCuiBap/lib/workspace.js';
 import { formatDate, formatMoney } from '../GiaoSuCuiBap/lib/core.js';
 import { TENDER_CATEGORIES, normalizeCategory, categoryLabel } from '../GiaoSuCuiBap/lib/tender-categories.js';
 import { icon } from '../GiaoSuCuiBap/lib/icons.js';
+import { pageSize } from '../GiaoSuCuiBap/lib/device.js';
+import { pagedList } from '../GiaoSuCuiBap/lib/paged-list.js';
+import { enterToSearch } from '../GiaoSuCuiBap/lib/enter-search.js';
 
 test('Approval order defeats late publication and puts undated plans after every dated plan', () => {
   const rows = [
@@ -68,7 +71,7 @@ function harness() {
   const context = vm.createContext({ document: { getElementById: node }, console, URLSearchParams,
     Date, Intl, location: { search: '' }, initInvestorInput() {}, readInvestorInput: () => ({ ok: true }),
     coverageText, hardFilterReason, safeSource, formatDate, formatMoney, icon, TENDER_CATEGORIES, normalizeCategory, categoryLabel,
-    dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange,
+    dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, isUnreadKhlcntPlan, pageSize, pagedList, enterToSearch,
     createWardPicker: () => ({ load: async () => {}, clear() {}, read: () => ({ ward: '' }), set() {} }),
     setInterval: fn => { const id = ++nextTimer; intervals.set(id, fn); return id; }, clearInterval: id => intervals.delete(id),
     chrome: { runtime: { async sendMessage(message) {

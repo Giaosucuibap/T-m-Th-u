@@ -121,6 +121,8 @@ const SAFARI_WORDS = [
   [/Lịch dùng báo thức Chrome — lượt lỡ giờ \(máy tắt, Chrome đóng\) được chạy bù khoảng 2 phút sau khi Chrome chạy lại\./g, 'Lịch chỉ chạy khi Cùi Bắp đang mở trên Safari — lượt lỡ giờ được chạy bù khi anh mở lại.'],
   [/Chrome cần đang chạy — có thể chạy nền, không cần mở cửa sổ \(xem mục Trạm săn\)\./g, 'Cùi Bắp cần đang mở trên Safari (bật "Giữ máy thức" trong Tuỳ chọn để màn hình không tự tắt).'],
   [/ \(bật chạy nền ở trang Bộ săn\)/g, ''],
+  [/Đang đọc tối đa hai biên bản cùng lúc trên các tab e-GP\. Giữ các tab đó mở;/g, 'Đang đọc từng biên bản một, và chờ khi anh đang bấm để màn hình không khựng. Giữ Cùi Bắp mở;'],
+  [/Khi tôi đã chọn tiêu chí, mở sẵn trang e-GP ở tab nền để lượt đầu nhanh hơn \(chưa chọn gì thì không mở\)/g, 'Mở sẵn trang e-GP (chỉ có tác dụng trên máy tính — ở đây trang e-GP chỉ mở khi anh bấm tra cứu)'],
   [/Đã lưu bộ săn và đăng ký lịch Chrome\./g, 'Đã lưu bộ săn và đặt lịch.'],
   [/Cảnh báo trên máy tính và Telegram/g, 'Cảnh báo trong Cùi Bắp và Telegram'],
   [/thông báo trên máy\b/g, 'thông báo ở chuông'],

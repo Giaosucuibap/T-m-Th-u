@@ -282,3 +282,22 @@ là có lượt trúng đệm, kết quả đạt đó không chứng minh đư�
 
 `pkill -f mock-egp.mjs` sẽ giết luôn chính lệnh shell đang chạy nó (dòng lệnh chứa
 chữ đó). Dùng mẫu neo đầu dòng: `pkill -f "^node tools/test/mock-egp"`.
+
+## 12. Vào trang không được treo, chưa chọn gì thì không được tự chạy (4.25.6)
+
+```bash
+# cửa sổ 1
+MOCK_PORT=9443 MOCK_CHAOS=autoload,plandetail,plans=90 node tools/test/mock-egp.mjs
+# cửa sổ 2
+MOCK_PORT=9443 xvfb-run -a node tools/test/khong-treo.mjs "$PWD/GiaoSuCuiBap"
+```
+
+Người dùng báo ngày 23/12/2026 rằng vào trang Kế hoạch là treo máy. Các bài trước không thấy vì dữ liệu thử chỉ vài chục mục;
+`ket-qua-cu.mjs` dựng kết quả lượt trước cỡ thật (2.000 kế hoạch, 1.500 gói…) qua chính các hàm của phần mềm. Bài đo quãng màn
+hình đứng dài nhất khi chỉ mở trang (giới hạn 1,5 giây, đổi bằng `GSCB_LONGEST_MS`), đếm tab e-GP tự mở (phải là 0), rồi đi đúng đường
+người dùng đi: chọn tỉnh bằng Enter, bấm Tra cứu, chờ đọc giá, bấm lượt mới lúc đang đọc, mở lại trang. Mất khoảng 45 giây.
+
+Bài này **không** điều khiển bằng Playwright: Playwright gắn bộ gỡ lỗi vào mọi tab vừa mở nên tab đọc giá có lúc bị giữ tới hết hạn 30
+giây, số đo thành sai. Ở đây chỉ nối vào trang của tiện ích qua cổng gỡ lỗi, tab e-GP chạy như trên máy người dùng.
+
+Trên nhân Safari: kịch bản cuối cùng của `safari-app.mjs` ("VÀO TRANG KHÔNG ĐƯỢC TREO…").

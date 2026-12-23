@@ -85,6 +85,7 @@ function createTabs(layer) {
     if (rec.win !== win || rec.status === 'complete' || rec.pending) return;
     rec.status = 'complete';
     announce(rec, { status: 'complete' });
+    if (rec.kind !== 'top') hub.frameCheck?.();          // trang đầu tiên của phiên: soi xem khung còn dùng được không (90-main.js)
   }
 
   /**
@@ -199,6 +200,8 @@ function createTabs(layer) {
     if (!failure && !file && !isEgpUrl(finalUrl)) failure = 'Trang e-GP chuyển hướng ra ngoài; không dựng được trong khung.';
     if (!failure && !file && !finalUrl.startsWith(`${HERE}/`)) failure = `e-GP chuyển sang ${new URL(finalUrl).host}; hãy mở Cùi Bắp trên đúng địa chỉ đó.`;
     if (failure) {
+      // Lần này không dựng được thì lần mở sau thử lại từ đầu (xem frameKnownGood ở 90-main.js).
+      if (/[?&]render=search\b/.test(url)) rememberFrame(false);
       frame.remove(); teardown(rec);
       rec.url = url; rec.hosted = false; rec.error = failure;
       note('error', `tab ${rec.id}`, failure);
@@ -227,6 +230,7 @@ function createTabs(layer) {
       doc.write(html);
       doc.close();
     } catch (error) {
+      rememberFrame(false);
       rec.error = `Không dựng được trang e-GP trong khung: ${error?.message || error}`;
       note('error', `tab ${rec.id}`, rec.error);
       settle();

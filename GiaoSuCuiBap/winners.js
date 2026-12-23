@@ -16,6 +16,9 @@ import { initInvestorInput, readInvestorInput } from './investor-input.js';
  */
 
 import { formatMoney, formatDate } from './lib/core.js';
+import { pageSize } from './lib/device.js';
+import { pagedList } from './lib/paged-list.js';
+import { enterToSearch } from './lib/enter-search.js';
 import { looksLikeTaxCode, normalizeTaxCodeForEgp, formatDiscount } from './lib/kqlcnt.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,7 +27,7 @@ const send = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload 
 
 let POLL = null;
 let LAST_STATUS = '';
-let LOOKUP = null, scopeRestored = false;
+let LOOKUP = null, scopeRestored = false, stateRevision = null;
 const dirtyScope = new Set();
 for(const key of ['investor','province'])$(key).addEventListener('input',()=>dirtyScope.add(key));
 
@@ -73,6 +76,7 @@ async function lookup(payload, fixedScope = null) {
   show($('progress'), true);
   $('progress-text').textContent = 'Đang mở e-GP và gửi yêu cầu tra cứu…';
 
+  stateRevision = null;
   const res = await send('WINNER_LOOKUP', payload);
   if (!res || res.ok === false) {
     show($('progress'), false);
@@ -97,8 +101,9 @@ function stopPolling() {
  * ------------------------------------------------------------------ */
 
 async function refresh() {
-  const state = await send('GET_WINNER_STATE');
-  if (!state || !state.ok) return;
+  const state = await send('GET_WINNER_STATE', { revision: stateRevision });
+  if (!state || !state.ok || state.unchanged) return;
+  stateRevision = state.revision ?? null;
   renderHistory(state.cache || {});
   const lk = state.lookup;
   renderInsufficientRecords($('insufficient-records'),lk);
@@ -259,8 +264,13 @@ function renderPackages(lk) {
   $('by-investor').innerHTML = chips(s.byInvestor, (x) => `${x.name} (${x.count})`);
   $('relations').innerHTML = contractorRelationsHtml(list, lk.focusTaxCode, { esc, formatMoney });
 
-  // Cả mã TBMT lẫn tên gói đều là link mở thẳng trang KQLCNT gốc trên e-GP.
-  $('rows').innerHTML = list.map((p) => `
+  winnerList.set(list, lk.id);
+}
+
+// Mỗi lúc chỉ dựng một trang dòng (lib/paged-list.js); cả mã TBMT lẫn tên gói đều là link mở thẳng trang KQLCNT gốc trên e-GP.
+const winnerList = pagedList({ host: $('rows'), tools: $('rows-tools'), nav: $('rows-pages'), size: pageSize(50, 25), noun: 'gói', row: winnerRow });
+function winnerRow(p) {
+  return `
     <tr>
       <td>${roleBadge(p)}</td>
       <td class="num"><div class="cell-stack">
@@ -292,7 +302,7 @@ function renderPackages(lk) {
       <td class="num" style="font-weight:800;color:#166534">${esc(formatMoney(p.winningPrice))}</td>
       <td class="num">${discountCell(p)}</td>
       <td class="num">${esc(formatDate(p.decisionDate))}</td>
-    </tr>`).join('');
+    </tr>`;
 }
 
 /* ------------------------------------------------------------------ *
@@ -325,7 +335,8 @@ function submit() {
 }
 
 $('go').addEventListener('click', submit);
-for(const key of ['q','investor','province'])$(key).addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+enterToSearch($('q'), submit, { main: true });
+enterToSearch($('investor'), submit);   // ô tỉnh: Enter chỉ chọn gợi ý (lib/enter-search.js)
 $('stop').addEventListener('click', async () => {
   $('stop').disabled = true;
   $('stop').textContent = '⏳ Đang dừng…';

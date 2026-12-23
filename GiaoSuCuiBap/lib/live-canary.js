@@ -72,7 +72,7 @@ export async function canarySourceDigest(readFile, cryptoApi = globalThis.crypto
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-export function createLiveCanaryRuntime({ getState, save, runProbe, readOpening, fetchProvinces, stopScans, alarms,
+export function createLiveCanaryRuntime({ getState, readStatus = getState, save, runProbe, readOpening, fetchProvinces, stopScans, alarms,
   /* `version` KHÔNG có giá trị mặc định là cố ý. Bằng chứng canary chỉ có
      nghĩa khi gắn với đúng phiên bản đã chạy nó. Mặc định ghim cứng ở đây đã
      cũ đi sau mỗi lần nâng bản (bản 4.16.0 vẫn ghi '4.15.0'), và nếu một chỗ
@@ -97,8 +97,9 @@ export function createLiveCanaryRuntime({ getState, save, runProbe, readOpening,
     if (!matches || !Number.isFinite(at) || at > now() + 60000 || now() - at > 8 * DAY) return { ...evidence, status: 'UNKNOWN', reason: 'Kết quả kiểm tra cũ không còn xác nhận mã nguồn hiện tại hoặc đã quá hạn; cần chạy canary lại.' };
     return evidence;
   }
+  // Bảy trang hỏi tình trạng này ngay khi mở (EGP_HEALTH): `readStatus` chỉ đọc vài KB, không đọc năm lượt tra cứu (4.25.6).
   async function status() {
-    const state = await getState();
+    const state = await readStatus();
     return { ok: true, config: canaryConfig(state.canaryConfig), liveCanary: await currentEvidence(state.liveCanary) || { status: 'UNKNOWN', reason: 'Chưa chạy kiểm tra trực tiếp.', cases: [] } };
   }
   async function schedule({ catchUp = false } = {}) {

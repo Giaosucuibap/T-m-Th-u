@@ -13,7 +13,10 @@ import { formatMoney, formatDate } from './lib/core.js';
 import { icon } from './lib/icons.js';
 import { TENDER_CATEGORIES, normalizeCategory, categoryLabel } from './lib/tender-categories.js';
 import { createWardPicker } from './ward-picker.js';
-import { dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange } from './lib/khlcnt.js';
+import { dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, isUnreadKhlcntPlan } from './lib/khlcnt.js';
+import { pageSize } from './lib/device.js';
+import { pagedList } from './lib/paged-list.js';
+import { enterToSearch } from './lib/enter-search.js';
 
 const $ = (id) => document.getElementById(id);
 initInvestorInput($('investor'));
@@ -24,6 +27,11 @@ let POLL = null;
 let LOOKUP = null;
 let criteriaRestored = false, starting = false, refreshing = false;
 let stateRevision = null, renderedView = null;
+/* Mỗi lúc chỉ dựng một trang kế hoạch (lib/paged-list.js): dựng cả lượt trước lên màn hình là thứ làm trang này treo máy.
+   Cũng là số kế hoạch phần mềm tự đọc giá sau một lượt tra — đúng phần người dùng đang nhìn thấy (bản Safari tối đa 10). */
+const PAGE_SIZE = pageSize(20, 10);
+let restored = true;                       // kết quả đang hiện là của lượt trước, chưa bấm gì từ lúc mở trang
+let unreadKeys = [];                       // các kế hoạch khớp nhưng chưa đọc giá từng gói, mới nhất trước
 const dirtyCriteria = new Set();
 const planCriteriaFields = ['investor', 'province', 'ward', 'keyword', 'category', 'period', 'fromDate', 'toDate'];
 
@@ -131,8 +139,11 @@ function dateScopeText(criteria = {}) {
   return `Ngày phê duyệt: ${from} – ${to} · Mới nhất trước.`;
 }
 
+/** Đã có đủ danh sách, đang đọc giá từng gói: việc phụ, không khoá nút Tra cứu — bấm lượt mới thì nền tự nhường. */
+const readingPrices = (lookup) => Boolean(lookup && lookup.status === 'RUNNING' && lookup.listFinished);
+
 async function start() {
-  if(starting || LOOKUP?.status==='RUNNING')return;
+  if(starting || (LOOKUP?.status==='RUNNING'&&!readingPrices(LOOKUP)))return;
   const areaCriteria=wardPicker.read();
   if(!$('ward').checkValidity()){$('ward').reportValidity();return;}
   if(!readInvestorInput($('investor')))return;
@@ -143,12 +154,15 @@ async function start() {
     ...areaCriteria,
     keyword: $('keyword').value.trim(),
     category: normalizeCategory($('category').value),
-    ...dateCriteria()
+    ...dateCriteria(),
+    detailLimit: PAGE_SIZE, detailWhileOpen: true
   };
   alertBox('', null);
-  stateRevision = null; renderedView = null;
+  stateRevision = null; renderedView = null; restored = false;
   show($('summary'), false);
-  $('list').innerHTML = '';
+  show($('last-run'), false);
+  show($('detail-bar'), false);
+  plansList.set([], 'dang-tra');
   show($('only-wrap'), false);
   show($('progress'), true);
   $('progress-text').textContent = 'Đang tra cứu kế hoạch trên e-GP theo tiêu chí đã chọn…';
@@ -193,19 +207,21 @@ async function refresh() {
     if ($('province').value) loadWardOptions();
   }
 
-  const running = LOOKUP.status === 'RUNNING';
-  $('go').disabled=starting||running;
-  show($('progress'), running);
+  const running = LOOKUP.status === 'RUNNING', reading = readingPrices(LOOKUP);
+  $('go').disabled=starting||(running&&!reading);
+  show($('progress'), running&&!reading);
   if (running) {
     if(!POLL)POLL=setInterval(refresh,1000);
-    $('progress-text').textContent = LOOKUP.message || 'Đang tra cứu…';
+    $('progress-text').textContent = `${LOOKUP.huntId?'Bộ săn tự động đang chạy: ':''}${LOOKUP.message || 'Đang tra cứu…'}`;
   } else {
     stopPolling();
     $('stop').disabled = false;
     $('stop').textContent = 'Dừng';
   }
 
+  showLastRun(running);
   if (LOOKUP.status === 'ERROR') {
+    show($('detail-bar'), false);
     alertBox(`<b>Không tra cứu được.</b> ${esc(LOOKUP.message || '')}`, 'error');
     return;
   }
@@ -216,27 +232,40 @@ async function refresh() {
   } finally { refreshing=false; }
 }
 
+/** Mở trang mà thấy ngay số liệu thì phải biết đó là của lượt nào, và không có gì đang chạy ngầm. */
+function showLastRun(running) {
+  const at = LOOKUP && (LOOKUP.finishedAt || LOOKUP.startedAt), on = Boolean(restored && !running && at);
+  show($('last-run'), on);
+  if (!on) return;
+  const c = LOOKUP.criteria || {}, scope = [c.category && categoryLabel(c.category), c.investor, c.ward || c.province, c.keyword && `“${c.keyword}”`].filter(Boolean).join(' · ');
+  const when = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(at));
+  $('last-run').textContent = `Kết quả ${LOOKUP.huntId ? 'của bộ săn tự động' : 'lượt tra trước'}${scope ? ` · ${scope}` : ''} · ${when}. Không có gì đang chạy; bấm Tra cứu để lấy mới.`;
+}
+
 /* ------------------------------------------------------------------ */
 
 function planCard(p) {
   const pkgs = p.packages || [];
+  const unread = isUnreadKhlcntPlan(p, LOOKUP?.criteria);
   const source=safeSource(p.detailUrl);
   const matchedOnly = Boolean(p.categoryFiltered || p.localCriteriaFiltered);
   const insufficient = p.filterState === 'INSUFFICIENT';
   const totalPackages = Number(p.originalPackageCount ?? p.packageCount ?? pkgs.length);
   const knownPrices = pkgs.length > 0 && pkgs.every(pkg => pkg.price !== null && pkg.price !== undefined && Number.isFinite(Number(pkg.price)) && !pkg.priceBindingPending);
   const priceSummary = knownPrices ? esc(formatMoney(p.totalPackagePrice)) : 'chưa đủ dữ liệu giá';
-  const packageSummary = insufficient
+  const packageSummary = unread
+    ? `${totalPackages || pkgs.length} gói · chưa đọc giá từng gói`
+    : insufficient
     ? `${pkgs.length}/${totalPackages} gói cần đối chiếu · giá ${priceSummary}`
     : matchedOnly
     ? `${pkgs.length}/${totalPackages} gói khớp · giá các gói khớp ${priceSummary}`
     : `${p.packageCount} gói · tổng ${priceSummary}`;
   const table = pkgs.length
     ? `<table>
-        <thead><tr><th style="width:44px">STT</th><th>${insufficient ? 'Gói thầu chưa đủ dữ liệu đối chiếu' : matchedOnly ? 'Gói thầu khớp tiêu chí đã chọn' : 'Gói thầu trong kế hoạch'}</th><th style="width:170px">Giá gói thầu</th></tr></thead>
+        <thead><tr><th style="width:44px">STT</th><th>${unread ? 'Gói thầu trong kế hoạch' : insufficient ? 'Gói thầu chưa đủ dữ liệu đối chiếu' : matchedOnly ? 'Gói thầu khớp tiêu chí đã chọn' : 'Gói thầu trong kế hoạch'}</th><th style="width:170px">Giá gói thầu</th></tr></thead>
         <tbody>${pkgs.map((g, i) => `
           <tr><td class="num">${i + 1}</td><td>${esc(g.name)}</td>
-          <td class="num">${esc(formatMoney(g.price))}</td></tr>`).join('')}</tbody>
+          <td class="num">${unread && (g.price == null || g.priceBindingPending) ? '<span class="muted">chưa đọc</span>' : esc(formatMoney(g.price))}</td></tr>`).join('')}</tbody>
        </table>`
     : '<div class="muted small" style="padding:10px 13px">Kế hoạch này chưa liệt kê gói thầu trong dữ liệu công khai.</div>';
 
@@ -245,7 +274,7 @@ function planCard(p) {
       <header>
         <h3>${source?`<a class="link" href="${esc(source)}" target="_blank" rel="noopener">${esc(p.name)} ↗</a>`:esc(p.name)}</h3>
         <div class="muted small">
-          <span class="code">${esc(p.planNoStand)}</span>${p.filterState==='INSUFFICIENT'?` · <span class="tag tag-wait">Chưa đủ dữ liệu: ${esc(hardFilterReason({reason:p.filterReason,state:p.filterState}))}</span>`:''}
+          <span class="code">${esc(p.planNoStand)}</span>${unread?` · <span class="tag tag-unread">Chưa đọc giá từng gói</span>`:p.filterState==='INSUFFICIENT'?` · <span class="tag tag-wait">Chưa đủ dữ liệu: ${esc(hardFilterReason({reason:p.filterReason,state:p.filterState}))}</span>`:''}
           ${p.hasUnannounced ? ' · <span class="tag tag-new">Còn gói chưa mời thầu</span>' : ''}
           ${p.planTypeLabel ? ` · ${esc(p.planTypeLabel)}` : ''}
           ${p.fields?.length ? ` · ${esc(p.fields.join(', '))}` : ''}
@@ -259,17 +288,82 @@ function planCard(p) {
           · phê duyệt ${esc(formatDate(p.decisionDate))}
         </div>
         ${p.detailReadError ? `<div class="muted small" style="margin-top:6px">Chi tiết chưa đọc được: ${esc(p.detailReadError)}</div>` : ''}
+        ${unread || p.detailReadError ? `<button class="btn light read-one" type="button" data-read="${esc(p.key)}"${LOOKUP?.status === 'RUNNING' ? ' disabled' : ''}>${p.detailReadError ? 'Đọc lại chi tiết' : 'Đọc giá từng gói'}</button>` : ''}
       </header>
       ${table}
     </div>`;
 }
 
+const planNotice = (text) => `<div class="notice" style="margin-top:12px">${text}</div>`;
+const plansList = pagedList({ host: $('list'), tools: $('list-tools'), nav: $('list-pages'), size: PAGE_SIZE, noun: 'kế hoạch', row: planCard, onShow: () => detailBar(),
+  empty: () => (!LOOKUP || starting ? '' : planNotice($('only').checked ? 'Không có kế hoạch khớp nào còn gói chưa đăng thông báo mời thầu.'
+    : LOOKUP.status === 'RUNNING' && !readingPrices(LOOKUP) ? 'Đang chờ kế hoạch khớp tiêu chí…' : 'Chưa có kế hoạch khớp đầy đủ tiêu chí trong dữ liệu đã nhận.')) });
+const lackingList = pagedList({ host: $('insufficient-list'), nav: $('insufficient-pages'), size: PAGE_SIZE, noun: 'kế hoạch', row: planCard });
+let lacking = [];
+/** Nhóm chưa đủ dữ liệu nằm trong một khung gập: mở ra mới dựng. */
+function drawLacking() { if ($('insufficient-wrap').open !== false) lackingList.set(lacking, LOOKUP?.id); }
+$('insufficient-wrap').addEventListener('toggle', drawLacking);
+
+/* --------------------------------------------------------------------------
+ *  GIÁ TỪNG GÓI — đọc theo yêu cầu (4.25.6)
+ *
+ *  Danh sách của e-GP chỉ ghi tên các gói; giá nằm ở trang chi tiết của từng kế hoạch, mỗi trang mất vài giây. Trước đây
+ *  phần mềm tự mở tới 200 trang như vậy sau mỗi lượt tra, trên iPad là màn hình đứng nhiều phút. Nay chỉ tự đọc các kế hoạch
+ *  mới nhất; phần còn lại người dùng bấm: một kế hoạch, cả trang đang xem, hoặc đọc hết.
+ * ------------------------------------------------------------------------ */
+const READ_MOST = 200;
+function minutes(count, pace) {
+  if (!(pace > 0) || !count) return '';
+  const total = count * pace / 60000;
+  return total < 1 ? ', chưa tới 1 phút' : `, khoảng ${Math.round(total)} phút`;
+}
+function detailBar() {
+  const reading = readingPrices(LOOKUP), left = unreadKeys.length;
+  show($('detail-bar'), Boolean(LOOKUP) && !starting && (reading || (left > 0 && LOOKUP.status !== 'RUNNING')));
+  show($('detail-spin'), reading); show($('read-stop'), reading);
+  if (reading) {
+    const done = (Number(LOOKUP.detailRead) || 0) + (Number(LOOKUP.detailFailed) || 0), total = Number(LOOKUP.detailTotal) || 0;
+    const pace = done && LOOKUP.detailStartedAt ? (Date.now() - Date.parse(LOOKUP.detailStartedAt)) / done : 0;
+    $('detail-text').textContent = `${LOOKUP.huntId ? 'Bộ săn tự động đang' : 'Đang'} đọc giá từng gói trên e-GP: ${done}/${total} kế hoạch${done ? minutes(total - done, pace).replace(', ', ' · còn ') : ''}. Danh sách đã đủ, bạn cứ xem hoặc tra lượt khác.`;
+    $('read-stop').disabled = false;
+    show($('read-page'), false); show($('read-all'), false);
+    return;
+  }
+  const known = new Set(unreadKeys), here = plansList.visible.filter((p) => known.has(p.key)).length, most = Math.min(left, READ_MOST), pace = Number(LOOKUP?.detailPace) || 0;
+  $('detail-text').textContent = `Còn ${left} kế hoạch chưa đọc giá từng gói (e-GP để giá ở trang chi tiết). Chưa cộng vào tổng giá.`;
+  show($('read-page'), here > 0 && here < left);
+  $('read-page').textContent = `Đọc giá trang này (${here}${minutes(here, pace)})`;
+  show($('read-all'), left > 0);
+  $('read-all').textContent = `${left > READ_MOST ? `Đọc ${most} kế hoạch mới nhất` : left === here ? 'Đọc giá các kế hoạch này' : 'Đọc hết'} (${most}${minutes(most, pace)})`;
+}
+async function readPrices(keys) {
+  if (!LOOKUP || !keys.length) return;
+  restored = false;
+  const reply = await send('PLAN_DETAIL_MORE', { id: LOOKUP.id, keys });
+  if (!reply || reply.ok === false) { alertBox(esc((reply && reply.message) || 'Không bắt đầu đọc được.'), 'error'); return; }
+  startPolling();
+}
+$('read-page').addEventListener('click', () => { const known = new Set(unreadKeys); void readPrices(plansList.visible.map((p) => p.key).filter((key) => known.has(key))); });
+$('read-all').addEventListener('click', () => readPrices(unreadKeys.slice(0, READ_MOST)));
+$('read-stop').addEventListener('click', async () => { $('read-stop').disabled = true; await send('PLAN_DETAIL_PAUSE'); await refresh(); });
+for (const id of ['list', 'insufficient-list']) $(id).addEventListener('click', (event) => {
+  const button = event.target?.closest?.('[data-read]');
+  if (button && !button.disabled) { button.disabled = true; button.textContent = 'Đang đọc…'; void readPrices([button.dataset.read]); }
+});
+
 function render() {
-  const plans = dedupeKhlcnt(LOOKUP.plans || []);
+  const matched = dedupeKhlcnt(LOOKUP.plans || []);
   const running = LOOKUP.status === 'RUNNING';
+  /* Ba nhóm: đã đối chiếu đủ; khớp mọi điều biết được từ danh sách nhưng CHƯA ĐỌC giá từng gói (nằm chung danh sách, có nhãn, không
+     cộng vào tổng giá); và thiếu dữ liệu thật (ngày, địa bàn, trang chi tiết đọc không được…) ở khung riêng phía dưới. */
+  const have = new Set(matched.map((p) => p.key)), rest = dedupeKhlcnt(LOOKUP.insufficientPlans || []);
+  const unread = rest.filter((p) => !have.has(p.key) && isUnreadKhlcntPlan(p, LOOKUP.criteria)), unreadSet = new Set(unread);
+  const plans = unread.length ? dedupeKhlcnt([...matched, ...unread]) : matched;
+  unreadKeys = unread.map((p) => p.key);
   // Each acknowledged page is already gated. Show its matching rows and
   // totals immediately while retaining the explicit incomplete coverage.
-  const s = LOOKUP.summary || (running || plans.length ? summarizeKhlcnt(plans) : null);
+  const s = LOOKUP.summary || (running || plans.length ? summarizeKhlcnt(matched) : null);
+  const shown = unread.length ? summarizeKhlcnt(plans) : s;
   const incomplete = isIncomplete(LOOKUP);
   const category = normalizeCategory(LOOKUP.criteria?.category);
   const matchedOnly = Boolean(category)||(LOOKUP.plans||[]).some(p=>p.localCriteriaFiltered);
@@ -277,10 +371,10 @@ function render() {
     ? `${LOOKUP.categoryUnknownPackages} gói chưa đủ thông tin để xác định loại, chưa được tính vào kết quả lọc.`
     : '';
 
-  const insufficient=dedupeKhlcnt(LOOKUP.insufficientPlans||[]);
+  const insufficient=rest.filter((p)=>!unreadSet.has(p));
   show($('insufficient-wrap'),insufficient.length>0);
   $('insufficient-title').textContent=`${insufficient.length} kế hoạch chưa đủ dữ liệu đối chiếu`;
-  $('insufficient-list').innerHTML=insufficient.map(planCard).join('');
+  lacking=insufficient;drawLacking();
   $('csv').disabled=!plans.length;
 
   /* Bỏ hẳn cảnh báo "không đặt được tiêu chí". Cảnh báo đó có từ thời tiện ích
@@ -288,16 +382,19 @@ function render() {
      `applied` luôn rỗng — giữ lại sẽ báo lỗi giả với MỌI lượt tra cứu. */
   const warnings = [dateScopeText(LOOKUP.criteria)];
   if(LOOKUP.legacyPlanDataNotice)warnings.push(esc(LOOKUP.legacyPlanDataNotice));
-  if(LOOKUP.coverage)warnings.push(esc(LOOKUP.coverage.text||coverageText(LOOKUP.coverage)));
+  // Kế hoạch chưa đọc giá vẫn là kế hoạch khớp: đếm chung với phần khớp, không gọi là "thiếu dữ liệu".
+  if(LOOKUP.coverage)warnings.push(esc(unread.length?coverageText({...LOOKUP.coverage,match:(Number(LOOKUP.coverage.match)||0)+unread.length,insufficient:Math.max(0,(Number(LOOKUP.coverage.insufficient)||0)-unread.length)}):LOOKUP.coverage.text||coverageText(LOOKUP.coverage)));
   if(LOOKUP.dateUnknown)warnings.push(`${LOOKUP.dateUnknown} kế hoạch thiếu ngày phê duyệt; chưa tính là khớp khoảng ngày.`);
   if(insufficient.length)warnings.push(`Có ${insufficient.length} kế hoạch chưa đủ dữ liệu trong nhóm riêng phía dưới.`);
   if(!plans.length && LOOKUP.status!=='RUNNING')warnings.push('Không có kế hoạch khớp đầy đủ tiêu chí trong dữ liệu đã nhận. Kiểm tra phần đối soát và nhóm chưa đủ dữ liệu trước khi nới điều kiện.');
   if (unknownCategoryNote) warnings.push(esc(unknownCategoryNote));
-  if (incomplete) {
-    const detail = LOOKUP.cancelled ? 'Lượt tra cứu đã dừng giữa chừng.'
+  // Đã lấy đủ danh sách, chỉ còn kế hoạch chưa đọc giá: khung "chưa đọc giá" phía dưới nói rõ, không phải "dữ liệu chưa đầy đủ".
+  const onlyUnread = unread.length > 0 && LOOKUP.listFinished && LOOKUP.listPartial === false && !Number(LOOKUP.detailFailed) && !insufficient.some((p) => p.detailReadError);
+  if (incomplete && !onlyUnread) {
+    const detail = LOOKUP.cancelled ? (LOOKUP.listFinished ? 'Đã dừng đọc giá từng gói; danh sách kế hoạch vẫn đủ.' : 'Lượt tra cứu đã dừng giữa chừng.')
       : LOOKUP.legacyPlanDataReviewRequired ? 'Bản lưu cũ cần tra lại để đối chiếu giá từng gói; các giá chưa xác minh không được tính vào kết quả.'
-      : LOOKUP.detailCapped ? 'Đã chạm giới hạn đọc 200 bảng chi tiết. Hãy thu hẹp tiêu chí để đọc các kế hoạch còn lại.'
       : Number(LOOKUP.detailFailed) > 0 ? `Có ${LOOKUP.detailFailed} kế hoạch chưa đối chiếu được bảng gói thầu; xem lý do trong từng kế hoạch.`
+      : LOOKUP.detailCapped && !isCapped(LOOKUP) ? 'Còn kế hoạch chưa đọc được trang chi tiết.'
       : isCapped(LOOKUP) ? `Mới nhận ${LOOKUP.serverCount || plans.length}/${LOOKUP.totalElements || '?'} kế hoạch do đã chạm giới hạn trang.`
       : 'e-GP ngừng trả dữ liệu trước khi lấy hết các trang.';
     warnings.push(`<b>Dữ liệu chưa đầy đủ.</b> ${esc(detail)} Không dùng tổng số và tổng giá trị như toàn bộ phạm vi.`);
@@ -314,28 +411,25 @@ function render() {
 
   if (s) {
     show($('summary'), true);
-    $('m-plan').textContent = s.planCount;
-    $('m-plan-sub').textContent = [running ? 'Đang cập nhật từng trang' : '', matchedOnly ? categoryLabel(category) : '', LOOKUP.totalElements ? `e-GP báo ${LOOKUP.totalElements} kế hoạch${matchedOnly ? ' trước lọc loại' : ''}` : ''].filter(Boolean).join(' · ');
+    $('m-plan').textContent = shown.planCount;
+    $('m-plan-sub').textContent = [running && !readingPrices(LOOKUP) ? 'Đang cập nhật từng trang' : '', unread.length ? `${matched.length} đã đối chiếu giá, ${unread.length} chưa đọc giá` : '', matchedOnly ? categoryLabel(category) : '', LOOKUP.totalElements ? `e-GP báo ${LOOKUP.totalElements} kế hoạch${matchedOnly ? ' trước lọc loại' : ''}` : ''].filter(Boolean).join(' · ');
     $('m-pkg-title').textContent = matchedOnly ? 'Số gói khớp tiêu chí' : 'Tổng số gói thầu';
     $('m-val-title').textContent = matchedOnly ? 'Tổng giá các gói khớp' : 'Tổng giá các gói';
     $('m-pkg').textContent = s.packageCount;
-    $('m-pkg-sub').textContent = matchedOnly
+    $('m-pkg-sub').textContent = unread.length ? `trong ${matched.length} kế hoạch đã đọc giá` : matchedOnly
       ? `Trong ${plans.reduce((sum, p) => sum + Number(p.originalPackageCount ?? p.packageCount ?? 0), 0)} gói của các kế hoạch đang khớp`
       : (s.planCount ? `trung bình ${(s.packageCount / s.planCount).toFixed(1)} gói/kế hoạch` : '');
     $('m-val').textContent = formatMoney(s.totalValue);
-    $('m-invest').textContent = s.investTotal ? `TMĐT toàn bộ dự án trong các kế hoạch này: ${formatMoney(s.investTotal)}` : '';
-    $('m-new').textContent = s.withUnannounced;
+    $('m-invest').textContent = [unread.length ? 'Chỉ gồm các kế hoạch đã đọc giá' : '', shown.investTotal ? `TMĐT toàn bộ dự án trong các kế hoạch này: ${formatMoney(shown.investTotal)}` : ''].filter(Boolean).join(' · ');
+    $('m-new').textContent = shown.withUnannounced;
 
     const chips = (items) => (items || []).map((x) => `<span class="pill">${esc(x.name)} (${x.count})</span>`).join('') || '<span class="muted small">—</span>';
-    $('by-investor').innerHTML = chips(s.byInvestor);
-    $('by-ward').innerHTML = chips(s.byWard);
+    $('by-investor').innerHTML = chips(shown.byInvestor);
+    $('by-ward').innerHTML = chips(shown.byWard);
   }
 
   show($('only-wrap'), plans.length>0);
-  const list = $('only').checked ? plans.filter((p) => p.hasUnannounced) : plans;
-  $('list').innerHTML = list.length
-    ? list.map(planCard).join('')
-    : `<div class="notice" style="margin-top:12px">${$('only').checked?'Không có kế hoạch khớp nào còn gói chưa đăng thông báo mời thầu.':LOOKUP.status==='RUNNING'?'Đang chờ kế hoạch khớp tiêu chí…':'Chưa có kế hoạch khớp đầy đủ tiêu chí trong dữ liệu đã nhận.'}</div>`;
+  plansList.set($('only').checked ? plans.filter((p) => p.hasUnannounced) : plans, `${LOOKUP.id}|${$('only').checked}`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -358,17 +452,16 @@ $('reset').addEventListener('click', async () => {
   await send('CLEAR_PLAN_LOOKUP');
   show($('progress'), false);
   show($('summary'), false);
-  show($('only-wrap'), false);
-  $('list').innerHTML = '';LOOKUP=null;stateRevision=null;renderedView=null;$('go').disabled=false;show($('insufficient-wrap'),false);
+  show($('only-wrap'), false);show($('last-run'), false);
+  LOOKUP=null;unreadKeys=[];plansList.set([],'xoa');stateRevision=null;renderedView=null;$('go').disabled=false;show($('insufficient-wrap'),false);
   alertBox('', null);
 });
 $('csv').addEventListener('click', async () => {
   const r = await send('EXPORT_PLANS_CSV',{onlyUnannounced:$('only').checked});
   if (r && r.ok === false) alertBox(esc(r.message || 'Không xuất được CSV.'), 'error');
 });
-['investor', 'province', 'ward', 'keyword', 'category'].forEach((id) => {
-  $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); });
-});
+// Enter chỉ tra cứu ở hai ô gõ tự do; ở ô tỉnh, xã/phường, loại gói thì Enter là chọn gợi ý (lib/enter-search.js).
+for (const id of ['investor', 'keyword']) enterToSearch($(id), start);
 
 /* Dọn các lượt còn kẹt "đang chạy" từ phiên trước trước khi vẽ trạng thái.
    Không dọn thì trang hiện thanh tiến trình của một lượt đã chết —

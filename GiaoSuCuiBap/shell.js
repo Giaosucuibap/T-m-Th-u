@@ -3,6 +3,7 @@ hydrateIcons();
 import { TOUCH, markDocument } from './lib/device.js';
 import { watchTables } from './lib/table-fit.js';
 import { enhanceSuggest } from './lib/suggest.js';
+import { warmWhenChosen } from './lib/warm-egp.js';
 /* Máy cảm ứng và bản Safari: gắn data-touch / data-platform lên <html> để theme.css chỉnh
    nút, thẻ, danh sách cho ngón tay (xem lib/device.js). Máy tính dùng chuột: không gắn gì. */
 markDocument();
@@ -61,11 +62,11 @@ const EXTRA_TITLES = { 'onboarding.html': ['check', 'Bắt đầu sử dụng'],
 
 const file = location.pathname.split('/').pop();
 if (file) document.documentElement.dataset.page = file.replace(/\.html$/, '');
-// Màn hình nào sẽ hỏi e-GP thì mở sẵn trang tra cứu e-GP ở tab nền ngay khi mở
-// (người dùng còn đang nhập tiêu chí). Tắt được ở Cấu hình. Hỏng thì bỏ qua —
-// lượt tra cứu vẫn tự mở tab như cũ.
+// Màn hình sẽ hỏi e-GP: MỞ RA THÌ KHÔNG MỞ TRANG e-GP NÀO. Người dùng tự tay chọn một tiêu chí rồi mới mở sẵn trang tra cứu
+// e-GP ở tab nền (4.25.6 — xem lib/warm-egp.js; bản Safari không bao giờ mở sẵn). Tắt được ở Cấu hình. Hỏng thì bỏ
+// qua — lượt tra cứu vẫn tự mở tab như cũ.
 export const PREWARM_PAGES = ['search.html', 'bidopen.html', 'plans.html', 'winners.html', 'market.html', 'investor.html'];
-if (PREWARM_PAGES.includes(file)) Promise.resolve().then(() => chrome.runtime.sendMessage({ type: 'EGP_PREWARM' })).catch(() => {});
+if (PREWARM_PAGES.includes(file)) warmWhenChosen(document.querySelector('main'), () => { Promise.resolve().then(() => chrome.runtime.sendMessage({ type: 'EGP_PREWARM' })).catch(() => {}); });
 
 /* Cửa sổ bật lên 420px có bố cục riêng: không dựng thanh trái, không chèn gì. */
 const IS_POPUP = file === 'popup.html';

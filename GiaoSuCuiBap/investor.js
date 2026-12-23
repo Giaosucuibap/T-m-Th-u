@@ -11,6 +11,12 @@ import { initInvestorInput, readInvestorInput } from './investor-input.js';
  *  Mọi phép tính ở lib/investor.js; tệp này chỉ vẽ.
  * ========================================================================== */
 
+import { pageSize } from './lib/device.js';
+import { pagedTable } from './lib/paged-list.js';
+import { enterToSearch } from './lib/enter-search.js';
+/** Số dòng mỗi trang của các bảng dài (lib/paged-list.js). */
+const ROWS = pageSize(50, 25);
+
 const $ = (id) => document.getElementById(id);
 initInvestorInput($('keyword'));
 const send = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
@@ -109,8 +115,13 @@ function startPolling() {
   POLL = setInterval(refresh, 900);
 }
 
+let seenRevision = null;
 async function refresh() {
+  // Một lượt lớn nặng hơn chục MB. Hỏi mã phiên bản (vài chục byte) trước, có đổi mới đọc cả khối.
+  const { investorScanViewRevision: revision } = await chrome.storage.local.get({ investorScanViewRevision: null });
+  if (revision && revision === seenRevision) return;
   const state = await chrome.storage.local.get({ investorScan: null });
+  seenRevision = revision;
   const scan = state.investorScan;
   renderInsufficientRecords($('insufficient-records'),scan);
   if (!scan) { show($('progress'), false); return; }
@@ -246,19 +257,19 @@ const weak = (reliable) => (reliable ? '' : ' class="weak" title="Cỡ mẫu nh�
 function drawContractors(s) {
   // Hồ sơ MỘT chủ đầu tư: mọi gói quy về một khoá để tỉ trọng là "% số gói của chủ đầu tư này".
   const rel = new Map(pairStats((s.packages || []).map((p) => ({ ...p, investorCode: '__ho_so_nay__' })), { scope: 'investor' }).map((r) => [r.taxCode, r]));
-  $('panel').innerHTML = `
-    <div class="muted small" style="margin-bottom:10px">
+  pagedTable($('panel'), {
+    items: s.contractors, size: ROWS, noun: 'nhà thầu',
+    before: `<div class="muted small" style="margin-bottom:10px">
       Đây là các nhà thầu <b>đã TRÚNG</b> của chủ đầu tư này — đầy đủ, đếm theo mã số thuế.
       Cột "Tỷ trọng" là phần trăm số gói của chủ đầu tư rơi vào nhà thầu đó.
-    </div>
-    <table>
-      <thead><tr>
+    </div>`,
+    head: `<tr>
         <th>Nhà thầu</th><th class="num">Số gói</th><th class="num">Tỷ trọng</th>
         <th class="num">Độc lập / Liên danh</th><th class="num">Giá trị trúng</th>
         <th class="num">Giảm giá</th><th class="num" title="Chỉ định thầu, chỉ định rút gọn, mua sắm trực tiếp, tự thực hiện, đàm phán giá — trên số gói đã biết hình thức">Ít cạnh tranh</th>
         <th class="num" title="Trên số gói e-GP có ghi số nhà thầu; gói ghi 0 = không có số liệu">Chỉ 1 NT dự</th><th>Năm</th>
-      </tr></thead>
-      <tbody>${s.contractors.map((c) => { const r = rel.get(c.taxCode); return `
+      </tr>`,
+    row: (c) => { const r = rel.get(c.taxCode); return `
         <tr>
           <td>${esc(c.name || '(e-GP không ghi tên)')}
             <span class="sub code">${esc(c.taxCode)}</span></td>
@@ -273,14 +284,13 @@ function drawContractors(s) {
           <td class="num"${r ? weak(r.singleBidder.share.reliable) : ''}>${r ? `${esc(r.singleBidder.share.text)} <span class="sub">${r.singleBidder.count}/${r.singleBidder.known}</span>` : '—'}
             ${r?.review ? `<span class="pill" style="background:#fffbeb;color:#92400e" title="${esc(r.flags.join(' · '))}">Cần xem</span>` : ''}</td>
           <td>${esc((c.years || []).join(', '))}</td>
-        </tr>`; }).join('')}
-      </tbody>
-    </table>
-    <div class="muted small" style="margin-top:10px">
+        </tr>`; },
+    after: `<div class="muted small" style="margin-top:10px">
       Giá trị gói <b>liên danh</b> để riêng, không cộng vào giá trị trúng độc lập:
       e-GP không công bố tỷ lệ góp vốn nên không thể quy giá trị cả gói cho một thành viên.
       <br>${esc(RELATION_NOTE)}
-    </div>`;
+    </div>`
+  });
 }
 
 function drawTally(rows, title) {
@@ -309,14 +319,14 @@ function drawTally(rows, title) {
 }
 
 function drawPackages(s) {
-  $('panel').innerHTML = `
-    <table>
-      <thead><tr>
+  pagedTable($('panel'), {
+    items: s.packages, size: ROWS, noun: 'gói',
+    head: `<tr>
         <th>Mã TBMT</th><th>Gói thầu</th><th>Nhà thầu trúng</th>
         <th class="num">Số dự</th><th class="num">Giá gói thầu</th>
         <th class="num">Giá trúng</th><th class="num">Giảm</th><th>Duyệt</th>
-      </tr></thead>
-      <tbody>${s.packages.map((p) => `
+      </tr>`,
+    row: (p) => `
         <tr>
           <td class="num"><a class="link" href="${esc(p.detailUrl)}" target="_blank" rel="noopener"
             >${esc(p.notifyNoStand)} ↗</a>
@@ -329,9 +339,8 @@ function drawPackages(s) {
           <td class="num">${money(p.winningPrice)}</td>
           <td class="num">${pct(p.discountRate)}</td>
           <td>${esc(String(p.decisionDate || '').slice(0, 10))}</td>
-        </tr>`).join('')}
-      </tbody>
-    </table>`;
+        </tr>`
+  });
 }
 
 /* --------------------------------------------------------------------------
@@ -339,7 +348,7 @@ function drawPackages(s) {
  * ------------------------------------------------------------------------ */
 
 $('go').addEventListener('click', discover);
-$('keyword').addEventListener('keydown', (e) => { if (e.key === 'Enter') discover(); });
+enterToSearch($('keyword'), discover, { main: true });
 $('pick-list').addEventListener('click', (e) => {
   const el = e.target.closest('[data-code]');
   if (!el) return;

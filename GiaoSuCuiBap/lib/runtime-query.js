@@ -2,6 +2,7 @@ import { EGP_TAB_PATTERNS } from './egp-host.js';
 import { createQueryCache, queryHash } from './query-cache.js';
 import { EGP_SEARCH_PAGE } from './kqlcnt.js';
 import { DEFAULT_SETTINGS } from './core.js';
+import { sameThread } from './pace.js';
 
 /** Fresh safety/job state for native queries. Never deserialize the warehouse,
  * every historical scan snapshot or attachment data just to check a lock. */
@@ -26,10 +27,12 @@ export function activeListJob(state={},exceptId=''){
  * and isolated canary receipts, never an HTTP or CAPTCHA request. */
 /* TAB E-GP MỞ SẴN (4.17.0)
  * Lượt tra cứu đầu tiên trong phiên mất thời gian chủ yếu ở việc MỞ trang e-GP:
- * tải trang, chạy ứng dụng, tự tải danh sách mặc định. Khi người dùng mở một
- * màn hình tra cứu, ta mở sẵn trang đó ở một tab nền trong lúc họ còn đang nhập
- * tiêu chí. Không gửi tiêu chí, không bấm gì — chỉ là trang e-GP người dùng vẫn
- * mở tay. Tab của người dùng KHÔNG bao giờ bị điều hướng ở bước này. */
+ * tải trang, chạy ứng dụng, tự tải danh sách mặc định. Khi người dùng ĐÃ CHỌN một
+ * tiêu chí (4.25.6 — trước đó là ngay khi mở màn hình), ta mở sẵn trang đó ở một
+ * tab nền trong lúc họ còn chọn tiếp. Không gửi tiêu chí, không bấm gì — chỉ là
+ * trang e-GP người dùng vẫn mở tay. Tab của người dùng KHÔNG bao giờ bị điều hướng
+ * ở bước này. Bản Safari không bao giờ mở sẵn: trang e-GP ở đó là một khung chạy
+ * chung luồng với giao diện, tải lúc nào là đứng màn hình lúc đó. */
 export const WARM_MAX_AGE_MS=30*60_000;
 export const WARM_READY_WAIT_MS=15_000;
 export function createQueryRuntime({getState,tabs,sendToTab,waitForTab,routeResults,routeDone,markCacheHit,cryptoApi=globalThis.crypto,
@@ -94,6 +97,7 @@ export function createQueryRuntime({getState,tabs,sendToTab,waitForTab,routeResu
   /** Mở sẵn trang tra cứu e-GP ở tab nền. Không bao giờ ném lỗi: đây chỉ là
    * tăng tốc, hỏng thì lượt tra cứu tự mở tab như cũ. */
   async function prewarm(){
+    if(sameThread())return {ok:true,warmed:false,reason:'same-thread'};
     if(warming)return {ok:true,warmed:false,reason:'warming'};
     warming=(async()=>{
       let s;

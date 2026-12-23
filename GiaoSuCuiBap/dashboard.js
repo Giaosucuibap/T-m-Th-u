@@ -570,8 +570,8 @@ function bindEvents() {
     renderPipeline();
     renderList();
   });
-  $('warehouse-prev').addEventListener('click',()=>{currentPage--;renderList();$('result-title').scrollIntoView({block:'start'});});
-  $('warehouse-next').addEventListener('click',()=>{currentPage++;renderList();$('result-title').scrollIntoView({block:'start'});});
+  $('warehouse-prev').addEventListener('click',()=>{currentPage--;renderList();$('result-title').scrollIntoView({block:'start',behavior:'instant'});});
+  $('warehouse-next').addEventListener('click',()=>{currentPage++;renderList();$('result-title').scrollIntoView({block:'start',behavior:'instant'});});
   $('cleanup-preview').addEventListener('click',openCleanupPreview);
   $('cleanup-close').addEventListener('click',()=>{if(!cleanupApplying)$('cleanup-dialog').close();});
   $('cleanup-dialog').addEventListener('cancel',event=>{if(cleanupApplying)event.preventDefault();});

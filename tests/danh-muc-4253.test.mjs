@@ -340,7 +340,9 @@ test('ô chọn xã/phường: Ban tên cũ mang chữ "(tên cũ)" ngay trong d
   assert.ok(labels.slice(0, 3).every((label) => /Công trình (?:dân dụng|giao thông|nông nghiệp) thành phố Đồng Nai · Thành phố Đồng Nai · tìm theo tên$/.test(label)), labels.join('\n'));
   assert.equal(labels[3], 'Ban QLDA · Ban Quản lý Đầu tư và Xây dựng Thủy lợi 10 · Bộ Nông nghiệp và Môi trường · tìm theo tên');
   assert.equal(labels[4], 'Ban QLDA · Ban Quản lý dự án đầu tư xây dựng thành phố Đồng Nai (tên cũ) · Thành phố Đồng Nai · tìm theo tên');
-  assert.match(hint.textContent, /^0 xã\/phường · 7 Ban QLDA\..*rà soát 2026-12-22/);
+  // 4.25.6: trên màn hình một câu ngắn có ngày rà soát; phần giải thích nguồn nằm ở chú thích và mục "Cách tra cứu".
+  assert.equal(hint.textContent, '0 xã/phường · 7 Ban QLDA (rà soát 22/12/2026). Chọn Ban thì tên Ban vào ô Chủ đầu tư.');
+  assert.match(hint.title, /rà soát 2026-12-22/);
   ward.value = labels[4];
   picker.read();
   assert.equal(investor.value, 'Ban Quản lý dự án đầu tư xây dựng Đồng Nai', 'chọn tên cũ thì tìm đúng theo tên cũ, khớp cả hồ sơ ghi "tỉnh" lẫn "thành phố"');

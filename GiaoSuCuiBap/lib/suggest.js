@@ -282,10 +282,18 @@ export function attachSuggest(input, { kind = 'plain', multi = false, bare = fal
   // lên đầu màn hình MỘT lần — sau đó đã đủ chỗ nên không nhảy nữa.
   input.addEventListener('input', () => { if (committing) return; if (document.activeElement === input) show(TOUCH); sync(); });
   input.addEventListener('change', sync);
+  /* Enter khi danh sách đang mở là CHỌN gợi ý hoặc đóng danh sách, không phải "tra cứu". Bắt từ khung chứa, ở pha bắt sự kiện, để
+     trình nghe Enter mà trang gắn vào chính ô này (đăng ký trước mô-đun này) không nhận được phím đó: tới 4.25.5, chọn tỉnh bằng
+     Enter vừa điền ô vừa khởi động luôn một lượt tra cả tỉnh (xem lib/enter-search.js). */
+  host.addEventListener('keydown', (event) => {
+    if (event.target !== input || event.key !== 'Enter' || event.isComposing || (!open && !TOUCH)) return;
+    event.preventDefault(); event.stopPropagation();
+    if (!open) { input.blur(); return; }      // iPad, iPhone: phím "Xong" chỉ cất bàn phím, không gửi biểu mẫu
+    if (active >= 0 && foldName(valueOf(items[active].option)) !== foldName(range().query)) pick(active); else hide();
+  }, true);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown') { event.preventDefault(); if (open) move(1); else show(false); }
     else if (event.key === 'ArrowUp') { if (open) { event.preventDefault(); move(-1); } }
-    else if (event.key === 'Enter') { if (open && active >= 0 && foldName(valueOf(items[active].option)) !== foldName(range().query)) { event.preventDefault(); pick(active); } else hide(); }
     else if (event.key === 'Escape') { if (open) { event.stopPropagation(); hide(); } }
     else if (event.key === 'Tab') hide();
   });
@@ -293,7 +301,8 @@ export function attachSuggest(input, { kind = 'plain', multi = false, bare = fal
     // Con trỏ sang một ô / nút KHÁC: đóng ngay. Giữ danh sách thêm 160 ms ở đây thì nó còn che nút "Tìm gói thầu" đúng
     // lúc người dùng bấm (bài đo kết quả tức thì 21/11/2026: lần bấm bị trễ 0,85 giây vì nút bị che).
     const next = event.relatedTarget;
-    if (next && next !== clear && !pop.contains(next)) { hide(); sync(); return; }
+    // Lời nhắc "tỉnh cũ đã sáp nhập" (sync) hiện chậm một nhịp: hiện ngay thì nút đang được bấm bị đẩy xuống và cú bấm mất.
+    if (next && next !== clear && !pop.contains(next)) { hide(); setTimeout(sync, 250); return; }
     // Không biết con trỏ đi đâu (chạm vào một dòng gợi ý trên iPad làm ô mất con trỏ trước khi lần chạm tới nơi): chờ một nhịp.
     setTimeout(() => { if (document.activeElement !== input) { hide(); sync(); } }, 160);
   });

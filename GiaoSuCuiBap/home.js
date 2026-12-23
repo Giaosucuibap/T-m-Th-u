@@ -10,6 +10,7 @@ import { deadlineInfo, validateCriteria } from './lib/workspace.js';
 import { TENDER_CATEGORIES } from './lib/tender-categories.js';
 import { icon } from './lib/icons.js';
 import { readMirror, loadBrand, watchBrand } from './lib/company-brand.js';
+import { warmWhenChosen } from './lib/warm-egp.js';
 
 /** Khoá trao tiêu chí cho search.js (dùng một lần, hết hạn sau 2 phút). */
 export const HANDOFF = 'gscb_search_handoff';
@@ -139,13 +140,9 @@ $('home-saved-list').addEventListener('click', (event) => {
   const item = id && summary?.savedSearches.find((entry) => entry.id === id);
   if (item) handOff(item.criteria);
 });
-/* Chạm vào ô tìm nhanh hay một bộ tìm kiếm đã lưu nghĩa là sắp tìm: mở sẵn trang tra cứu e-GP ở nền (việc các trang tra cứu
-   vẫn làm ngay khi mở), để lượt tìm đầu không phải chờ e-GP tải. Một lần, và CHỈ KHI có thao tác — mở trang chủ thì không gọi gì.
-   Tắt được ở Cấu hình như mọi lần mở sẵn khác. */
-let warmed = false;
-const warmUp = () => { if (warmed) return; warmed = true; Promise.resolve().then(() => send('EGP_PREWARM')).catch(() => {}); };
-$('home-search').addEventListener('focusin', warmUp);
-$('home-saved-list').addEventListener('pointerdown', warmUp);
+/* Đã chọn tỉnh, loại gói hay từ khoá ở ô tìm nhanh nghĩa là sắp tìm: mở sẵn trang tra cứu e-GP ở nền để lượt đầu không phải chờ
+   e-GP tải. Từ 4.25.6 chỉ chạm vào ô thì chưa mở gì, và bản Safari không bao giờ mở sẵn (lib/warm-egp.js). Tắt được ở Cấu hình. */
+warmWhenChosen($('home-search'), () => { Promise.resolve().then(() => send('EGP_PREWARM')).catch(() => {}); });
 load();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 /* Đếm ngược tính theo phút: vẽ lại mỗi phút từ bản tóm tắt đang có, không hỏi nền. */

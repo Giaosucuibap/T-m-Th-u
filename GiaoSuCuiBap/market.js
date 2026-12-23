@@ -11,6 +11,11 @@ import { initInvestorInput, readInvestorInput } from './investor-input.js';
  * ========================================================================== */
 
 import { createWardPicker } from './ward-picker.js';
+import { pageSize } from './lib/device.js';
+import { pagedTable } from './lib/paged-list.js';
+import { enterToSearch } from './lib/enter-search.js';
+/** Số dòng mỗi trang của các bảng dài (lib/paged-list.js): một tỉnh có thể ra hàng nghìn cặp chủ đầu tư – nhà thầu. */
+const ROWS = pageSize(50, 25);
 const $ = (id) => document.getElementById(id);
 initInvestorInput($('investor'));
 const send = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
@@ -167,8 +172,13 @@ function startPolling() {
   POLL = setInterval(refresh, 900);
 }
 
+let seenRevision = null;
 async function refresh() {
+  // Một lượt lớn nặng hơn chục MB. Hỏi mã phiên bản (vài chục byte) trước, có đổi mới đọc cả khối.
+  const { areaScanViewRevision: revision } = await chrome.storage.local.get({ areaScanViewRevision: null });
+  if (revision && revision === seenRevision) return;
   const state = await chrome.storage.local.get({ areaScan: null });
+  seenRevision = revision;
   const scan = state.areaScan;
   renderInsufficientRecords($('insufficient-records'),scan);
   if (!scan) { show($('progress'), false); return; }
@@ -253,18 +263,18 @@ function drawPanel() {
 const weak = (reliable) => (reliable ? '' : ' class="weak" title="Cỡ mẫu nhỏ, chưa đủ tin"');
 
 function drawPairs(s) {
-  $('panel').innerHTML = `
-    <div class="muted small" style="margin-bottom:10px">
+  pagedTable($('panel'), {
+    items: s.pairs, size: ROWS, noun: 'cặp',
+    before: `<div class="muted small" style="margin-bottom:10px">
       Mỗi dòng là một cặp <b>chủ đầu tư – nhà thầu</b>, sắp theo số gói trúng.
       Cột "Tỷ trọng" cho biết cặp đó chiếm bao nhiêu phần trăm số gói của chủ đầu tư ấy.
-    </div>
-    <table>
-      <thead><tr>
+    </div>`,
+    head: `<tr>
         <th>Chủ đầu tư</th><th>Nhà thầu</th><th class="num">Số gói</th>
         <th class="num">Tỷ trọng</th><th class="num">Giá trị trúng</th>
         <th class="num">Giảm giá</th><th>Năm</th>
-      </tr></thead>
-      <tbody>${s.pairs.map((p) => `
+      </tr>`,
+    row: (p) => `
         <tr>
           <td>${esc(p.investorName)}</td>
           <td>${esc(p.contractorName || '(e-GP không ghi tên)')}
@@ -277,24 +287,23 @@ function drawPairs(s) {
           <td class="num"${weak(p.discount.reliable)}>${pct(p.discount.median)}
               <span class="sub">n=${p.discount.n}</span></td>
           <td>${esc((p.years || []).join(', '))}</td>
-        </tr>`).join('')}
-      </tbody>
-    </table>
-    <div class="muted small" style="margin-top:10px">
+        </tr>`,
+    after: `<div class="muted small" style="margin-top:10px">
       Giá trị gói <b>liên danh</b> để riêng, không cộng vào giá trị trúng độc lập:
       e-GP không công bố tỷ lệ góp vốn nên không thể quy giá trị cả gói cho một thành viên.
-    </div>`;
+    </div>`
+  });
 }
 
 function drawContractors(s) {
-  $('panel').innerHTML = `
-    <table>
-      <thead><tr>
+  pagedTable($('panel'), {
+    items: s.contractors, size: ROWS, noun: 'nhà thầu',
+    head: `<tr>
         <th>Nhà thầu</th><th class="num">Số gói</th><th class="num">Độc lập / Liên danh</th>
         <th class="num">Giá trị trúng</th><th class="num">Giảm giá trung vị</th>
         <th class="num">Số CĐT</th><th>Năm</th>
-      </tr></thead>
-      <tbody>${s.contractors.map((c) => `
+      </tr>`,
+    row: (c) => `
         <tr>
           <td>${esc(c.name || '(e-GP không ghi tên)')}
               <span class="sub code">${esc(c.taxCode)}</span></td>
@@ -306,20 +315,19 @@ function drawContractors(s) {
               <span class="sub">n=${c.discount.n}</span></td>
           <td class="num">${c.investorCount}</td>
           <td>${c.firstYear ? `${c.firstYear}–${c.lastYear}` : '—'}</td>
-        </tr>`).join('')}
-      </tbody>
-    </table>`;
+        </tr>`
+  });
 }
 
 function drawInvestors(s) {
-  $('panel').innerHTML = `
-    <table>
-      <thead><tr>
+  pagedTable($('panel'), {
+    items: s.investors, size: ROWS, noun: 'chủ đầu tư',
+    head: `<tr>
         <th>Chủ đầu tư</th><th class="num">Số gói</th><th class="num">Số nhà thầu</th>
         <th class="num">Tổng giá trị</th><th>Nhà thầu trúng nhiều nhất</th>
         <th class="num">Tỷ trọng</th><th>Mức tập trung</th>
-      </tr></thead>
-      <tbody>${s.investors.map((i) => `
+      </tr>`,
+    row: (i) => `
         <tr>
           <td>${esc(i.investorName)}</td>
           <td class="num"><b>${i.packages}</b></td>
@@ -330,15 +338,14 @@ function drawInvestors(s) {
           <td>${i.concentration.value === null ? '—'
               : `<span class="tag ${i.concentration.value > 2500 ? 'tag-hot' : 'tag-ok'}">${esc(i.concentration.level)}</span>
                  <span class="sub">HHI ${i.concentration.value.toLocaleString('vi-VN')} · chỉ gói độc lập</span>`}</td>
-        </tr>`).join('')}
-      </tbody>
-    </table>
-    <div class="muted small" style="margin-top:10px">
+        </tr>`,
+    after: `<div class="muted small" style="margin-top:10px">
       <b>Mức tập trung (HHI)</b> chỉ đo giá trị <b>trúng độc lập</b> dồn vào bao nhiêu nhà thầu;
       toàn bộ gói liên danh bị loại vì e-GP không công bố tỷ lệ góp của từng thành viên.
       Dưới 1.500 là phân tán, trên 2.500 là tập trung cao. Đây là thước đo thống kê,
       không phải kết luận về hành vi.
-    </div>`;
+    </div>`
+  });
 }
 
 /* --------------------------------------------------------------------------
@@ -508,7 +515,7 @@ function drawPricing() {
  * ------------------------------------------------------------------------ */
 
 $('go').addEventListener('click', start);
-$('ward').addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); });
+enterToSearch($('investor'), start);    // ô tỉnh, xã/phường: Enter chỉ chọn gợi ý (lib/enter-search.js)
 $('province').addEventListener('change',()=>{wardPicker.clear();loadWards();});
 $('province').addEventListener('blur', loadWards);
 $('stop').addEventListener('click', async () => {

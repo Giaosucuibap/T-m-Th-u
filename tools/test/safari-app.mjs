@@ -40,6 +40,7 @@ import { appBootstrap, buildPack, bookmarklet, bookmarklet2, bundleUrl, bundleIn
 import { competitionBrief, competitionLines } from '../../GiaoSuCuiBap/lib/competition.js';
 import { brandModuleSource } from '../release/dat-thuong-hieu.mjs';
 import { encodeRgbPng } from '../../ios-app/scripts/tao-bieu-tuong.mjs';
+import { oldPlans, oldAwards, OLD_PAGES } from './ket-qua-cu.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'test-results', process.env.SAFARI_OUT || 'safari-app');
@@ -94,6 +95,10 @@ async function step(name, fn) {
   }
 }
 
+/** `h` là trung tâm của lớp vỏ: đã sẵn sàng tra cứu chưa? Lần mở ĐẦU trên máy: trang e-GP đã dựng xong trong khung ẩn. Từ lần thứ hai (4.25.6)
+ *  máy đã biết là dựng được nên không tải trang e-GP khi chưa ai hỏi gì — lớp vỏ báo bằng timing.egpLater. Bản cũ hơn không có cờ này. */
+const CONNECTED = '(h.tabs && ((h.timing && h.timing.egpLater) || h.tabs.list().some(t => t.content)))';
+
 /** Một phiên: máy chủ giả lập + proxy + WebKit. `boot: false` thì kịch bản tự chạm dấu trang. */
 async function session({ chaos = 'autoload', opts = {}, label, device = 'ipad', startUrl = START_URL, boot = true, hosts = HOSTS, bundleFile = BUNDLE_FILE }, body) {
   const port = nextPort++;
@@ -126,7 +131,7 @@ async function session({ chaos = 'autoload', opts = {}, label, device = 'ipad', 
     /** Lùi một bước trong lịch sử của tab — đúng việc cử chỉ vuốt quay lại / nút ‹ của Safari làm. */
     async goBack() { await wk.exec('setTimeout(() => history.back(), 30); return true;'); await sleep(1500); },
     page: () => wk.exec('const g = window.__GSCB_SAFARI__; if (!g || !g._hub) return null; const f = g._hub.ui.currentFrame(); try { return { page: f.contentWindow.location.pathname.split("/").pop(), chars: (f.contentDocument.body.innerText || "").trim().length, url: f.contentWindow.location.href.slice(0, 60) }; } catch (e) { return { page: "?", chars: -1, url: String(e.message) }; }'),
-    ready: (ms = 45000) => api.until(async () => wk.exec('const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.ui && h.ui.currentFrame() && h.tabs && h.tabs.list().some(t => t.content));'), ms, 'Cùi Bắp khởi động và nối được trang e-GP'),
+    ready: (ms = 45000) => api.until(async () => wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.ui && h.ui.currentFrame() && ${CONNECTED});`), ms, 'Cùi Bắp khởi động và nối được trang e-GP'),
     async inject() { await api.tap(); await api.ready(); },
     async until(check, ms, what) {
       const end = Date.now() + ms;
@@ -742,10 +747,10 @@ numbered('Thao tác LÙI của Safari (vuốt từ mép trái, nút ‹) — tr�
    cơ chế đó và đã ghi sổ phiên bản trong máy), 4.23.0 — bản chạy trên iPad của người dùng từ 21/11/2026 — và
    4.24.0 (phát hành 30/11/2026, vài giờ trước 4.24.1), 4.24.1 — bản trên kênh ổn định cho tới khi 4.25.0 thay nó — và
    4.25.0 (phát hành 01/12/2026, trên kênh ổn định cho tới khi 4.25.1 thay nó), 4.25.1 và 4.25.2 (19/12/2026), 4.25.3
-   (22/12/2026 — trên kênh ổn định vài giờ, cho tới khi 4.25.4 thay nó) và 4.25.4 (22/12/2026).
+   (22/12/2026 — trên kênh ổn định vài giờ, cho tới khi 4.25.4 thay nó), 4.25.4 (22/12/2026) và 4.25.5 (sáng 23/12/2026).
    Mỗi lần phát hành, thêm tệp vừa bị thay vào tools/test/fixtures (gzip -9 -n của safari/dist/cuibap.js TRƯỚC khi
    chạy --phat-hanh). */
-for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz', 'cuibap-4.25.4-381d0a67f1e2.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
+for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz', 'cuibap-4.25.4-381d0a67f1e2.js.gz', 'cuibap-4.25.5-d4bc3ea4a26f.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
   const OLD = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'tools/test/fixtures', FIXTURE))).toString('utf8');
   const oldInfo = bundleInfo(OLD), newInfo = { version: PACK.version, build: PACK.build };
   const V = oldInfo.version, VR = V.replace(/\./g, '\\.');
@@ -759,7 +764,7 @@ for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028
   const NO = { noReload: true };
   await session({ chaos: 'autoload', label: 'phat-hanh', boot: false, bundleFile: file, opts: NO }, async (s) => {
     const running = () => s.wk.exec('const g = window.__GSCB_SAFARI__; return g && g._hub ? { version: g.version, build: g.build, hand: window.__GSCB_HANDOVER__ || null, src: (window.__GSCB_SRC__ || {}).ref } : null;');
-    const up = () => s.until(() => s.wk.exec('const g = window.__GSCB_SAFARI__; return !!(g && g._hub && g._hub.ui && g._hub.ui.hasPage() && g._hub.tabs && g._hub.tabs.list().some(t => t.content));'), 60000, 'phần mềm khởi động');
+    const up = () => s.until(() => s.wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.ui && h.ui.hasPage() && ${CONNECTED});`), 60000, 'phần mềm khởi động');
     const meta = (key) => s.wk.exec('return new Promise((y) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const g = q.result.transaction("meta").objectStore("meta").get(arguments[0]); g.onsuccess = () => { q.result.close(); y(g.result === undefined ? null : g.result); }; }; q.onerror = () => y(null); })', [key]);
     const slotBuild = (slot) => s.wk.exec('return new Promise((y) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const g = q.result.transaction("goi").objectStore("goi").get(arguments[0]); g.onsuccess = () => { q.result.close(); const m = /Bản dựng ([0-9a-f]{12})/.exec(String(g.result || "").slice(0, 600)); y(m ? m[1] : null); }; }; q.onerror = () => y(null); })', [slot]);
     const dialog = () => s.wk.exec('const h = document.getElementById("gscb-chon-ban"); if (!h) return null; const r = h.shadowRoot; return { title: r.querySelector("h2").textContent, body: r.querySelector(\'[data-el="body"]\').textContent, notes: [...r.querySelectorAll("li")].map(li => li.textContent), primary: r.querySelector(\'[data-pick="primary"]\').textContent, secondary: r.querySelector(\'[data-pick="secondary"]\').textContent, foot: r.querySelector(\'[data-el="foot"]\').textContent, cao: Math.min(...[...r.querySelectorAll("button")].map(b => b.getBoundingClientRect().height)) };');
@@ -1267,7 +1272,7 @@ numbered('TÍNH NĂNG 4.22.0 — tìm bằng câu thường, sao lưu Telegram v
  *  4.25.0 — BỘ NẠP ĐỜI 2: dấu trang đời 2, cập nhật ngầm, bản tự mở
  * ========================================================================== */
 const relTools = (s) => ({
-  up: () => s.until(() => s.wk.exec('const g = window.__GSCB_SAFARI__; return !!(g && g._hub && g._hub.ui && g._hub.ui.hasPage() && g._hub.tabs && g._hub.tabs.list().some(t => t.content));'), 60000, 'phần mềm khởi động'),
+  up: () => s.until(() => s.wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.ui && h.ui.hasPage() && ${CONNECTED});`), 60000, 'phần mềm khởi động'),
   shown: () => s.until(() => s.wk.exec('const g = window.__GSCB_SAFARI__; return !!(g && g._hub && g._hub.ui && g._hub.ui.hasPage());'), 30000, 'giao diện hiện ra'),
   running: () => s.wk.exec('const g = window.__GSCB_SAFARI__; if (!g || !g._hub) return null; const x = window.__GSCB_SRC__ || {}; return { version: g.version, build: g.build, hand: window.__GSCB_HANDOVER__ || null, src: { ref: x.ref, cached: x.cached, nap: x.nap, kieu: x.kieu, hong: x.hong, text: x.text === null ? null : typeof x.text } };'),
   meta: (key) => s.wk.exec('return new Promise((y) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const g = q.result.transaction("meta").objectStore("meta").get(arguments[0]); g.onsuccess = () => { q.result.close(); y(g.result === undefined ? null : g.result); }; }; q.onerror = () => y(null); })', [key]),
@@ -2095,6 +2100,108 @@ numbered('LẦN MỞ ĐẦU TIÊN trên một máy mới: trang "Bắt đầu s�
       assert.equal(await noted(s), 1);
       await backgroundOpens(s, 'hunts.html');
       await s.until(async () => (await pageNow(s)) === 'hunts.html', 12000, 'nền mở trang khác như thường');
+    });
+  });
+});
+
+/* 4.25.6 — VÀO TRANG LÀ TREO MÁY.
+   Người dùng báo ngày 23/12/2026: "khi mình bấm vô 1 lựa chọn kế hoạch lựa chọn nhà thầu thì hay bị treo lắm vì nó tự chạy
+   ngầm khi chưa chọn tỉnh cũng như ban quản lý dự án và các thông tin khác". Trên Safari trang e-GP chạy CHUNG LUỒNG với giao
+   diện, nên trang đó bận bao lâu thì màn hình đứng bấy lâu; `cpu=800` làm trang e-GP giả lập bận 0,8 giây mỗi lần mở (trang
+   thật là một ứng dụng nặng). Bản 4.25.5 đo cùng ngày bằng nhân này: mở trang Kế hoạch có 2.000 kế hoạch cũ đứng 220 giây;
+   18 giây sau một lượt tra, màn hình đứng 96% thời gian và sang trang khác vẫn đứng 91%. */
+numbered('VÀO TRANG KHÔNG ĐƯỢC TREO, CHƯA CHỌN GÌ THÌ KHÔNG ĐƯỢC TỰ CHẠY — kết quả cũ cỡ lớn, trang e-GP nặng', async () => {
+  const OPT = { updateFirstMs: 600000, touch: true };
+  await session({ chaos: 'autoload,plandetail,plans=120,cpu=800', label: 'khong-treo', opts: OPT }, async (s) => {
+    const pages = () => (s.mockLog().match(/\[mock\] PAGE host/g) || []).length, details = () => (s.mockLog().match(/PAGE chi tiết kế hoạch/g) || []).length;
+    const frames = async () => (await s.state()).tabs.filter((t) => t.kind !== 'top').length;
+    /** Đếm quãng luồng chính bị chiếm quá 80 ms, tính từ lúc gọi. */
+    const watch = () => s.wk.exec('const g = window.__treo = { t0: performance.now(), last: performance.now(), dai: 0, dung: 0 }; clearInterval(window.__treoT); window.__treoT = setInterval(() => { const now = performance.now(), d = now - g.last; if (d > 80) g.dung += d; if (d > g.dai) g.dai = d; g.last = now; }, 8); return true;');
+    const seen = () => s.wk.exec('const g = window.__treo; return { longest: Math.round(g.dai), share: Math.round(g.dung / (performance.now() - g.t0) * 100) };');
+    const job = () => s.wk.exec('const W = window.__GSCB_SAFARI__._hub.ui.currentFrame().contentWindow; return W.chrome.storage.local.get({ planLookup: null }).then((r) => { const l = r.planLookup; return l && { id: l.id, status: l.status, list: !!l.listFinished, detail: l.detailStatus || "", read: l.detailRead || 0, unread: l.detailUnread || 0, kept: (l.plans || []).length + (l.insufficientPlans || []).length, message: l.message }; });');
+    const text = (id) => s.ui('return D.getElementById(arguments[0]).textContent.replace(/\\s+/g, " ").trim();', [id]);
+
+    await step('Mở lại phần mềm trên máy đã từng dùng, vào trang Kế hoạch ngay, chưa chọn gì: KHÔNG tải trang e-GP nào, màn hình không đứng', async () => {
+      await s.until(() => s.wk.exec('return /"ua"/.test(String(window.__GSCB_SAFARI__._hub.store.getMeta("khung-egp") || ""));'), 20000, 'máy ghi nhớ là dựng được trang e-GP');
+      await s.wk.goto(START_URL); await sleep(1500);
+      const before = pages();
+      await s.tap(); await s.ready();
+      const st = await s.state(); assert.equal(st.timing.egpLater, true, 'máy đã biết là dựng được khung nên không thử lại'); assert.match(await s.diagnostics(), /nối e-GP chờ tới khi anh tra cứu/);
+      await watch(); await s.open('plans.html'); await sleep(4000);
+      const r = await seen(); assert.equal(pages(), before, 'chưa chọn gì mà đã tải trang e-GP'); assert.equal(await frames(), 0);
+      assert.ok(r.longest < 1500 && r.share < 25, JSON.stringify(r)); console.log(`        0 trang e-GP · đứng dài nhất ${r.longest} ms, ${r.share}% thời gian`);
+    });
+
+    await step('Máy có kết quả lượt trước cỡ lớn (1.000 kế hoạch; 600 gói ở bốn trang kia): vào trang nào cũng chỉ dựng phần đang xem, không đứng, không gọi e-GP', async () => {
+      const before = pages(), notes = [];
+      for (const [key, value] of Object.entries({ planLookup: oldPlans(1000), ...oldAwards(600) })) {
+        await s.open('home.html');
+        await s.ui('return W.chrome.storage.local.set({ [arguments[0]]: arguments[1], [arguments[0] + "ViewRevision"]: "cu-" + arguments[0] }).then(() => true);', [key, value]);
+        await sleep(500); await watch(); await s.open(OLD_PAGES[key]); await sleep(2500);
+        const r = await seen(), look = await s.ui('return { nodes: D.querySelectorAll("*").length, pager: [...D.querySelectorAll(".list-pages")].map((e) => e.textContent.trim()).filter(Boolean)[0] || "", wide: D.documentElement.scrollWidth - W.innerWidth };');
+        assert.ok(r.longest < 2000, `${OLD_PAGES[key]} đứng ${r.longest} ms`); assert.match(look.pager, /^← TrướcTrang 1\/\d/, OLD_PAGES[key]); assert.ok(look.nodes < 6000, `${OLD_PAGES[key]}: ${look.nodes} phần tử`); assert.ok(look.wide <= 1, 'không tràn ngang');
+        notes.push(`${OLD_PAGES[key].replace('.html', '')} ${r.longest} ms`);
+        await s.ui('return W.chrome.storage.local.set({ [arguments[0]]: null, [arguments[0] + "ViewRevision"]: "xoa-" + arguments[0] }).then(() => true);', [key]);
+      }
+      assert.equal(pages(), before); assert.equal(await frames(), 0); console.log(`        đứng dài nhất: ${notes.join(' · ')}`);
+    });
+
+    await step('Gõ "lam dong" rồi bấm phím Xong (Enter) để chọn gợi ý: chỉ điền ô tỉnh, không khởi động lượt tra nào', async () => {
+      await s.open('plans.html');
+      await s.ui('const p = D.getElementById("province"); p.focus(); p.value = "lam dong"; p.dispatchEvent(new W.Event("input", { bubbles: true })); return true;'); await sleep(500);
+      await s.ui('D.activeElement.dispatchEvent(new W.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); return true;'); await sleep(1500);
+      assert.match(await s.ui('return D.getElementById("province").value'), /Lâm Đồng/); assert.equal(await job(), null); assert.equal(await frames(), 0);
+      // Phím Xong lần nữa, khi danh sách gợi ý đã đóng: chỉ cất bàn phím.
+      await s.ui('const p = D.getElementById("province"); p.focus(); p.dispatchEvent(new W.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); return true;'); await sleep(600); assert.equal(await job(), null);
+    });
+
+    let list = null;
+    await step('Bấm Tra cứu: có danh sách là dùng được ngay; phần giá đọc từng kế hoạch một, tối đa 10, xen kẽ quãng nghỉ cho màn hình', async () => {
+      await s.ui('D.getElementById("go").click(); return true;');
+      list = await s.until(async () => { const l = await job(); return l?.list ? l : null; }, 60000, 'có danh sách'); assert.ok(list.kept > 10, JSON.stringify(list));
+      const before = details(); await watch(); await sleep(9000);
+      const r = await seen(), opened = details() - before; assert.ok(opened >= 1 && opened <= 7, `9 giây mở ${opened} trang chi tiết`); assert.ok(r.share < 65, `màn hình đứng ${r.share}% thời gian`); assert.ok(r.longest < 1500, JSON.stringify(r));
+      assert.equal(await s.ui('return D.getElementById("go").disabled'), false); console.log(`        9 giây: mở ${opened} trang chi tiết · đứng dài nhất ${r.longest} ms, ${r.share}% thời gian (4.25.5: 96%)`);
+    });
+    await step('Người dùng đang chạm, đang cuộn: không mở thêm trang e-GP nào; ngơi tay thì đọc tiếp tới đủ 10 rồi DỪNG HẲN', async () => {
+      const hand = 'clearInterval(W.__tay); W.__tay = W.setInterval(() => D.body.dispatchEvent(new W.PointerEvent("pointerdown", { bubbles: true })), 250); return true;';
+      await s.ui(hand); await sleep(2500);                              // trang đang mở dở được đọc cho xong
+      const before = details(); await sleep(5000); assert.ok(details() - before <= 0, `đang chạm mà vẫn mở thêm ${details() - before} trang`);
+      await s.ui('W.clearInterval(W.__tay); return true;');
+      const done = await s.until(async () => { const l = await job(); return l?.detail === 'DONE' ? l : null; }, 60000, 'đọc xong 10 kế hoạch'); assert.equal(done.read, 10, JSON.stringify(done)); assert.equal(done.unread, list.kept - 10);
+      const total = details(); await sleep(4000); assert.equal(details(), total, 'xong 10 thì dừng'); assert.equal(await frames(), 1, 'chỉ còn trang tra cứu');
+      assert.match(await text('detail-text'), new RegExp(`^Còn ${done.unread} kế hoạch chưa đọc giá`));
+    });
+    await step('"Đọc hết" rồi sang trang khác: thôi đọc ngay, màn hình trang mới không bị chiếm; quay lại thấy đủ kết quả và đọc tiếp được', async () => {
+      await s.ui('D.getElementById("read-all").click(); return true;'); const from = details(); await s.until(async () => details() > from, 15000, 'bắt đầu đọc tiếp');
+      await s.open('capability.html'); await sleep(3500);
+      const before = details(); await watch(); await sleep(4000); const r = await seen(); assert.equal(details(), before, 'đã rời trang mà vẫn mở thêm trang e-GP'); assert.ok(r.share < 20, `trang khác bị chiếm ${r.share}%`);
+      const left = await s.until(async () => { const l = await job(); return l?.detail === 'DONE' ? l : null; }, 10000, 'chốt sổ khi rời trang'); assert.match(left.message, /Đã thôi đọc vì trang Kế hoạch không còn mở; còn \d+ kế hoạch chưa đọc giá/);
+      await s.open('plans.html'); await sleep(1500); assert.match(await text('last-run'), /^Kết quả lượt tra trước · .*Không có gì đang chạy/); assert.equal(await s.ui('return D.querySelectorAll("#list .plan").length'), 10); assert.equal(await s.ui('return !!D.getElementById("read-all").offsetParent'), true);
+      assert.deepEqual((await s.state()).errors, []); console.log(`        trang khác: đứng ${r.share}% thời gian (4.25.5: 91%)`);
+    });
+  });
+  /* Trang e-GP nay chỉ tải lúc bấm tra cứu, nên mạng chập chờn hay e-GP bảo trì lộ ra ở đúng lượt tra đầu chứ không còn ở lúc mở phần mềm. */
+  await session({ chaos: 'autoload,plandetail,plans=60', label: 'khong-treo-mat-mang', opts: { ...OPT, recheckMs: 4000 } }, async (s) => {
+    const mark = () => s.wk.exec('return String(window.__GSCB_SAFARI__._hub.store.getMeta("khung-egp") || "");');
+    const job = () => s.wk.exec('const W = window.__GSCB_SAFARI__._hub.ui.currentFrame().contentWindow; return W.chrome.storage.local.get({ planLookup: null }).then((r) => { const l = r.planLookup; return l && { id: l.id, status: l.status, list: !!l.listFinished, kept: (l.plans || []).length + (l.insufficientPlans || []).length, message: l.message }; });');
+    const press = () => s.ui('const p = D.getElementById("province"); p.value = "Tỉnh Lâm Đồng"; p.dispatchEvent(new W.Event("input", { bubbles: true })); D.getElementById("go").click(); return true;');
+    await step('Mất mạng tới e-GP đúng lúc tra lượt đầu: không treo, có báo, nút Tra cứu mở lại; có mạng thì bấm lần nữa là ra danh sách', async () => {
+      await s.until(async () => /"ua"/.test(await mark()), 20000, 'có dấu');
+      await s.wk.goto(START_URL); await s.tap(); await s.ready(); assert.equal((await s.state()).timing.egpLater, true);
+      await s.open('plans.html'); await sleep(1200); s.proxy.block('muasamcong.mof.gov.vn'); await press();
+      const lost = await s.until(async () => { const l = await job(); return l && l.status !== 'RUNNING' ? l : null; }, 90000, 'lượt tra lúc mất mạng kết thúc'); assert.equal(lost.kept, 0);
+      await s.until(() => s.ui('return !D.getElementById("go").disabled && !D.getElementById("progress").offsetParent && /e-GP/.test(D.getElementById("alert").textContent);'), 5000, 'có báo và bấm lại được');
+      s.proxy.map['muasamcong.mof.gov.vn'] = s.port; await sleep(400); await press();
+      const back = await s.until(async () => { const l = await job(); return l && l.id !== lost.id && l.list ? l : null; }, 60000, 'có mạng lại thì ra danh sách'); assert.ok(back.kept > 10, JSON.stringify(back));
+    });
+    await step('Trang tra cứu trong khung không hiện ô tìm kiếm (e-GP bảo trì, đổi giao diện) thì quên dấu "đã dựng được"; lần mở sau thử lại từ đầu rồi nhớ lại', async () => {
+      await s.wk.goto(START_URL); await s.tap(); await s.ready(); await s.until(async () => /"ua"/.test(await mark()), 20000, 'có dấu');
+      await s.wk.goto(START_URL); await s.tap(); await s.ready(); assert.equal((await s.state()).timing.egpLater, true);
+      await s.open('plans.html'); await sleep(1200); s.proxy.block('muasamcong.mof.gov.vn'); await press(); await s.until(async () => (await mark()) === '', 30000, 'quên dấu');
+      s.proxy.map['muasamcong.mof.gov.vn'] = s.port; await sleep(400);
+      await s.wk.goto(START_URL); await s.tap(); await s.ready(); await s.until(async () => /"ua"/.test(await mark()), 20000, 'thử lại rồi nhớ lại');
+      const st = await s.state(); assert.equal(typeof st.timing.egp, 'number'); assert.equal(Boolean(st.timing.egpLater), false); assert.equal(st.mode.mode, 'frame');
     });
   });
 });

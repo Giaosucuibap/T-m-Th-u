@@ -1,6 +1,7 @@
 import { EGP_HOSTS, EGP_TAB_PATTERNS, isEgpOrigin } from './lib/egp-host.js';
 import { createDirectoryRuntime } from './lib/runtime-directory.js';
 import { createPlanDetailReader } from './lib/plan-detail-reader.js';
+import { sameThread, stillViewing, waitForQuiet } from './lib/pace.js';
 import { parseInvestorFilter } from './lib/investor-filter.js';
 import { explainDiscount, PRICE_BASIS_SOURCE } from './lib/provenance.js';
 import { investorScopes, lookupBatch, batchTask, batchHasNext, provinceEvidence, enrichProvince, batchCoverage } from './lib/investor-query-plan.js';
@@ -63,7 +64,7 @@ import {DEFAULT_SETTINGS,dateRangeFrom,extractCandidateObjects,normalizeCandidat
 import {buildSafeBackupState,safeRunForBackup,sanitizeBackupFeatures,sanitizeBackupTenderMetadata} from './lib/backup.js';
 import {EGP_SEARCH_PAGE,PAGE_SIZE,normalizeTaxCodeForEgp,normalizeKqlcntRecord,extractContractorCandidates,dedupeKqlcnt,summarizeWinner,priceFacts,buildKqlcntQuery,buildWardMarketQuery,buildTbmtQuery,tbmtMatchesWard} from './lib/kqlcnt.js';
 import {buildBbmtQuery,bbmtDateRange,bbmtInDateRange,bbmtStamp,bbmtReadState,bbmtReadStateOf,READ_STATE,normalizeBbmtPackage,normalizeBidderTable,findBidder,notifyNoFromUrl,summarizeBidOpenings,STEPS_DECIDED,sameBbmtDetailPage} from './lib/bbmt.js';
-import {normalizeKhlcntPlan,restoreLegacyKhlcntView,applyKhlcntPackageDetail,needsKhlcntPackageDetails,dedupeKhlcnt,summarizeKhlcnt,auditPlans,buildKhlcntQuery,filterPlansByArea,filterPlansByCategory,filterPlansByLocalCriteria,khlcntDateRange,khlcntInDateRange,khlcntStamp,classifyPlansByCriteria} from './lib/khlcnt.js';
+import {normalizeKhlcntPlan,restoreLegacyKhlcntView,applyKhlcntPackageDetail,needsKhlcntPackageDetails,isUnreadKhlcntPlan,dedupeKhlcnt,summarizeKhlcnt,auditPlans,buildKhlcntQuery,filterPlansByArea,filterPlansByCategory,filterPlansByLocalCriteria,khlcntDateRange,khlcntInDateRange,khlcntStamp,classifyPlansByCriteria} from './lib/khlcnt.js';
 import {normalizeCategory,categoryLabel,matchesTenderCategory,isUnknownCategory} from './lib/tender-categories.js';
 import {fetchProvinces,fetchWards,fetchAllAreas,currentProvinceNames,legacyProvinceNames,wardNamesForProvince,provinceCodesByName,wardCodesByName} from './lib/areas.js';
 import {buildXlsx,xlsxDataUrl,XLSX_MIME} from './lib/xlsx.js';
@@ -95,7 +96,31 @@ const LOOKUP_AWARD_GATE_VERSION=1;
 const withLock=fn=>{storageQueue=storageQueue.then(fn,fn);return storageQueue;};
 const appStorage=getAppStorage(chrome.storage.local);
 const directoryRuntime=createDirectoryRuntime({local:chrome.storage.local,storage:appStorage,getCatalog:async()=>{const d=await chrome.storage.local.get({provinceCatalog:null,areas:null});return d.provinceCatalog||d.areas||{};}});
-const planDetailReader=createPlanDetailReader({tabs:chrome.tabs});
+/* ĐỌC CHI TIẾT TỪNG KẾ HOẠCH (4.25.6). Danh sách e-GP chỉ có TÊN các gói; giá và lĩnh vực từng gói nằm ở trang chi tiết
+   của kế hoạch. Tới 4.25.5, tra xong là phần mềm tự mở lần lượt tới 200 trang chi tiết, bất kể người dùng làm gì sau đó —
+   trên iPad các trang ấy chạy chung luồng với giao diện nên màn hình gần như đứng suốt nhiều phút (đo 23/12/2026: 96% thời
+   gian). Nay lượt người dùng bấm chỉ tự đọc vài kế hoạch mới nhất, phần còn lại đọc khi người dùng yêu cầu (PLAN_DETAIL_MORE).
+   Bộ săn chạy theo giờ hẹn trên Chrome giữ mức cũ: không ai ngồi chờ, và trang e-GP ở đó không chung luồng với giao diện. */
+const PLAN_DETAIL_MAX=200;
+const PLAN_DETAIL_AUTO={sameThread:10,separate:PLAN_DETAIL_MAX};
+function planDetailLimit(value){
+  const most=sameThread()?PLAN_DETAIL_AUTO.sameThread:PLAN_DETAIL_AUTO.separate,n=Number(value);
+  return Number.isInteger(n)&&n>0?Math.min(n,most):most;
+}
+const planDetailReader=createPlanDetailReader({tabs:chrome.tabs,lanes:()=>sameThread()?1:2,ready:async(id,stopped)=>{
+  if(planDetailPaused===id)return false;                    // bấm dừng đúng lúc đợt đọc còn đang chuẩn bị
+  if(!sameThread())return true;
+  const {planLookup:job}=await readJobState('planLookup');
+  // Lượt bấm từ trang Kế hoạch: rời trang là thôi đọc, không chiếm màn hình của trang khác. Bộ săn và phép tự kiểm tra
+  // không gắn với trang nào nên đọc cho hết phần (đã giới hạn) của mình.
+  const left=()=>Boolean(job?.detailWhileOpen)&&!stillViewing('plans.html');
+  const stop=()=>stopped()||left()||planDetailPaused===id;
+  if(stop())return false;
+  // Đang chạm, đang cuộn thì chờ tới một phút (hạn chết của lượt là 8 phút, tính lại sau mỗi kế hoạch).
+  await waitForQuiet({rest:true,maxMs:60_000,stop});
+  return !stop();
+}});
+let planDetailPhase=null,planDetailPaused='';
 async function directoryOwners(value,province){return directoryRuntime.resolve(value,province);}
 async function resolveDirectoryPayload(payload,field='investor'){const resolved=await directoryOwners(payload[field],payload.province);return resolved.ok?{ok:true,payload:{...payload,[field]:resolved.value},resolution:resolved}:{...resolved};}
 
@@ -121,6 +146,20 @@ async function getState(){
 async function readSafetyState(){
   const state=await chrome.storage.local.get({settings:DEFAULT_SETTINGS,schemaHealth:null,liveCanary:null});
   return {...state,settings:{...DEFAULT_SETTINGS,...state.settings}};
+}
+/** Như getState() nhưng KHÔNG đọc kho gói thầu, lượt tìm, lượt nhà thầu (4.25.6): cài đặt, bộ săn, tình trạng e-GP, lượt đang chạy và
+ *  năm lượt tra cứu đã qua bước vá bản lưu cũ. Các lệnh mà TRANG NÀO CŨNG GỬI KHI VỪA MỞ (dọn lượt kẹt, tình trạng e-GP) chỉ được
+ *  dùng hàm này: với kho 5.000 gói, mỗi lần getState() mất 1–3 giây, và trang vừa mở phải chờ nó mới hiện số liệu (đo 23/12/2026). */
+async function readLookupState(){
+  const state=await chrome.storage.local.get({settings:DEFAULT_SETTINGS,schemaHealth:null,liveCanary:null,canaryConfig:{},hunts:[],areas:null,
+    activeRun:null,winnerLookup:null,planLookup:null,areaScan:null,investorScan:null,bidOpenScan:null});
+  for(const key of ['winnerLookup','areaScan','investorScan'])state[key]=restoreLookupAwardView(state[key],key,state.areas);
+  return {...state,canaryConfig:state.canaryConfig||{},settings:{...DEFAULT_SETTINGS,...state.settings},hunts:safeHunts(state.hunts),planLookup:restoreLegacyKhlcntView(state.planLookup,state.areas)};
+}
+/** Phần nhỏ nhất đủ cho băng cảnh báo ở đầu trang và lịch bộ săn: vài KB. */
+async function readHealthState(){
+  const state=await chrome.storage.local.get({settings:DEFAULT_SETTINGS,schemaHealth:null,liveCanary:null,canaryConfig:{},hunts:[]});
+  return {...state,canaryConfig:state.canaryConfig||{},settings:{...DEFAULT_SETTINGS,...state.settings},hunts:safeHunts(state.hunts)};
 }
 async function readJobState(key,extras={}){
   return appStorage.get({[key]:null,...(key==='activeRun'?{runs:[]}:{}),...extras});
@@ -920,6 +959,13 @@ async function finalizeBatchPage(key,id,payload){
     if(!final){patch.status=key==='bidOpenScan'?'LISTING':'RUNNING';patch.finishedAt=null;}
     else if(['SUCCESS','PARTIAL'].includes(job.status))patch.status=partial?'PARTIAL':'SUCCESS';
     patch.message=`${job.status==='ERROR' ? `${job.message || 'Lượt tra cứu gặp lỗi.'} ` : ''}${batchTask(job)?.purpose==='province'?'Đang lấy dữ liệu đối chiếu tỉnh. ':''}${coverage.text}`;
+    // Kế hoạch: danh sách đã xong, sắp đọc giá từng gói — nói đúng việc đang làm, không để dòng đếm trang của danh sách.
+    if(key==='planLookup'&&job.listFinished){
+      patch.listPartial=partial;
+      // Đếm số kế hoạch người dùng đang thấy (đã bỏ phần ngoài tiêu chí), không phải số bản ghi e-GP trả về.
+      const kept=(job.plans||[]).length+(job.insufficientPlans||[]).length;
+      if(job.detailStatus==='PENDING')patch.message=`Đã có danh sách ${kept} kế hoạch. Đang đọc giá từng gói của ${job.detailTotal} kế hoạch gần đây nhất...`;
+    }
     await save({[key]:{...job,...patch}});
   });
 }
@@ -1314,7 +1360,8 @@ async function startBidOpenDetailPhase(scanId,selectedKeys=null){
     const tab=scan.ownedDetailTab?await chrome.tabs.get(scan.ownedDetailTab):await chrome.tabs.create({url:'about:blank',active:false});
     if(!job.extraTabs.includes(tab.id))job.extraTabs.push(tab.id);
     const tabIds=[tab.id];
-    if(queue.length>1){
+    // Bản Safari đọc từng biên bản một: trang e-GP ở đó chạy chung luồng với giao diện (lib/pace.js), hai trang cùng lúc là kín cả luồng.
+    if(queue.length>1&&!sameThread()){
       const extra=await chrome.tabs.create({url:'about:blank',active:false});
       job.extraTabs.push(extra.id);tabIds.push(extra.id);
     }
@@ -1323,6 +1370,7 @@ async function startBidOpenDetailPhase(scanId,selectedKeys=null){
       while(!job.cancelled&&!job.blocked){
         const index=cursor++;if(index>=queue.length)return;
         const pkg=queue[index];
+        await waitForQuiet({stop:()=>job.cancelled});       // bản Safari: người dùng đang bấm, đang cuộn thì chờ họ ngơi tay
         let result=null;
         for(let attempt=1;attempt<=2&&!job.cancelled;attempt++){
           if(!await markOpeningReading(scanId,pkg.key,attempt))return;
@@ -1354,7 +1402,7 @@ async function markOpeningReading(id,key,attempt){
     if(!scan||scan.id!==id||scan.cancelled||scan.status!=='SCANNING')return false;
       await save({bidOpenScan:{...scan,lastProgressAt:new Date().toISOString(),
       packages:scan.packages.map(p=>p.key===key?{...p,readState:'READING',attempt,fromCache:false}:p),
-      message:'Đang đọc '+scan.packages.filter(p=>['OK','EMPTY'].includes(p.readState)).length+'/'+scan.packages.length+' biên bản · tối đa 2 gói cùng lúc'}});
+      message:'Đang đọc '+scan.packages.filter(p=>['OK','EMPTY'].includes(p.readState)).length+'/'+scan.packages.length+' biên bản'+(sameThread()?'':' · tối đa 2 gói cùng lúc')}});
     return true;
   });
 }
@@ -2402,6 +2450,7 @@ async function startPlanLookup(payload={}){
     status:'RUNNING',message:'Đang hỏi e-GP các kế hoạch theo tiêu chí đã chọn...',
     startedAt:new Date().toISOString(),finishedAt:null,
     plans:[],totalElements:0,serverCount:0,areaDropped:0,dateDropped:0,categoryDropped:0,categoryUnknownPackages:0,
+    detailLimit:planDetailLimit(payload.detailLimit),detailWhileOpen:payload.detailWhileOpen===true,
     cancelled:false,applied:null,mismatched:[]
   };
   const claimed=await claimLookupJob('planLookup',lookup);
@@ -2466,26 +2515,31 @@ async function ingestPlanPage(payload={}){
       next.message=`${matchCount} kế hoạch khớp · ${next.summary.packageCount} gói thầu. ${coverage.text}`;
       if(payload.failureReason||payload.deliveryMessage)next.message+=' '+(payload.failureReason||payload.deliveryMessage);
       if(duplicateCount)next.message+=` Có ${duplicateCount} bản ghi trùng giữa các trang; cần tra lại để xác nhận đầy đủ.`;
-      next.listFinished=true;
+      next.listFinished=true;next.listPartial=partial;
       const details=plansNeedingDetails(next);
       if(!next.cancelled&&details.length){
         next.status='RUNNING';next.finishedAt=null;next.detailStatus='PENDING';
-        next.detailTotal=Math.min(200,details.length);next.detailRead=0;next.detailFailed=0;
-        next.detailCapped=details.length>200;
-        next.message=`Đã lấy danh sách. Đang đọc tên, lĩnh vực và giá từng gói trên ${next.detailTotal} kế hoạch gần đây...`;
+        next.detailTotal=Math.min(planDetailLimit(lookup.detailLimit),details.length);next.detailRead=0;next.detailFailed=0;
+        next.detailCapped=details.length>next.detailTotal;
+        next.message=`Đã lấy danh sách. Đang đọc tên, lĩnh vực và giá từng gói của ${next.detailTotal} kế hoạch gần đây nhất...`;
       }
     }
-    if(insufficientPlans.length)next.message+=` Giữ ${insufficientPlans.length} kế hoạch có gói thiếu dữ liệu để kiểm tra riêng; không cộng các gói này vào giá trị khớp.`;
+    const unread=insufficientPlans.filter(p=>isUnreadKhlcntPlan(p,next.criteria)).length,lacking=insufficientPlans.length-unread;
+    next.detailUnread=unread;
+    if(unread&&next.detailStatus!=='PENDING')next.message+=` ${unread} kế hoạch chưa đọc giá từng gói.`;
+    if(lacking)next.message+=` Giữ ${lacking} kế hoạch có gói thiếu dữ liệu để kiểm tra riêng; không cộng các gói này vào giá trị khớp.`;
     await save({[KEYS.planLookup]:next});return {ok:true};
   });
 }
 
+/** Các kế hoạch còn phải mở trang chi tiết: phần đã khớp mọi điều biết được từ danh sách đứng trước, rồi tới phần còn lại. */
 function plansNeedingDetails(job){
   const map=new Map();
   for(const plan of [...(job.plans||[]),...(job.insufficientPlans||[])]){
     if(plan.sourceId&&needsKhlcntPackageDetails(plan))map.set(plan.key,plan);
   }
-  return dedupeKhlcnt([...map.values()]);
+  const rank=p=>isUnreadKhlcntPlan(p,job.criteria)?0:p.filterState==='INSUFFICIENT'?1:2;
+  return dedupeKhlcnt([...map.values()]).map((plan,i)=>({plan,i,r:rank(plan)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>x.plan);
 }
 
 async function applyPlanDetailResult(id,base,result){
@@ -2519,37 +2573,106 @@ async function applyPlanDetailResult(id,base,result){
       categoryDropped:allStates.filter(s=>s.filterReason==='category').length,
       areaDropped:allStates.filter(s=>['area','ward','investor'].includes(s.filterReason)).length,
       localDropped:counts.outOfRange,
-      message:`Đã đối chiếu ${read+failed}/${job.detailTotal} chi tiết kế hoạch · ${plans.length} kế hoạch khớp${failed?` · ${failed} kế hoạch chưa đọc được chi tiết`:''}.`}});
+      detailUnread:insufficientPlans.filter(p=>isUnreadKhlcntPlan(p,job.criteria)).length,
+      message:`Đã đọc giá từng gói của ${read+failed}/${job.detailTotal} kế hoạch · ${plans.length} kế hoạch đã đối chiếu${failed?` · ${failed} kế hoạch chưa đọc được chi tiết`:''}.`}});
     await chrome.alarms.create(TIMEOUT_PREFIX+id,{when:Date.now()+RUN_STALE_MS});
     return {ok:Boolean(detail.ok)};
   });
 }
 
-async function startPlanDetailPhase(id){
+/** Đọc chi tiết các kế hoạch đã chọn (job.detailKeys), hoặc các kế hoạch mới nhất trong mức tự đọc của lượt tra. */
+function startPlanDetailPhase(id){
+  const phase=runPlanDetailPhase(id).finally(()=>{if(planDetailPhase===phase)planDetailPhase=null;});
+  planDetailPhase=phase;
+  return phase;
+}
+async function runPlanDetailPhase(id){
   const {planLookup:job}=await readJobState('planLookup');
   if(job?.id!==id||job.cancelled||job.detailStatus!=='PENDING')return;
-  const plans=plansNeedingDetails(job).slice(0,200);
+  const wanted=Array.isArray(job.detailKeys)?new Set(job.detailKeys):null,needing=plansNeedingDetails(job);
+  const plans=wanted?needing.filter(p=>wanted.has(p.key)).slice(0,PLAN_DETAIL_MAX):needing.slice(0,planDetailLimit(job.detailLimit));
   const started=await withLock(async()=>{
     const {planLookup:current}=await readJobState('planLookup');
     if(current?.id!==id||current.cancelled||current.detailStatus!=='PENDING')return false;
-    await save({planLookup:{...current,detailStatus:'READING'}});return true;
+    await save({planLookup:{...current,detailStatus:'READING',detailStartedAt:new Date().toISOString()}});return true;
   });
   if(!started)return;
   const result=await planDetailReader.run(id,plans,(plan,receipt)=>applyPlanDetailResult(id,plan,receipt));
+  if(planDetailPaused===id)result.left=false;               // người dùng bấm dừng, không phải vì rời trang
   await withLock(async()=>{
     const {planLookup:current}=await readJobState('planLookup');
     if(current?.id!==id||current.cancelled||current.status!=='RUNNING')return;
-    const partial=Boolean(current.partial||current.detailCapped||current.detailFailed||!result.ok);
-    const summary=summarizeKhlcnt(current.plans||[]);
-    const coverage=coverageOf({...current.coverage,partial});
-    await save({planLookup:{...current,detailStatus:'DONE',status:partial?'PARTIAL':'SUCCESS',partial,
-      finishedAt:new Date().toISOString(),summary,coverage,
-      message:`${current.plans?.length||0} kế hoạch khớp · ${summary.packageCount} gói thầu. ${coverage.text}${current.detailFailed?` Có ${current.detailFailed} kế hoạch chưa đọc được chi tiết; không cộng giá chưa xác minh.`:''}${current.detailCapped?' Đã chạm giới hạn 200 chi tiết; hãy thu hẹp tiêu chí để đọc phần còn lại.':''}`}});
+    await save({planLookup:finishPlanDetails(current,result)});
   });
   await chrome.alarms.clear(TIMEOUT_PREFIX+id).catch(()=>{});
-  await recordHuntOutcome((await readJobState('planLookup')).planLookup);
+  // Người dùng tự bấm đọc thêm giá trên kết quả của bộ săn thì không phải một lượt săn mới: không ghi sổ, không nhắn Telegram lần hai.
+  if(!wanted)await recordHuntOutcome((await readJobState('planLookup')).planLookup);
+}
+/** Chốt sổ sau một đợt đọc chi tiết. Danh sách kế hoạch và phần giá là hai chuyện: lấy đủ danh sách mà còn kế hoạch chưa đọc
+ *  giá thì độ phủ của DANH SÁCH vẫn đủ, chỉ kết quả chung là chưa đầy đủ và nói rõ còn bao nhiêu kế hoạch chưa đọc. */
+function finishPlanDetails(current,result={}){
+  // Kế hoạch đã khớp đủ (một gói, có giá) mà chỉ thiếu nhãn lĩnh vực thì không tính là "còn thiếu".
+  const waiting=plansNeedingDetails(current).filter(p=>p.filterState==='INSUFFICIENT'),failed=waiting.filter(p=>p.detailReadError).length;
+  const unread=(current.insufficientPlans||[]).filter(p=>isUnreadKhlcntPlan(p,current.criteria)).length;
+  const listPartial=Boolean(current.listPartial??(current.partial&&!current.detailCapped&&!current.detailFailed));
+  const broken=!result.ok&&!result.cancelled,remaining=waiting.length-failed;
+  const partial=listPartial||remaining>0||failed>0||Number(current.detailFailed)>0||broken;
+  const summary=summarizeKhlcnt(current.plans||[]);
+  const coverage=coverageOf({...current.coverage,partial:listPartial||failed>0||Number(current.detailFailed)>0||broken});
+  // Nhịp đọc của đợt này (mili-giây mỗi kế hoạch), để trang Kế hoạch ước lượng phần còn lại mất bao lâu.
+  const done=Number(current.detailRead||0)+Number(current.detailFailed||0),took=Date.now()-Date.parse(current.detailStartedAt||'');
+  const detailPace=done>0&&took>0?Math.round(took/done):Number(current.detailPace)||0;
+  return {...current,detailPace,detailStatus:'DONE',detailKeys:null,detailUnread:unread,detailCapped:remaining>0,listPartial,
+    status:partial?'PARTIAL':'SUCCESS',partial,finishedAt:new Date().toISOString(),summary,coverage,
+    message:`${current.plans?.length||0} kế hoạch đã đối chiếu giá · ${summary.packageCount} gói thầu. ${coverage.text}`
+      +(failed?` Có ${failed} kế hoạch chưa đọc được chi tiết; không cộng giá chưa xác minh.`:'')
+      +(unread?` ${result.left?'Đã thôi đọc vì trang Kế hoạch không còn mở; còn':'Còn'} ${unread} kế hoạch chưa đọc giá từng gói.`:'')
+      +(broken&&result.message?` ${String(result.message).slice(0,200)}`:'')};
 }
 
+/** Đang đọc chi tiết (danh sách đã lấy xong)? Đây là việc phụ, luôn nhường lượt tra người dùng vừa bấm. */
+const readingPlanDetails=job=>Boolean(job?.status==='RUNNING'&&job.listFinished&&['PENDING','READING'].includes(job.detailStatus));
+/** Dừng đọc chi tiết, giữ mọi thứ đã đọc và chốt sổ; người dùng đọc tiếp lúc nào cũng được. */
+async function pausePlanDetails(){
+  const {planLookup:job}=await readJobState('planLookup');
+  if(!readingPlanDetails(job)){
+    // Lượt tra đã dừng hoặc vừa xong mà bộ đọc còn đang đóng tab: chờ nó dọn xong, không thì lượt mới bị từ chối "đang có lượt khác chạy".
+    if(planDetailPhase){planDetailReader.cancel();await planDetailPhase.catch(()=>{});}
+    return false;
+  }
+  planDetailPaused=job.id;
+  try{planDetailReader.cancel(job.id);if(planDetailPhase)await planDetailPhase.catch(()=>{});}
+  finally{planDetailPaused='';}
+  await withLock(async()=>{
+    const {planLookup:current}=await readJobState('planLookup');
+    if(current?.id===job.id&&readingPlanDetails(current))await save({planLookup:finishPlanDetails(current,{cancelled:true})});
+  });
+  await chrome.alarms.clear(TIMEOUT_PREFIX+job.id).catch(()=>{});
+  return true;
+}
+/** Người dùng bấm đọc giá: các kế hoạch được chọn (`keys`) của đúng lượt tra đang xem. */
+async function readMorePlanDetails(payload={}){
+  const keys=new Set((Array.isArray(payload.keys)?payload.keys:[]).map(k=>String(k||'').slice(0,80)).filter(Boolean).slice(0,PLAN_DETAIL_MAX));
+  if(!keys.size)return {ok:false,message:'Chưa chọn kế hoạch nào để đọc.'};
+  if(planDetailPhase&&!planDetailReader.isRunning())await planDetailPhase.catch(()=>{});
+  const claimed=await withLock(async()=>{
+    const s=await readQueryControlState(chrome.storage.local),job=s.planLookup;
+    if(schemaIsRed(s))return {ok:false,message:SCHEMA_STOP_MESSAGE};
+    if(!job||job.id!==payload.id||!job.listFinished)return {ok:false,message:'Danh sách kế hoạch đã đổi. Hãy xem lại rồi bấm đọc lần nữa.'};
+    if(activeListJob(s)||queryRuntime.isBusy()||planDetailReader.isRunning()||liveCanaryRuntime.isRunning())return {ok:false,message:'Đang có một lượt tra khác chạy. Chờ xong hoặc bấm Dừng rồi đọc tiếp.'};
+    const chosen=plansNeedingDetails(job).filter(p=>keys.has(p.key));
+    if(!chosen.length)return {ok:true,total:0};
+    const again=new Set(chosen.map(p=>p.key));
+    await save({planLookup:{...job,status:'RUNNING',finishedAt:null,cancelled:false,tabId:null,detailStatus:'PENDING',detailKeys:[...again],
+      listPartial:job.listPartial??Boolean(job.partial&&!job.detailCapped&&!job.detailFailed),
+      insufficientPlans:(job.insufficientPlans||[]).map(p=>again.has(p.key)&&p.detailReadError?{...p,detailReadError:''}:p),
+      detailTotal:chosen.length,detailRead:0,detailFailed:0,message:`Đang đọc giá từng gói của ${chosen.length} kế hoạch trên e-GP...`}});
+    await chrome.alarms.create(TIMEOUT_PREFIX+job.id,{when:Date.now()+RUN_STALE_MS});
+    return {ok:true,total:chosen.length};
+  });
+  if(claimed.ok&&claimed.total)void startPlanDetailPhase(payload.id).catch(error=>failLookupJob('planLookup',payload.id,String(error?.message||error),'PARTIAL'));
+  return claimed;
+}
 async function exportPlansCsv(...args){return exportRuntime.exportPlansCsv(...args);}
 
 /* ==========================================================================
@@ -2728,7 +2851,7 @@ async function markLookupDoneFailure(key,id,message,partial=false){
     // Danh sách BBMT có thể thiếu một phần nhưng các gói đã nhận vẫn đáng để
     // đọc biên bản. Giữ phase LISTING/SCANNING chạy tiếp, rồi finalize PARTIAL.
     const keepBidDetails=key==='bidOpenScan'&&isPartial&&(cur.listingDone||cur.status==='SCANNING')&&isLookupActive(lookupKind(key),cur);
-    const next={...cur,listPartial:key==='bidOpenScan'?isPartial:cur.listPartial,status:keepBidDetails?cur.status:(isPartial?'PARTIAL':'ERROR'),
+    const next={...cur,listPartial:key==='bidOpenScan'?isPartial:key==='planLookup'&&cur.listFinished?true:cur.listPartial,status:keepBidDetails?cur.status:(isPartial?'PARTIAL':'ERROR'),
       partial:isPartial,finishedAt:keepBidDetails?cur.finishedAt:new Date().toISOString(),
       message:String(message||'Lượt tra cứu e-GP bị gián đoạn.').slice(0,1000)};
     await save({[KEYS[key]]:next});
@@ -2748,7 +2871,7 @@ async function markLookupPartial(key,id,message=''){
     const cur=s[key];
     if(!cur||cur.id!==id)return false;
     const keepDetails=(key==='bidOpenScan'||key==='planLookup'&&['PENDING','READING'].includes(cur.detailStatus))&&isLookupActive(lookupKind(key),cur);
-    await save({[KEYS[key]]:{...cur,status:keepDetails?cur.status:'PARTIAL',partial:true,
+    await save({[KEYS[key]]:{...cur,status:keepDetails?cur.status:'PARTIAL',partial:true,...(key==='planLookup'&&cur.listFinished?{listPartial:true}:{}),
       finishedAt:keepDetails?cur.finishedAt:(cur.finishedAt||new Date().toISOString()),
       message:message?String(message).slice(0,1000):cur.message}});
     return true;
@@ -2789,7 +2912,7 @@ async function cancelLookups(which,reason='Đã dừng theo yêu cầu.',expecte
   }
   const ids=new Map(selected.map(x=>[x.key,x.id]));
   return withLock(async()=>{
-    const s=await getState();
+    const s=await readLookupState();
     const patch={};
     const stopped=[];
     for(const kind of LOOKUP_KINDS){
@@ -2862,13 +2985,15 @@ async function cancelLookups(which,reason='Đã dừng theo yêu cầu.',expecte
  */
 chrome.tabs.onRemoved.addListener(async tabId=>{
   bbmtWaiter?.waiters.get(tabId)?.resolve(null);
-  const s=await getState();
+  const s=await readLookupState();
   if(s.activeRun?.tabId===tabId){
     await finishRun(s.activeRun.id,'TIMEOUT','Tab e-GP của lượt quét đã bị đóng.');
   }
+  if(planDetailReader.lostTab(tabId))await pausePlanDetails();       // người dùng đóng tab đang đọc giá: coi như bấm Dừng đọc
   // Mỗi job có tab riêng: đóng tab A không được dừng các job ở tab B/C.
   for(const kind of LOOKUP_KINDS){
     const cur=s[kind.key];
+    if(kind.key==='planLookup'&&readingPlanDetails(cur))continue;   // đã lấy xong danh sách: tab danh sách không còn việc gì
     const ownsTab=kind.key==='bidOpenScan'&&cur?.status==='SCANNING'?(cur.detailTabIds||[]).includes(tabId):cur?.tabId===tabId;
     if(isLookupActive(kind,cur)&&ownsTab){
       await cancelLookups(kind.key,'Tab e-GP của lượt tra cứu đã bị đóng.',cur.id);
@@ -2891,7 +3016,7 @@ async function reconcileStaleLookups({coldStart=false}={}){
   const tabs=await chrome.tabs.query({url:[...EGP_TAB_PATTERNS]});
   const tabIds=new Set(tabs.map(t=>t.id));
   const noTab=tabs.length===0;
-  const s=await getState();
+  const s=await readLookupState();
   const cleared=[];
   if(s.activeRun?.status==='RUNNING'){
     const age=Date.now()-new Date(s.activeRun.lastProgressAt||s.activeRun.startedAt||0).getTime();
@@ -2911,6 +3036,7 @@ async function reconcileStaleLookups({coldStart=false}={}){
     const age=Date.now()-new Date(cur.lastProgressAt||cur.startedAt||0).getTime();
     const ownTabGone=kind.key==='bidOpenScan'&&cur.status==='SCANNING'
       ?!(cur.detailTabIds||[]).some(id=>tabIds.has(id))
+      :kind.key==='planLookup'&&cur.detailStatus==='READING'&&cur.listFinished?!(planDetailReader.isRunning()||planDetailPhase)
       :Number.isInteger(cur.tabId)?!tabIds.has(cur.tabId):noTab;
     // Giai đoạn đọc từng BBMT được điều phối trong service worker (waiter và
     // cursor nằm trong RAM). Nếu worker vừa bị Chrome dọn, không giả vờ tiếp
@@ -3659,7 +3785,7 @@ async function handleJobTimeout(id){
 
 const nativeAgent=createNativeAgent({runtime:chrome.runtime});
 const queryRuntime=createQueryRuntime({getState:()=>readQueryControlState(chrome.storage.local),tabs:chrome.tabs,sendToTab:(...args)=>sendToTab(...args),waitForTab,routeResults:(...args)=>routeKqlcntResults(...args),routeDone:(...args)=>routeKqlcntDone(...args),markCacheHit});
-const liveCanaryRuntime=createLiveCanaryRuntime({getState,save,runProbe:(...args)=>queryRuntime.runProbe(...args),readOpening,fetchProvinces,stopScans:stopScansForSchema,alarms:chrome.alarms,loadCases:async()=>(await fetch(chrome.runtime.getURL('data/live-canary-cases.json'))).json(),sourceDigest:()=>canarySourceDigest(async file=>(await fetch(chrome.runtime.getURL(file))).arrayBuffer(),crypto),version:chrome.runtime.getManifest().version,
+const liveCanaryRuntime=createLiveCanaryRuntime({getState:readLookupState,readStatus:readHealthState,save,runProbe:(...args)=>queryRuntime.runProbe(...args),readOpening,fetchProvinces,stopScans:stopScansForSchema,alarms:chrome.alarms,loadCases:async()=>(await fetch(chrome.runtime.getURL('data/live-canary-cases.json'))).json(),sourceDigest:()=>canarySourceDigest(async file=>(await fetch(chrome.runtime.getURL(file))).arrayBuffer(),crypto),version:chrome.runtime.getManifest().version,
   // Báo ĐỎ/hồi phục qua Telegram khi người dùng đã bật Telegram (4.17.0).
   notify:async text=>{const s=await getState();if(!s.settings.telegramEnabled||s.settings.readOnlyMode)return {ok:false,message:'Chưa bật gửi Telegram trong Cấu hình.'};return sendTelegram(s.settings,text,{kind:'canary'});}});
 const ingestRuntime=createIngestRuntime({getState:(...args)=>getState(...args),save:(...args)=>save(...args),scoredWithGate:(...args)=>scoredWithGate(...args),publicFilterCriteria:(...args)=>publicFilterCriteria(...args),KEYS,withLock});
@@ -3675,7 +3801,7 @@ const historyRuntime=createHistoryRuntime({storage:chrome.storage.local,alarms:c
 /* LINK ĐIỆN THOẠI (4.20.0): máy tính công ty làm máy tra cho iPhone. Lệnh từ điện thoại chạy
    đúng luồng Tìm gói thầu (startTbmtSearch), cùng các chốt chặn: đang khoá chỉnh sửa, e-GP đổi cấu trúc. */
 const phoneRuntime=createPhoneRuntime({storage:chrome.storage.local,runtime:chrome.runtime,version:chrome.runtime.getManifest().version,
-  startSearch:payload=>startTbmtSearch(payload),cancelSearch:runId=>cancelActiveRun(runId),
+  startSearch:async payload=>{await pausePlanDetails();return startTbmtSearch(payload);},cancelSearch:runId=>cancelActiveRun(runId),
   readActiveRun:async()=>(await appStorage.get({[KEYS.activeRun]:null}))[KEYS.activeRun],
   readFinishedRun:async runId=>{const st=await searchStateRuntime.read({runId});return {run:st.selectedRun||null,tenders:st.tenders||[]};},
   blockedReason:async()=>{const s=await readSafetyState();return s.settings.readOnlyMode?'READ_ONLY':schemaIsRed(s)?'SCHEMA_RED':null;},
@@ -3686,7 +3812,7 @@ const phoneRuntime=createPhoneRuntime({storage:chrome.storage.local,runtime:chro
     return dispatchOutbound(s.settings,text,{kind:'phone-link'});}});
 /* SỔ ĐĂNG KÝ LỆNH (4.19.0): các mảng đã tách khỏi khối switch bên dưới. */
 const messageRegistry=createMessageRegistry()
-  .register('tu-dong-hoa',automationHandlers({getState:(...a)=>getState(...a),save:(...a)=>save(...a),withLock:(...a)=>withLock(...a),KEYS,validateHunt,maxHunts:MAX_HUNTS_ALLOWED,
+  .register('tu-dong-hoa',automationHandlers({getState:(...a)=>getState(...a),readHealthState,save:(...a)=>save(...a),withLock:(...a)=>withLock(...a),KEYS,validateHunt,maxHunts:MAX_HUNTS_ALLOWED,
     ensureHuntAlarms:(...a)=>ensureHuntAlarms(...a),runHuntById:(...a)=>runHuntById(...a),huntRuntime,liveCanaryRuntime,historyRuntime,wakeTimes,schemaIsRed,
     canaryBlocked:async()=>Boolean(activeListJob(await readQueryControlState(chrome.storage.local))||bbmtWaiter),safeWatches}))
   .register('dieu-huong',navigationHandlers({tabs:chrome.tabs,runtime:chrome.runtime,getState:(...a)=>getState(...a),isEgpUrl,defaultEgpUrl:EGP_DEFAULT_URL}))
@@ -3764,9 +3890,13 @@ chrome.runtime.onStartup.addListener(async()=>{
 });
 chrome.alarms.onAlarm.addListener(async alarm=>{
   if(alarm.name===PHONE_ALARM){await phoneRuntime.ensure().catch(()=>{});return;}
+  /* 4.25.6 — bản Safari: lượt chạy theo giờ hẹn (bộ săn, quét hằng ngày, kho lịch sử, đối thủ…) mở trang e-GP chung luồng với
+     giao diện, và lượt lỡ giờ nổ ngay khi vừa mở phần mềm — đúng lúc người dùng bắt đầu bấm. Chờ họ ngơi tay 20 giây (lâu nhất
+     10 phút) rồi mới chạy. Hẹn giờ canh một lượt đang chạy (TIMEOUT_PREFIX) thì không được trễ. Chrome: không phải chờ. */
+  if(!alarm.name.startsWith(TIMEOUT_PREFIX))await waitForQuiet({quietMs:20_000,maxMs:600_000});
   if(await liveCanaryRuntime.onAlarm(alarm))return;
   if(await historyRuntime.onAlarm(alarm))return;
-  if((await getState()).settings.readOnlyMode&&!alarm.name.startsWith(TIMEOUT_PREFIX))return;
+  if(!alarm.name.startsWith(TIMEOUT_PREFIX)&&(await readSafetyState()).settings.readOnlyMode)return;
   if(alarm.name===DAILY_ALARM)await startScan('scheduled');
   else if(alarm.name===DEADLINE_ALARM){await huntRuntime.heartbeat().catch(()=>{});await reviewDeadlines();void backupRuntime.run().catch(()=>{});
     // Đối thủ đang theo dõi: so kho với lần xem trước; đến lượt (mỗi ngày một lần) thì tra e-GP các gói họ đã trúng.
@@ -3783,6 +3913,8 @@ chrome.alarms.onAlarm.addListener(async alarm=>{
 chrome.notifications.onClicked.addListener(id=>{const u=notifUrls.get(id);if(u)chrome.tabs.create({url:u});});
 chrome.notifications.onButtonClicked.addListener(id=>{const u=notifUrls.get(id);if(u)chrome.tabs.create({url:u});});
 
+/** Lệnh bắt đầu một lượt tra do CHÍNH NGƯỜI DÙNG bấm: phần đọc giá từng gói đang chạy dở (việc phụ) nhường ngay. */
+const USER_RUN_TYPES=new Set(['START_SCAN','SCAN_ALL','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW']);
 chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
   (async()=>{
     const source=runtimeSenderKind(sender);
@@ -3804,9 +3936,10 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
     if(source==='content'&&bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id)&&!['CONTENT_READY','BBMT_BIDDERS','BBMT_PRICE_BASIS','BBMT_DOM_RESULT'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&queryRuntime.isProbeTab(sender.tab?.id)&&!['KQLCNT_RESULTS','KQLCNT_DONE','CONTENT_READY'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&!queryRuntime.isProbeTab(sender.tab?.id)&&!(bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id))&&schemaIsRed(await readSafetyState())){sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_DETECT_CHAT','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW']);
+    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
+    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_DETECT_CHAT','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW']);
     const mutating=/^(SAVE_|DELETE_|CLEAR_|SET_|IMPORT_)/.test(type)||WRITE_TYPES.has(type)||CONTENT_MESSAGE_TYPES.has(type)||type==='UPDATE_SETTINGS'||type==='APPLY_WAREHOUSE_CLEANUP'||type==='PREVIEW_WAREHOUSE_CLEANUP';
+    if(mutating&&USER_RUN_TYPES.has(type)&&source!=='content'&&!(await readSafetyState()).settings.readOnlyMode)await pausePlanDetails();
     if(mutating&&(await readSafetyState()).settings.readOnlyMode){
       const unlock=type==='UPDATE_SETTINGS'&&senderIsOptions(sender)&&message.payload?.readOnlyMode===false;
       if(!unlock){sendResponse({ok:false,message:'Đang khóa chỉnh sửa và tự động hóa. Mở Cấu hình để tắt chế độ chỉ xem.'});return;}
@@ -4134,6 +4267,8 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
       case 'CANCEL_ACTIVE_RUN': sendResponse(await cancelActiveRun(message.payload?.runId||null));break;
       case 'GET_PLAN_STATE': sendResponse(await planStateReply(message.payload||{}));break;
       case 'CANCEL_PLAN_LOOKUP': sendResponse(await cancelLookups('planLookup'));break;
+      case 'PLAN_DETAIL_MORE': sendResponse(await readMorePlanDetails(message.payload||{}));break;
+      case 'PLAN_DETAIL_PAUSE': sendResponse({ok:true,paused:await pausePlanDetails()});break;
       case 'CLEAR_PLAN_LOOKUP': await save({[KEYS.planLookup]:null});sendResponse({ok:true});break;
       case 'EXPORT_PLANS_CSV': await exportPlansCsv(message.payload||{});sendResponse({ok:true});break;
       case 'EGP_ENDPOINT_SEEN': sendResponse(await recordEndpointSeen(message.payload||{}));break;
@@ -4145,14 +4280,19 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
       case 'CANCEL_BID_OPEN_SCAN': sendResponse(await cancelLookups('bidOpenScan'));break;
       case 'GET_ANALYTICS': await flushObservations();sendResponse(await getAnalytics(message.payload||{}));break;
       case 'CLEAR_OBSERVATIONS': obsQueue=[];await save({[KEYS.observations]:[]});sendResponse({ok:true});break;
-      case 'GET_BID_OPEN_STATE': sendResponse({ok:true,scan:await getBidScan()});break;
+      case 'GET_BID_OPEN_STATE': {
+        const {bidOpenScanViewRevision:revision}=await chrome.storage.local.get({bidOpenScanViewRevision:null});
+        sendResponse(revision&&message.payload?.revision===revision?{ok:true,unchanged:true,revision}:{ok:true,scan:await getBidScan(),revision});break;}
       case 'RETRY_BID_OPEN': sendResponse(await retryBidOpen(message.payload||{}));break;
       case 'CLEAR_BID_OPEN_SCAN': await save({[KEYS.bidOpenScan]:null});sendResponse({ok:true});break;
       case 'EXPORT_BID_OPEN_CSV': await exportBidOpenCsv(message.payload||{});sendResponse({ok:true});break;
       case 'KQLCNT_DONE': sendResponse(await routeKqlcntDone(message.payload||{},sender));break;
       case 'KHLCNT_DETAIL': sendResponse(planDetailReader.accept(message.payload||{},sender.tab?.id,sender.url||sender.tab?.url||''));break;
       case 'CONTENT_READY': sendResponse(await onBbmtContentReady(message.payload||{},sender.tab?.id));break;
-      case 'GET_WINNER_STATE': {const {winnerCache:cache}=await appStorage.get({winnerCache:{}});sendResponse({ok:true,lookup:await readLookupView('winnerLookup'),cache});break;}
+      case 'GET_WINNER_STATE': {
+        const {winnerLookupViewRevision:revision}=await chrome.storage.local.get({winnerLookupViewRevision:null});
+        if(revision&&message.payload?.revision===revision){sendResponse({ok:true,unchanged:true,revision});break;}
+        const {winnerCache:cache}=await appStorage.get({winnerCache:{}});sendResponse({ok:true,lookup:await readLookupView('winnerLookup'),cache,revision});break;}
       case 'CANCEL_WINNER_LOOKUP': sendResponse(await cancelLookups('winnerLookup'));break;
       case 'CLEAR_WINNER_LOOKUP': await save({[KEYS.winnerLookup]:null});sendResponse({ok:true});break;
       case 'CLEAR_WINNER_CACHE': await save({[KEYS.winnerCache]:{}});sendResponse({ok:true});break;

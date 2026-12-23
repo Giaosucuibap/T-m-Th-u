@@ -128,11 +128,9 @@ test('trang chủ: một lệnh duy nhất, không gọi tra cứu e-GP; ô tìm
   const sent = [...home.matchAll(/send\('([A-Z_]+)'/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(sent)].sort(), ['EGP_PREWARM', 'HOME_SUMMARY'], 'trang chủ chỉ biết hai lệnh');
   assert.doesNotMatch(home, /TBMT_SEARCH|PLAN_LOOKUP|fetch\(/);
-  // Mở sẵn trang e-GP chỉ nằm trong hàm warmUp, và warmUp chỉ gắn vào thao tác của người dùng (chạm ô tìm, chạm bộ tìm đã lưu).
+  // Mở sẵn trang e-GP chỉ nằm trong warmWhenChosen (4.25.6): đã CHỌN một tiêu chí mới gọi — mở trang chủ hay chỉ chạm vào ô thì không.
   assert.equal(home.match(/EGP_PREWARM/g).length, 1);
-  assert.match(home, /const warmUp = \(\) => \{ if \(warmed\) return; warmed = true; Promise\.resolve\(\)\.then\(\(\) => send\('EGP_PREWARM'\)\)\.catch\(\(\) => \{\}\); \};/);
-  assert.deepEqual([...home.matchAll(/addEventListener\('([a-z]+)', warmUp\)/g)].map((m) => m[1]), ['focusin', 'pointerdown']);
-  assert.doesNotMatch(home.replace(/const warmUp = [^\n]*\n/, '').replace(/addEventListener\('[a-z]+', warmUp\);/g, ''), /warmUp\(\)/, 'không gọi warmUp lúc nạp trang');
+  assert.match(home, /warmWhenChosen\(\$\('home-search'\), \(\) => \{ Promise\.resolve\(\)\.then\(\(\) => send\('EGP_PREWARM'\)\)\.catch\(\(\) => \{\}\); \}\);/);
   assert.match(home, /export const HANDOFF = 'gscb_search_handoff';/);
   assert.match(home, /const checked = validateCriteria\(criteria\);/);
   assert.match(search, /const HANDOFF='gscb_search_handoff',got=readLocal\(HANDOFF,null\);/);

@@ -226,7 +226,7 @@ async function check(name, fn) {
   try { await fn(); checks.push([name, true]); console.log(`  ĐẠT  ${name}`); }
   catch (error) { checks.push([name, false]); console.log(`  HỎNG ${name}\n       ${String(error && error.message || error).slice(0, 900)}`); }
 }
-const assertRun = (r) => {
+const assertRun = (r, { again = false } = {}) => {
   assert.equal(r.ok, true, `kịch bản thử báo lỗi: ${r.error}\n${(r.diagnostics || []).join('\n')}`);
   assert.deepEqual([r.version, r.build], [seed.version, seed.build], 'app chạy đúng tệp vừa dựng từ mã nguồn');
   assert.deepEqual(r.run, { status: 'SUCCESS', source: 137, matched: 115, partial: false });
@@ -237,7 +237,10 @@ const assertRun = (r) => {
   assert.ok(r.bar.scroll <= r.bar.client + 1, `thanh trên cùng tràn: ${JSON.stringify(r.bar)}`);
   assert.equal(r.label, `${seed.version} · App`, 'thanh trên cùng ghi đây là app');
   assert.deepEqual(r.launcher, { exists: true, hidden: true, inView: true, back: true }, 'bấm Ẩn thì có nút nổi trong màn hình; chạm nút thì Cùi Bắp hiện lại');
-  assert.equal(typeof r.timing.egp, 'number', 'có mốc thời gian nối e-GP');
+  // 4.25.6 — "tự chạy ngầm khi chưa chọn gì": chỉ lần mở ĐẦU trên máy thử dựng trang e-GP; mở lại thì để dành tới khi tra cứu.
+  // iOS đời cũ (không có Navigation API) vẫn thử mỗi lần, vì ở đó trang trong khung có thể làm cả trang tải lại.
+  if (again && r.navigationApi) { assert.equal(r.timing.egpLater, true, 'mở lại không tải trang e-GP'); assert.equal(r.idle, 0, 'chưa tra cứu gì thì không có trang e-GP nào'); }
+  else assert.equal(typeof r.timing.egp, 'number', 'có mốc thời gian nối e-GP');
 };
 
 let failed = null;
@@ -261,8 +264,8 @@ try {
     assert.deepEqual([second.src && second.src.kieu, second.src && second.src.ref, second.src && second.src.cached], ['app', 'ban luu san', true]);
     assert.equal((mockLog().match(/RAW [^\n]*cuibap\.js -> 200/g) || []).length, 0);
   });
-  await check('Tìm lại vẫn đúng 137 · 115', () => assertRun(second));
-  console.log(`  Thời gian (ms) — lượt 1: lõi ${first.timing?.background} · giao diện ${first.timing?.ui} · nối e-GP ${first.timing?.egp}; lượt 2: lõi ${second.timing?.background} · giao diện ${second.timing?.ui} · nối e-GP ${second.timing?.egp}; bộ nạp lượt 2: ${second.src?.ms} ms`);
+  await check('Mở lại không tự tải trang e-GP nào; tìm lại vẫn đúng 137 · 115', () => assertRun(second, { again: true }));
+  console.log(`  Thời gian (ms) — lượt 1: lõi ${first.timing?.background} · giao diện ${first.timing?.ui} · nối e-GP ${first.timing?.egp}; lượt 2: lõi ${second.timing?.background} · giao diện ${second.timing?.ui} · nối e-GP ${second.timing?.egpLater ? 'để dành tới khi tra cứu' : second.timing?.egp}; bộ nạp lượt 2: ${second.src?.ms} ms`);
 } catch (error) {
   failed = error;
   console.log(`\nHỎNG: ${String(error && error.stack || error).slice(0, 3000)}`);
