@@ -98,6 +98,10 @@ async function step(name, fn) {
 /** `h` là trung tâm của lớp vỏ: đã sẵn sàng tra cứu chưa? Lần mở ĐẦU trên máy: trang e-GP đã dựng xong trong khung ẩn. Từ lần thứ hai (4.25.6)
  *  máy đã biết là dựng được nên không tải trang e-GP khi chưa ai hỏi gì — lớp vỏ báo bằng timing.egpLater. Bản cũ hơn không có cờ này. */
 const CONNECTED = '(h.tabs && ((h.timing && h.timing.egpLater) || h.tabs.list().some(t => t.content)))';
+/** `h` như trên: trang của phần mềm đã dựng xong trong khung chưa? Chỉ hỏi hasPage() là chưa đủ: lớp vỏ ghi tên trang trước, 10–50 ms sau khung mới có
+ *  (đo 24/12/2026). Tới 4.25.5 không ai rơi vào khe đó vì CONNECTED còn phải chờ trang e-GP tải xong; từ 4.25.6 không chờ nữa, và lệnh kế tiếp của kịch
+ *  bản gặp đúng lúc khung còn trống (CI của ca583a6: hỏng 1/222 bước, "null is not an object … currentFrame().contentWindow"). */
+const PAGE_UP = '(h.ui && h.ui.hasPage() && h.ui.currentFrame() && h.ui.currentFrame().contentDocument && h.ui.currentFrame().contentDocument.readyState === "complete")';
 
 /** Một phiên: máy chủ giả lập + proxy + WebKit. `boot: false` thì kịch bản tự chạm dấu trang. */
 async function session({ chaos = 'autoload', opts = {}, label, device = 'ipad', startUrl = START_URL, boot = true, hosts = HOSTS, bundleFile = BUNDLE_FILE }, body) {
@@ -131,7 +135,7 @@ async function session({ chaos = 'autoload', opts = {}, label, device = 'ipad', 
     /** Lùi một bước trong lịch sử của tab — đúng việc cử chỉ vuốt quay lại / nút ‹ của Safari làm. */
     async goBack() { await wk.exec('setTimeout(() => history.back(), 30); return true;'); await sleep(1500); },
     page: () => wk.exec('const g = window.__GSCB_SAFARI__; if (!g || !g._hub) return null; const f = g._hub.ui.currentFrame(); try { return { page: f.contentWindow.location.pathname.split("/").pop(), chars: (f.contentDocument.body.innerText || "").trim().length, url: f.contentWindow.location.href.slice(0, 60) }; } catch (e) { return { page: "?", chars: -1, url: String(e.message) }; }'),
-    ready: (ms = 45000) => api.until(async () => wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.ui && h.ui.currentFrame() && ${CONNECTED});`), ms, 'Cùi Bắp khởi động và nối được trang e-GP'),
+    ready: (ms = 45000) => api.until(async () => wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && ${PAGE_UP} && ${CONNECTED});`), ms, 'Cùi Bắp khởi động và nối được trang e-GP'),
     async inject() { await api.tap(); await api.ready(); },
     async until(check, ms, what) {
       const end = Date.now() + ms;
@@ -550,7 +554,7 @@ numbered('Trang e-GP có mã chống nhúng khung — Safari ĐỜI CŨ (không 
       await s.tap();
       await s.until(() => s.wk.exec('return window.__mark === undefined && document.readyState === "complete" && !window.__GSCB_SAFARI__'), 30000, 'trang muasamcong bị tải lại (phần mềm biến mất)');
       await s.tap();
-      await s.until(() => s.wk.exec('const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.tabs && h.tabs.list().some(t => t.kind === "top" && t.content));'), 30000, 'chế độ hạn chế sẵn sàng');
+      await s.until(() => s.wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && ${PAGE_UP} && h.tabs && h.tabs.list().some(t => t.kind === "top" && t.content));`), 30000, 'chế độ hạn chế sẵn sàng');
       const st = await s.state();
       assert.equal(st.mode.mode, 'top');
       assert.ok(st.errors.some((e) => /làm cả trang muasamcong tải lại/.test(e)), `ghi rõ lý do: ${st.errors.join(' | ')}`);
@@ -562,7 +566,7 @@ numbered('Trang e-GP có mã chống nhúng khung — Safari ĐỜI CŨ (không 
      xong TRƯỚC, rồi cả trang mới bị tải lại. Trước 4.24.1 dấu "đang thử khung" bị gỡ ngay lúc dò được, lần chạm sau
      lại thử khung và lại bị tải lại — vòng lặp. Ở đây thứ tự đó được dựng một cách tất định (bustslow). */
   const FLAG = 'return sessionStorage.getItem("gscb.dang-thu-khung")';
-  const FRAME_UP = 'const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; if (arguments[0] && window.__mark !== 1) return "da-tai-lai"; return h && h.timing && h.timing.egp && h.tabs && h.tabs.state.mode === "frame" && h.tabs.list().some(t => t.kind !== "top" && t.content) ? "khung-xong" : null;';
+  const FRAME_UP = `const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; if (arguments[0] && window.__mark !== 1) return "da-tai-lai"; return h && ${PAGE_UP} && h.timing && h.timing.egp && h.tabs && h.tabs.state.mode === "frame" && h.tabs.list().some(t => t.kind !== "top" && t.content) ? "khung-xong" : null;`;
   await session({ chaos: 'autoload,bustslow=2500', opts: { noNavigationApi: true }, label: 'chong-nhung-ve-cham', boot: false }, async (s) => {
     await step('Trang đích của cú "nhảy ra" về CHẬM: khung dựng xong rồi trang mới bị tải lại — dấu vẫn còn, lần chạm sau vào chế độ hạn chế (không lặp vòng tải lại)', async () => {
       // Trong lúc lệnh chuyển trang còn treo, trình điều khiển WebKit không chạy được script (nó chờ chuyển trang xong).
@@ -579,7 +583,7 @@ numbered('Trang e-GP có mã chống nhúng khung — Safari ĐỜI CŨ (không 
       assert.ok(Number(up.flag) > 0, 'lúc khung dựng xong dấu vẫn còn (trước 4.24.1: bị gỡ ngay)');
       assert.ok(Number(await s.wk.exec(FLAG)) > 0, 'sau khi trang bị tải lại dấu vẫn còn');
       await s.tap();
-      await s.until(() => s.wk.exec('const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.tabs && h.tabs.list().some(t => t.kind === "top" && t.content));'), 30000, 'chế độ hạn chế sẵn sàng');
+      await s.until(() => s.wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && ${PAGE_UP} && h.tabs && h.tabs.list().some(t => t.kind === "top" && t.content));`), 30000, 'chế độ hạn chế sẵn sàng');
       const st = await s.state();
       assert.equal(st.mode.mode, 'top');
       assert.ok(st.errors.some((e) => /làm cả trang muasamcong tải lại/.test(e)), `ghi rõ lý do: ${st.errors.join(' | ')}`);
@@ -764,7 +768,7 @@ for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028
   const NO = { noReload: true };
   await session({ chaos: 'autoload', label: 'phat-hanh', boot: false, bundleFile: file, opts: NO }, async (s) => {
     const running = () => s.wk.exec('const g = window.__GSCB_SAFARI__; return g && g._hub ? { version: g.version, build: g.build, hand: window.__GSCB_HANDOVER__ || null, src: (window.__GSCB_SRC__ || {}).ref } : null;');
-    const up = () => s.until(() => s.wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.ui && h.ui.hasPage() && ${CONNECTED});`), 60000, 'phần mềm khởi động');
+    const up = () => s.until(() => s.wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && ${PAGE_UP} && ${CONNECTED});`), 60000, 'phần mềm khởi động');
     const meta = (key) => s.wk.exec('return new Promise((y) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const g = q.result.transaction("meta").objectStore("meta").get(arguments[0]); g.onsuccess = () => { q.result.close(); y(g.result === undefined ? null : g.result); }; }; q.onerror = () => y(null); })', [key]);
     const slotBuild = (slot) => s.wk.exec('return new Promise((y) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const g = q.result.transaction("goi").objectStore("goi").get(arguments[0]); g.onsuccess = () => { q.result.close(); const m = /Bản dựng ([0-9a-f]{12})/.exec(String(g.result || "").slice(0, 600)); y(m ? m[1] : null); }; }; q.onerror = () => y(null); })', [slot]);
     const dialog = () => s.wk.exec('const h = document.getElementById("gscb-chon-ban"); if (!h) return null; const r = h.shadowRoot; return { title: r.querySelector("h2").textContent, body: r.querySelector(\'[data-el="body"]\').textContent, notes: [...r.querySelectorAll("li")].map(li => li.textContent), primary: r.querySelector(\'[data-pick="primary"]\').textContent, secondary: r.querySelector(\'[data-pick="secondary"]\').textContent, foot: r.querySelector(\'[data-el="foot"]\').textContent, cao: Math.min(...[...r.querySelectorAll("button")].map(b => b.getBoundingClientRect().height)) };');
@@ -1272,7 +1276,8 @@ numbered('TÍNH NĂNG 4.22.0 — tìm bằng câu thường, sao lưu Telegram v
  *  4.25.0 — BỘ NẠP ĐỜI 2: dấu trang đời 2, cập nhật ngầm, bản tự mở
  * ========================================================================== */
 const relTools = (s) => ({
-  up: () => s.until(() => s.wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.ui && h.ui.hasPage() && ${CONNECTED});`), 60000, 'phần mềm khởi động'),
+  up: () => s.until(() => s.wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && ${PAGE_UP} && ${CONNECTED});`), 60000, 'phần mềm khởi động'),
+  /** Giao diện vừa hiện ra — KHÔNG chờ trang dựng xong (có bước đo ngay lúc này). Muốn đọc nội dung trang thì gọi up() sau đó. */
   shown: () => s.until(() => s.wk.exec('const g = window.__GSCB_SAFARI__; return !!(g && g._hub && g._hub.ui && g._hub.ui.hasPage());'), 30000, 'giao diện hiện ra'),
   running: () => s.wk.exec('const g = window.__GSCB_SAFARI__; if (!g || !g._hub) return null; const x = window.__GSCB_SRC__ || {}; return { version: g.version, build: g.build, hand: window.__GSCB_HANDOVER__ || null, src: { ref: x.ref, cached: x.cached, nap: x.nap, kieu: x.kieu, hong: x.hong, text: x.text === null ? null : typeof x.text } };'),
   meta: (key) => s.wk.exec('return new Promise((y) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const g = q.result.transaction("meta").objectStore("meta").get(arguments[0]); g.onsuccess = () => { q.result.close(); y(g.result === undefined ? null : g.result); }; }; q.onerror = () => y(null); })', [key]),
@@ -1652,7 +1657,7 @@ numbered('BẢN TỰ MỞ trên Safari ĐỜI CŨ khi e-GP có mã chống nhún
   const OPT = { noNavigationApi: true, updateFirstMs: 600000 };
   await session({ chaos: 'autoload,bust', label: 'tu-mo-doi-cu', boot: false, opts: OPT }, async (s) => {
     await step('Tự mở → trang e-GP trong khung "nhảy ra" làm tải lại trang → tự mở lần hai nhận ra và vào chế độ hạn chế; sau đó trang đứng yên', async () => {
-      const restricted = () => s.wk.exec('const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && h.tabs && h.tabs.list().some(t => t.kind === "top" && t.content));');
+      const restricted = () => s.wk.exec(`const h = window.__GSCB_SAFARI__ && window.__GSCB_SAFARI__._hub; return !!(h && ${PAGE_UP} && h.tabs && h.tabs.list().some(t => t.kind === "top" && t.content));`);
       const runs = await userscriptManager(s, OPT, 90000, restricted);
       assert.equal(runs, 2, 'tệp tự mở chạy đúng hai lần: lần đầu và sau MỘT lần tải lại');
       assert.equal(await restricted(), true);
