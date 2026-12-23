@@ -1,17 +1,17 @@
 {
-  "version": "4.25.5",
-  "build": "d4bc3ea4a26f",
-  "bytes": 4486328,
-  "sha256": "48f84e2d446f9b8783e2af3baa94d844ae31a410e7953e168f126e156ca9b611",
+  "version": "4.25.6",
+  "build": "5a2601bbbdd6",
+  "bytes": 4555445,
+  "sha256": "066ae03905dac633a6964add0d67c9a7b17898e31e11d01fe7a486feffdcb7d8",
   "ghiChu": [
-    "Thêm ba Ban Thủy lợi 1, 7, 10 của Bộ Nông nghiệp và Môi trường: chọn Lâm Đồng là thấy Ban Thủy lợi 7 ngay sau các Ban của tỉnh.",
-    "Tên cũ Ban Thủy lợi 2, 4, 8, 9 (đã sáp nhập năm 2025) vẫn chọn được để tìm hồ sơ đăng trước đó.",
-    "Tìm gói đỡ khựng trên máy đã dùng nhiều (chậm do danh mục Ban lớn lên ở 4.25.3 và 4.25.4).",
-    "Ô Chủ đầu tư: khung gợi ý rộng, thấy nhiều Ban cùng lúc; danh mục có 788 tên Ban ở 34 tỉnh/thành.",
-    "Chọn Ban ở Đồng Nai, Bắc Ninh, Quảng Ninh không còn sót hồ sơ cũ ghi \"tỉnh\" thay vì \"thành phố\".",
-    "Sửa lỗi tra cứu báo \"e-GP gửi yêu cầu tìm kiếm theo dạng mới\" (có từ 4.25.2).",
-    "Mở nhanh hơn: phần mềm chạy ngay từ bản lưu sẵn trong máy, không chờ tải lại từ GitHub. Cần đổi sang dấu trang đời 2 một lần: Tuỳ chọn › Mở nhanh hơn.",
-    "Dấu trang đang dùng vẫn chạy như cũ. Quay về bản trước bằng một nút ở Tuỳ chọn › Phiên bản."
+    "Vào Kế hoạch, Mở thầu, Trúng thầu không còn treo máy: chỉ dựng phần đang xem, có nút sang trang và ô lọc nhanh.",
+    "Chưa chọn gì thì không tự chạy: trang e-GP chỉ tải khi anh bấm tra cứu; quét tự động lúc mở phần mềm nay tắt sẵn.",
+    "Phím Xong ở ô tỉnh chỉ chọn tỉnh, không còn tự khởi động lượt tra cả tỉnh.",
+    "Kế hoạch: có danh sách ngay, tự đọc giá 10 kế hoạch mới nhất. Kế hoạch ghi \"Chưa đọc giá\" chưa cộng vào tổng; bấm \"Đọc hết\" để đọc nốt.",
+    "Đang chạm, đang cuộn thì phần chạy ngầm chờ; sang trang khác thì phần đọc giá dừng hẳn.",
+    "Lượt tra đầu tiên sau khi mở phần mềm lâu hơn trước một chút, vì lúc đó trang e-GP mới tải.",
+    "Muốn quét tự động mỗi ngày như trước thì bật ở Cấu hình › Lịch chạy. Bộ săn anh tự đặt giờ vẫn chạy như cũ.",
+    "Dấu trang đang dùng vẫn chạy; muốn mở nhanh hơn thì đổi sang dấu trang đời 2 ở Tuỳ chọn. Quay về bản trước ở Tuỳ chọn › Phiên bản."
   ],
   "nap": "2.0.0",
   "tep": {

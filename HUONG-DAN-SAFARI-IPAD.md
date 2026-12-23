@@ -59,7 +59,7 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật tối 23/12/2026 — bản 4.25.6.** Bản đang phát hành là **4.25.6**: sửa việc **vào trang Kế hoạch là treo máy** và phần mềm
+> **Cập nhật 24/12/2026 — bản 4.25.6.** Bản đang phát hành là **4.25.6**: sửa việc **vào trang Kế hoạch là treo máy** và phần mềm
 > **tự chạy ngầm khi chưa chọn gì**.
 > - **Vào trang là dùng được ngay.** Trước đây mở trang Kế hoạch là máy dựng lại hết kết quả lượt trước; có 2.000 kế hoạch thì màn hình
 >   đứng tới 3 phút 40 giây. Nay chỉ dựng phần đang xem (0,3 giây), có nút **← Trước / Tiếp →** và ô **Lọc nhanh** tìm trên cả danh sách.

@@ -2,7 +2,7 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
-## [4.25.6] — 2026-12-23
+## [4.25.6] — 2026-12-24
 
 **Vào trang Kế hoạch là treo máy, phần mềm tự chạy ngầm khi chưa chọn gì** (người dùng báo tối 23/12/2026: "khi mình bấm vô 1 lựa
 chọn kế hoạch lựa chọn nhà thầu thì hay bị treo lắm vì nó tự chạy ngầm khi chưa chọn tỉnh cũng như ban quản lý dự án và các thông
@@ -81,6 +81,11 @@ Kèm theo:
 
 - **Chưa thử trên iPad thật và e-GP thật.** Các số trên đo trong phòng thử; trang e-GP thật nặng hay nhẹ hơn trang giả lập thì chưa biết.
 - Bấm tra cứu thì trang e-GP vẫn phải tải: trên iPad màn hình có thể khựng ngắn đúng lúc đó. Đây là giới hạn của cách chạy trong Safari.
+
+**Kênh ổn định của bản Safari:** 4.25.6 · bản dựng `5a2601bbbdd6`.
+- Tệp phát hành: 4.555.445 byte, SHA-256 `066ae039…b7d8`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên rạng sáng 24/12/2026 (giờ Việt Nam), sau khi CI đạt 10/10 việc trên `bd92dc6`: Linux, Windows, Chromium, Safari, máy mô phỏng iPad
+  mỗi loại hai lượt; bài đầu-cuối Safari 222/222 ở cả hai lượt, có nâng cấp từ đúng tệp 4.25.5 đã phát hành.
 
 ## [4.25.5] — 2026-12-23
 
