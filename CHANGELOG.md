@@ -67,7 +67,7 @@ Kèm theo:
 
 ### Kiểm thử
 
-- 40 bài đơn vị mới (`tests/khong-treo-4256`, `tests/doc-gia-theo-yeu-cau-4256` và ba bài thêm vào tệp cũ). Phá mã có chủ ý 50 chỗ: 49 chỗ bài
+- 41 bài đơn vị mới (`tests/khong-treo-4256`, `tests/doc-gia-theo-yeu-cau-4256` và bốn bài thêm vào tệp cũ). Phá mã có chủ ý 50 chỗ: 49 chỗ bài
   kiểm bắt được, chỗ còn lại không làm đổi hành vi.
 - `tools/test/khong-treo.mjs` (Chromium, chạy trên CI): nạp kết quả cũ cỡ lớn, đo màn hình đứng, đếm tab e-GP, đi đúng đường người dùng.
   Chạy trên 4.25.5 thì hỏng 11/12 bước, trên bản này đạt 12/12.

@@ -52,7 +52,8 @@ test('Sorting does not replace the approval gate with publication or turn missin
   assert.deepEqual(result.insufficient.map(p => p.key), ['missing-approval']);
 });
 
-function harness() {
+/** `more`: câu trả lời của nền cho lệnh đọc giá từng gói (PLAN_DETAIL_MORE). */
+function harness({ more = () => ({ ok: true, total: 1 }) } = {}) {
   const nodes = new Map(), intervals = new Map(), requests = [];
   let nextTimer = 0, reply = { ok: true, revision: 'empty', lookup: null };
   const node = id => {
@@ -78,6 +79,7 @@ function harness() {
       requests.push(message);
       if (message.type === 'GET_PLAN_STATE') return structuredClone(reply);
       if (message.type === 'AREA_OPTIONS') return { ok: true, provinces: [] };
+      if (message.type === 'PLAN_DETAIL_MORE') return more(message.payload);
       return { ok: true };
     } } } });
   const source = fs.readFileSync(new URL('../GiaoSuCuiBap/plans.js', import.meta.url), 'utf8').replace(/^import .*;\r?$/gm, '');
@@ -148,4 +150,21 @@ test('The real plan page explains a failed detail table without claiming that co
   assert.match(h.node('insufficient-list').innerHTML, /chưa đủ dữ liệu giá/);
   assert.match(h.node('insufficient-list').innerHTML, /&lt;script&gt;/);
   assert.doesNotMatch(h.node('insufficient-list').innerHTML, /<script>/);
+});
+
+test('4.25.6 — bấm đọc giá mà nền từ chối: báo lý do và trả nút về như cũ để bấm lại được; chạm hai lần liền chỉ gửi một yêu cầu', async () => {
+  const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((resolve) => setImmediate(resolve)); };
+  const unread = plan('chua-doc', '2026-10-01', '2026-10-01', { sourceId: 'id-chua-doc', fieldCodes: ['XL'], packages: [{ name: 'Thi công kênh', price: null, priceBindingPending: true }], totalPackagePrice: 0,
+    filterState: 'INSUFFICIENT', filterReason: 'insufficient-price', filterReasons: [{ state: 'INSUFFICIENT', field: 'price' }] });
+  const lookup = { ...running(), status: 'PARTIAL', listFinished: true, listPartial: false, detailStatus: 'DONE', finishedAt: '2026-10-05T04:00:00Z', insufficientPlans: [unread], summary: summarizeKhlcnt(running().plans) };
+  const asked = (h) => h.requests.filter((message) => message.type === 'PLAN_DETAIL_MORE');
+  let answer = { ok: false, message: 'Đang có một lượt tra khác chạy. Chờ xong hoặc bấm Dừng rồi đọc tiếp.' };
+  const h = harness({ more: () => answer }); await settle(); h.setReply({ ok: true, revision: 'r1', lookup }); await h.refresh();
+  assert.match(h.node('list').innerHTML, /data-read="chua-doc"/);
+  const button = { disabled: false, textContent: 'Đọc giá từng gói', dataset: { read: 'chua-doc' } }, tap = { target: { closest: () => button } };
+  h.node('list').emit('click', tap); assert.deepEqual([button.disabled, button.textContent], [true, 'Đang đọc…']); h.node('list').emit('click', tap); await settle();
+  assert.equal(asked(h).length, 1); assert.deepEqual([button.disabled, button.textContent], [false, 'Đọc giá từng gói'], 'bị từ chối thì nút phải bấm lại được'); assert.match(h.node('alert').textContent, /Đang có một lượt tra khác chạy/);
+  answer = { ok: true, total: 1 }; h.node('list').emit('click', tap); await settle();
+  assert.equal(asked(h).length, 2); assert.equal(asked(h)[1].payload.keys.join(), 'chua-doc'); assert.equal(button.disabled, true, 'nền đã nhận: chờ danh sách vẽ lại');
+  h.node('read-all').emit('click'); h.node('read-all').emit('click'); await settle(); assert.equal(asked(h).length, 3, '"Đọc hết" chạm hai lần liền: một yêu cầu');
 });

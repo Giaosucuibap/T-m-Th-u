@@ -177,7 +177,7 @@ async function start() {
   startPolling();
 }
 
-function startPolling() { if (POLL) clearInterval(POLL); POLL = setInterval(refresh, 1000); refresh(); }
+function startPolling() { if (POLL) clearInterval(POLL); POLL = setInterval(refresh, 1000); return refresh(); }
 function stopPolling() { if (POLL) clearInterval(POLL); POLL = null; }
 
 async function refresh() {
@@ -336,19 +336,28 @@ function detailBar() {
   show($('read-all'), left > 0);
   $('read-all').textContent = `${left > READ_MOST ? `Đọc ${most} kế hoạch mới nhất` : left === here ? 'Đọc giá các kế hoạch này' : 'Đọc hết'} (${most}${minutes(most, pace)})`;
 }
+let asking = false;
+/** Gửi yêu cầu đọc giá; trả true khi nền đã nhận. Chạm hai lần liền thì chỉ gửi một yêu cầu. */
 async function readPrices(keys) {
-  if (!LOOKUP || !keys.length) return;
-  restored = false;
-  const reply = await send('PLAN_DETAIL_MORE', { id: LOOKUP.id, keys });
-  if (!reply || reply.ok === false) { alertBox(esc((reply && reply.message) || 'Không bắt đầu đọc được.'), 'error'); return; }
-  startPolling();
+  if (asking || !LOOKUP || !keys.length) return false;
+  asking = true; restored = false;
+  try {
+    const reply = await send('PLAN_DETAIL_MORE', { id: LOOKUP.id, keys });
+    if (!reply || reply.ok === false) { alertBox(esc((reply && reply.message) || 'Không bắt đầu đọc được.'), 'error'); return false; }
+    await startPolling();
+    return true;
+  } finally { asking = false; }
 }
 $('read-page').addEventListener('click', () => { const known = new Set(unreadKeys); void readPrices(plansList.visible.map((p) => p.key).filter((key) => known.has(key))); });
 $('read-all').addEventListener('click', () => readPrices(unreadKeys.slice(0, READ_MOST)));
 $('read-stop').addEventListener('click', async () => { $('read-stop').disabled = true; await send('PLAN_DETAIL_PAUSE'); await refresh(); });
-for (const id of ['list', 'insufficient-list']) $(id).addEventListener('click', (event) => {
+for (const id of ['list', 'insufficient-list']) $(id).addEventListener('click', async (event) => {
   const button = event.target?.closest?.('[data-read]');
-  if (button && !button.disabled) { button.disabled = true; button.textContent = 'Đang đọc…'; void readPrices([button.dataset.read]); }
+  if (!button || button.disabled) return;
+  const label = button.textContent;
+  button.disabled = true; button.textContent = 'Đang đọc…';
+  // Nền từ chối (đang có lượt khác chạy…) thì danh sách không đổi nên không vẽ lại: tự trả nút về như cũ để còn bấm lại được.
+  if (!(await readPrices([button.dataset.read]))) { button.disabled = false; button.textContent = label; }
 });
 
 function render() {
