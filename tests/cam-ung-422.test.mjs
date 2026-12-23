@@ -111,11 +111,23 @@ test('các trang: giờ đóng thầu ghi thẳng trên thẻ; 20 gói một tra
 
 /* ------------------------------------------------------- lớp vỏ Safari: đổi chữ */
 const assets = read('safari', 'src', '10-assets.js');
-const wording = (() => {
+const { wording, rules } = (() => {
   const from = assets.indexOf('const SAFARI_WORDS = ['), to = assets.indexOf('/** Đổi chữ trong một nhánh DOM');
   assert.ok(from > 0 && to > from);
-  return vm.runInNewContext(`${assets.slice(from, to)}; safariWording`);
+  return vm.runInNewContext(`${assets.slice(from, to)}; ({ wording: safariWording, rules: SAFARI_WORDS })`);
 })();
+/** Mọi đoạn chữ người dùng đọc được trong các trang HTML của phần mềm. */
+const screenTexts = () => fs.readdirSync(path.join(ROOT, 'GiaoSuCuiBap')).filter((f) => f.endsWith('.html')).flatMap((file) => read('GiaoSuCuiBap', file).replace(/\r\n/g, '\n')
+  .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '').split(/<[^>]+>/).filter((text) => text.trim()).map((text) => [file, text]));
+
+test('lớp vỏ Safari: không luật đổi chữ nào bị bộ lọc nhanh chặn mất (câu không có chữ "Chrome" vẫn phải đổi)', () => {
+  const dead = [];
+  for (const [file, text] of screenTexts()) for (const [pattern] of rules) if (new RegExp(pattern.source).test(text) && wording(text) === text) dead.push(`${file}: ${text.trim().slice(0, 80)}`);
+  assert.deepEqual(dead, []);
+  const now = screenTexts().map(([, text]) => wording(text)).join('\n');
+  assert.match(now, /Mở sẵn trang e-GP \(chỉ có tác dụng trên máy tính — ở đây trang e-GP chỉ mở khi anh bấm tra cứu\)/); assert.doesNotMatch(now, /ở tab nền để lượt đầu nhanh hơn/);
+  assert.match(now, /Đang đọc từng biên bản một, và chờ khi anh đang bấm để màn hình không khựng\. Giữ Cùi Bắp mở;/); assert.doesNotMatch(now, /hai biên bản cùng lúc/);
+});
 
 test('lớp vỏ Safari: câu viết cho Chrome được đổi cho đúng; câu không liên quan giữ nguyên', () => {
   assert.equal(wording('Quét mỗi ngày khi Chrome đang hoạt động'), 'Quét mỗi ngày khi Cùi Bắp đang mở');
@@ -129,13 +141,18 @@ test('lớp vỏ Safari: câu viết cho Chrome được đổi cho đúng; câu
   assert.match(schedule[0], /^Chrome không thể tự đánh thức máy đang tắt hoặc ngủ\./, 'trên máy tính câu cũ giữ nguyên');
   assert.match(wording(schedule[0]), /^Trên iPad, iPhone hai ô quét tự động tắt sẵn.*chỉ quét khi Cùi Bắp đang mở, và chờ anh ngơi tay 20 giây/);
   assert.equal(wording('Chrome không thể tự đánh thức máy đang tắt.'), 'Safari không tự đánh thức được máy đang tắt.');
+  // Trang Chẩn đoán: phép kiểm tra hằng tuần không tự chạy trên Safari, nên không được còn câu nói ngược lại hay đường dẫn tới lịch đã ẩn.
+  const weekly = [...read('GiaoSuCuiBap', 'diagnostics.html').matchAll(/>(Lịch mặc định: [^<]+)</g)].map((m) => m[1]);
+  assert.equal(weekly.length, 1);
+  assert.equal(wording(weekly[0]), 'Trên iPad, iPhone phép kiểm tra này không chạy theo lịch, để khỏi làm khựng màn hình. CAPTCHA cần xử lý trên e-GP.');
+  assert.match(read('GiaoSuCuiBap', 'diagnostics.html'), /<a href="options\.html#canary-config">/);
   const same = 'Gói thầu xây lắp kênh mương, giá 18.500.000.000 đ';
   assert.equal(wording(same), same);
 });
 
 test('lớp vỏ Safari: sau khi đổi, KHÔNG câu nào trong các trang còn nhắc "Chrome" (trừ các mục đã ẩn vì chỉ dành cho máy tính)', () => {
   const hidden = assets.slice(assets.indexOf('const SAFARI_HIDE = ['), assets.indexOf('];', assets.indexOf('const SAFARI_HIDE = [')));
-  for (const need of ['a[href="phone.html"]', '#station', 'native-title', '[data-download]']) assert.ok(hidden.includes(need), `ẩn ${need}`);
+  for (const need of ['a[href="phone.html"]', '#station', 'native-title', '[data-download]', "'#canary-config'", 'a[href="options.html#canary-config"]']) assert.ok(hidden.includes(need), `ẩn ${need}`);
   const dir = path.join(ROOT, 'GiaoSuCuiBap');
   const leftovers = [];
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.html') && f !== 'phone.html')) {

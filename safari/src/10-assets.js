@@ -94,7 +94,7 @@ const SAFARI_KEEP = ['img', 'video', 'canvas', 'svg image', '.hero', '.keep-colo
 const SAFARI_DARK_SURFACES = ['.workspace .card', '.card', '.ws-result', '.run-strip', '.ws-metric', '.saved-search', '.warehouse-health', '.investor-directory-list', '.workflow-strip a',
   'table', 'tbody tr>td', '.pipeline-button', '.pkg-footer', '.qf-panel', 'body.workspace>header', '.btn.light', '.workspace .btn.light', '.density-toggle', '.ws-menu-btn',
   '.quick button', '.chips button', '.chip', '.result-links button', '.result-links a', '.brief-pick'];
-const SAFARI_HIDE = ['.ws-sidebar a[href="phone.html"]', '#station', 'section[aria-labelledby="native-title"]', '#native-check', '#native-guide', '#native-status', '[data-download]', '#canary-config'];
+const SAFARI_HIDE = ['.ws-sidebar a[href="phone.html"]', '#station', 'section[aria-labelledby="native-title"]', '#native-check', '#native-guide', '#native-status', '[data-download]', '#canary-config', 'a[href="options.html#canary-config"]'];
 const SAFARI_TOUCH_CSS = '<style data-gscb-safari>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}'
   + '@media (max-width:540px){.ws-metric .value.money{white-space:normal;overflow-wrap:anywhere}.history-label{flex-wrap:wrap;overflow:hidden}.history-label select{flex:1 1 100%;min-width:0;max-width:100%}'
   + 'body:has(.popup-launch){width:auto;max-width:100%}}'
@@ -120,6 +120,7 @@ const SAFARI_TOUCH_CSS = '<style data-gscb-safari>html{-webkit-text-size-adjust:
 const SAFARI_WORDS = [
   [/Lịch dùng báo thức Chrome — lượt lỡ giờ \(máy tắt, Chrome đóng\) được chạy bù khoảng 2 phút sau khi Chrome chạy lại\./g, 'Lịch chỉ chạy khi Cùi Bắp đang mở trên Safari — lượt lỡ giờ được chạy bù khi anh mở lại.'],
   [/Chrome không thể tự đánh thức máy đang tắt hoặc ngủ\. Lượt bị trễ sẽ chạy bù sau khi Chrome hoạt động lại nếu tùy chọn quét bù được bật\./g, 'Trên iPad, iPhone hai ô quét tự động tắt sẵn, vì lượt quét chạy chung với màn hình nên có thể làm khựng máy. Bật thì chỉ quét khi Cùi Bắp đang mở, và chờ anh ngơi tay 20 giây mới bắt đầu.'],
+  [/Lịch mặc định: thứ Hai, 02:00 giờ Việt Nam\. Chrome cần hoạt động; khi mở lại, lượt bị lỡ được xử lý theo lịch chạy bù\./g, 'Trên iPad, iPhone phép kiểm tra này không chạy theo lịch, để khỏi làm khựng màn hình.'],
   [/Chrome cần đang chạy — có thể chạy nền, không cần mở cửa sổ \(xem mục Trạm săn\)\./g, 'Cùi Bắp cần đang mở trên Safari (bật "Giữ máy thức" trong Tuỳ chọn để màn hình không tự tắt).'],
   [/ \(bật chạy nền ở trang Bộ săn\)/g, ''],
   [/Đang đọc tối đa hai biên bản cùng lúc trên các tab e-GP\. Giữ các tab đó mở;/g, 'Đang đọc từng biên bản một, và chờ khi anh đang bấm để màn hình không khựng. Giữ Cùi Bắp mở;'],
@@ -148,7 +149,8 @@ const APP_WORDS = [
   [/trong Safari\b/g, 'trong app'],
   [/\bSafari\b/g, 'app']
 ];
-const SAFARI_WORD_HINT = /Chrome|trên máy/;
+/* Lọc nhanh: câu không có dấu hiệu nào thì khỏi thử từng luật. Luật mới mà câu của nó không có chữ "Chrome" hay "trên máy" thì phải thêm vào đây. */
+const SAFARI_WORD_HINT = /Chrome|trên máy|mở sẵn trang e-GP|biên bản cùng lúc/;
 function safariWording(text) {
   if (!SAFARI_WORD_HINT.test(text)) return text;
   let out = text;

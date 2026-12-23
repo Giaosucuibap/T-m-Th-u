@@ -2227,6 +2227,9 @@ numbered('VÀO TRANG KHÔNG ĐƯỢC TREO, CHƯA CHỌN GÌ THÌ KHÔNG ĐƯỢC
       await s.open('options.html'); await sleep(900);
       const look = await s.ui('const v = (id) => D.getElementById(id); return { day: v("autoScan").checked, open: v("scanOnStartup").checked, help: v("scheduleOfflineHelp").textContent.trim(), canary: Boolean(v("canary-config").offsetParent) };');
       assert.deepEqual([look.day, look.open, look.canary], [false, false, false]); assert.match(look.help, /^Trên iPad, iPhone hai ô quét tự động tắt sẵn/);
+      await s.open('diagnostics.html'); await sleep(900);          // trang Chẩn đoán không được nói ngược lại, cũng không dẫn tới lịch đã ẩn
+      const weekly = await s.ui('const a = D.querySelector("a[href=\\"options.html#canary-config\\"]"); return { link: Boolean(a.offsetParent), text: a.closest("section").innerText };');
+      assert.equal(weekly.link, false); assert.match(weekly.text, /không tự chạy trên iPad, iPhone/); assert.doesNotMatch(weekly.text, /02:00|chạy bù/); await s.open('options.html'); await sleep(900);
       await s.ui('D.getElementById("scanOnStartup").click(); D.querySelector("#form button[type=submit], #form .btn[type=submit]").click(); return true;');
       await s.until(async () => (await store({ settings: {} })).settings.autoScanChosen === true, 8000, 'lưu lựa chọn'); const saved = (await store({ settings: {} })).settings; assert.deepEqual([saved.autoScan, saved.scanOnStartup], [false, true]);
       const before = await reopen(), opened = Date.now(); await sleep(8000); assert.equal(asked(), before.asked, 'còn trong quãng chờ ngơi tay');
