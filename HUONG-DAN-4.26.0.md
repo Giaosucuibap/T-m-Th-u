@@ -41,7 +41,7 @@ Phần mềm nhớ tỉnh, loại gói và khoảng thời gian anh chọn lần
 | `hồ chứa lâm đồng` | hồ chứa, ở Tỉnh Lâm Đồng |
 | Ô tỉnh ghi `Đắk Nông` | Cả Tỉnh Lâm Đồng, vì hồ sơ mới không còn ghi tên cũ |
 
-Hiểu thế nào thì ô nhập viết lại đúng như thế, anh nhìn là biết. Tên thật hiếm khi ghi đủ cụm: em đo trên 3.958 tên dự án lấy từ Báo Đấu thầu, 126 tên có kênh hoặc mương mà chỉ 9 tên có đúng cụm "kênh mương".
+Hiểu thế nào thì ô nhập viết lại đúng như thế, anh nhìn là biết. Tên thật hiếm khi ghi đủ cụm: em đo trên 3.448 tên dự án lấy từ Báo Đấu thầu, 117 tên có kênh hoặc mương mà chỉ 8 tên có đúng cụm "kênh mương".
 
 **Đọc một thẻ dự án.**
 

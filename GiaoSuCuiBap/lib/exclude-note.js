@@ -4,7 +4,7 @@
  * luôn mọi gói có chữ "phần". Nay loại đúng cụm, nên tiêu chí và bộ săn cũ viết liền nhiều cụm sẽ không loại gì cho tới khi thêm dấu phẩy.
  *
  * Ô "TỪ KHOÁ" ở trang Tìm gói, Kế hoạch, Bộ săn: tên phải có ĐỦ mọi chữ đã gõ. "hồ chứa, kênh mương" vì vậy gần như không ra gì, và "kênh mương" thì bỏ qua mọi
- * dự án chỉ ghi "kênh N2" (đo trên tên dự án thật: 9 tên có đủ cụm trong 126 tên có kênh hoặc mương). Trang "Tìm theo từ gợi ý" lo được cả hai việc đó. */
+ * dự án chỉ ghi "kênh N2" (đo trên tên dự án thật: 8 tên có đủ cụm trong 117 tên có kênh hoặc mương). Trang "Tìm theo từ gợi ý" lo được cả hai việc đó. */
 import { splitPhrases, wordsOf } from './text-match.js';
 import { widerPhrases } from './trade-words.js';
 

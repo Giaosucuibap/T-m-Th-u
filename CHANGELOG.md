@@ -15,8 +15,8 @@ ngay từ danh sách kế hoạch, chấm điểm theo nghề thủy lợi.
   kế hoạch, còn thông báo mời thầu hay chỉ ghi "Gói thầu số 4: Thi công xây dựng"; tìm "hồ chứa" trong thông báo mời thầu thì không bao giờ
   ra gói đó. Trang này hỏi cả hai nơi rồi nối bằng mã kế hoạch.
   - Gõ vài từ hoặc bấm từ mẫu, chọn tỉnh. Dấu phẩy là "hoặc", tối đa bốn cụm (gõ hơn thì nói rõ cụm nào chưa tìm); gõ không dấu cũng được; dán mã PL… hoặc IB… thì ra trọn dự án đó.
-  - **Cụm chỉ cả một loại công trình thì tìm luôn từ rộng hơn**: "kênh mương" gồm mọi kênh, mọi mương; "hồ chứa" gồm mọi hồ. Đo trên 3.958 tên dự án khác nhau rút từ các bài
-    của Báo Đấu thầu: 126 tên có kênh hoặc mương, chỉ 9 tên có đúng cụm "kênh mương"; 78 tên có hồ, chỉ 12 tên có "hồ chứa". Tìm đúng cụm là bỏ qua phần lớn. Màn hình ghi rõ
+  - **Cụm chỉ cả một loại công trình thì tìm luôn từ rộng hơn**: "kênh mương" gồm mọi kênh, mọi mương; "hồ chứa" gồm mọi hồ. Đo trên 3.448 tên dự án khác nhau rút từ các bài
+    của Báo Đấu thầu: 117 tên có kênh hoặc mương, chỉ 8 tên có đúng cụm "kênh mương"; 52 tên có hồ, chỉ 7 tên có "hồ chứa". Tìm đúng cụm là bỏ qua phần lớn. Màn hình ghi rõ
     đã tìm kèm từ nào: “kênh mương” (cả “kênh”, “mương”). Cùng giai đoạn thì tên ghi đúng cụm đứng trước.
   - **Công trình chính đứng trước, chỗ chỉ nhắc tới đứng sau.** Trong các tên thật có chữ "kênh", gần một nửa là "Đường dọc kênh…", "Cầu bắc qua kênh…". Những dự án đó vẫn có trong kết
     quả nhưng xếp sau và ghi rõ *Có nhắc tới “kênh” trong tên*.

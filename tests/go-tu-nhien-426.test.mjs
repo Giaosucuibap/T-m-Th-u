@@ -1,8 +1,8 @@
 /* ============================================================================
  *  4.26.0 — GÕ TỰ NHIÊN VẪN RA ĐỦ (trang "Tìm theo từ gợi ý")
  *
- *  Đo ngày 25/12/2026 trên 3.958 tên dự án khác nhau rút từ Báo Đấu thầu: 126 tên có kênh hoặc mương, chỉ 9 tên có đúng cụm "kênh mương";
- *  78 tên có hồ, chỉ 12 tên có "hồ chứa". Người dùng lại hay gõ đúng hai cụm đó, quên dấu phẩy, gõ luôn tên tỉnh vào cùng một ô.
+ *  Đo ngày 25/12/2026 trên 3.448 tên dự án khác nhau rút từ Báo Đấu thầu: 117 tên có kênh hoặc mương, chỉ 8 tên có đúng cụm "kênh mương";
+ *  52 tên có hồ, chỉ 7 tên có "hồ chứa". Người dùng lại hay gõ đúng hai cụm đó, quên dấu phẩy, gõ luôn tên tỉnh vào cùng một ô.
  * ========================================================================== */
 import test from 'node:test';
 import assert from 'node:assert/strict';

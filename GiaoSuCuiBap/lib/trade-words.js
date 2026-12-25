@@ -42,7 +42,7 @@ const SPREAD = new Map(Object.entries({
 export const spreadWords = (phrase) => { const words = wordsOf(intended(phrase)); return words.length === 1 ? SPREAD.get(words[0].a) || [] : []; };
 
 /* CỤM CHỈ CẢ MỘT LOẠI CÔNG TRÌNH. Người gõ "kênh mương" muốn mọi kênh, mọi mương; "hồ chứa" là muốn mọi hồ. Tên thật thì hiếm khi ghi đủ cụm.
-   Đo ngày 25/12/2026 trên 3.958 tên dự án khác nhau rút từ Báo Đấu thầu: 126 tên có kênh hoặc mương, chỉ 9 tên có "kênh mương"; 78 tên có hồ, chỉ 12
+   Đo ngày 25/12/2026 trên 3.448 tên dự án khác nhau rút từ Báo Đấu thầu: 117 tên có kênh hoặc mương, chỉ 8 tên có "kênh mương"; 52 tên có hồ, chỉ 7
    tên có "hồ chứa" ("Nạo vét kênh N2", "Nạo vét hồ Đa Quý", "Hồ thủy lợi Rơ Hoa"). Nên các cụm dưới đây tìm luôn từ gọi rộng hơn. */
 const WIDER = Object.entries({
   'hồ chứa nước': ['hồ'], 'hồ chứa': ['hồ'], 'hồ thủy lợi': ['hồ'], 'hồ đập': ['hồ', 'đập'], 'kênh mương': ['kênh', 'mương'], 'kè chống sạt lở': ['kè', 'chống sạt lở'],
