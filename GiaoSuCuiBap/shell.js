@@ -72,7 +72,7 @@ export const PAGE_COLORS = {
 };
 /* Một câu dẫn nằm trên băng màu đầu trang. Trang đã có đoạn giới thiệu riêng (.ws-intro) thì dùng đoạn đó. */
 const PAGE_LEADS = {
-  'discover.html': 'Gõ vài từ về công trình, phần mềm gom đủ dự án, kế hoạch và gói thầu liên quan trong tỉnh.',
+  'discover.html': 'Nhớ vài chữ là ra gói thầu: sắp mời, đang mời, đã mở, đã có kết quả, kèm dự án và kế hoạch.',
   'search.html': 'Thông báo mời thầu trên e-GP, xếp theo mức hợp với công ty và hạn đóng thầu.',
   'plans.html': 'Gói sắp được mời thầu: xem trước để kịp chuẩn bị hồ sơ và vật tư.',
   'bidopen.html': 'Ai đã nộp hồ sơ, chào giá bao nhiêu, giảm bao nhiêu phần trăm.',

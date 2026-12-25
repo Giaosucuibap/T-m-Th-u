@@ -50,7 +50,7 @@ const boardRank = entry => {
  * it serves instead of one provinceName. */
 const placeOf = raw => cleanText(raw?.provinceName||raw?.authority);
 const servedBy = raw => array(raw?.servesProvinces).map(cleanText).filter(Boolean);
-const placesOf = entry => {const serves=servedBy(entry);return unique((serves.length?serves:[entry?.provinceName]).map(provinceIdentity));};
+export const placesOf = entry => {const serves=servedBy(entry);return unique((serves.length?serves:[entry?.provinceName]).map(provinceIdentity));};
 const coversProvince = (entry,province) => placesOf(entry).includes(provinceIdentity(province));
 /** A reorganised board keeps its old name on everything it posted before the
  * change. It stays selectable for that, never as a current organisation. */

@@ -9,7 +9,8 @@ khi cầm dọc, thẻ gói thầu gọn), thêm trang chủ **Hôm nay** và ch
 `HUONG-DAN-4.24.0.md`; trong đó mục A chỉ cách để mở Cùi Bắp bằng **một chạm** thay vì ba. Bản **4.25.0** thêm ba
 cách mở nhanh hơn — **dấu trang đời 2** (mở từ bản lưu sẵn trong máy), **bản tự mở** (không phải chạm dấu trang) và
 **app** — xem mục J ở cuối tệp này và `HUONG-DAN-4.25.0.md`. Bản **4.26.0** thêm trang **Tìm theo từ gợi ý** — xem
-`HUONG-DAN-4.26.0.md`. Bản **4.27.0** làm lại màu sắc cả phần mềm và để iPad **tự hỏi ngay khi có bản mới** — xem `HUONG-DAN-4.27.0.md`.
+`HUONG-DAN-4.26.0.md`. Bản **4.27.0** làm lại màu sắc cả phần mềm và để iPad **tự hỏi ngay khi có bản mới** — xem `HUONG-DAN-4.27.0.md`. Bản
+**4.28.0** cho trang Tìm theo từ gợi ý **ra thẳng gói thầu**, chưa mở lẫn đã có kết quả — xem `HUONG-DAN-4.28.0.md`.
 
 - Không cần máy tính công ty đang bật. Không quét mã QR. Không cài thêm app nào.
 - Dữ liệu vẫn do **chính trang muasamcong** trả về cho máy của anh, đúng cơ chế của tiện ích trên Chrome —
@@ -60,7 +61,15 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật 25/12/2026 — bản 4.27.0.** Bản đang phát hành là **4.27.0**.
+> **Cập nhật 25/12/2026 — bản 4.28.0.** Bản đang phát hành là **4.28.0**.
+> - Trang **Gợi ý**: gõ vài chữ và một tỉnh là ra thẳng **gói thầu**, chia hai khung **Chưa mở thầu** (sắp mời, đang mời) và **Đã mở thầu** (chờ kết quả, đã có kết quả kèm ai trúng, giá
+>   bao nhiêu). Xem theo dự án như trước thì chạm **Dự án, kế hoạch**.
+> - Nhớ thiếu chữ, nhớ sai dấu, quên bật bộ gõ, gõ kèm giá hoặc năm đều hiểu. Gõ hai chữ là hiện tên công trình máy đã gặp.
+> - Chạm **Theo dõi** ở một gói: có thông báo mời thầu, đổi hạn nộp hoặc có kết quả thì báo ở trang **Hôm nay**. Phần mềm chỉ hỏi e-GP khi anh chạm **Kiểm tra ngay**, không tự chạy ngầm.
+> - Mới thử **trong phòng thử** (nhân Safari cỡ iPad và iPhone, e-GP giả lập), có thử nâng cấp từ đúng tệp 4.27.0 đã phát hành. Ba phép thử ngắn trên e-GP thật: `HUONG-DAN-4.28.0.md`, mục H.
+> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.28.0"** hiện ra, bấm **Cập nhật ngay**.
+>
+> **Cập nhật 25/12/2026 — bản 4.27.0** (đã được 4.28.0 thay).
 > - **Màu sắc mới cho cả phần mềm**: mỗi trang một gam lấy từ cảnh hồ đập, băng màu đầu trang, ô số liệu nhiều màu, trang Hôm nay có cảnh hồ đập.
 > - **Có bản mới mà iPad không báo** (anh gặp với 4.26.0) đã sửa: từ bản này, chạm dấu trang là phần mềm hỏi kho ngay, kể cả khi đang mở sẵn; bấm **Cập nhật ngay** là
 >   đổi tại chỗ; có ô **Từ nay tự cập nhật, không hỏi nữa**. Chi tiết ở mục E.

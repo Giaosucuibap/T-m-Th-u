@@ -66,7 +66,7 @@ function renderHead() {
     ${tender.decisionNote ? `<p class="brief-note"><b>Ghi chú nội bộ:</b> ${esc(tender.decisionNote)}</p>` : ''}
     <div class="brief-actions no-print">
       ${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Mở gói trên e-GP</a>` : ''}
-      ${plan ? `<a class="btn light" href="discover.html?q=${plan}">Kế hoạch và các gói cùng dự án</a>` : ''}
+      ${plan ? `<a class="btn light" href="discover.html?q=${plan}&xem=du-an">Kế hoạch và các gói cùng dự án</a>` : ''}
       <a class="btn light" href="checklist.html?key=${encodeURIComponent(tender.key)}">Checklist hồ sơ</a>
       <a class="btn light" href="dashboard.html">Đổi quyết định ở Kho gói</a>
     </div>`;

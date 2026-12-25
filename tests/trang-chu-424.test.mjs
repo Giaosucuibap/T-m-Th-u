@@ -43,7 +43,10 @@ test('"Sắp đóng thầu": chỉ gói đang nhận hồ sơ; gói đang theo d
     tender('ke-hoach', { notifyNo: '', matched: true })
   ] }, NOW);
   assert.deepEqual(s.closing.map((r) => r.key), ['dat-nguong-gan', 'theo-doi', 'xa', 'gan-khong-lien-quan']);
-  assert.deepEqual(Object.keys(s.closing[0]).sort(), ['closeDate', 'code', 'investor', 'key', 'location', 'matched', 'name', 'notify', 'price', 'score', 'seenAt', 'url', 'watch']);
+  assert.deepEqual(Object.keys(s.closing[0]).sort(), ['closeDate', 'code', 'investor', 'key', 'location', 'matched', 'name', 'notify', 'pack', 'price', 'score', 'seenAt', 'url', 'watch']);
+  // 4.28.0: tên gói chung chung thì hiện tên công trình, tên gói xuống dòng dưới; tên gói đã rõ thì giữ nguyên.
+  const named = (bidName) => { const one = buildHomeSummary({ tenders: [tender('t', { bidName, projectName: 'Sửa chữa hồ chứa nước Tân Hòa' })] }, NOW).closing[0]; return [one.name, one.pack]; };
+  assert.deepEqual(named('Gói thầu số 02: Thi công xây dựng'), ['Sửa chữa hồ chứa nước Tân Hòa', 'Gói thầu số 02: Thi công xây dựng']); assert.deepEqual(named('Thi công kè suối Đạ Lây'), ['Thi công kè suối Đạ Lây', '']);
 });
 
 test('"Mới ghi nhận": trong 3 ngày, mới nhất trước, không tính gói đã đóng; danh sách cắt ở 6 dòng', () => {

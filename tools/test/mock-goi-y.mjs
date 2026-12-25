@@ -12,10 +12,16 @@
  *    codes=1  trả đúng mã đã hỏi      codes=2  không hiểu, trả rỗng      codes=3  không hiểu, lặng lẽ bỏ qua và trả mọi thứ
  *  Hỏi CÓ DẤU ('all-1') cũng vậy:
  *    accents=1  phân biệt dấu thật     accents=2  không hiểu, trả rỗng    accents=3  không hiểu, làm như không dấu
+ *
+ *  Từ 4.28.0 giống e-GP thật thêm ba điều: bản ghi ĐÃ CÓ KẾT QUẢ không ghi địa bàn; lọc được theo mã chủ đầu tư (`investorCode`, đã chạy thật ở bước kết quả)
+ *  và theo ngày đăng bằng số mili giây; mỗi đơn vị một mã. `history: true` thêm các gói đã trúng từ những năm trước, ở nhiều tỉnh.
+ *    owners=1  lọc đúng theo mã chủ đầu tư     owners=2  lặng lẽ bỏ qua bộ lọc đó, trả mọi thứ
  * ========================================================================== */
 const DAY = 86400000, NOW = Date.now();
 /** Dựng một bộ dữ liệu. `fillers`: số kế hoạch nền không liên quan (nhiều thì mô phỏng được tỉnh lớn, từ ngắn bị lẫn). */
-export function createGoiY({ fillers = 90 } = {}) {
+export function createGoiY({ fillers = 90, history = false } = {}) {
+/** Mỗi đơn vị một mã e-GP, đúng dạng "vnz…". */
+const codes = new Map(), codeOf = (name) => { if (!codes.has(name)) codes.set(name, `vnz99${String(codes.size + 1).padStart(7, '0')}`); return codes.get(name); };
 const iso = (days, hour = 9) => { const d = new Date(NOW + days * DAY); d.setUTCHours(hour, 0, 0, 0); return d.toISOString().slice(0, 19); };
 const LD = ['68', 'Tỉnh Lâm Đồng'], LD_OLD = ['703', 'Tỉnh Lâm Đồng'], BT_OLD = ['721', 'Tỉnh Bình Thuận'], DN = ['75', 'Thành phố Đồng Nai'], QN = ['51', 'Tỉnh Quảng Ngãi'];
 
@@ -25,7 +31,7 @@ let planSeq = 0, tenderSeq = 0;
 function plan(topic, investor, place, ageDays, packs, { left = 0, title = 'Kế hoạch lựa chọn nhà thầu dự án ', ward = '', pname = topic, version = '00' } = {}) {
   const planNo = `PL26001${String(10001 + planSeq++).slice(-5)}`, [provCode, provName] = place;
   const row = { id: `goi-y-kh-${planSeq}`, type: 'es-plan-project-p', stepCode: 'plan-step-1', planNo, planVersion: version, planNoStand: `${planNo}-${version}`, planType: 'DTPT', name: `${title}${topic}`, pname,
-    investorName: investor, investorCode: `vn99000${String(10000 + investor.length * 7).slice(-5)}`, bidName: packs.map(([name]) => name), bidPrice: packs.map(([, price]) => price).sort((a, b) => String(a).localeCompare(String(b))),
+    investorName: investor, investorCode: codeOf(investor), procuringEntityCode: codeOf(investor), bidName: packs.map(([name]) => name), bidPrice: packs.map(([, price]) => price).sort((a, b) => String(a).localeCompare(String(b))),
     investField: [...new Set(packs.map(([, , field]) => field))], locations: packs.map(() => ({ provCode, provName, ...(ward ? { districtName: ward } : {}) })), investTotal: Math.round(packs.reduce((sum, [, price]) => sum + price, 0) * 1.18),
     decisionDate: iso(-ageDays), bidCloseDate: iso(-ageDays), publicDate: iso(-ageDays + 1), haveBidNotNotify: left, approvalStatus: '01', score: 'NaN' };
   plans.push(row);
@@ -35,9 +41,10 @@ function tender(planRow, name, { price, step = 1, closeIn = 9, field = 'XL', pla
   const n = 2600810000 + ++tenderSeq, locations = place ? [{ provCode: place[0], provName: place[1] }] : planRow.locations.slice(0, 1);
   const stepName = { 1: 'notify-contractor-step-1-tbmt', 2: 'notify-contractor-step-2-kqmt', 3: 'notify-contractor-step-3-dsntdkt', 4: 'notify-contractor-step-4-kqlcnt' }[step];
   const row = { id: `goi-y-tb-${tenderSeq}`, notifyId: `goi-y-tb-${tenderSeq}`, type: 'es-notify-contractor', stepCode: stepName, notifyNo: `IB${n}`, notifyVersion: version, notifyNoStand: `IB${n}-${version}`, bidNo: `BP${2600910000 + tenderSeq}`, planNo,
-    bidName: [name], bidPrice: [price], investField: [field], investorName: investor, procuringEntityName: investor, locations, publicDate: iso(closeIn - 20), bidCloseDate: iso(closeIn), bidOpenDate: iso(closeIn), bidForm: 'DTRR', bidMode: '1_MTHS',
+    bidName: [name], bidPrice: [price], investField: [field], investorName: investor, investorCode: codeOf(investor), procuringEntityName: investor, procuringEntityCode: codeOf(investor), ...(step === 4 ? {} : { locations }), publicDate: iso(closeIn - 20), bidCloseDate: iso(closeIn), bidOpenDate: iso(closeIn), bidForm: 'DTRR', bidMode: '1_MTHS',
     isInternet: 1, statusForNotify: step === 4 ? (cancelled ? 'HUY' : 'DXT') : step > 1 ? 'DHTBMT' : '' };
-  if (step === 4 && !cancelled) Object.assign(row, { winningCode: ['vn9900000123'], winningContractorName: [winner], bidWinningPrice: [winPrice], decisionDate: iso(closeIn + 25), publicDateKqlcnt: iso(closeIn + 26) });
+  if (step === 4) row.publicDateKqlcnt = iso(closeIn + 26);
+  if (step === 4 && !cancelled) Object.assign(row, { numBidderJoin: 3, winningCode: ['vn9900000123'], winningContractorName: [winner], bidWinningPrice: [winPrice], decisionDate: iso(closeIn + 25), publicDateKqlcnt: iso(closeIn + 26) });
   tenders.push(row);
   return row;
 }
@@ -78,6 +85,16 @@ const dongNai = plan('Sửa chữa hồ chứa nước Cầu Mới', 'Ban Quản
 tender(dongNai, 'Gói thầu số 05: Thi công xây dựng', { price: 71.5 * TY, closeIn: 7 });
 plan('Nâng cấp hồ chứa nước Đá Bàn', 'Ban Quản lý dự án thủy lợi Miền Trung', QN, 66, [['Xây lắp', 18.8 * TY, 'XL']]);
 
+/* --- gói đã trúng từ các năm trước (history): không còn trong danh sách kế hoạch mới, và bản ghi không ghi ở tỉnh nào --- */
+const AB = 'Ban Quản lý dự án thủy lợi An Bình', past = (name, investor, price, cut, ago, winner = 'Công ty TNHH Xây lắp An Bình', more = {}) => tender(null, name, { price: price * TY, step: 4, closeIn: -ago, place: LD, planNo: `PL23009${String(10000 + tenderSeq).slice(-5)}`, investor, winner, winPrice: price * TY * (1 - cut / 100), ...more });
+if (history) {
+  past('Thi công xây dựng kè chống sạt lở suối Đạ Hàm, xã Đạ Tẻh', 'Ủy ban nhân dân xã Đạ Tẻh 2', 14.8, 2.4, 780, 'Công ty Cổ phần Thủy lợi Miền Cao');
+  for (const [name, price, cut, ago, winner] of [['Thi công sửa chữa hồ chứa nước Đạ Lây', 11.2, 1.8, 90, 'Công ty Cổ phần Thủy lợi Miền Cao'], ['Xây lắp cụm đầu mối hồ chứa nước Ka La', 46.5, 6.2, 150, 'Liên danh gói thầu số 10'], ['Thi công nâng cấp hồ chứa nước Tuyền Lâm', 33.1, 4.1, 260, 'Công ty TNHH Xây lắp An Bình'],
+    ['Thi công kênh chính và công trình trên kênh hồ chứa nước Cam Ly', 21.7, 3.3, 330, 'Công ty Cổ phần Thủy lợi Miền Cao'], ['Thi công sửa chữa mái đập hồ chứa nước Pró', 8.4, 0.9, 520, 'Công ty TNHH Xây lắp An Bình'], ['Khoan phụt chống thấm hồ chứa nước Đa Quý', 6.9, 7.5, 610, 'Công ty Cổ phần Thủy lợi Miền Cao']]) past(name, AB, price, cut, ago, winner);
+  past('Thi công hồ chứa nước Suối Cát', 'Ủy ban nhân dân tỉnh Đồng Nai', 55, 2, 120); past('Thi công kè chống sạt lở suối Đạ Hàm giai đoạn 2', 'Trung tâm Khai thác công trình công cộng số 7', 9.3, 1.1, 640);
+  past('Sửa chữa hồ chứa nước Đạ Hàm Nhỏ', 'Ban Quản lý dự án thủy lợi Miền Đông', 12, 3, 200, 'Công ty TNHH Xây lắp An Bình', { place: DN }); past('Tư vấn giám sát sửa chữa hồ chứa nước Đạ Lây', AB, 0.3, 0.5, 90, 'Công ty Cổ phần Tư vấn Miền Cao', { field: 'TV' });
+}
+
 /* Nền: gói và kế hoạch đủ loại của Lâm Đồng để danh sách không chỉ toàn thứ cần tìm. */
 const FILL = ['Đường vào khu sản xuất thôn', 'Trường tiểu học', 'Nhà văn hóa thôn', 'Hệ thống chiếu sáng công cộng tuyến', 'Cấp nước sinh hoạt xã', 'Trạm y tế xã', 'Cầu dân sinh thôn', 'Chỉnh trang đô thị phường', 'Kênh tưới khu', 'San nền khu tái định cư'];
 for (let i = 0; i < fillers; i++) {
@@ -91,15 +108,18 @@ const tokens = (value) => fold(value).match(/[a-z0-9]+/g) || [];
 const marked = (value) => String(value ?? '').normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 const listOf = (value) => (Array.isArray(value) ? value : value === null || value === undefined ? [] : [value]);
 /** Lọc như chỉ mục của e-GP: từ khoá so theo TỪ, KHÔNG phân biệt dấu ("hồ" trúng cả "hộ", "hỗ"). */
-function search(query = {}, { codes = 1, accents = 1 } = {}) {
+function search(query = {}, { codes = 1, accents = 1, owners = 1 } = {}) {
   const filters = listOf(query.filters), values = (name) => listOf(filters.find((f) => f.fieldName === name && f.searchType === 'in')?.fieldValues).map(String), types = values('type');
   let rows = types.includes('es-plan-project-p') ? plans : tenders;
-  const steps = values('stepCode'), provinces = values('locations.provCode'), fields = values('investField');
+  const steps = values('stepCode'), provinces = values('locations.provCode'), fields = values('investField'), units = values('investorCode');
   if (steps.length) rows = rows.filter((row) => steps.includes(row.stepCode));
-  if (provinces.length) rows = rows.filter((row) => row.locations.some((place) => provinces.includes(place.provCode)));
+  if (units.length && owners === 1) rows = rows.filter((row) => units.includes(row.investorCode));
+  if (provinces.length) rows = rows.filter((row) => (row.locations || []).some((place) => provinces.includes(place.provCode)));
   if (fields.length) rows = rows.filter((row) => row.investField.some((field) => fields.includes(field)));
   const range = filters.find((f) => f.fieldName === 'bidCloseDate' && f.searchType === 'range');
   if (range) rows = rows.filter((row) => { const at = Date.parse(row.bidCloseDate); return (!range.from || at >= Date.parse(range.from)) && (!range.to || at <= Date.parse(range.to)); });
+  const posted = filters.find((f) => f.fieldName === 'publicDate' && f.searchType === 'range');
+  if (posted) rows = rows.filter((row) => { const time = Date.parse(row.publicDate); return time >= Number(posted.from) && time <= Number(posted.to); });
   const typed = String(query.keyWord || '').trim(), names = listOf(query.matchFields);
   if (typed) {
     const text = (row) => names.flatMap((name) => listOf(row[name])).join(' '), mode = String(query.matchType || 'all-0'), sharp = mode.endsWith('-1') && accents === 1, split = sharp ? marked : tokens, want = split(typed);
@@ -110,5 +130,5 @@ function search(query = {}, { codes = 1, accents = 1 } = {}) {
   }
   return [...rows].sort((a, b) => Date.parse(b.publicDate) - Date.parse(a.publicDate));
 }
-return { plans, tenders, search };
+return { plans, tenders, search, codeOf };
 }

@@ -1,9 +1,9 @@
 # Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, viết cho người dùng đọc.
 # Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
-Màu sắc mới cho cả phần mềm: mỗi trang một gam lấy từ cảnh hồ đập, băng màu, ô số liệu nhiều màu.
-Có bản mới thì chạm dấu trang là được hỏi ngay, bấm Cập nhật là đổi tại chỗ; có ô để từ nay tự cập nhật.
-Ô Từ khoá: dấu phẩy nghĩa là "hoặc". Gõ hồ chứa, kè là tìm cả hai, ở Tìm gói, Kế hoạch, Bộ săn, Mở thầu.
-Bộ săn cũ ghi "Không chứa từ" viết liền: có nút tách giúp ngay trên thẻ.
-Mở thầu: ô giá ghi theo tỷ đồng, gõ 3 là 3 tỷ.
-Bộ săn có dấu phẩy ở ô Từ khoá có thể báo nhiều hơn ở lượt chạy đầu.
+Tìm theo từ gợi ý nay ra thẳng gói thầu: sắp mời, đang mời, đã mở, đã có kết quả kèm ai trúng, giá bao nhiêu.
+Nhớ thiếu chữ, sai dấu, quên bật bộ gõ, gõ kèm giá hoặc năm đều tìm được. Ít kết quả thì tự tìm cả các năm trước.
+Gõ hai chữ là hiện tên công trình máy đã gặp, chạm vào là tìm luôn.
+Chạm Theo dõi ở một gói: khi có thông báo mời thầu, đổi hạn nộp hoặc có kết quả thì báo ở trang Hôm nay.
+Thêm mặt bằng giá trúng, nút Gói tương tự, nút Gửi qua Zalo, Excel danh sách gói.
+Xem theo dự án như trước: chạm nút Dự án, kế hoạch ngay trên kết quả.
 Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản.

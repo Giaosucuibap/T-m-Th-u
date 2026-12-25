@@ -2,6 +2,42 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.28.0] — 2026-12-25
+
+**Tìm theo từ gợi ý ra thẳng gói thầu: chưa mở, đã mở, đã có kết quả** (người dùng yêu cầu ngày 25/12/2026: "thêm tính năng tìm gói thầu luôn … tìm gói thầu đã mở và chưa mở, để nhiều lúc mình
+chỉ nhớ 1 vài tên trong công trình hoặc dự án mà không nhớ rõ của ban quản lý dự án hay xã phường nào … gói đó sắp chuẩn bị đấu hoặc đã đấu rồi và có kết quả rồi", và "áp dụng thêm nhiều ý tưởng
+thật hay cho mình").
+
+### Thêm
+
+- **Cách xem Gói thầu** ở trang Tìm theo từ gợi ý, mặc định từ bản này (`lib/packages.js`, `lib/packages-view.js`). Mỗi gói một thẻ, chia hai khung **Chưa mở thầu** (sắp mời, đang mời) và **Đã mở
+  thầu** (chờ kết quả, đã có kết quả, huỷ). Gói đã có kết quả ghi đơn vị trúng, giá trúng, mức giảm, số nhà thầu dự. Tên gói chung chung thì đưa tên công trình lên trước. Cách xem theo dự án của
+  4.26.0 nằm ở nút **Dự án, kế hoạch**; phần mềm nhớ cách xem đã chọn.
+- **Hỏi thêm các gói đã có kết quả.** Bản ghi kết quả của e-GP không ghi địa bàn nên không lọc theo tỉnh được. Phần mềm khoanh bằng mã chủ đầu tư: lấy từ danh bạ đơn vị có sẵn, cộng với các đơn vị vừa
+  gặp trong chính lượt tìm, và ghi thêm vào danh bạ sau mỗi lượt. Đơn vị chưa gặp bao giờ thì xét theo tên tỉnh, tên xã trong tên đơn vị; vẫn không rõ thì gắn nhãn **Chưa rõ tỉnh**, không đoán.
+- **Nhớ mang máng vẫn ra** (`lib/recall.js`, `lib/typing-fix.js`): thiếu một chữ, sai dấu ("Đa Hàm" và "Đạ Hàm"), quên bật bộ gõ ("hoof chuwas", "ho62 chu71a"), gõ kèm giá, năm, tình trạng ("kè dưới 20
+  tỷ", "hồ chứa 2024 đã có kết quả"), dán nguyên tên gói hoặc cả tin nhắn có mã. Trong khoảng thời gian đang chọn có quá ít thì tự tìm các năm trước và nói rõ.
+- **Gợi ý khi gõ** (`lib/word-suggest.js`): gõ hai chữ là hiện tên công trình máy đã gặp; chạm ô trống thì hiện các lượt vừa tìm. Lấy từ dữ liệu trên máy, không hỏi e-GP. Danh sách nằm trong dòng chảy
+  của trang, không đè lên ô Tỉnh và nút tìm.
+- **Theo dõi một gói từ lúc còn trong kế hoạch** (`lib/follow.js`, `lib/runtime-follow.js`): báo khi có thông báo mời thầu, đổi hạn nộp, mở thầu, có kết quả. Gói chưa có mã thông báo được nhận ra bằng mã
+  kế hoạch và tên gói. Tin hiện ở đầu trang và ở trang Hôm nay. Phần mềm chỉ hỏi e-GP khi người dùng bấm **Kiểm tra ngay**, hoặc ghi luôn khi một lượt tìm, một bộ săn gặp lại gói đó. Tối đa 60 gói, có trong bản
+  sao lưu.
+- **Mặt bằng giá trúng thầu** của các gói đang xem: mức giảm ở giữa, khoảng giảm của một nửa số gói, đơn vị trúng nhiều nhất. Dưới năm gói thì không gọi là mức thường gặp.
+- **Gói tương tự**: cùng loại công trình, giá từ một nửa tới gấp đôi, đã có kết quả trong tỉnh; xem xong quay lại đúng kết quả trước mà không hỏi lại e-GP.
+- **Gửi** một gói qua bảng chia sẻ của iPad, hoặc chép sẵn trên máy tính (`lib/send-text.js`). Nhãn **Mới** khi tìm lại đúng từ cũ. Bộ lọc theo chủ đầu tư, xã, năm, giá, mỗi lựa chọn kèm số gói.
+- Xuất Excel theo đúng cách đang xem: danh sách gói (22 cột) và một trang mặt bằng giá trúng.
+- Trang Hôm nay có khung **Đang theo dõi**; hai danh sách gói ở đó đưa tên công trình lên trước khi tên gói chung chung. Trang Tìm gói có lối sang tìm theo từ gợi ý, mang theo từ khoá, tỉnh, loại gói.
+
+### Thay đổi cách dùng — cần biết
+
+- Trang Tìm theo từ gợi ý mở ra ở cách xem **Gói thầu**. Nút chính ở trang Hôm nay đổi từ "Tìm dự án" thành **Tìm gói thầu**.
+- Mỗi lượt tìm hỏi e-GP thêm vài câu cho phần đã có kết quả. Chọn **Tình trạng: Chưa mở thầu** thì bỏ phần này, nhanh hơn.
+
+### Chưa có bằng chứng trên e-GP thật
+
+Mới chạy trong phòng thử: nhân Safari cỡ iPad và iPhone, Chromium, e-GP giả lập. Bốn cách hỏi còn chờ kết quả thật: tìm chữ trong tên gói ở bước đã có kết quả; lọc theo mã chủ đầu tư ở các bước trước đó;
+hỏi theo danh sách mã kế hoạch; hỏi đúng dấu. Cách nào e-GP không nhận thì phần mềm tự chuyển sang cách khác và ghi trong mục "Phần mềm đã hỏi e-GP những gì".
+
 ## [4.27.0] — 2026-12-25
 
 **Giao diện nhiều màu, iPad báo ngay khi có bản mới, dấu phẩy ở ô Từ khoá nghĩa là "hoặc"** (người dùng yêu cầu ngày 25/12/2026: "để thành bản hoàn

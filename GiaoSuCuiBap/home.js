@@ -11,6 +11,7 @@ import { TENDER_CATEGORIES } from './lib/tender-categories.js';
 import { icon } from './lib/icons.js';
 import { readMirror, loadBrand, watchBrand } from './lib/company-brand.js';
 import { warmWhenChosen } from './lib/warm-egp.js';
+import { PACK_LABEL } from './lib/packages.js';
 
 /** Khoá trao tiêu chí cho search.js (dùng một lần, hết hạn sau 2 phút). */
 export const HANDOFF = 'gscb_search_handoff';
@@ -64,7 +65,7 @@ function renderKpis(s) {
 /* ------------------------------------------------------------------ danh sách --- */
 function tenderRow(r, mode, now) {
   const dl = deadlineInfo({ closeDate: r.closeDate, notifyNo: r.notify ? '1' : '' }, now);
-  const where = [r.investor, r.location].filter(Boolean).join(' · ') || 'Chưa rõ chủ đầu tư';
+  const where = [r.pack, r.investor, r.location].filter(Boolean).join(' · ') || 'Chưa rõ chủ đầu tư';
   const price = r.price === null || r.price === undefined || r.price === '' ? 'Chưa có giá' : formatMoney(r.price);
   const tags = `${r.watch ? '<span class="home-tag">Đang theo dõi</span>' : ''}${r.score ? `<span class="home-tag ${r.matched ? 'good' : ''}" title="Điểm phù hợp theo cấu hình; không phải xác suất trúng thầu">${r.score} điểm</span>` : ''}`;
   const when = mode === 'fresh' ? `<span class="home-when">${esc(ago(r.seenAt, now))}</span>` : (r.closeDate ? `<span class="home-when">đóng ${esc(formatDate(r.closeDate))}</span>` : '');
@@ -78,6 +79,19 @@ function renderLists(s) {
     : `<p class="home-empty">${s.counts.kho ? 'Không có gói nào đang nhận hồ sơ trong kho.' : 'Kho chưa có gói nào. Tìm một lượt ở ô phía trên — gói tìm được sẽ hiện ở đây kèm hạn đóng thầu.'}</p>`;
   $('home-fresh').innerHTML = s.fresh.length ? s.fresh.map((r) => tenderRow(r, 'fresh', now)).join('')
     : '<p class="home-empty">Ba ngày qua chưa ghi nhận gói mới. Bật một bộ săn để phần mềm tự tìm theo giờ bạn hẹn.</p>';
+}
+/** Gói đang theo dõi (4.28.0): tin mới đứng trước. Bấm vào là sang danh sách theo dõi ở trang Tìm theo từ gợi ý, nơi có nút hỏi lại e-GP. */
+function followRow(r, now) {
+  const due = r.stage === 'OPEN' && r.closeDate ? deadlineInfo({ closeDate: r.closeDate, notifyNo: '1' }, now) : null, tone = due ? due.level : { SOON: 'info', OPEN: 'ok', WAIT: 'warn', DONE: 'done', VOID: 'danger' }[r.stage] || '';
+  const facts = [r.sub, r.investor].filter(Boolean).join(' · '), side = r.stage === 'DONE' && r.winner ? r.winner : due ? PACK_LABEL.OPEN : '';
+  return `<a class="home-row" href="discover.html?theo-doi"><span class="home-row-main"><b>${esc(r.name)}</b>${facts ? `<small>${esc(facts)}</small>` : ''}${r.news ? `<span class="home-news">${icon('bell', 15)}<span>${esc(r.news)}</span></span>` : ''}</span>`
+    + `<span class="home-row-side"><span class="home-due ${esc(tone)}">${esc(due ? due.label : PACK_LABEL[r.stage] || '')}</span>${side ? `<span class="home-when">${esc(side)}</span>` : ''}</span></a>`;
+}
+function renderFollows(s) {
+  const list = Array.isArray(s.followed) ? s.followed : [], now = Date.now();
+  $('home-follow').hidden = !list.length; if (!list.length) return;
+  $('follow-title').innerHTML = `Đang theo dõi ${s.followCount} gói${s.followNews ? ` <span class="home-tag news">${s.followNews} tin mới</span>` : ''}`;
+  $('home-followed').innerHTML = list.map((r) => followRow(r, now)).join('') + (s.followCount > list.length ? `<p class="home-empty">Còn ${s.followCount - list.length} gói nữa ở trang Tìm theo từ gợi ý.</p>` : '');
 }
 function huntRow(h) {
   const state = !h.enabled ? ['Đang tắt', 'neutral'] : h.failed ? ['Đang lỗi', 'danger'] : ['Đang bật', 'ok'];
@@ -98,7 +112,7 @@ function renderSaved(s) {
 }
 function render(s) {
   summary = s;
-  renderKpis(s); renderLists(s); renderHunts(s); renderSaved(s);
+  renderKpis(s); renderFollows(s); renderLists(s); renderHunts(s); renderSaved(s);
   const alertBox = $('home-alert');
   if (s.readOnly) { alertBox.className = 'notice warn'; alertBox.textContent = 'Phần mềm đang ở chế độ chỉ đọc: xem được dữ liệu, không chạy tra cứu mới. Tắt ở Cấu hình khi cần tìm.'; }
   else alertBox.className = 'notice hidden';
@@ -127,9 +141,9 @@ function handOff(criteria, run = true) {
   return true;
 }
 
-/** Từ gợi ý → trang tìm dự án, kế hoạch, gói thầu; sang đó là chạy luôn vì người dùng vừa bấm tìm. `open`: chỉ cần gói đang mời thầu. */
+/** Từ gợi ý → trang tìm gói thầu, dự án; sang đó là chạy luôn vì người dùng vừa bấm tìm. `open`: chỉ cần gói đang mời thầu. */
 function handWords({ words, province, category, open = false }) {
-  const stamp = { criteria: { words, province: province.trim(), category }, run: true, ...(open ? { open: true } : {}), at: Date.now() };
+  const stamp = { criteria: { words, province: province.trim(), category }, run: true, mode: 'goi', ...(open ? { open: true } : {}), at: Date.now() };
   try { localStorage.setItem(HANDOFF_WORDS, JSON.stringify(stamp)); } catch { /* localStorage bị khoá: truyền qua địa chỉ */ location.href = `discover.html?q=${encodeURIComponent(words)}`; return; }
   location.href = 'discover.html';
 }
@@ -145,8 +159,8 @@ watchBrand(paintBrand);
 $('home-search').addEventListener('submit', (event) => {
   event.preventDefault();
   const province = $('province').value, category = $('category').value, words = $('keyword').value.trim();
-  /* Hai nút: "Tìm dự án" (cũng là phím Enter) và "Gói đang mời". Có gõ từ thì cả hai sang trang tìm theo từ, nút sau lọc sẵn gói đang mời: trang Tìm gói đòi tên gói
-     có ĐỦ mọi chữ, gõ "hồ chứa, kè" là ra 0 gói. Không gõ từ thì "Gói đang mời" mở trang Tìm gói với tỉnh và loại đã chọn; "Tìm dự án" thì nhắc. */
+  /* Hai nút: "Tìm gói thầu" (cũng là phím Enter) và "Gói đang mời". Có gõ từ thì cả hai sang trang tìm theo từ, nút sau lọc sẵn gói đang mời: trang Tìm gói đòi tên gói
+     có ĐỦ mọi chữ, gõ "hồ chứa, kè" là ra 0 gói. Không gõ từ thì "Gói đang mời" mở trang Tìm gói với tỉnh và loại đã chọn; "Tìm gói thầu" thì nhắc. */
   const open = event.submitter?.id === 'home-go';
   if (words) { handWords({ words, province, category, open }); return; }
   if (open) { handOff({ province, category, keyword: '' }); return; }
@@ -165,5 +179,5 @@ warmWhenChosen($('home-search'), () => { Promise.resolve().then(() => send('EGP_
 load();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 /* Đếm ngược tính theo phút: vẽ lại mỗi phút từ bản tóm tắt đang có, không hỏi nền. */
-const tick = setInterval(() => { if (!document.hidden && summary) renderLists(summary); }, 60_000);
+const tick = setInterval(() => { if (!document.hidden && summary) { renderFollows(summary); renderLists(summary); } }, 60_000);
 window.addEventListener('pagehide', () => clearInterval(tick));

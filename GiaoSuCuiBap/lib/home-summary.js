@@ -10,6 +10,8 @@
  *  dữ liệu vài KB thay vì cả kho, và để kiểm thử được không cần Chrome.
  * ========================================================================== */
 import { parseDate, bidStatus, cleanText } from './core.js';
+import { safeFollows, followNews, stageNow } from './follow.js';
+import { isVagueTitle } from './trade-words.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -22,9 +24,12 @@ const score = (value) => { const n = Number(value); return Number.isFinite(n) ? 
 
 /** Bản gọn của một gói: đúng các trường trang chủ vẽ. */
 function row(t) {
+  // Gói tên chung chung ("Gói thầu số 02: Thi công xây dựng") thì đưa tên công trình lên, tên gói xuống dòng dưới (4.28.0).
+  const bid = cleanText(t.bidName), project = cleanText(t.projectName), lead = project && project !== bid && isVagueTitle(bid) ? project : '';
   return {
     key: String(t.key || ''),
-    name: cleanText(t.bidName) || 'Gói chưa có tên',
+    name: lead || bid || 'Gói chưa có tên',
+    pack: lead ? bid : '',
     code: cleanText(t.displayCode || t.notifyNo || t.bidNo || ''),
     notify: Boolean(cleanText(t.notifyNo)),
     price: t.price ?? null,
@@ -107,6 +112,11 @@ export function buildHomeSummary(state = {}, now = Date.now(), { limit = HOME_LI
   // Bộ đang lỗi lên đầu, rồi bộ đang bật, rồi theo tên.
   hunts.sort((a, b) => Number(b.failed) - Number(a.failed) || Number(b.enabled) - Number(a.enabled) || a.name.localeCompare(b.name, 'vi'));
 
+  // Gói đang theo dõi (4.28.0): tin chưa xem trước, rồi gói đang mời sát hạn nộp, rồi gói sắp mời.
+  const follows = safeFollows(state?.follows), order = { OPEN: 0, SOON: 1, KNOWN: 2, WAIT: 3, DONE: 4, VOID: 5 }, news = followNews(follows);
+  const followed = follows.map((entry) => ({ id: entry.ids[0], name: entry.project || entry.name, sub: entry.project ? entry.name : '', investor: entry.investor, stage: stageNow(entry, now), closeDate: entry.closeDate || '', winner: entry.winner, news: entry.news.find((one) => !one.seen)?.text || '', url: entry.url }))
+    .sort((a, b) => Number(Boolean(b.news)) - Number(Boolean(a.news)) || order[a.stage] - order[b.stage] || (a.stage === 'OPEN' ? (stamp(a.closeDate) ?? Infinity) - (stamp(b.closeDate) ?? Infinity) : 0));
+
   const run = (Array.isArray(state?.runs) ? state.runs : []).find((r) => r && typeof r === 'object') || null;
   return {
     now,
@@ -114,6 +124,7 @@ export function buildHomeSummary(state = {}, now = Date.now(), { limit = HOME_LI
     closing: open.slice(0, limit).map(row),
     fresh: fresh.slice(0, limit).map(row),
     hunts: hunts.slice(0, 5),
+    followed: followed.slice(0, limit), followCount: follows.length, followNews: news.length,
     savedSearches: (Array.isArray(state?.savedSearches) ? state.savedSearches : []).slice(0, 8)
       .filter((s) => s && typeof s === 'object' && s.id && s.name)
       .map((s) => ({ id: String(s.id), name: cleanText(s.name).slice(0, 70), criteria: s.criteria && typeof s.criteria === 'object' ? s.criteria : {} })),

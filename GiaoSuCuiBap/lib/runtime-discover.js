@@ -7,19 +7,27 @@
  *    discoverData  bản ghi đã rút gọn (kế hoạch, gói mời thầu, phần bị loại) — chỉ đọc khi nhận trang mới và khi màn hình hỏi.
  *  planNames giữ tên dự án theo mã kế hoạch: gói mời thầu tên chung chung thấy ở bất kỳ trang nào cũng có tên dự án nếu máy từng
  *  gặp kế hoạch của nó.
+ *
+ *  Từ 4.28.0 lượt tìm có cả gói đã có kết quả. Bản ghi kết quả không ghi địa bàn, nên máy dùng BẢNG MÃ CHỦ ĐẦU TƯ của tỉnh: lấy từ danh bạ đơn vị đã có
+ *  (lib/runtime-directory.js) cộng với các chủ đầu tư vừa thấy trong chính lượt này; xong lượt thì ghi thêm vào danh bạ, nên càng dùng càng đủ.
  * ========================================================================== */
-import { readWords, wideOf, phrasesText, sameProvince, codeIn, firstTasks, codeTasks, noticeTasks, nextTasks, buildProjects, countProjects, compactPlan, compactTender, storedTender, relevance, relevanceOf, planTexts, tenderTexts, judgeCodeReply, judgeSharp, uncovered, closeSteps, isPlanCode, STEP_LABEL } from './discover.js';
+import { readWords, readAsk, wideOf, phrasesText, sameProvince, codeIn, codeAnywhere, placeOfResult, ownerCode, OWNERS_PER_QUERY, nameKey, firstTasks, codeTasks, noticeTasks, nextTasks, buildProjects, countProjects, compactPlan, compactTender, storedTender, relevance, relevanceOf, planTexts, tenderTexts, judgeCodeReply, judgeSharp, uncovered, closeSteps, isPlanCode, STEP_LABEL } from './discover.js';
 import { normalizeKhlcntPlan, classifyPlansByCriteria, khlcntDateRange } from './khlcnt.js';
 import { normalizeCategory, isUnknownCategory, categoryField, categoryLabel } from './tender-categories.js';
 import { cleanText } from './core.js';
-import { planTopic } from './text-match.js';
+import { planTopic, wordsOf, hasPhrase, compileQuery } from './text-match.js';
+import { fixTyping } from './typing-fix.js';
+import { isVagueTitle } from './trade-words.js';
+import { isNamed, gatherNames, nearNames } from './recall.js';
+import { buildPackages, countPackages } from './packages.js';
+import { followTasks, followRest, sameFollow } from './follow.js';
 import { mergedFrom, mergedInto } from './province-names.js';
 import { splitProvinceNames } from './workspace.js';
 
 export const PLAN_NAMES_KEPT = 4000;
 const CODES_MEMO_MS = 7 * 86_400_000, SHARP_MEMO_MS = 30 * 86_400_000, STORE_KEPT = 150;
 /** Bản ghi bị loại giữ lại để người dùng xem: đúng từ nhưng khác tỉnh, thời gian, loại gói là thứ cần xem nên được nhiều suất hơn thứ chỉ trùng chữ không dấu. */
-const DROPPED_KEPT = { near: 50, noise: 30 };
+const DROPPED_KEPT = { near: 50, far: 30, noise: 30 };
 
 /** Ghi tên dự án theo mã kế hoạch; đầy thì bỏ mã cũ nhất. Trả về bảng mới, hoặc null nếu không có gì mới. */
 export function rememberPlanNames(before, plans) {
@@ -37,31 +45,85 @@ export function rememberPlanNames(before, plans) {
   return Object.fromEntries(map);
 }
 
-export function createDiscoverRuntime({ store, local, withLock, save, claim, acquire, bind, dispatch, acknowledge, setAlarm, clearAlarm, resolveProvinces, ingestTenders, newId, now = Date.now }) {
-  const KEY = 'discover', DATA = 'discoverData';
+export function createDiscoverRuntime({ store, local, withLock, save, claim, acquire, bind, dispatch, acknowledge, setAlarm, clearAlarm, resolveProvinces, ingestTenders, newId, now = Date.now,
+  follows = null, ownersIn = async () => [], provincesOf = async () => new Map(), learnOwners = async () => {}, wardsOf = async () => [] }) {
+  const KEY = 'discover', DATA = 'discoverData', KEPT = 'discoverKept';
   const read = async () => { const state = await store.get({ [KEY]: null, [DATA]: null, areas: null }); return { job: state[KEY], data: state[DATA]?.id === state[KEY]?.id ? state[DATA] : null, areas: state.areas }; };
   /* Gói đang mời thầu vừa thấy: gom lại, ghi vào kho trên máy MỘT lần khi xong lượt. Kho vài nghìn gói mỗi lần ghi mất cả giây trên iPad,
      ghi theo từng trang kết quả là màn hình khựng từng nhịp. */
   const openFound = new Map();
+  /* Chủ đầu tư vừa gặp trong lượt: mã → một hồ sơ làm chứng. Ghi vào danh bạ một lần khi xong lượt. */
+  const ownersFound = new Map();
+  /* Tên xã, huyện của tỉnh đang tìm, để đoán nơi của gói đã có kết quả. Lấy song song, chưa có thì thôi. */
+  let wards = { id: '', names: null };
+  /* Danh sách theo dõi lúc bắt đầu một lượt "Kiểm tra ngay". */
+  let followed = { id: '', list: [] };
   const live = (job, id) => Boolean(job && job.id === id && job.status === 'RUNNING' && !job.cancelled);
-  const stepRow = (task) => ({ step: task.step, kind: task.kind || '', phrase: task.phrase || '', ...(task.of ? { of: task.of } : {}), ...(task.wide ? { wide: task.wide } : {}), relaxed: Boolean(task.relaxed), codes: task.codes?.length || 0, status: 'WAIT', got: 0, total: null, kept: 0, hits: 0, controlSeen: false, verdict: '', capped: false });
+  const stepRow = (task) => ({ step: task.step, kind: task.kind || '', phrase: task.phrase || '', ...(task.of ? { of: task.of } : {}), ...(task.wide ? { wide: task.wide } : {}), ...(task.place ? { place: task.place } : {}), relaxed: Boolean(task.relaxed), codes: task.codes?.length || task.owners || 0, status: 'WAIT', got: 0, total: null, kept: 0, hits: 0, controlSeen: false, verdict: '', capped: false });
   const say = (job, qi) => { const task = job.queryBatch[qi], where = job.criteria.province ? ` ở ${job.criteria.province}` : ' trên cả nước';
-    const what = task.step === 'plans' ? 'kế hoạch' : 'gói mời thầu';
-    return ['plans', 'tenders'].includes(task.step) ? (task.kind === 'sharp' ? `Nhiều ${what} trùng chữ không dấu, đang hỏi lại e-GP đúng dấu “${task.phrase}”${where}…` : task.kind === 'full' ? `Đang đọc thêm ${what} có “${task.phrase}”${where}…` : task.kind === 'spread' ? `Từ “${task.of}” trùng quá nhiều chữ khác, đang hỏi thêm ${what} có “${task.phrase}”${where}…` : `Đang hỏi e-GP các ${what} có “${task.phrase}”${where}…`)
+    const what = task.step === 'plans' ? 'kế hoạch' : task.step === 'results' ? 'gói đã có kết quả' : 'gói mời thầu';
+    if (task.step === 'follow') return task.owners ? `Đang xem các gói mới của ${task.owners} chủ đầu tư đang theo dõi…` : task.codes ? `Đang hỏi e-GP theo mã kế hoạch của ${task.codes.length} gói sắp mời…` : `Đang hỏi e-GP gói ${task.phrase}…`;
+    if (task.kind === 'older') return `Ít kết quả, đang tìm thêm ${what} có “${task.phrase}” trong mọi năm${where}…`;
+    if (task.kind === 'extra') return `Đang tìm thêm gói đã có kết quả có “${task.phrase}” trên cả nước…`;
+    if (task.step === 'owners') return `Đang đối chiếu với mọi gói của ${task.owners} chủ đầu tư vừa thấy…`;
+    return ['plans', 'tenders', 'results'].includes(task.step) ? (task.kind === 'sharp' ? `Nhiều ${what} trùng chữ không dấu, đang hỏi lại e-GP đúng dấu “${task.phrase}”${where}…` : task.kind === 'full' ? `Đang đọc thêm ${what} có “${task.phrase}”${where}…` : task.kind === 'spread' ? `Từ “${task.of}” trùng quá nhiều chữ khác, đang hỏi thêm ${what} có “${task.phrase}”${where}…` : `Đang hỏi e-GP các ${what} có “${task.phrase}”${where}…`)
       : task.step === 'projects' ? 'Đang tìm tên dự án của các gói vừa thấy…' : task.step === 'links' ? `Đang tìm gói mời thầu của ${task.codes.length} kế hoạch vừa thấy…` : `Đang đối chiếu với danh sách gói mời thầu${where}…`; };
 
+  /** Bấm "Kiểm tra ngay" ở mục Đang theo dõi: một lượt hỏi riêng, xong thì trả lại đúng kết quả tìm đang có trên màn hình. */
+  async function startFollow(payload) {
+    const list = follows ? await follows.read() : [], queryBatch = followTasks(list);
+    if (!queryBatch.length) return { ok: false, message: list.length ? 'Các gói đang theo dõi đều đã có kết quả hoặc chưa có mã để hỏi.' : 'Chưa theo dõi gói nào.' };
+    const at = new Date(now()).toISOString(), id = newId(), { [KEY]: job, [DATA]: data } = await store.get({ [KEY]: null, [DATA]: null });
+    followed = { id, list };
+    if (job && job.status !== 'RUNNING' && !job.criteria?.follow) await store.set({ [KEPT]: { job, data } });
+    return launch({ id, status: 'RUNNING', criteria: { follow: true, words: '', phrases: [], wide: [], relaxed: [], provinces: [], province: '', category: '', days: 0, follows: list.length }, phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false, counts: null, label: 'gói đang theo dõi' }, payload);
+  }
+  /** Xong lượt kiểm tra (kể cả bị dừng giữa chừng): ghi tin vào danh sách theo dõi, trả lại kết quả tìm trước đó. */
+  async function settleFollow(id) {
+    const { [KEY]: job, [DATA]: data, [KEPT]: kept } = await store.get({ [KEY]: null, [DATA]: null, [KEPT]: null });
+    if (job?.id !== id || !job.criteria?.follow || job.status === 'RUNNING' && !job.cancelled) return;
+    // Câu gộp hỏng nhưng đã hỏi đích danh được hết từng gói thì vẫn là kiểm tra đủ.
+    const single = job.steps.filter((step) => step.kind !== 'owners'), whole = !job.cancelled && !job.followLeft && (job.status === 'SUCCESS' && !job.partial || single.length > 0 && single.every((step) => step.status === 'OK')), news = follows ? await follows.learn(data?.id === id ? data.tenders : [], { asked: whole }).catch(() => 0) : 0;
+    await store.set({ [DATA]: kept?.data || null, [KEPT]: null, followReport: { at: new Date(now()).toISOString(), news, ok: whole, message: whole ? (news ? `Có ${news} tin mới về các gói đang theo dõi.` : 'Đã hỏi e-GP, các gói đang theo dõi chưa có gì mới.') : `Chưa kiểm tra hết: ${job.problem || job.message || 'lượt hỏi bị dừng'}` } });
+    await save({ [KEY]: kept?.job || null });
+  }
+  /** Ghi sổ, chiếm lượt, mở tab e-GP rồi gửi câu hỏi đầu tiên. */
+  async function launch(job, payload) {
+    job.message = say(job, 0); job.steps[0].status = 'RUN';
+    const claimed = await claim(KEY, job);
+    if (!claimed.ok) return { ok: false, message: 'Đang có một lượt tra khác chạy. Chờ xong hoặc bấm Dừng rồi tìm lại.' };
+    await store.set({ [DATA]: { id: job.id, plans: [], tenders: [], dropped: [] } });
+    try {
+      const tab = await acquire(payload.focusTab !== false);
+      await bind(KEY, job.id, tab.id);
+      await setAlarm(job.id);
+      // Kho trên máy đọc song song: có gói nào khớp thì hiện ngay trong lúc e-GP chưa trả lời.
+      if (!job.criteria.follow) void fromStore(job.id).catch(() => {});
+      await dispatch(KEY, job.id);
+      return { ok: true, id: job.id };
+    } catch (error) {
+      await finish(job.id, String(error?.message || error));
+      return { ok: false, message: String(error?.message || error) };
+    }
+  }
   async function start(payload = {}) {
-    const typed = cleanText(payload.words).slice(0, 300), { plan: code, notice } = codeIn(typed), asCode = Boolean(code || notice);
+    if (payload.follow) return startFollow(payload);
+    /* 4.28.0: `results` tìm cả gói đã có kết quả; `exact` tìm đúng chữ đã gõ, không đọc lại hộ. Mã nằm lẫn trong đoạn chữ dán vào cũng nhận. */
+    const typed = cleanText(payload.words).slice(0, 500), { plan: code, notice, more = [] } = payload.exact ? codeIn(typed) : codeAnywhere(typed), asCode = Boolean(code || notice);
+    const ask = asCode ? { text: typed, typo: null, view: {}, said: [] } : readAsk(typed, { exact: Boolean(payload.exact), now: now() }), results = Boolean(payload.results) && !asCode;
     let province = cleanText(payload.province).slice(0, 200);
     /* Tên tỉnh gõ lẫn trong ô từ gợi ý. Ô tỉnh trống hoặc cùng một tỉnh thì hiểu là chọn tỉnh; đòi tên dự án có chữ "Lâm Đồng" là mất gần hết. Ô tỉnh đang ghi
        tỉnh KHÁC thì không tự đổi: tìm đúng như đã gõ, và màn hình hỏi lại bằng một nút (`hint`). */
-    const inside = asCode ? { phrases: [], skipped: [], province: '' } : readWords(typed, { places: true });
-    const agreed = !inside.province || !province || province.split(/[,;]/).some((name) => sameProvince(name, inside.province)), read1 = agreed ? inside : readWords(typed);
+    const inside = asCode ? { phrases: [], skipped: [], province: '', locals: [] } : readWords(ask.text, { places: true });
+    const agreed = !inside.province || !province || province.split(/[,;]/).some((name) => sameProvince(name, inside.province)), read1 = agreed ? inside : { ...readWords(ask.text), locals: [] };
     if (agreed && !province) province = inside.province;
-    const { phrases, skipped } = read1, hint = agreed || !inside.phrases.length ? null : { province: inside.province, words: inside.phrases.join(', ') };
-    if (!asCode && !phrases.length) return { ok: false, field: 'words', message: inside.province ? `Đã hiểu tỉnh ${inside.province}. Gõ thêm công trình cần tìm, ví dụ: hồ chứa, kè, kênh mương.` : 'Gõ ít nhất một từ gợi ý, ví dụ: hồ chứa, kè, kênh mương.' };
+    const { phrases, skipped, locals = [] } = read1, hint = agreed || !inside.phrases.length ? null : { province: inside.province, words: inside.phrases.join(', ') };
+    if (!asCode && !phrases.length) return { ok: false, field: 'words', message: inside.province || ask.said.length ? `Đã hiểu ${[inside.province && `tỉnh ${inside.province}`, ...ask.said.map((one) => one.label)].filter(Boolean).join(', ')}. Gõ thêm công trình cần tìm, ví dụ: hồ chứa, kè, kênh mương.` : 'Gõ ít nhất một từ gợi ý, ví dụ: hồ chứa, kè, kênh mương.' };
     if (isUnknownCategory(payload.category)) return { ok: false, field: 'category', message: 'Loại gói thầu không hợp lệ. Hãy chọn lại trong danh sách.' };
-    const category = normalizeCategory(payload.category), days = Math.max(0, Math.min(3660, Math.trunc(Number(payload.days)) || 0));
+    const category = normalizeCategory(payload.category);
+    let days = Math.max(0, Math.min(3660, Math.trunc(Number(payload.days)) || 0));
+    // Nhớ là "năm 2024" thì khoảng thời gian phải bao được năm đó, nếu không thì bộ lọc năm chỉ ra danh sách rỗng.
+    if (ask.view.year && days && Date.UTC(ask.view.year, 0, 1) < now() - days * 86_400_000) days = 0;
     let provinces = [], former = [], joined = [];
     if (province && !asCode) {
       // Gõ tên tỉnh cũ ("Đắk Nông"): hồ sơ đăng từ 1/7/2025 mang tên tỉnh mới, chỉ tìm tên cũ là gần như không ra gì. Tìm cả tỉnh mới và nói rõ.
@@ -78,28 +140,15 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       provinces = [...new Set([...resolved.codes, ...old.codes])];
     }
     const memo = (await local.get({ discoverMemo: null })).discoverMemo, scope = { provinces, category, days };
-    const criteria = { words: code || notice || phrases.join(', '), typed, phrases, wide: wideOf(phrases), skipped, relaxed: [], code, notice, province: asCode ? '' : province, provinces, former, joined, hint, category, days, dateRange: khlcntDateRange({ days }) };
-    const queryBatch = code ? codeTasks(code) : notice ? noticeTasks(notice) : firstTasks(phrases, { ...scope, dateRange: criteria.dateRange });
+    const criteria = { words: code || notice || `${phrases.join(', ')}${locals.length ? ` ở ${locals.join(', ')}` : ''}`, typed, phrases, wide: wideOf(phrases), locals, skipped: asCode ? more : skipped, relaxed: [], code, notice, province: asCode ? '' : province, provinces, former, joined, hint, category, days, dateRange: khlcntDateRange({ days }),
+      since: days ? now() - days * 86_400_000 : 0, until: now() + 86_400_000, view: ask.view, said: ask.said, typo: ask.typo, results };
+    const queryBatch = code ? codeTasks(code) : notice ? noticeTasks(notice) : firstTasks(phrases, { ...scope, locals, dateRange: criteria.dateRange });
+    const owners = results && provinces.length ? (await ownersIn([...splitProvinceNames(province), ...former]).catch(() => [])).map(ownerCode).filter(Boolean).slice(0, OWNERS_PER_QUERY) : [];
     const at = new Date(now()).toISOString();
     const job = { id: newId(), status: 'RUNNING', criteria, phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false,
-      codesBroken: Boolean(memo?.broken && now() - Number(memo.at) < CODES_MEMO_MS), sharpProven: now() - Number(memo?.sharpAt || 0) < SHARP_MEMO_MS, sharpBroken: now() - Number(memo?.sharpBadAt || 0) < CODES_MEMO_MS, controlCode: '', counts: null,
+      results, owners, codesBroken: Boolean(memo?.broken && now() - Number(memo.at) < CODES_MEMO_MS), sharpProven: now() - Number(memo?.sharpAt || 0) < SHARP_MEMO_MS, sharpBroken: now() - Number(memo?.sharpBadAt || 0) < CODES_MEMO_MS, controlCode: '', counts: null,
       label: [code || notice || phrasesText(criteria), criteria.province, category && categoryLabel(category)].filter(Boolean).join(' · ') };
-    job.message = say(job, 0); job.steps[0].status = 'RUN';
-    const claimed = await claim(KEY, job);
-    if (!claimed.ok) return { ok: false, message: 'Đang có một lượt tra khác chạy. Chờ xong hoặc bấm Dừng rồi tìm lại.' };
-    await store.set({ [DATA]: { id: job.id, plans: [], tenders: [], dropped: [] } });
-    try {
-      const tab = await acquire(payload.focusTab !== false);
-      await bind(KEY, job.id, tab.id);
-      await setAlarm(job.id);
-      // Kho trên máy đọc song song: có gói nào khớp thì hiện ngay trong lúc e-GP chưa trả lời.
-      void fromStore(job.id).catch(() => {});
-      await dispatch(KEY, job.id);
-      return { ok: true, id: job.id };
-    } catch (error) {
-      await finish(job.id, String(error?.message || error));
-      return { ok: false, message: String(error?.message || error) };
-    }
+    return launch(job, payload);
   }
 
   /** Kết quả tức thì: gói mời thầu đã lưu trên máy khớp từ và tỉnh. Không hỏi e-GP, ghi rõ là lấy từ kho. */
@@ -126,20 +175,28 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       if (fresh.length || control) await save({ [KEY]: { ...state.job, controlCode: state.job.controlCode || control, storeHits: fresh.length, counts: counted(state.job, { ...state.data, tenders: [...state.data.tenders, ...fresh] }) } });
     });
   }
-  const counted = (job, data) => countProjects(buildProjects(data, job.criteria, now()));
+  const counted = (job, data) => { const projects = buildProjects(data, job.criteria, now()), at = now(); return { ...countProjects(projects), ...(job.results ? { packages: countPackages(buildPackages(projects, job.criteria, at)) } : {}) }; };
 
   /** Hết hàng đợi thì hỏi xem còn việc gì nối tiếp không (hỏi lại đúng dấu, nới từ, nối theo mã kế hoạch…). */
   function extend(patch, data) {
     if (Number(patch.qi || 0) < patch.queryBatch.length - 1) return;
-    const plan = nextTasks(patch, data, now());
+    if (patch.criteria.follow) {
+      const { tasks, left } = patch.phase === 'words' && followed.id === patch.id && patch.steps.some((row) => row.kind === 'owners') ? followRest(followed.list, data.tenders, now()) : { tasks: [], left: 0 }; patch.phase = 'end';
+      if (left) patch.followLeft = left;
+      if (tasks.length) { patch.queryBatch = [...patch.queryBatch, ...tasks]; patch.steps = [...patch.steps, ...tasks.map(stepRow)]; }
+      return;
+    }
+    const plan = nextTasks(patch, data, now()), c = patch.criteria;
     patch.phase = plan.phase;
+    if (plan.phase === 'results' && c.provinces.length && wards.id !== patch.id) { const list = wards = { id: patch.id, names: null }; void Promise.resolve().then(() => wardsOf([...splitProvinceNames(c.province), ...(c.former || [])])).then((names) => { list.names = new Set(names); }).catch(() => {}); }
     if (plan.code) patch.criteria = { ...patch.criteria, code: plan.code };
-    if (plan.relaxed) patch.criteria = { ...patch.criteria, relaxed: plan.relaxed };
+    if (plan.relaxed) patch.criteria = { ...patch.criteria, relaxed: [...new Set([...(patch.criteria.relaxed || []), ...plan.relaxed])] };
+    if (plan.older) patch.criteria = { ...patch.criteria, older: true };
     if (plan.linked) patch.linked = plan.linked;
     if (plan.tasks.length) { patch.queryBatch = [...patch.queryBatch, ...plan.tasks]; patch.steps = [...patch.steps, ...plan.tasks.map(stepRow)]; }
   }
   /** Việc PHỤ hỏng (hỏi đúng dấu, nối theo mã) thì ghi lại rồi làm việc kế tiếp; hỏng hai việc liền là mạng hoặc e-GP có vấn đề, dừng. */
-  const optional = (task) => task.kind === 'sharp' || ['projects', 'links', 'area'].includes(task.step);
+  const optional = (task) => ['sharp', 'older', 'extra'].includes(task.kind) || ['results', 'projects', 'links', 'owners', 'area', 'follow'].includes(task.step);
   /* Hai KIỂU hỏi chưa có bằng chứng chạy thật: đúng dấu, và theo danh sách mã. e-GP báo lỗi với một câu thì các câu cùng kiểu đang chờ cũng sẽ
      lỗi: bỏ luôn, chuyển sang cách khác. Câu kế tiếp chạy được thì biết lỗi không do mạng; hai LƯỢT liền như vậy mới nhớ là e-GP không nhận. */
   const styleOf = (task) => (task.kind === 'sharp' ? 'sharp' : task.codes?.length && task.kind !== 'one' ? 'codes' : '');
@@ -153,6 +210,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     return next;
   }
   async function passOver(id, message) {
+    if (follows && followed.id !== id) { const { [KEY]: current } = await store.get({ [KEY]: null }); if (current?.id === id && current.criteria?.follow) followed = { id, list: await follows.read().catch(() => []) }; }
     return withLock(async () => {
       const { job, data } = await read(), qi = Number(job?.qi) || 0, task = job?.queryBatch?.[qi];
       if (!live(job, id) || !data || !task || job.criteria.code || job.criteria.notice || !optional(task) || Number(job.failures) > 0) return false;
@@ -168,23 +226,26 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   /** Nhận một trang của việc đang chạy. Trang cuối thì quyết định luôn việc tiếp theo, để tín hiệu "xong" chỉ còn phải bước tới. */
   async function ingestPage(payload = {}) {
     const open = [];
+    if (follows && followed.id !== payload.planId) followed = { id: payload.planId, list: await follows.read().catch(() => []) };
     const outcome = await withLock(async () => {
       const { job, data, areas } = await read();
       if (!live(job, payload.planId) || !data) return { ok: false };
       const qi = Number(job.qi) || 0, task = job.queryBatch[qi], step = { ...job.steps[qi], status: 'RUN' }, c = job.criteria, rows = Array.isArray(payload.records) ? payload.records : [];
       const next = { ...data, plans: [...data.plans], tenders: [...data.tenders], dropped: [...data.dropped] };
+      // Chủ đầu tư nào có hồ sơ ở tỉnh đang tìm thì ghi lại mã: lát nữa hỏi gói đã có kết quả theo các mã này.
+      const inside = (raw) => (Array.isArray(raw?.locations) ? raw.locations : []).some((spot) => c.provinces.includes(String(spot?.provCode ?? ''))), met = new Set(), meet = (code, witness) => { if (!code) return; met.add(code); const list = ownersFound.get(job.id) || new Map(); if (!list.has(code)) { list.set(code, witness); ownersFound.set(job.id, list); } };
       const asked = new Set(task.codes || []), relaxed = task.relaxed ? c.relaxed || [] : [];
       const levelOf = (texts) => { const own = relevanceOf(texts, c.phrases, c.wide); return own.tier || !relaxed.length ? own.tier : relevance(texts, relaxed).tier; };
       let droppedCount = Number(job.droppedCount) || 0;
       const drop = (row, why, matched) => {
         droppedCount++;
-        const type = matched ? 'near' : 'noise';
+        const type = matched === 'far' ? 'far' : matched ? 'near' : 'noise';
         if (next.dropped.filter((had) => had.type === type).length >= DROPPED_KEPT[type] || next.dropped.some((had) => had.key === row.key)) return;
         next.dropped.push({ key: row.key, name: row.name, project: row.project || row.topic || '', investor: row.investor, code: row.planNo && !row.notifyNo ? row.planNo : row.notifyNo, why, type });
       };
       /* Một bản ghi có thể về nhiều lần (câu không dấu, câu có dấu, câu theo mã): giữ một dòng, nhớ những câu nào đã trả nó (`by`). */
       const keep = (list, row) => { const at = list.findIndex((had) => had.key === row.key && had.source === row.source), had = at >= 0 ? list[at] : null;
-        const merged = { ...row, how: had?.how === 'words' ? 'words' : row.how, by: [...new Set([...(had?.by || []), qi])] }; if (had) list[at] = merged; else list.push(merged);
+        const merged = { ...row, ...(had?.place && !row.place ? { place: had.place, location: row.location || had.location } : {}), how: had?.how === 'words' ? 'words' : row.how, by: [...new Set([...(had?.by || []), qi])] }; if (had) list[at] = merged; else list.push(merged);
         // Câu trước loại (chưa đúng cụm), câu sau nhận (tìm nới): không để nằm cả hai nơi.
         if (next.dropped.some((lost) => lost.key === row.key)) next.dropped = next.dropped.filter((lost) => lost.key !== row.key); };
       // Bản ghi có đúng từ đang hỏi ở chỗ e-GP tìm không: tên kế hoạch và tên gói; ở thông báo mời thầu chỉ có tên gói. Địa chỉ, chủ đầu tư thì e-GP không tìm.
@@ -194,10 +255,11 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       if (task.mode === 'khlcnt') {
         const plans = rows.map(normalizeKhlcntPlan).filter(Boolean);
         names = plans;
+        if (job.results && c.provinces.length) rows.forEach((raw, i) => { if (inside(raw)) meet(ownerCode(raw.procuringEntityCode) || ownerCode(raw.investorCode), plans.find((plan) => plan.planNo === raw.planNo)); });
         if (task.step === 'projects' || c.code) for (const plan of plans) { if (!asked.has(plan.planNo)) continue; step.hits++; step.kept++; keep(next.plans, compactPlan(plan, c.code ? 'words' : 'linked')); }
         else {
           // Tỉnh, loại gói, ngày phê duyệt soát lại tại chỗ bằng đúng cổng của trang Kế hoạch; riêng từ khoá do mức liên quan quyết định.
-          const gate = classifyPlansByCriteria(plans, { province: c.province, provinces: c.provinces, dateRange: c.dateRange || undefined }, areas), field = categoryField(c.category);
+          const gate = classifyPlansByCriteria(plans, { province: c.province, provinces: c.provinces, dateRange: task.kind === 'older' ? undefined : c.dateRange || undefined }, areas), field = categoryField(c.category);
           const kept = new Map([...gate.match, ...gate.insufficient].map((plan) => [plan.key, plan]));
           for (const plan of plans) {
             const row = compactPlan(plan), fits = levelOf(planTexts(row)) > 0;
@@ -210,16 +272,29 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
         }
       } else {
         const known = new Set([...next.plans, ...next.tenders].map((row) => row.planNo).filter(isPlanCode)), field = categoryField(c.category);
+        const wanted = [...splitProvinceNames(c.province), ...(c.former || [])], ours = new Set(next.plans.map((plan) => plan.planNo)), asking = new Set(task.step === 'owners' ? task.query.filters.find((filter) => filter.fieldName === 'investorCode').fieldValues : []);
+        const seen = task.step === 'results' ? await provincesOf(rows.map((raw) => ownerCode(raw?.investorCode)).filter(Boolean)).catch(() => new Map()) : null;
         for (const raw of rows) {
-          const row = compactTender(raw, task.step === 'tenders' ? 'words' : 'linked');
+          const row = compactTender(raw, ['tenders', 'results'].includes(task.step) ? 'words' : 'linked');
           if (!row) continue;
+          if (job.results && c.provinces.length && inside(raw)) meet(row.owner, { ...raw, bidName: row.name, detailUrl: row.url });
           if (row.planNo && row.planNo === task.control) step.controlSeen = true;
-          if (c.notice && task.step === 'tenders') { if (row.notifyNo !== c.notice) continue; step.hits++; }
+          if (c.follow) { if (!followed.list.some((entry) => sameFollow(entry, row))) continue; step.hits++; }
+          else if (c.notice && task.step === 'tenders') { if (row.notifyNo !== c.notice) continue; step.hits++; }
           else if (task.step === 'links') { if (!asked.has(row.planNo)) continue; step.hits++; }
           else if (task.step === 'area') { if (!known.has(row.planNo)) continue; step.hits++; }
+          else if (task.step === 'owners') { if (asking.has(row.owner)) step.controlSeen = true; if (!known.has(row.planNo)) continue; step.hits++; }
           else {
             if (says(row)) step.hits++;
             if (!levelOf(tenderTexts(row))) { drop(row, `Không có “${task.phrase}” đúng dấu, đúng từ`, false); continue; }
+            if (task.step === 'results') {
+              // Bản ghi kết quả không ghi địa bàn: gói của một kế hoạch đang có thì chắc chắn đúng tỉnh, còn lại xét theo mã và tên chủ đầu tư.
+              const spot = ours.has(row.planNo) && row.planNo ? { place: 'in', where: '' } : placeOfResult(row, { wanted, seen: seen.get(row.owner) || (met.has(row.owner) || job.owners?.includes(row.owner) ? [c.province] : []), wards: wards.id === job.id ? wards.names : null });
+              if (spot.place === 'out') { drop(row, `Gói ở ${spot.where}, khác tỉnh đã chọn`, 'far'); continue; }
+              // Từ chung ("hồ chứa") hỏi cả nước thì gói không rõ tỉnh nhiều vô kể: bỏ. Cụm có tên riêng thì chỉ vài gói, giữ lại và ghi rõ là chưa rõ tỉnh.
+              if (!spot.place && !isNamed(task.phrase)) { drop(row, 'Chưa rõ ở tỉnh nào', 'far'); continue; }
+              row.place = spot.place || 'unknown'; if (!row.location && spot.where) row.location = spot.where;
+            }
             if (c.provinces.length && row.provinceCodes.length && !row.provinceCodes.some((value) => c.provinces.includes(String(value)))) { drop(row, 'Khác tỉnh đã chọn', true); continue; }
             if (field && row.field && row.field !== field) { drop(row, `Không phải gói ${categoryLabel(c.category)}`, true); continue; }
           }
@@ -231,13 +306,14 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       if (payload.totalElements !== null && payload.totalElements !== undefined) step.total = Number(payload.totalElements);
 
       const patch = { ...job, droppedCount, steps: job.steps.map((row, i) => (i === qi ? step : row)), lastProgressAt: new Date(now()).toISOString() };
+      if (met.size) patch.owners = [...new Set([...met, ...(job.owners || [])])].slice(0, OWNERS_PER_QUERY);
       if (payload.done) {
         // Đọc tới trần là chủ ý (còn nấc sau); chỉ mất trang giữa chừng hoặc bản ghi sai cấu trúc mới là "nhận thiếu".
         const lost = payload.schemaIssue || payload.cancelled || (payload.partial && (!payload.capped || /^Thiếu \d+ trang/.test(payload.deliveryMessage || '')));
         step.status = lost ? 'PART' : 'OK'; step.capped = Boolean(payload.capped); if (lost) step.why = cleanText(payload.deliveryMessage || payload.failureReason).slice(0, 300);
         if (step.status === 'PART') patch.partial = true;
         if (task.kind === 'sharp') {
-          const first = job.steps.findIndex((row) => row.step === task.step && row.phrase === task.phrase && row.kind === 'quick'), list = task.mode === 'khlcnt' ? next.plans : next.tenders;
+          const first = job.steps.findIndex((row) => row.step === task.step && row.phrase === task.phrase && row.kind === 'quick' && (row.place || '') === (task.place || '')), list = task.mode === 'khlcnt' ? next.plans : next.tenders;
           // Chỉ tính bản ghi có ĐÚNG từ của câu này: tìm hai từ một lúc thì câu "kè" cũng giữ các hồ chứa, câu có dấu không trả chúng là phải.
           const missed = list.filter((row) => row.by?.includes(first) && !row.by.includes(qi) && says(row)).length;
           step.verdict = judgeSharp({ got: step.got, hits: step.hits, total: step.total, quickTotal: first >= 0 ? job.steps[first].total : null, missed, proven: Boolean(job.sharpProven) });
@@ -246,12 +322,14 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
           if (missed && !step.got) { patch.sharpBroken = true; learnt = { sharpBadAt: now() }; }
         }
         if (task.step === 'links' && !c.code) step.verdict = judgeCodeReply({ control: task.control, controlSeen: step.controlSeen, hits: step.hits, got: step.got, announced: next.plans.some((plan) => plan.unannounced === false && asked.has(plan.planNo)) });
+        // Hỏi theo mã chủ đầu tư mà không bản ghi nào của các đơn vị đó: e-GP không lọc theo cách này.
+        if (task.step === 'owners') step.verdict = step.got && !step.controlSeen ? 'broken' : 'ok';
         patch.failures = lost ? Number(job.failures || 0) + 1 : 0;
         if (job.failedStyle && !lost) { patch.failedStyle = ''; learnt = { ...learnt, failed: job.failedStyle }; }
         if (!payload.cancelled) extend(patch, next);
       }
       // Đếm dự án phải gom lại cả danh sách: chỉ làm khi xong một bước; màn hình tự đếm trên dữ liệu nó vừa nhận.
-      if (payload.done || !patch.counts) patch.counts = counted(patch, next);
+      if ((payload.done || !patch.counts) && !c.follow) patch.counts = counted(patch, next);
       const saved = names?.length ? rememberPlanNames((await store.get({ planNames: {} })).planNames, names) : null;
       await store.set({ [DATA]: next, ...(saved ? { planNames: saved } : {}) });
       await save({ [KEY]: patch });
@@ -265,8 +343,14 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
 
   /** Đưa các gói đang mời thầu vừa thấy vào kho (để mở hồ sơ, theo dõi). Không báo động, không nhắn Telegram: người dùng đang ngồi xem. */
   async function keepOpen(id) {
+    const { [KEY]: current } = await store.get({ [KEY]: null });
+    if (current?.id === id && current.criteria?.follow) { await settleFollow(id); return; }
+    // Gói đang theo dõi mà lượt tìm này vừa gặp: ghi thành tin.
+    if (follows) { const { data } = await read(); if (data?.id === id) await follows.learn(data.tenders.filter((row) => row.source !== 'kho')).catch(() => 0); }
     const rows = [...(openFound.get(id)?.values() || [])];
     openFound.delete(id); while (openFound.size > 3) openFound.delete(openFound.keys().next().value);
+    const owners = [...(ownersFound.get(id)?.values() || [])].filter(Boolean); ownersFound.delete(id); while (ownersFound.size > 3) ownersFound.delete(ownersFound.keys().next().value);
+    if (owners.length) await learnOwners(owners).catch(() => {});
     if (rows.length && !(await ingestTenders(rows).then(() => true, () => false))) return;
     await withLock(async () => { const { job, data } = await read(); if (job?.id !== id || job.kept) return; const counts = data ? counted(job, data) : job.counts;
       await save({ [KEY]: { ...job, kept: true, counts, ...(job.cancelled && data && (data.plans.length || data.tenders.length) ? { message: `Đã dừng: giữ lại ${tally(counts)}` } : {}) } }); });
@@ -301,27 +385,66 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     await withLock(async () => {
       const { job, data } = await read();
       if (!job || job.id !== id || job.status !== 'RUNNING') return;
-      const counts = data ? counted(job, data) : job.counts, qi = Number(job.qi) || 0, steps = closeSteps(job.steps, { failedAt: failed ? qi : -1 }), left = uncovered({ ...job, steps }), partial = Boolean(job.partial || failed || left.length);
-      const any = Boolean(data && (data.plans.length || data.tenders.length)) || steps.some((row) => row.status === 'OK');
-      await save({ [KEY]: { ...job, steps, counts, partial, uncovered: left, status: failed && !any ? 'ERROR' : partial ? 'PARTIAL' : 'SUCCESS', finishedAt: new Date(now()).toISOString(), problem: String(problem || '').slice(0, 800),
+      // Danh mục xã vừa về sau khi đã nhận kết quả: xét lại các gói chưa rõ tỉnh.
+      if (data && wards.id === id && wards.names?.size && data.tenders.some((row) => row.place === 'unknown')) {
+        const wanted = [...splitProvinceNames(job.criteria.province), ...(job.criteria.former || [])];
+        data.tenders = data.tenders.map((row) => (row.place === 'unknown' ? { ...row, place: placeOfResult(row, { wanted, wards: wards.names }).place || 'unknown' } : row));
+        await store.set({ [DATA]: data });
+      }
+      const counts = data && !job.criteria.follow ? counted(job, data) : job.counts, qi = Number(job.qi) || 0, steps = closeSteps(job.steps, { failedAt: failed ? qi : -1 }), left = uncovered({ ...job, steps }), partial = Boolean(job.partial || failed || left.length);
+      const any = Boolean(data && (data.plans.length || data.tenders.length)) || steps.some((row) => row.status === 'OK'), hints = job.results && data ? await hintsFor(job, data, counts) : [];
+      await save({ [KEY]: { ...job, steps, counts, partial, uncovered: left, ...(hints.length ? { hints } : {}), status: failed && !any ? 'ERROR' : partial ? 'PARTIAL' : 'SUCCESS', finishedAt: new Date(now()).toISOString(), problem: String(problem || '').slice(0, 800),
         message: failed && !any ? String(problem).slice(0, 800) : tally(counts) } });
     });
     await clearAlarm(id);
     await keepOpen(id);
   }
-  const tally = (counts) => `${counts?.projects || 0} dự án · ${counts?.plans || 0} kế hoạch · ${counts?.tenders || 0} gói mời thầu.`;
+  const tally = (counts) => (counts?.packages ? `${counts.packages.all} gói thầu: ${counts.packages.chua} chưa mở, ${counts.packages.da} đã mở${counts.packages.stages?.KNOWN ? `, ${counts.packages.stages.KNOWN} chưa rõ` : ''} · ${counts.projects || 0} dự án.` : `${counts?.projects || 0} dự án · ${counts?.plans || 0} kế hoạch · ${counts?.tenders || 0} gói mời thầu.`);
+  /** "Có phải anh tìm…": ít kết quả đúng mà cụm có tên riêng thì so với những tên máy đã gặp (tên dự án, tên gói, tên chủ đầu tư). Chỉ gợi ý, không tự đổi. */
+  async function hintsFor(job, data, counts) {
+    const { phrases = [], code, notice } = job.criteria;
+    if (code || notice || !phrases.some(isNamed) || (counts?.packages?.sure ?? counts?.projects ?? 0) >= 3) return [];
+    const { planNames, tenders } = await store.get({ planNames: {}, tenders: [] });
+    const vocabulary = gatherNames([...Object.values(planNames || {}), ...(tenders || []).flatMap((t) => [t.bidName, t.projectName, t.investorName]), ...data.plans.flatMap((plan) => [plan.name, plan.project, plan.investor, plan.location]), ...data.tenders.flatMap((t) => [t.name, t.investor]), ...data.dropped.flatMap((row) => [row.name, row.project, row.investor])].filter(Boolean));
+    return [...new Set(phrases.flatMap((phrase) => nearNames(phrase, vocabulary)))].slice(0, 4);
+  }
   /** Người dùng bấm Dừng, hoặc tab e-GP bị đóng: phần cần ghi thêm vào sổ. Phần đã lấy được vẫn giữ và vẫn xem được. */
   const stopped = (job) => ({ steps: closeSteps(job.steps, { stopped: true }), uncovered: uncovered({ ...job, steps: closeSteps(job.steps, { stopped: true }) }), message: `Đã dừng: giữ lại ${tally(job.counts)}` });
 
   /** Trạng thái cho màn hình. Gửi lại dữ liệu chỉ khi sổ điều khiển đã đổi (mỗi lần lưu có một mã `_viewRevision` mới). */
   async function reply(payload = {}) {
-    const { discover: job } = await store.get({ [KEY]: null });
+    let { discover: job } = await store.get({ [KEY]: null });
+    // Lượt kiểm tra gói theo dõi đã xong mà chưa kịp trả lại kết quả cũ (trình duyệt tắt giữa chừng): làm nốt.
+    if (job?.criteria?.follow && job.status !== 'RUNNING') { await settleFollow(job.id); ({ discover: job } = await store.get({ [KEY]: null })); }
     const revision = job ? job._viewRevision || job.id : 'empty';
     if (payload.revision === revision) return { ok: true, unchanged: true, revision };
     if (!job) return { ok: true, job: null, data: null, revision };
-    const { data } = await read(), { queryBatch, receivedPages, queryKeys, batchReceipts, finalPageReceipt, ...view } = job;
-    return { ok: true, job: { ...view, tasks: queryBatch.length }, data, revision };
+    const { data } = await read(), { queryBatch, receivedPages, queryKeys, batchReceipts, finalPageReceipt, owners, ...view } = job;
+    return { ok: true, job: { ...view, tasks: queryBatch.length, ownersKnown: owners?.length || 0 }, data, revision };
   }
-  async function clear() { await store.set({ [DATA]: null }); await save({ [KEY]: null }); return { ok: true }; }
-  return { start, ingestPage, done, finish, stopped, keepOpen, reply, clear, stepLabel: (step) => STEP_LABEL[step] || step };
+  /* Gợi ý khi đang gõ: tên dự án, tên gói máy đã gặp. Gom một lần rồi dùng lại trong một phút, vì mỗi phím gõ là một lần hỏi. */
+  let nameList = { at: 0, rows: [] };
+  async function namesKnown() {
+    if (now() - nameList.at < 60_000 && nameList.rows.length) return nameList.rows;
+    const { planNames, tenders, discoverData } = await store.get({ planNames: {}, tenders: [], [DATA]: null }), seen = new Map();
+    const add = (name, sub) => { const text = cleanText(name); if (text.length < 8 || isVagueTitle(text)) return; const key = nameKey(text), had = seen.get(key); if (had) { had.count++; if (!had.sub && sub) had.sub = sub; } else seen.set(key, { text, sub: sub || '', count: 1 }); };
+    for (const plan of discoverData?.plans || []) add(plan.project || plan.topic, plan.investor);
+    for (const t of [...(discoverData?.tenders || []).map((row) => [row.name, row.investor]), ...(tenders || []).slice(0, 4000).flatMap((t) => [[t.projectName, t.investorName], [t.bidName, t.investorName]])]) add(t[0], t[1]);
+    for (const name of Object.values(planNames || {}).reverse()) add(name, '');
+    nameList = { at: now(), rows: [...seen.values()] };
+    return nameList.rows;
+  }
+  async function suggest(payload = {}) {
+    const typed = cleanText(payload.text).slice(0, 200), fixed = fixTyping(typed), text = fixed.text, out = [];
+    if (typed.length < 2) return { ok: true, items: [] };
+    if (fixed.from) out.push({ kind: 'fix', text, sub: 'Đọc lại chữ đã gõ khi bộ gõ tiếng Việt chưa bật' });
+    // Gợi ý từ hai chữ trở lên mới có ích: một chữ "kè" thì ra hàng trăm tên.
+    if (codeIn(text).plan || codeIn(text).notice || wordsOf(text).length < 2) return { ok: true, items: out };
+    const live = compileQuery(text, { live: true }), rows = [];
+    for (const row of await namesKnown()) if (live(row.text)) rows.push({ row, rank: (hasPhrase(row.text, text) ? 0 : 1000) + row.text.length });
+    rows.sort((a, b) => a.rank - b.rank || b.row.count - a.row.count);
+    return { ok: true, items: [...out, ...rows.slice(0, 7).map(({ row }) => ({ kind: 'name', text: row.text, sub: row.sub }))] };
+  }
+  async function clear() { await store.set({ [DATA]: null, [KEPT]: null }); await save({ [KEY]: null }); return { ok: true }; }
+  return { start, ingestPage, done, finish, stopped, keepOpen, reply, clear, suggest, stepLabel: (step) => STEP_LABEL[step] || step };
 }

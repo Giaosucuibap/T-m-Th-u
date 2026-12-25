@@ -302,11 +302,11 @@ giây, số đo thành sai. Ở đây chỉ nối vào trang của tiện ích q
 
 Trên nhân Safari: kịch bản cuối cùng của `safari-app.mjs` ("VÀO TRANG KHÔNG ĐƯỢC TREO…").
 
-## 13. Tìm theo từ gợi ý: dự án → kế hoạch → gói thầu (4.26.0)
+## 13. Tìm theo từ gợi ý: gói thầu, dự án, kế hoạch (4.26.0, 4.28.0)
 
 ```bash
 # cửa sổ 1
-MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log MOCK_CHAOS=autoload,goiy,fillers=700 node tools/test/mock-egp.mjs >> /tmp/mock.log 2>&1
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log MOCK_CHAOS=autoload,goiy,fillers=700,history=1 node tools/test/mock-egp.mjs >> /tmp/mock.log 2>&1
 # cửa sổ 2 (tham số thứ hai là thư mục ảnh, bỏ trống thì không chụp)
 MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/tim-goi-y.mjs "$PWD/GiaoSuCuiBap" /tmp/anh-goi-y
 ```
@@ -319,12 +319,25 @@ hoạch, thông báo mời thầu chỉ ghi "Gói thầu số 04: Thi công xây
 | `fillers=N` | thêm N kế hoạch không liên quan vào tỉnh thử, để từ ngắn ("kè" trùng "Kế hoạch") bị chìm |
 | `accents=1` / `2` / `3` | câu hỏi có dấu: hiểu đúng / trả rỗng / trả như không dấu |
 | `codes=1` / `2` / `3` | câu hỏi theo danh sách mã kế hoạch: hiểu đúng / trả rỗng / bỏ qua bộ lọc, trả mọi thứ |
+| `history=1` | thêm các gói đã trúng từ những năm trước, ở nhiều tỉnh (4.28.0). Bản ghi đã có kết quả **không ghi địa bàn**, đúng như e-GP thật |
+| `owners=1` / `2` | lọc theo mã chủ đầu tư: hiểu đúng / lặng lẽ bỏ qua bộ lọc đó |
 
 Cách đọc ô "từ gợi ý" (quên dấu phẩy, gõ lẫn tên tỉnh, tỉnh cũ, mã IB, "kênh mương" gồm kênh và mương) kiểm ở `tests/go-tu-nhien-426.test.mjs`. Thêm từ gọi rộng hơn thì thêm ở `WIDER`
 trong `GiaoSuCuiBap/lib/trade-words.js`, rồi thêm một dòng vào bảng của bài "cụm nào tìm kèm từ rộng".
 
-Hai câu hỏi đó **chưa có bằng chứng trên e-GP thật**, nên bài đơn vị (`tests/tim-goi-y-426.test.mjs`) thử đủ cả lúc e-GP hiểu lẫn lúc không. Trên nhân Safari: kịch bản
-cuối cùng của `safari-app.mjs` ("TÌM THEO TỪ GỢI Ý…"), lượt iPhone chạy với `accents=2,codes=2`.
+Các cách hỏi đó **chưa có bằng chứng trên e-GP thật**, nên bài đơn vị (`tests/tim-goi-y-426.test.mjs`, `tests/goi-thau-428.test.mjs`) thử đủ cả lúc e-GP hiểu lẫn lúc không. Trên nhân Safari:
+kịch bản "TÌM THEO TỪ GỢI Ý…" của `safari-app.mjs`, lượt iPhone chạy với `accents=2,codes=2`.
+
+Phần thêm ở 4.28.0 kiểm ở đâu:
+
+| Việc | Bài đơn vị | Phần tính toán |
+|---|---|---|
+| Danh sách gói, chia Chưa mở – Đã mở, nhận ra tỉnh của gói đã có kết quả, mặt bằng giá | `tests/goi-thau-428.test.mjs` | `lib/packages.js`, `lib/discover.js` |
+| Nhớ thiếu chữ, sai dấu, quên bộ gõ, gõ kèm giá, năm | `tests/nho-mang-mang-428.test.mjs` | `lib/recall.js`, `lib/typing-fix.js` |
+| Theo dõi gói | `tests/theo-doi-428.test.mjs` | `lib/follow.js`, `lib/runtime-follow.js` |
+| Thẻ gói, gợi ý khi gõ, gửi, Excel, lối vào | `tests/giao-dien-goi-thau-428.test.mjs` | `lib/packages-view.js`, `lib/word-suggest.js`, `lib/send-text.js`, `lib/runtime-export.js` |
+
+Thêm một kiểu câu hỏi e-GP thì phải qua được cổng kiểm trong `page-hook.js`; bài cuối của `tests/goi-thau-428.test.mjs` chạy đúng đoạn mã của cổng đó trên mọi câu mà trang này gửi.
 
 ## 14. Màu sắc và ô từ khoá (4.27.0)
 

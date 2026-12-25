@@ -11,16 +11,20 @@
     <div class="home-id-text"><p id="home-date" class="home-date"></p><h2 id="home-title">Hôm nay có gì cần làm?</h2><p id="home-sub" class="home-sub">Số liệu dưới đây lấy từ dữ liệu đã lưu trên máy này, không gọi e-GP.</p></div>
   </div>
   <section class="card home-hero" aria-labelledby="home-title">
-    <form id="home-search" class="home-search" novalidate aria-label="Tìm dự án và gói thầu">
-      <div class="home-field grow"><label for="keyword">Từ gợi ý</label><input id="keyword" placeholder="Ví dụ: hồ chứa, kè, kênh mương" maxlength="300" autocomplete="off" enterkeyhint="search"></div>
+    <form id="home-search" class="home-search" novalidate aria-label="Tìm gói thầu, dự án">
+      <div class="home-field grow"><label for="keyword">Từ gợi ý</label><input id="keyword" placeholder="VD: hồ chứa, kè suối Đạ Hàm" maxlength="300" autocomplete="off" enterkeyhint="search"></div>
       <div class="home-field"><label for="province">Tỉnh / thành phố</label><input id="province" data-suggest="province" placeholder="Gõ tên tỉnh" autocomplete="off"></div>
       <div class="home-field"><label for="category">Loại gói thầu</label><select id="category"></select></div>
-      <div class="home-actions"><button id="home-discover" class="btn" type="submit" title="Ra dự án, kế hoạch và mọi gói thầu có từ này"><span data-icon="bulb"></span>Tìm dự án</button><button id="home-go" class="btn light" type="submit" title="Chỉ lấy gói đang mời thầu. Để trống ô Từ gợi ý thì xem mọi gói đang mời của tỉnh">Gói đang mời</button></div>
+      <div class="home-actions"><button id="home-discover" class="btn" type="submit" title="Nhớ vài chữ là đủ: ra gói sắp mời, đang mời, đã mở, đã có kết quả"><span data-icon="search"></span>Tìm gói thầu</button><button id="home-go" class="btn light" type="submit" title="Chỉ lấy gói đang mời thầu. Để trống ô Từ gợi ý thì xem mọi gói đang mời của tỉnh">Gói đang mời</button></div>
     </form>
     <div id="home-saved" class="home-saved" hidden><span class="home-saved-label"><span data-icon="bookmark"></span>Tìm kiếm đã lưu</span><div id="home-saved-list" class="home-saved-list"></div></div>
   </section>
   <div id="home-alert" class="notice hidden" role="alert"></div>
   <section id="home-kpis" class="home-kpis" aria-label="Số liệu hôm nay"></section>
+  <section id="home-follow" class="card home-list home-follow" aria-labelledby="follow-title" hidden>
+    <div class="section-label"><span class="label-icon" data-icon="bell"></span><h2 id="follow-title">Đang theo dõi</h2><a class="right" href="discover.html?theo-doi">Mở và kiểm tra</a></div>
+    <div id="home-followed" class="home-rows" aria-live="polite"></div>
+  </section>
   <div class="home-cols">
     <section class="card home-list" aria-labelledby="closing-title">
       <div class="section-label"><span class="label-icon" data-icon="clock"></span><h2 id="closing-title">Sắp đóng thầu</h2><a class="right" href="dashboard.html">Mở kho gói</a></div>
@@ -36,7 +40,7 @@
     <div id="home-hunts" class="home-rows"></div>
   </section>
   <nav class="home-shortcuts" aria-label="Lối tắt">
-    <a href="discover.html" data-mau="vang"><span data-icon="bulb"></span><b>Tìm theo từ gợi ý</b><small>Từ dự án tới gói thầu trong tỉnh</small></a>
+    <a href="discover.html" data-mau="vang"><span data-icon="bulb"></span><b>Tìm theo từ gợi ý</b><small>Gói chưa mở, đã mở, đã có kết quả</small></a>
     <a href="plans.html" data-mau="tim"><span data-icon="plan"></span><b>Kế hoạch lựa chọn nhà thầu</b><small>Gói sắp được mời thầu</small></a>
     <a href="bidopen.html" data-mau="cam"><span data-icon="clock"></span><b>Mở thầu · Chờ kết quả</b><small>Ai đã nộp, giá bao nhiêu</small></a>
     <a href="winners.html" data-mau="la"><span data-icon="trophy"></span><b>Nhà thầu trúng thầu</b><small>Tra theo mã số thuế</small></a>

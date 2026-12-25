@@ -9,6 +9,7 @@ import { createResultView, verifyExportKeys } from './result-view.js';
 import { categoryLabel, normalizeCategory } from './tender-categories.js';
 import { dedupeKhlcnt, isUnreadKhlcntPlan, planPriceFacts, buildKhlcntDetailUrl } from './khlcnt.js';
 import { buildProjects, filterProjects, sortProjects, STAGE_LABEL, TIER_LABEL, STEP_LABEL, phrasesText } from './discover.js';
+import { buildPackages, filterPackages, sortPackages, awardInsight, stateText, INSIGHT_MIN, SIDE_LABEL, PACK_LABEL } from './packages.js';
 import { compileKeyword } from './keyword-any.js';
 
 const countValue=value=>value!==null&&value!==undefined&&value!==''&&typeof value!=='boolean'&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
@@ -704,11 +705,18 @@ async function exportPlansCsv(payload={}){
 async function exportDiscoverXlsx(view={}){
   const {discover:job,discoverData:data}=await chrome.storage.local.get({discover:null,discoverData:null});
   if(!job||data?.id!==job.id)throw new Error('Chưa có kết quả tìm theo từ gợi ý để xuất.');
-  const c=job.criteria||{},text=String(view.text||'').trim();
-  const projects=sortProjects(filterProjects(buildProjects(data,c,Date.now()),{stage:view.stage||'',minPrice:Number(view.minPrice)||0,matches:text?compileKeyword(text,{live:true}):null}),view.sort||'relevance');
+  const c=job.criteria||{},text=String(view.text||'').trim(),matches=text?compileKeyword(text,{live:true}):null,all=buildProjects(data,c,Date.now());
+  const fit=({relevance:r})=>r.tier===1?`Gần đúng (theo “${r.phrase}”)${r.missing?.length?`, thiếu chữ ${r.missing.slice(0,3).map(word=>`“${word}”`).join(', ')}`:''}`:r.accents?`Khác dấu: e-GP ghi “${r.accents}”`:r.aside?`Có nhắc tới “${r.phrase}” trong tên`:TIER_LABEL[r.tier]||'';
+  // Cùng căn cứ với các câu báo trên màn hình: câu không dấu đọc dở mà câu đúng dấu đã lấy đủ thì KHÔNG phải là thiếu.
+  const named=step=>`${STEP_LABEL[step.step]||step.step}${step.phrase?` “${step.phrase}”`:''}`;
+  const steps=[...new Set([...(job.uncovered||[]).map(named),...(job.steps||[]).filter(step=>['FAIL','PART','STOP','SKIP'].includes(step.status)&&step.kind!=='sharp').map(named)])];
+  const coverage=job.partial||steps.length?`Lượt tìm chưa lấy hết: ${steps.join('; ')||job.problem||'e-GP trả thiếu trang'}. Không dùng số dòng làm tổng số trên e-GP.`:'Đã đi hết các bước tìm.';
+  const where=`tìm theo ${c.notice||c.code?`mã ${c.notice||c.code}`:phrasesText(c)}${c.province?` ở ${c.province}`:' trên cả nước'}`,file=kind=>`GiaoSuCuiBap/${kind}-${safeFilename((c.words||'').slice(0,60)||'goi-y')}-${stamp()}.xlsx`;
+  const fromStore='Dòng có nguồn “Kho trên máy” là gói đã lưu từ lần tìm trước, chưa hỏi lại e-GP trong lượt này.';
+  if(view.mode==='goi')return exportPackages({all,c,view,matches,fit,coverage,where,file,fromStore,job});
+  const projects=sortProjects(filterProjects(view.project?all.filter(project=>project.id===view.project):all,{stage:view.stage||'',minPrice:Number(view.minPrice)||0,matches}),view.sort||'relevance');
   if(!projects.length)throw new Error('Chưa có dự án nào để xuất.');
   const rows=[],summary=[];
-  const fit=project=>project.relevance.tier===1?`Gần đúng (theo “${project.relevance.phrase}”)`:project.relevance.aside?`Có nhắc tới “${project.relevance.phrase}” trong tên`:TIER_LABEL[project.relevance.tier]||'';
   for(const project of projects){
     const base={project:project.named?project.name:'Chưa rõ tên dự án',fit:fit(project),investorName:project.investor,location:project.location};
     const tenderCells=t=>({stage:STAGE_LABEL[t.stage]||'',notifyNo:t.notifyNo,packagePrice:numOrNull(t.price),publicDate:t.publicDate,closeDate:t.closeDate,winner:t.winner||'',winningPrice:numOrNull(t.winningPrice),
@@ -723,11 +731,8 @@ async function exportDiscoverXlsx(view={}){
     for(const tender of project.loose||[])rows.push({...base,planNo:tender.planNo||'',planName:'',packageName:tender.name,...tenderCells(tender)});
     summary.push({...base,stage:STAGE_LABEL[project.stage]||'',plans:project.plans.length,tenders:project.tenders.length,total:numOrNull(project.total),maxPrice:numOrNull(project.maxPrice),investTotal:numOrNull(project.investTotal),closing:project.closing,date:project.date});
   }
-  // Cùng căn cứ với các câu báo trên màn hình: câu không dấu đọc dở mà câu đúng dấu đã lấy đủ thì KHÔNG phải là thiếu.
-  const named=step=>`${STEP_LABEL[step.step]||step.step}${step.phrase?` “${step.phrase}”`:''}`;
-  const steps=[...new Set([...(job.uncovered||[]).map(named),...(job.steps||[]).filter(step=>['FAIL','PART','STOP','SKIP'].includes(step.status)&&step.kind!=='sharp').map(named)])];
   const links=(job.steps||[]).filter(step=>step.step==='links'),unsure=(job.codesFailed||job.codesBroken||links.some(step=>step.verdict&&step.verdict!=='ok'))&&!(job.steps||[]).some(step=>step.step==='area'&&step.status==='OK'&&!step.capped);
-  return exportWorkbook(`GiaoSuCuiBap/Tim-theo-tu-${safeFilename((c.words||'').slice(0,60)||'goi-y')}-${stamp()}.xlsx`,{
+  return exportWorkbook(file('Tim-theo-tu'),{
     sheets:[{sheetName:'Dự án và gói thầu',columns:[
       {header:'Dự án',key:'project',width:48,emphasis:'bold'},{header:'Mức liên quan',key:'fit',width:26},{header:'Giai đoạn',key:'stage',width:24},{header:'Tên gói thầu',key:'packageName',width:48},
       {header:'Giá gói thầu',key:'packagePrice',type:'money',width:20},{header:'Hạn nộp hồ sơ',key:'closeDate',type:'datetime',width:22},{header:'Mã TBMT',key:'notifyNo',width:18},{header:'Mã KHLCNT',key:'planNo',width:20},
@@ -737,11 +742,47 @@ async function exportDiscoverXlsx(view={}){
       {header:'Dự án',key:'project',width:52,emphasis:'bold'},{header:'Mức liên quan',key:'fit',width:28},{header:'Giai đoạn',key:'stage',width:26},{header:'Chủ đầu tư',key:'investorName',width:40},{header:'Địa điểm',key:'location',width:30},
       {header:'Số kế hoạch',key:'plans',type:'number',width:13},{header:'Số gói mời thầu',key:'tenders',type:'number',width:16},{header:'Tổng giá các gói theo kế hoạch',key:'total',type:'money',width:24},{header:'Gói lớn nhất',key:'maxPrice',type:'money',width:20},
       {header:'Tổng mức đầu tư',key:'investTotal',type:'money',width:20},{header:'Hạn nộp gần nhất',key:'closing',type:'datetime',width:22},{header:'Ngày gần nhất',key:'date',type:'datetime',width:22}],rows:summary}],
-    exportInfo:{scope:`${projects.length} dự án, ${rows.length} dòng gói thầu tìm theo ${c.notice||c.code?`mã ${c.notice||c.code}`:phrasesText(c)}${c.province?` ở ${c.province}`:' trên cả nước'}.`,
-      coverage:job.partial||steps.length?`Lượt tìm chưa lấy hết: ${steps.join('; ')||job.problem||'e-GP trả thiếu trang'}. Không dùng số dòng làm tổng số trên e-GP.`:'Đã đi hết các bước tìm.',
+    exportInfo:{scope:`${projects.length} dự án, ${rows.length} dòng gói thầu ${where}.`,
+      coverage,
       notes:['Trong kế hoạch có nhiều gói, e-GP không ghi giá của đúng từng gói ở danh sách: cột Giá gói thầu để trống cho tới khi gói có thông báo mời thầu.',
         ...(unsure?['e-GP chưa trả lời chắc chắn câu hỏi theo mã kế hoạch: dòng ghi “Chưa thấy thông báo mời thầu” KHÔNG có nghĩa là gói chưa mời thầu.']:[]),
-        ...(rows.some(row=>row.source==='Kho trên máy')?['Dòng có nguồn “Kho trên máy” là gói đã lưu từ lần tìm trước, chưa hỏi lại e-GP trong lượt này.']:[])]}
+        ...(rows.some(row=>row.source==='Kho trên máy')?[fromStore]:[])]}
+  });
+}
+/** Chế độ "Gói thầu" (4.28.0): mỗi gói một dòng, đúng thứ tự và đúng bộ lọc đang chọn trên màn hình; trang sau là mặt bằng giá trúng thầu. */
+async function exportPackages({all,c,view,matches,fit,coverage,where,file,fromStore,job}){
+  const by=view.sort||'relevance',order=['chua','da',''],list=sortPackages(filterPackages(buildPackages(all,c),{...view,matches}),by);
+  // Màn hình đang chia hai nhóm thì tệp cũng để nhóm Chưa mở thầu trước.
+  const packs=!view.side&&!view.stage&&by==='relevance'?order.flatMap(side=>list.filter(pack=>pack.side===side)):list;
+  if(!packs.length)throw new Error('Chưa có gói thầu nào để xuất.');
+  const priceNote=pack=>pack.price===null?'e-GP chưa ghi giá của đúng gói này':pack.priceHow==='max'?'Giá gói lớn nhất trong kế hoạch, chưa chắc là của gói này':pack.priceHow==='left'?'Suy từ danh sách giá của kế hoạch':'';
+  const place=pack=>[pack.location,pack.unknownPlace?'Chưa rõ tỉnh':pack.guessPlace?'Đúng tỉnh, theo tên chủ đầu tư':''].filter(Boolean).join(' · ');
+  const rows=packs.map(pack=>({side:SIDE_LABEL[pack.side]||'Chưa rõ',stage:PACK_LABEL[pack.stage],packageName:pack.name,project:pack.project,packagePrice:numOrNull(pack.price),priceNote:priceNote(pack),closeDate:pack.closeDate||'',state:stateText(pack),
+    winner:pack.winner,winningPrice:numOrNull(pack.winningPrice),cut:pack.cut,bidders:pack.bidders>0?pack.bidders:null,awardDate:pack.stage==='DONE'?pack.awardDate||'':'',investorName:pack.investor,location:place(pack),notifyNo:pack.notifyNo,planNo:pack.planNo?`${pack.planNo}${pack.planVersion?`-${pack.planVersion}`:''}`:'',
+    publicDate:pack.publicDate||'',decisionDate:pack.decisionDate||'',fit:fit(pack),source:pack.fromStore?'Kho trên máy':'e-GP',detailUrl:pack.url||(pack.planSource?buildKhlcntDetailUrl({id:pack.planSource,planNo:pack.planNo}):'')}));
+  const insight=awardInsight(packs),count=side=>packs.filter(pack=>pack.side===side).length,facts=[];
+  const fact=(label,value,note='',valueType='auto')=>facts.push({label,value,note,valueType});
+  fact('Gói chưa mở thầu',count('chua'),'Sắp mời thầu và đang mời thầu.');fact('Gói đã mở thầu',count('da'),'Chờ kết quả, đã có kết quả và huỷ thầu.');
+  if(count(''))fact('Gói chưa rõ đã mời chưa',count(''),'Có trong kế hoạch, chưa thấy thông báo mời thầu; e-GP không ghi kế hoạch còn gói chưa mời.');
+  fact('Gói đã có kết quả, đủ giá để so',insight.priced,`Trong ${insight.done} gói đã có kết quả. Gói thiếu giá gói hoặc giá trúng thì không tính.`);
+  if(insight.median!==null){fact('Mức giảm giá ở giữa',insight.median,'Một nửa số gói giảm ít hơn, một nửa giảm nhiều hơn mức này.','percent');fact('Một nửa số gói giảm từ',insight.low,'','percent');fact('… đến',insight.high,'','percent');}
+  else if(insight.priced)fact('Mức giảm giá thường gặp','Chưa tính',`Cần từ ${INSIGHT_MIN} gói đủ giá trở lên.`);
+  if(insight.most!==null)fact('Gói giảm nhiều nhất',insight.most,'','percent');
+  insight.winners.forEach((row,i)=>fact(`Trúng nhiều nhất · ${i+1}`,row.name,`${row.count} gói trong danh sách này. Liên danh ghi bằng tên chung thì không xếp hạng.`));
+  return exportWorkbook(file('Tim-goi-thau'),{
+    sheets:[{sheetName:'Danh sách gói thầu',columns:[
+      {header:'Nhóm',key:'side',width:18},{header:'Tình trạng',key:'stage',width:20,emphasis:'bold'},{header:'Tên gói thầu',key:'packageName',width:50},{header:'Dự án, công trình',key:'project',width:46},
+      {header:'Giá gói thầu',key:'packagePrice',type:'money',width:20},{header:'Hạn nộp hồ sơ',key:'closeDate',type:'datetime',width:22},{header:'Nhà thầu trúng',key:'winner',width:38},{header:'Giá trúng thầu',key:'winningPrice',type:'money',width:20},
+      {header:'Giảm giá',key:'cut',type:'percent',width:14},{header:'Số nhà thầu dự',key:'bidders',type:'number',width:13},{header:'Ngày có kết quả',key:'awardDate',type:'datetime',width:22},{header:'Chủ đầu tư',key:'investorName',width:40},{header:'Địa điểm',key:'location',width:34},
+      {header:'Mã TBMT',key:'notifyNo',width:18},{header:'Mã KHLCNT',key:'planNo',width:20},{header:'Ngày đăng TBMT',key:'publicDate',type:'datetime',width:22},{header:'Ngày phê duyệt KHLCNT',key:'decisionDate',type:'datetime',width:22},{header:'Mức liên quan',key:'fit',width:32},
+      {header:'Tóm tắt tình trạng',key:'state',type:'note',width:52},{header:'Ghi chú về giá',key:'priceNote',type:'note',width:36},{header:'Nguồn',key:'source',width:14},{header:'Link e-GP',key:'detailUrl',type:'url',urlLabel:'Mở e-GP',width:16}],rows},
+    {sheetName:'Mặt bằng giá trúng',columns:[{header:'Chỉ tiêu',key:'label',width:38,emphasis:'bold'},{header:'Giá trị',key:'value',typeKey:'valueType',width:46},{header:'Diễn giải',key:'note',type:'note',width:66}],rows:facts}],
+    exportInfo:{scope:`${packs.length} gói thầu ${where}${view.side?`, chỉ nhóm ${SIDE_LABEL[view.side]}`:''}${view.stage?`, chỉ gói ${PACK_LABEL[view.stage]}`:''}.`,coverage,
+      notes:['Mức giảm giá chỉ tính trên các gói trong tệp này, không phải của cả thị trường.',
+        ...(c.results===false?['Lượt này chỉ hỏi gói chưa mở thầu: tệp không có các gói đã có kết quả.']:[]),
+        ...(packs.some(pack=>pack.stage==='KNOWN')?['Dòng “Chưa rõ đã mời chưa”: chưa thấy thông báo mời thầu trong lượt tìm, KHÔNG có nghĩa là gói chưa mời thầu.']:[]),
+        ...(packs.some(pack=>pack.unknownPlace)?['Dòng “Chưa rõ tỉnh”: bản ghi kết quả của e-GP không ghi địa bàn và máy chưa gặp chủ đầu tư đó ở tỉnh nào. Mở e-GP để xác nhận.']:[]),
+        ...(rows.some(row=>row.source==='Kho trên máy')?[fromStore]:[])]}
   });
 }
 return {exportCsv,exportMobileReport,exportBackup,backupObject,exportWinnersCsv,exportBidOpenCsv,exportProfileXlsx,exportInvestorXlsx,exportAreaXlsx,exportPlansCsv,exportDiscoverXlsx};

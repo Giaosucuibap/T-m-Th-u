@@ -159,6 +159,8 @@ export function pagedList({ host, nav, tools = null, size, noun = 'mục', row, 
     },
     /** Dựng lại trang đang xem (nội dung mục phụ thuộc trạng thái bên ngoài, ví dụ nút bị khoá khi đang chạy). */
     repaint() { hay = new Map(); parsed = null; paint(); },
+    /** Cất danh sách đi khi trang đổi cách xem. Xoá thẳng phần HTML bên ngoài mô-đun này thì lần đặt sau, nếu lại trống, câu "không có mục nào" không hiện ra nữa. */
+    clear() { id = undefined; items = []; view = []; last = null; page = 1; hay = new Map(); parsed = null; host.innerHTML = ''; if (host.dataset) delete host.dataset.empty; paintNav({ page: 1, pages: 1, from: 0, to: 0, total: 0 }); },
     go, filter,
     get page() { return page; },
     get visible() { const at = pageOf(view.length, page, size); return view.slice(at.from, at.to); }

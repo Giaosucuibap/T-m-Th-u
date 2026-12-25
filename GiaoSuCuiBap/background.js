@@ -67,6 +67,8 @@ import {EGP_SEARCH_PAGE,PAGE_SIZE,normalizeTaxCodeForEgp,normalizeKqlcntRecord,e
 import {buildBbmtQuery,bbmtDateRange,bbmtInDateRange,bbmtStamp,bbmtReadState,bbmtReadStateOf,READ_STATE,normalizeBbmtPackage,normalizeBidderTable,findBidder,notifyNoFromUrl,summarizeBidOpenings,STEPS_DECIDED,sameBbmtDetailPage} from './lib/bbmt.js';
 import {normalizeKhlcntPlan,restoreLegacyKhlcntView,applyKhlcntPackageDetail,listPriceTrusted,needsKhlcntPackageDetails,isUnreadKhlcntPlan,dedupeKhlcnt,summarizeKhlcnt,auditPlans,buildKhlcntQuery,filterPlansByArea,filterPlansByCategory,filterPlansByLocalCriteria,khlcntDateRange,khlcntInDateRange,khlcntStamp,classifyPlansByCriteria} from './lib/khlcnt.js';
 import {createDiscoverRuntime,rememberPlanNames} from './lib/runtime-discover.js';
+import {createFollowRuntime} from './lib/runtime-follow.js';
+import {wardCore} from './lib/province-names.js';
 import {normalizeCategory,categoryLabel,matchesTenderCategory,isUnknownCategory} from './lib/tender-categories.js';
 import {fetchProvinces,fetchWards,fetchAllAreas,currentProvinceNames,legacyProvinceNames,wardNamesForProvince,provinceCodesByName,wardCodesByName} from './lib/areas.js';
 import {buildXlsx,xlsxDataUrl,XLSX_MIME} from './lib/xlsx.js';
@@ -134,9 +136,9 @@ if(chrome.storage.local.setAccessLevel){
 
 async function getState(){
   const data=await appStorage.get({
-    [SAVED_SEARCHES]:[],[KEYS.settings]:DEFAULT_SETTINGS,[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.template]:null,[KEYS.templates]:[],[KEYS.lastTemplate]:null,[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.bidOpenScan]:null,[KEYS.planLookup]:null,[KEYS.telegramLog]:[],[KEYS.observations]:[],[KEYS.areaScan]:null,[KEYS.attachments]:{},[KEYS.investorScan]:null,[KEYS.endpointMap]:[],[KEYS.hunts]:[],[KEYS.watchedInvestors]:[],[KEYS.deadlineAlerts]:{},[KEYS.schemaHealth]:null,[KEYS.checklists]:{},[KEYS.pastContracts]:[],[KEYS.amendmentLog]:[],[KEYS.domRegression]:null,[KEYS.auditLog]:[],[KEYS.domSnapshots]:[],[KEYS.areas]:null,[KEYS.watchedRivals]:[],[KEYS.rivalWatch]:null,[KEYS.hsmtReads]:{},liveCanary:null,canaryConfig:null
+    [SAVED_SEARCHES]:[],[KEYS.settings]:DEFAULT_SETTINGS,[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.template]:null,[KEYS.templates]:[],[KEYS.lastTemplate]:null,[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.bidOpenScan]:null,[KEYS.planLookup]:null,[KEYS.telegramLog]:[],[KEYS.observations]:[],[KEYS.areaScan]:null,[KEYS.attachments]:{},[KEYS.investorScan]:null,[KEYS.endpointMap]:[],[KEYS.hunts]:[],[KEYS.watchedInvestors]:[],[KEYS.deadlineAlerts]:{},[KEYS.schemaHealth]:null,[KEYS.checklists]:{},[KEYS.pastContracts]:[],[KEYS.amendmentLog]:[],[KEYS.domRegression]:null,[KEYS.auditLog]:[],[KEYS.domSnapshots]:[],[KEYS.areas]:null,[KEYS.watchedRivals]:[],[KEYS.rivalWatch]:null,[KEYS.hsmtReads]:{},follows:[],liveCanary:null,canaryConfig:null
   });
-  const state={liveCanary:data.liveCanary||null,canaryConfig:data.canaryConfig||{},savedSearches:safeSavedSearches(data[SAVED_SEARCHES]),settings:{...DEFAULT_SETTINGS,...data[KEYS.settings]},tenders:data[KEYS.tenders]||[],runs:data[KEYS.runs]||[],template:data[KEYS.template]||null,templates:data[KEYS.templates]||[],lastTemplate:data[KEYS.lastTemplate]||null,activeRun:data[KEYS.activeRun]||null,participations:data[KEYS.participations]||[],winnerLookup:data[KEYS.winnerLookup]||null,winnerCache:data[KEYS.winnerCache]||{},bidOpenScan:data[KEYS.bidOpenScan]||null,planLookup:data[KEYS.planLookup]||null,telegramLog:data[KEYS.telegramLog]||[],observations:data[KEYS.observations]||[],areaScan:data[KEYS.areaScan]||null,attachments:data[KEYS.attachments]||{},investorScan:data[KEYS.investorScan]||null,endpointMap:data[KEYS.endpointMap]||[],hunts:safeHunts(data[KEYS.hunts]),watchedInvestors:safeWatches(data[KEYS.watchedInvestors]),deadlineAlerts:data[KEYS.deadlineAlerts]&&typeof data[KEYS.deadlineAlerts]==='object'?data[KEYS.deadlineAlerts]:{},schemaHealth:data[KEYS.schemaHealth]||null,checklists:data[KEYS.checklists]&&typeof data[KEYS.checklists]==='object'?data[KEYS.checklists]:{},pastContracts:safeContracts(data[KEYS.pastContracts]),amendmentLog:Array.isArray(data[KEYS.amendmentLog])?data[KEYS.amendmentLog].slice(0,500):[],domRegression:data[KEYS.domRegression]||null,auditLog:Array.isArray(data[KEYS.auditLog])?data[KEYS.auditLog].slice(0,800):[],domSnapshots:Array.isArray(data[KEYS.domSnapshots])?data[KEYS.domSnapshots].slice(0,8):[],areas:data[KEYS.areas]||null,watchedRivals:safeRivalWatches(data[KEYS.watchedRivals]),rivalWatch:data[KEYS.rivalWatch]||null,hsmtReads:data[KEYS.hsmtReads]&&typeof data[KEYS.hsmtReads]==='object'?data[KEYS.hsmtReads]:{}};
+  const state={liveCanary:data.liveCanary||null,canaryConfig:data.canaryConfig||{},follows:data.follows||[],savedSearches:safeSavedSearches(data[SAVED_SEARCHES]),settings:{...DEFAULT_SETTINGS,...data[KEYS.settings]},tenders:data[KEYS.tenders]||[],runs:data[KEYS.runs]||[],template:data[KEYS.template]||null,templates:data[KEYS.templates]||[],lastTemplate:data[KEYS.lastTemplate]||null,activeRun:data[KEYS.activeRun]||null,participations:data[KEYS.participations]||[],winnerLookup:data[KEYS.winnerLookup]||null,winnerCache:data[KEYS.winnerCache]||{},bidOpenScan:data[KEYS.bidOpenScan]||null,planLookup:data[KEYS.planLookup]||null,telegramLog:data[KEYS.telegramLog]||[],observations:data[KEYS.observations]||[],areaScan:data[KEYS.areaScan]||null,attachments:data[KEYS.attachments]||{},investorScan:data[KEYS.investorScan]||null,endpointMap:data[KEYS.endpointMap]||[],hunts:safeHunts(data[KEYS.hunts]),watchedInvestors:safeWatches(data[KEYS.watchedInvestors]),deadlineAlerts:data[KEYS.deadlineAlerts]&&typeof data[KEYS.deadlineAlerts]==='object'?data[KEYS.deadlineAlerts]:{},schemaHealth:data[KEYS.schemaHealth]||null,checklists:data[KEYS.checklists]&&typeof data[KEYS.checklists]==='object'?data[KEYS.checklists]:{},pastContracts:safeContracts(data[KEYS.pastContracts]),amendmentLog:Array.isArray(data[KEYS.amendmentLog])?data[KEYS.amendmentLog].slice(0,500):[],domRegression:data[KEYS.domRegression]||null,auditLog:Array.isArray(data[KEYS.auditLog])?data[KEYS.auditLog].slice(0,800):[],domSnapshots:Array.isArray(data[KEYS.domSnapshots])?data[KEYS.domSnapshots].slice(0,8):[],areas:data[KEYS.areas]||null,watchedRivals:safeRivalWatches(data[KEYS.watchedRivals]),rivalWatch:data[KEYS.rivalWatch]||null,hsmtReads:data[KEYS.hsmtReads]&&typeof data[KEYS.hsmtReads]==='object'?data[KEYS.hsmtReads]:{}};
   for(const key of ['winnerLookup','areaScan','investorScan'])state[key]=restoreLookupAwardView(state[key],key,state.areas);
   state.planLookup=restoreLegacyKhlcntView(state.planLookup,state.areas);
   return state;
@@ -254,6 +256,8 @@ async function save(partial){
   await appStorage.set(partial);
   // Directory failure cannot roll back a successfully saved procurement result.
   await directoryRuntime.observe(partial).catch(error=>console.warn('Không cập nhật được gợi ý chủ đầu tư:',error.message));
+  // Đối chiếu với các gói đang theo dõi (4.28.0). Tự xếp hàng sau giao dịch này, không chờ và không làm hỏng việc lưu.
+  if(partial[KEYS.tenders]||partial.winnerLookup||partial.areaScan||partial.investorScan)void Promise.resolve().then(()=>followRuntime.observe(partial)).catch(()=>{});
   // Do not acquire storageQueue recursively from an ingest/save transaction.
   if((partial.liveCanary?.status==='RED'||partial.schemaHealth?.status==='RED'))void Promise.resolve().then(()=>stopScansForSchema()).catch(()=>{});
 }
@@ -3844,10 +3848,14 @@ const ingestRuntime=createIngestRuntime({getState:(...args)=>getState(...args),s
 const huntRuntime=createHuntRuntime({getState:(...args)=>getState(...args),save:(...args)=>save(...args),escapeHtml:(...args)=>escapeHtml(...args),sendTelegram:(...args)=>sendTelegram(...args),nextDailyTime:(...args)=>nextDailyTime(...args),startPlanLookup:(...args)=>startPlanLookup(...args),startTbmtSearch:(...args)=>startTbmtSearch(...args),KEYS,HUNT_RETRY_PREFIX,withLock,chrome});
 const searchStateRuntime=createSearchStateRuntime({storage:appStorage});
 /* Tìm theo từ gợi ý (4.26.0): dự án → kế hoạch → gói thầu trong một tỉnh. */
-const discoverRuntime=createDiscoverRuntime({store:appStorage,local:chrome.storage.local,withLock,save:(...a)=>save(...a),claim:claimLookupJob,acquire:active=>ensureEgpSearchTab(active),
+const followRuntime=createFollowRuntime({store:appStorage,withLock});
+const discoverRuntime=createDiscoverRuntime({follows:followRuntime,store:appStorage,local:chrome.storage.local,withLock,save:(...a)=>save(...a),claim:claimLookupJob,acquire:active=>ensureEgpSearchTab(active),
   bind:bindLookupTab,dispatch:dispatchBatchTask,acknowledge:acknowledgeFinalPage,newId:newLookupId,resolveProvinces:resolveProvinceCodes,
   setAlarm:id=>chrome.alarms.create(TIMEOUT_PREFIX+id,{when:Date.now()+RUN_STALE_MS}),clearAlarm:id=>chrome.alarms.clear(TIMEOUT_PREFIX+id).catch(()=>{}),
-  ingestTenders:records=>ingest(records,{captureType:'discover',quiet:true})});
+  ingestTenders:records=>ingest(records,{captureType:'discover',quiet:true}),
+  // Gói đã có kết quả không ghi địa bàn (4.28.0): khoanh tỉnh bằng mã chủ đầu tư trong danh bạ đơn vị, và học thêm từ các hồ sơ vừa thấy.
+  ownersIn:names=>directoryRuntime.ownersIn(names),provincesOf:codes=>directoryRuntime.provincesOf(codes),learnOwners:rows=>directoryRuntime.observe({tenders:rows}),
+  wardsOf:async names=>{const out=[];for(const name of names){const got=await getWardAreas(name);out.push(...wardNamesForProvince(got.areas,name).map(wardCore));}return out.filter(Boolean);}});
 /* Kho lịch sử (4.19.0): hàng đợi nạp biên bản mở thầu đã có kết quả — từng tháng của
    tỉnh + lĩnh vực, rồi toàn bộ lịch sử chủ đầu tư đang theo dõi. Dùng đúng luồng
    startBidOpenScan đã kiểm thử; luôn nhường người dùng, bộ săn và canary. */
@@ -3876,6 +3884,7 @@ const messageRegistry=createMessageRegistry()
   .register('tra-cuu-kho',searchStoreHandlers({getState:(...a)=>getState(...a),save:(...a)=>save(...a),withLock:(...a)=>withLock(...a),appStorage,searchStateRuntime,KEYS,SAVED_SEARCHES,safeSavedSearches,isEgpUrl}))
   .register('dien-thoai',phoneHandlers({phoneRuntime}))
   // 4.24.0 — trang chủ "Hôm nay": bản tóm tắt chỉ đọc từ dữ liệu đã có trên máy.
+  .register('theo-doi',followRuntime.handlers)
   .register('tong-quan',overviewHandlers({getState:(...a)=>getState(...a)}));
 const exportRuntime=createExportRuntime({readSearchState:(...args)=>searchStateRuntime.read(...args),getState:(...args)=>getState(...args),downloadData:(...args)=>downloadData(...args),downloadXlsx:(...args)=>downloadXlsx(...args),mobileHtml:(...args)=>mobileHtml(...args),getContractorProfile:(...args)=>getContractorProfile(...args),priceRow:(...args)=>priceRow(...args),sanitizedTemplateState:(...args)=>sanitizedTemplateState(...args),stamp,numOrNull,chrome});
 
@@ -4261,11 +4270,11 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
         });break;
       }
       case 'DELETE_TENDER': {const s=await getState();await save({[KEYS.tenders]:s.tenders.filter(t=>t.key!==message.payload.key)});sendResponse({ok:true});break;}
-      case 'CLEAR_DATA': await directoryRuntime.clear();await save({[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.discover]:null,discoverData:null,planNames:{}});sendResponse({ok:true});break;
+      case 'CLEAR_DATA': await directoryRuntime.clear();await save({[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.discover]:null,discoverData:null,discoverKept:null,planNames:{}});sendResponse({ok:true});break;
       case 'FACTORY_RESET': {
         obsQueue=[];notifUrls.clear();
         await chrome.alarms.clearAll();
-        await appStorage.clear();
+        await appStorage.clear();followRuntime.forget();
         await appStorage.set({[KEYS.settings]:{...DEFAULT_SETTINGS}});
         sendResponse({ok:true});
         break;
@@ -4291,7 +4300,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
           [KEYS.winnerCache]:{},[KEYS.bidOpenScan]:null,[KEYS.planLookup]:null,[KEYS.areaScan]:null,
           [KEYS.investorScan]:null,[KEYS.hunts]:clean.hunts,[KEYS.watchedInvestors]:clean.watchedInvestors,
           [KEYS.checklists]:clean.checklists,[KEYS.pastContracts]:clean.pastContracts,[KEYS.amendmentLog]:clean.amendmentLog,
-          [KEYS.auditLog]:clean.auditLog,[KEYS.deadlineAlerts]:{},[KEYS.domSnapshots]:[],[KEYS.watchedRivals]:clean.watchedRivals,[KEYS.rivalWatch]:null,[KEYS.hsmtReads]:clean.hsmtReads});
+          [KEYS.auditLog]:clean.auditLog,[KEYS.deadlineAlerts]:{},[KEYS.domSnapshots]:[],[KEYS.watchedRivals]:clean.watchedRivals,[KEYS.rivalWatch]:null,[KEYS.hsmtReads]:clean.hsmtReads,follows:clean.follows});followRuntime.forget();
         await ensureDailyAlarm();
         sendResponse({ok:true,imported:clean.tenders.length,
           message:`Đã nhập ${clean.tenders.length} gói. Telegram và lịch tự động đang tắt để bảo đảm an toàn.`});
@@ -4308,6 +4317,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
       case 'DISCOVER_START': sendResponse(await discoverRuntime.start(message.payload||{}));break;
       case 'GET_DISCOVER_STATE': sendResponse(await discoverRuntime.reply(message.payload||{}));break;
       case 'CANCEL_DISCOVER': sendResponse(await cancelLookups('discover'));break;
+      case 'DISCOVER_SUGGEST': sendResponse(await discoverRuntime.suggest(message.payload||{}));break;
       case 'CLEAR_DISCOVER': await cancelLookups('discover');sendResponse(await discoverRuntime.clear());break;
       case 'EXPORT_DISCOVER_XLSX': await exportRuntime.exportDiscoverXlsx(message.payload||{});sendResponse({ok:true});break;
       case 'INVESTOR_DIRECTORY': sendResponse(await directoryRuntime.search(message.payload||{}));break;

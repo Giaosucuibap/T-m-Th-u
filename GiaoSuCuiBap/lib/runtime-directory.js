@@ -1,5 +1,5 @@
 import { ORGANIZATION_DIRECTORY } from './organization-directory-data.js';
-import { createOrganizationDirectory, observationsFromRows, mergeDirectoryObservations, directoryProvinceNames } from './organization-directory.js';
+import { createOrganizationDirectory, observationsFromRows, mergeDirectoryObservations, directoryProvinceNames, provinceIdentity, placesOf } from './organization-directory.js';
 
 export const ORGANIZATION_CACHE_KEY='organizationDirectoryObservations';
 /** A small separate store and a reusable index. Typing does not read tenders,
@@ -53,6 +53,22 @@ export function createDirectoryRuntime({local,storage,data=ORGANIZATION_DIRECTOR
     search:async payload=>(await ready()).directory.search(payload),
     resolve:async(value,province)=>(await ready()).directory.resolve(value,province),
     observe,
+    /** Mã e-GP của các đơn vị đã gặp ở những tỉnh này, gặp gần đây nhất trước (4.28.0): để khoanh tỉnh cho gói đã có kết quả. */
+    ownersIn:async names=>{
+      const want=new Set(names.map(provinceIdentity).filter(Boolean)),rows=(await ready()).directory.entries.filter(e=>e.eGpCode&&placesOf(e).some(place=>want.has(place)));
+      return [...new Set(rows.sort((a,b)=>String(b.checkedAt||'').localeCompare(String(a.checkedAt||''))).map(e=>String(e.eGpCode).toLowerCase()))];
+    },
+    /** Mã e-GP → các tỉnh máy đã gặp hồ sơ của đơn vị đó. Mã chưa gặp thì không có trong bảng. */
+    provincesOf:async codes=>{
+      const want=new Set(codes.map(code=>String(code).toLowerCase())),out=new Map();
+      if(!want.size)return out;
+      for(const e of (await ready()).directory.entries){
+        const code=String(e.eGpCode||'').toLowerCase();if(!want.has(code))continue;
+        const names=Array.isArray(e.servesProvinces)&&e.servesProvinces.length?e.servesProvinces:[e.provinceName];
+        out.set(code,[...new Set([...(out.get(code)||[]),...names.filter(Boolean)])]);
+      }
+      return out;
+    },
     clear:()=>{epoch++;return serial(async()=>{await local.set({[ORGANIZATION_CACHE_KEY]:{schema:1,entries:[],clearedAt:new Date().toISOString()}});seen.clear();index([]);});},
     invalidate:()=>{epoch++;cached=null;seen.clear();}
   };

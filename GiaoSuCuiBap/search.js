@@ -310,7 +310,7 @@ function render(){
   $('calendar').title='Xuất lịch cho các gói còn hạn trong kết quả sau lọc';
   if(!all.length){
     const title=running?'Đang tìm trên e-GP…':run?(['ERROR','TIMEOUT'].includes(run.status)?'Chưa nhận được kết quả':run.status==='CANCELLED'?'Lượt tìm đã dừng':'Chưa có gói trong lượt tìm này'):'Chưa có lượt tìm nào';
-    $('empty-state').innerHTML=`<img src="icons/radar-scene.svg" alt=""><h3>${esc(title)}</h3><p>${running?'Kết quả sẽ xuất hiện khi e-GP gửi dữ liệu về.':run?'Kiểm tra phạm vi phía trên hoặc nới rộng tiêu chí và tìm lại.':'Nhập từ khoá, tỉnh hoặc chủ đầu tư rồi bấm Tìm gói thầu.<span class="key-hint"><br>Nhấn <kbd>/</kbd> để bắt đầu nhập · <kbd>Ctrl Enter</kbd> để tìm.</span>'}</p>`;
+    $('empty-state').innerHTML=`<img src="icons/radar-scene.svg" alt=""><h3>${esc(title)}</h3><p>${running?'Kết quả sẽ xuất hiện khi e-GP gửi dữ liệu về.':run?'Kiểm tra phạm vi phía trên hoặc nới rộng tiêu chí và tìm lại. Nhớ thiếu, nhớ sai chữ, hoặc gói đã mở thầu rồi thì <a href="discover.html" data-to-words>tìm theo từ gợi ý</a>.':'Nhập từ khoá, tỉnh hoặc chủ đầu tư rồi bấm Tìm gói thầu.<span class="key-hint"><br>Nhấn <kbd>/</kbd> để bắt đầu nhập · <kbd>Ctrl Enter</kbd> để tìm.</span>'}</p>`;
   }
   renderSelection();
 }
@@ -431,6 +431,14 @@ fillCriteria(readLocal(LAST,{}));runId=readLocal(RUN,'');refresh();loadProvinces
     if(params.get('run')==='1')queueMicrotask(()=>start());
   }
 }
+
+/* 4.28.0 — Sang trang "Tìm theo từ gợi ý", mang theo từ khoá, tỉnh và loại gói đang điền. Đã có từ khoá thì sang đó chạy luôn; đang chọn
+   nhiều tỉnh thì chỉ điền tỉnh đầu và chờ người dùng bấm, vì trang đó tìm mỗi lần một tỉnh hoặc cả nước. */
+document.addEventListener('click',e=>{
+  if(!e.target.closest?.('[data-to-words]'))return;
+  const words=$('keyword').value.trim(),provinces=$('province').value.split(',').map(name=>name.trim()).filter(Boolean);
+  writeLocal('gscb_discover_handoff',{criteria:{words,province:provinces[0]||'',category:$('category').value},run:Boolean(words)&&provinces.length<2,mode:'goi',at:Date.now()});
+});
 
 /* 4.24.0 — Mở từ trang chủ "Hôm nay" (ô tìm nhanh hoặc một bộ tìm kiếm đã lưu): tiêu chí được trao qua
    localStorage, dùng một lần, hết hạn sau 2 phút. Tiêu chí qua validateCriteria như khi gõ tay. */

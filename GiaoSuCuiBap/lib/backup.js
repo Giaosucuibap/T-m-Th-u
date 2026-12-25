@@ -7,6 +7,7 @@ import { checklistItemsFor } from './capability.js';
 import { parseInvestorFilter } from './investor-filter.js';
 import { safeRivalWatches } from './rival-watch.js';
 import { safeHsmtReads } from './hsmt-ai.js';
+import { safeFollows } from './follow.js';
 
 const bounded = (value, max = 220) => String(value ?? '').slice(0, max);
 const iso = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : '';
@@ -81,7 +82,9 @@ export function sanitizeBackupFeatures(state = {}, { disableHunts = true } = {})
   return stripSecretsDeep({hunts, watchedInvestors: safeWatches(records(state.watchedInvestors)),
     checklists, pastContracts, amendmentLog, auditLog, watchedRivals,
     // Bản đọc E-HSMT (tóm tắt, yêu cầu, câu trích) — nội dung hồ sơ mời thầu công khai, không có bí mật.
-    hsmtReads: safeHsmtReads(state.hsmtReads)}) || {};
+    hsmtReads: safeHsmtReads(state.hsmtReads),
+    // 4.28.0: các gói đang theo dõi (mã, tên, tình trạng công khai trên e-GP).
+    follows: safeFollows(state.follows)}) || {};
 }
 
 /** Chỉ xuất những khóa cài đặt mà phiên bản hiện tại thực sự hỗ trợ. */

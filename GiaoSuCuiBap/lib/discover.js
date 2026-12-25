@@ -17,6 +17,12 @@
  *             kèm một mã đối chứng chắc chắn có kết quả; e-GP không trả mã đó thì coi là cách hỏi không dùng được;
  *    area     (dự phòng khi links không dùng được) lấy danh sách gói mời thầu của cả tỉnh rồi đối chiếu mã ngay trên máy.
  *
+ *  THÊM TỪ 4.28.0, khi lượt tìm có `results` (trang tìm luôn bật, trừ lúc người dùng chỉ cần gói chưa mở thầu):
+ *    results  gói đã có kết quả có từ đó trong tên. Bản ghi kết quả của e-GP KHÔNG ghi địa bàn (đã liệt kê đủ 43 trường của một bản ghi thật), nên khoanh
+ *             tỉnh bằng MÃ CHỦ ĐẦU TƯ của tỉnh (lọc `investorCode` đã chạy thật, xem lib/profile360.js), và cụm có tên riêng thì hỏi thêm cả nước;
+ *    more     ít kết quả: hỏi lại cả các năm trước, và hỏi riêng từng tên riêng trong cụm (lib/recall.js) phòng khi nhớ thừa, nhớ sai một chữ;
+ *    owners   (thay cho area khi biết mã) mọi gói của các chủ đầu tư có kế hoạch vừa thấy, đối chiếu mã kế hoạch ngay trên máy.
+ *
  *  TỪ NGẮN BỊ LẪN. e-GP so KHÔNG dấu: gõ "kè" là trúng chữ "Kế" trong mọi "Kế hoạch lựa chọn nhà thầu…", gõ "cống" là trúng mọi "Thi công".
  *  Đọc 10 trang mới nhất của đống đó thì chỉ được chừng một tháng, kè duyệt từ mấy tháng trước mất hút. Nên mỗi câu hỏi theo từ đi ba nấc:
  *    quick  hỏi không dấu, 2 trang. Đọc hết được thì xong (cụm rõ như "kênh mương" gần như luôn dừng ở đây);
@@ -32,6 +38,8 @@
  *  Tệp này thuần tính toán: dựng truy vấn, rút gọn bản ghi, chấm mức liên quan, gom dự án. Chạy ở nền lẫn ở trang.
  * ========================================================================== */
 import { wordsOf, wordsIn, splitPhrases, intended, matchLevel, planTopic, hasPhrase } from './text-match.js';
+import { fixTyping } from './typing-fix.js';
+import { readRemembered, codesIn, isBare, isNamed, isKindOnly, nameRuns, namePieces, recallShare, otherAccents, spelledOut } from './recall.js';
 import { mainWork, meaningfulWords, spreadWords, widerPhrases, isMuddy, splitWorks, worksInRow, onlyMentions } from './trade-words.js';
 import { PROVINCE_NAMES } from './nl-query.js';
 import { SPELLINGS, foldName, provinceCore, mergedInto } from './province-names.js';
@@ -42,19 +50,28 @@ import { categoryField } from './tender-categories.js';
 
 export const MAX_PHRASES = 4;
 /** Trần số trang mỗi bước (50 bản ghi một trang). Chạm trần thì giao diện nói rõ là chưa hết. */
-export const STEP_PAGES = Object.freeze({ quick: 2, plans: 10, tenders: 6, projects: 2, links: 4, area: 12 });
+export const STEP_PAGES = Object.freeze({ quick: 2, plans: 10, tenders: 6, results: 6, projects: 2, links: 4, owners: 8, area: 12 });
 /** Mỗi lần hỏi theo mã: e-GP nhận một ô từ khoá tối đa 500 ký tự (page-hook.js), mỗi mã 13 ký tự kể cả dấu cách. */
 export const CODES_PER_QUERY = 30;
 /** Hỏi gói mời thầu của tối đa bấy nhiêu kế hoạch mỗi lượt (sáu câu hỏi). Từ rộng có thể ra vài trăm kế hoạch; phần chưa hỏi tới thì nói rõ. */
 export const CODES_PER_RUN = CODES_PER_QUERY * 6;
+/** Mỗi câu hỏi kết quả mang tối đa bấy nhiêu mã chủ đầu tư (page-hook.js nhận tối đa 200 giá trị một bộ lọc). */
+export const OWNERS_PER_QUERY = 200;
 export const STEP_LABEL = Object.freeze({
-  plans: 'Kế hoạch, dự án có từ này', tenders: 'Gói mời thầu có từ này', projects: 'Tên dự án của các gói vừa thấy',
-  links: 'Gói mời thầu của các dự án vừa thấy', codes: 'Gói mời thầu của các kế hoạch xếp sau', area: 'Đối chiếu với gói mời thầu của cả tỉnh'
+  plans: 'Kế hoạch, dự án có từ này', tenders: 'Gói mời thầu có từ này', results: 'Gói đã có kết quả có từ này', projects: 'Tên dự án của các gói vừa thấy', owners: 'Mọi gói của các chủ đầu tư vừa thấy',
+  links: 'Gói mời thầu của các dự án vừa thấy', follow: 'Các gói đang theo dõi', codes: 'Gói mời thầu của các kế hoạch xếp sau', area: 'Đối chiếu với gói mời thầu của cả tỉnh'
 });
 const STEPS_BEFORE_RESULT = ['notify-contractor-step-1-tbmt', 'notify-contractor-step-2-kqmt', 'notify-contractor-step-3-dsntdkt'];
-const ALL_STEPS = [...STEPS_BEFORE_RESULT, 'notify-contractor-step-4-kqlcnt'];
+const RESULT_STEP = 'notify-contractor-step-4-kqlcnt', ALL_STEPS = [...STEPS_BEFORE_RESULT, RESULT_STEP];
 const NOTICE_TYPE = 'es-notify-contractor', INDEX = 'es-contractor-selection';
 export const isPlanCode = (value) => /^PL\d{10}$/.test(String(value || ''));
+/**
+ * Mã trong đoạn chữ dán vào (tin Zalo, thư, văn bản): lấy mã đầu tiên, mã thông báo mời thầu trước vì nó chỉ đúng một gói; các mã còn lại ở `more`.
+ */
+export function codeAnywhere(words) {
+  const all = codesIn(words), first = all.find((code) => code.startsWith('IB')) || all[0] || '';
+  return { plan: first.startsWith('PL') ? first : '', notice: first.startsWith('IB') ? first : '', more: all.filter((code) => code !== first) };
+}
 /** Cả ô chỉ là một mã: {plan: 'PL…'} mã kế hoạch, {notice: 'IB…'} mã thông báo mời thầu. */
 export function codeIn(words) {
   const code = (/^\s*((?:PL|IB)\d{10})(?:\s*-\s*\d{2})?\s*$/i.exec(String(words ?? '')) || [])[1]?.toUpperCase() || '';
@@ -75,6 +92,25 @@ function dropLead(typed) {
   const rest = at && at < words.length ? phrase.slice(words[at].at) : '';
   return rest && meaningfulWords(rest).length ? rest : phrase;
 }
+/* Số hiệu gói ở đầu tên dán vào: "Gói thầu số 04: Thi công…". Kế hoạch, thông báo khác nhau hay đánh số khác nhau nên không đòi phải có. */
+const PACK_HEAD = /^\s*(?:gói|goi)(?:\s+(?:thầu|thau))?\s*(?:(?:số|so)\s*:?\s*)?(?:[a-z]{1,3}[-.\s]?)?\d{1,3}\s*[:.\-–—]?\s+(?=\p{L})/iu;
+/* Nơi chốn nhỏ hơn tỉnh gõ kèm: "kè suối Đạ Hàm xã Đạ Tẻh". Tên dự án thường không ghi xã, đòi đủ chữ là mất. Tách ra để xếp lên đầu những gói đúng nơi đó. */
+const LOCAL_HEADS = ['xã', 'phường', 'huyện', 'quận', 'thị trấn', 'thị xã', 'thành phố', 'thôn', 'ấp', 'buôn', 'khu phố', 'tổ dân phố'].map((head) => wordsOf(head)), LOCAL_LEADS = ['trên địa bàn', 'địa bàn', 'thuộc', 'tại', 'ở', 'của', 'trong'].map((lead) => wordsOf(lead));
+const NOT_LOCAL = new Set(['liên', 'nội', 'toàn', 'các', 'trung', 'tâm', 'ngoại', 'cấp'].map((word) => wordsOf(word)[0].p));
+export function takeLocal(phrase) {
+  const text = String(phrase ?? '').normalize('NFC'), words = wordsOf(text), side = sideOf(words);
+  for (let at = 0; at < words.length - 1; at++) {
+    const head = LOCAL_HEADS.find((one) => starts(words, at, one, side));
+    if (!head || at + head.length >= words.length || (at && NOT_LOCAL.has(words[at - 1].p))) continue;
+    const tail = text.slice(words[at].at), rest = words.length - at - head.length;
+    // "xả lũ" không dấu trùng "xã lũ"; sau tên xã mà còn một tràng chữ nữa thì đó là tên công trình, không phải nơi chốn.
+    if (!nameRuns(tail).length || rest > 6 || !/^\s*\p{L}+/u.test(tail) || (side === 'p' && starts(words, at, wordsOf('xa lu'), 'p')) || worksInTail(words.slice(at + head.length))) continue;
+    const lead = LOCAL_LEADS.find((one) => one.length <= at && starts(words, at - one.length, one, sideOf(words.slice(at - one.length, at)))), cut = at - (lead?.length || 0);
+    return { text: cut > 0 ? text.slice(0, words[cut - 1].to).trim() : '', local: tail.trim() };
+  }
+  return { text, local: '' };
+}
+const worksInTail = (words) => words.some((word, i) => i > 0 && ['hồ', 'kè', 'đập', 'kênh', 'mương', 'cống', 'trạm', 'đường', 'cầu'].some((one) => wordsOf(one)[0].a === word.a));
 /* Tên tỉnh, cả tên cũ trước 1/7/2025. Tên đứng sau những chữ này là tên sông, tên hồ, tên xã… chứ không phải tỉnh: "kè sông Đồng Nai", "hồ Hòa Bình". */
 const NAMED = new Set('sông suối hồ đập núi cầu đường phố kênh mương rạch thôn xã phường huyện ấp bản buôn khu chợ trường cảng vịnh đèo trạm cống nước viện ty lộ hẻm đảo biển điện'.split(' ').map((word) => wordsOf(word)[0].p));
 const PLACE = ['trên địa bàn tỉnh', 'trên địa bàn', 'khu vực tỉnh', 'khu vực', 'địa bàn', 'thành phố', 'thuộc tỉnh', 'trong tỉnh', 'của tỉnh', 'ở tỉnh', 'tại tỉnh', 'ở', 'tại', 'thuộc', 'trong', 'tỉnh', 'tp'].map((phrase) => wordsOf(phrase));
@@ -109,29 +145,79 @@ export function sameProvince(a, b) {
  * `phrases`: các cụm sẽ tìm; `skipped`: cụm vượt quá bốn, chưa tìm; `province`: tên tỉnh gõ lẫn (chỉ tách khi `places` bật).
  */
 export function readWords(words, { places = false } = {}) {
-  const found = [], provinces = [], keys = new Set();
+  const found = [], provinces = [], locals = [], wholes = [], keys = new Set();
   for (const part of splitPhrases(String(words ?? '').normalize('NFC').replace(/(^|\s)(?:hoặc|hoac)(?=\s)/giu, '$1, '))) {
     const { text, province } = places ? takeProvince(part) : { text: part, province: '' };
     if (province && !provinces.includes(province)) provinces.push(province);
-    for (const raw of text ? splitWorks(dropLead(text)) : []) {
+    const spot = places && text ? takeLocal(text) : { text, local: '' };
+    if (spot.local) { wholes.push(text); if (!locals.includes(spot.local)) locals.push(spot.local); if (isBare(dropLead(spot.text))) spot.text = ''; }
+    for (const raw of spot.text ? splitWorks(dropLead(spot.text.replace(PACK_HEAD, ''))) : []) {
       const phrase = intended(raw), key = nameKey(phrase);
       if (!wordsOf(phrase).some((word) => word.p.length > 1) || keys.has(key)) continue;
       keys.add(key); found.push(phrase);
     }
   }
-  return { phrases: found.slice(0, MAX_PHRASES), skipped: found.slice(MAX_PHRASES), province: provinces.join(', ') };
+  // "Sửa chữa, nâng cấp hồ chứa nước Tân Hòa" là một tên dự án dán vào: mẩu chỉ có chữ chung không phải là một lựa chọn riêng.
+  const solid = places ? found.filter((phrase) => !isBare(phrase)) : found, list = solid.length ? solid : found;
+  // Chỉ gõ nơi chốn ("UBND xã Đạ Tẻh"): chính nó là điều cần tìm.
+  if (!list.length && wholes.length) return { phrases: wholes.slice(0, MAX_PHRASES), skipped: [], province: provinces.join(', '), locals: [] };
+  return { phrases: list.slice(0, MAX_PHRASES), skipped: list.slice(MAX_PHRASES), province: provinces.join(', '), locals };
+}
+/** Tên tỉnh ghi trong tên chủ đầu tư, tên gói: "UBND tỉnh Đồng Nai", "Sở Xây dựng Lâm Đồng". "Hồ Hòa Bình", "xã Hòa Bình" không phải tên tỉnh. */
+export function provinceNamed(text) {
+  const words = wordsOf(text), side = sideOf(words);
+  for (const { words: name, name: province } of PROVINCES) for (let at = 0; at + name.length <= words.length; at++) {
+    if (!starts(words, at, name, side)) continue;
+    const before = words[at - 1]?.p || '', two = `${words[at - 2]?.p || ''} ${before}`, led = before === 'tinh' || before === 'tp' || two === 'thanh pho';
+    if (led || (at > 0 && at + name.length === words.length && (!NAMED.has(before) || two === 'moi truong'))) return province;
+  }
+  return '';
+}
+/**
+ * Gói đã có kết quả thuộc tỉnh nào? e-GP không ghi, nên xét từ chắc tới ít chắc: mã chủ đầu tư máy đã gặp ở tỉnh nào (`seen`) → tên tỉnh trong tên chủ đầu tư,
+ * tên gói → tên xã, huyện thuộc tỉnh (`wards`: tên riêng không dấu). `place`: 'in' đúng tỉnh · 'out' tỉnh khác · 'guess' có lẽ đúng · '' chưa rõ. `where`: tỉnh đọc được.
+ */
+export function placeOfResult({ investor = '', name = '' }, { wanted = [], seen = [], wards = null } = {}) {
+  const hit = (province) => wanted.some((one) => sameProvince(one, province)), said = provinceNamed(investor) || provinceNamed(name);
+  if (!wanted.length) return { place: 'in', where: seen.length === 1 ? seen[0] : said };
+  if (said && hit(said)) return { place: 'in', where: said };
+  // Tên gói ghi tỉnh khác mà chủ đầu tư thì chỉ gặp ở tỉnh này ("kè giáp ranh tỉnh Đồng Nai"): hai căn cứ ngược nhau, để là chưa rõ.
+  if (seen.length && seen.every(hit)) return said ? { place: '', where: '' } : { place: 'in', where: seen[0] };
+  if (said) return { place: 'out', where: said };
+  // Ban của Bộ, của vùng làm ở nhiều tỉnh: đã gặp ở cả trong lẫn ngoài thì chưa kết luận được.
+  if (seen.length && !seen.some(hit)) return { place: 'out', where: seen[0] };
+  if (wards?.size) for (const text of [investor, name]) {
+    const words = wordsOf(text), side = sideOf(words);
+    for (let at = 0; at < words.length - 1; at++) {
+      const head = LOCAL_HEADS.find((one) => starts(words, at, one, side)); if (!head) continue;
+      for (let n = 4; n > 0; n--) { const core = words.slice(at + head.length, at + head.length + n).map((word) => word.p).join(' '); if (core && wards.has(core)) return { place: 'guess', where: '' }; }
+    }
+  }
+  return { place: '', where: '' };
+}
+/**
+ * Đọc cả ô như một người nghe điện thoại (4.28.0): quên bật bộ gõ thì đọc lại, giá – năm – tình trạng gõ lẫn thì tách ra thành bộ lọc.
+ * Trả { text, typo: {from, to} | null, view, said }. `exact`: người dùng bấm "Tìm đúng chữ đã gõ", không sửa gì.
+ */
+export function readAsk(typed, { exact = false, now = Date.now() } = {}) {
+  const source = String(typed ?? '').normalize('NFC');
+  if (exact) return { text: source, typo: null, view: {}, said: [] };
+  const whole = fixTyping(source), remembered = readRemembered(whole.text, { now }), rest = whole.from ? { text: remembered.text, from: '' } : fixTyping(remembered.text);
+  return { text: rest.text, typo: whole.from ? { from: whole.from, to: whole.text } : rest.from ? { from: rest.from, to: rest.text } : null, view: remembered.view, said: remembered.said };
 }
 export const phrasesOf = (words) => readWords(words).phrases;
+/** Các cách viết khác phải tìm kèm: từ rộng hơn ("kênh mương" → kênh, mương) và chữ tắt viết đủ ra ("đường BTXM" → "đường bê tông xi măng"). */
+const alsoOf = (phrase) => { const full = spelledOut(phrase); return [...widerPhrases(phrase), ...(full ? [full] : [])]; };
 /** Từ rộng hơn tìm kèm cho các cụm này ("kênh mương" → kênh, mương), bỏ những từ người dùng đã gõ sẵn. */
 export function wideOf(phrases) {
   const have = new Set((phrases || []).map(nameKey)), out = [];
-  for (const word of (phrases || []).flatMap(widerPhrases)) if (!have.has(nameKey(word))) { have.add(nameKey(word)); out.push(word); }
+  for (const word of (phrases || []).flatMap(alsoOf)) if (!have.has(nameKey(word))) { have.add(nameKey(word)); out.push(word); }
   return out;
 }
 /** Điều đang tìm, viết cho người đọc: “kênh mương” (cả “kênh”, “mương”) hoặc “kè”. */
 export function phrasesText({ phrases = [], wide = [] } = {}) {
   const quoted = (list) => list.map((word) => `“${word}”`).join(', '), known = new Set(wide.map(nameKey));
-  return phrases.map((phrase) => { const more = widerPhrases(phrase).filter((word) => known.has(nameKey(word))); return `“${phrase}”${more.length ? ` (cả ${quoted(more)})` : ''}`; }).join(' hoặc ');
+  return phrases.map((phrase) => { const more = alsoOf(phrase).filter((word) => known.has(nameKey(word))); return `“${phrase}”${more.length ? ` (cả ${quoted(more)})` : ''}`; }).join(' hoặc ');
 }
 
 /* ------------------------------------------------------------------ câu hỏi gửi e-GP --- */
@@ -140,6 +226,23 @@ export const planQuery = (phrase, scope) => buildKhlcntQuery({ keyword: phrase, 
 /** Gói mời thầu có từ đó trong tên, gồm cả gói đã đóng/mở thầu mà chưa có kết quả. */
 export const tenderQuery = (phrase, scope) => withSteps(buildTbmtQuery({ keyword: phrase, provinces: scope.provinces, category: scope.category }), STEPS_BEFORE_RESULT);
 export const areaQuery = (scope) => withSteps(buildTbmtQuery({ provinces: scope.provinces, category: scope.category }), STEPS_BEFORE_RESULT);
+/**
+ * Gói đã có kết quả có từ đó trong tên gói. `owners`: mã chủ đầu tư của tỉnh, vì bản ghi kết quả không ghi địa bàn. `scope.since`/`until`: mốc mili giây của ngày
+ * đăng (e-GP chỉ lọc được trường này, và phải là số, xem buildWardMarketQuery ở lib/kqlcnt.js).
+ */
+export function resultQuery(phrase, scope, owners = []) {
+  const filters = [{ fieldName: 'type', searchType: 'in', fieldValues: [NOTICE_TYPE] }, { fieldName: 'stepCode', searchType: 'in', fieldValues: [RESULT_STEP] }], field = categoryField(scope.category);
+  if (owners.length) filters.push({ fieldName: 'investorCode', searchType: 'in', fieldValues: owners.slice(0, OWNERS_PER_QUERY) });
+  if (field) filters.push({ fieldName: 'investField', searchType: 'in', fieldValues: [field] });
+  if (scope.since > 0) filters.push({ fieldName: 'publicDate', searchType: 'range', from: scope.since, to: scope.until || scope.since + 20 * 366 * 86_400_000 });
+  return { index: INDEX, filters, keyWord: phrase, matchType: 'all-0', matchFields: ['bidName', 'notifyNo'] };
+}
+/** Mọi gói (kể cả đã có kết quả) của các chủ đầu tư này, mới nhất trước. Dùng khi e-GP không hiểu câu hỏi theo danh sách mã kế hoạch. */
+export function ownerQuery(owners, scope) {
+  const filters = [{ fieldName: 'type', searchType: 'in', fieldValues: [NOTICE_TYPE] }, { fieldName: 'stepCode', searchType: 'in', fieldValues: [...ALL_STEPS] }, { fieldName: 'investorCode', searchType: 'in', fieldValues: owners.slice(0, OWNERS_PER_QUERY) }], field = categoryField(scope.category);
+  if (field) filters.push({ fieldName: 'investField', searchType: 'in', fieldValues: [field] });
+  return { index: INDEX, filters };
+}
 function codeQuery(codes, filters) {
   const list = [...new Set(codes)].filter(isPlanCode).slice(0, CODES_PER_QUERY + 1);
   return { index: INDEX, filters, keyWord: list.join(' '), matchType: 'any-0', matchFields: ['planNo'] };
@@ -148,29 +251,58 @@ function codeQuery(codes, filters) {
 export const linkQuery = (codes) => codeQuery(codes, [{ fieldName: 'type', searchType: 'in', fieldValues: [NOTICE_TYPE] }, { fieldName: 'stepCode', searchType: 'in', fieldValues: [...ALL_STEPS] }]);
 export const projectQuery = (codes) => codeQuery(codes, [{ fieldName: 'type', searchType: 'in', fieldValues: [KHLCNT_TYPE] }]);
 
-/** Một câu hỏi theo từ. `kind`: quick · sharp · spread · full (xem đầu tệp). `of`: với spread, từ người dùng đã gõ. */
-export function wordTask(step, phrase, scope, kind = 'quick') {
-  const query = step === 'plans' ? planQuery(phrase, scope) : tenderQuery(phrase, scope);
-  return { step, mode: step === 'plans' ? 'khlcnt' : 'tbmt', phrase, kind, query: kind === 'sharp' ? { ...query, matchType: 'all-1' } : query, maxPages: ['quick', 'spread'].includes(kind) ? STEP_PAGES.quick : STEP_PAGES[step], purpose: 'results' };
+/** Các nấc chỉ đọc hai trang đầu, không hỏi tiếp: `spread` cụm hay gặp · `older` cả các năm trước · `extra` cả nước, ngoài các chủ đầu tư đã biết. */
+const SHORT_KINDS = ['quick', 'spread', 'older', 'extra'];
+/** Một câu hỏi theo từ. `kind`: quick · sharp · spread · full (xem đầu tệp) · older · extra. `of`: với spread, từ người dùng đã gõ. `place`: với kết quả, 'owned' các chủ đầu tư của tỉnh · 'nation' cả nước. */
+export function wordTask(step, phrase, scope, kind = 'quick', place = '') {
+  const query = step === 'plans' ? planQuery(phrase, scope) : step === 'results' ? resultQuery(phrase, scope, place === 'owned' ? scope.owners || [] : []) : tenderQuery(phrase, scope);
+  return { step, mode: step === 'plans' ? 'khlcnt' : 'tbmt', phrase, kind, ...(place ? { place } : {}), query: kind === 'sharp' ? { ...query, matchType: 'all-1' } : query, maxPages: SHORT_KINDS.includes(kind) ? STEP_PAGES.quick : STEP_PAGES[step], purpose: 'results' };
 }
 /**
  * Các câu hỏi đầu. Kế hoạch trước: tên dự án nằm ở đó. Cụm có từ rộng hơn thì hỏi từ rộng: mọi tên có "kênh mương" đều có "kênh" nên khỏi hỏi riêng. Trừ khi
  * từ rộng hay lẫn ("hồ" không dấu trùng "hộ", "hỗ trợ"): khi đó hỏi cả cụm gốc trước, vì nó rõ và đọc hết được.
  */
-export const firstTasks = (phrases, scope) => {
+const asksOf = (phrases, locals = []) => {
   const asks = [], add = (phrase, wide = '') => { if (!asks.some((had) => nameKey(had.phrase) === nameKey(phrase))) asks.push({ phrase, wide }); };
-  for (const phrase of phrases) { const wide = widerPhrases(phrase); if (wide.every(isMuddy)) add(phrase); for (const word of wide) add(word, phrases.some((had) => nameKey(had) === nameKey(word)) ? '' : phrase); }
-  return ['plans', 'tenders'].flatMap((step) => asks.map(({ phrase, wide }) => ({ ...wordTask(step, phrase, scope), ...(wide ? { wide } : {}) })));
+  for (const phrase of phrases) {
+    // "kè" ở "xã Đạ Tẻh": cụm trần thì rất rộng, nên hỏi câu có cả tên xã trước cho chắc phần đó.
+    if (isKindOnly(phrase)) for (const local of locals.slice(0, 1)) add(`${phrase} ${nameRuns(local).map((run) => run.map((word) => word.text).join(' ')).join(' ')}`, phrase);
+    const wide = widerPhrases(phrase), full = spelledOut(phrase); if (wide.every(isMuddy)) add(phrase); for (const word of [...wide, ...(full ? [full] : [])]) add(word, phrases.some((had) => nameKey(had) === nameKey(word)) ? '' : phrase);
+  }
+  return asks;
 };
+export const firstTasks = (phrases, scope) => ['plans', 'tenders'].flatMap((step) => asksOf(phrases, scope.locals).map(({ phrase, wide }) => ({ ...wordTask(step, phrase, scope), ...(wide ? { wide } : {}) })));
+
+/** Hỏi kết quả ở đâu: cụm có tên riêng thì cả nước (vài gói, đọc hết được, rồi nhận tỉnh của từng gói tại máy); cụm chung thì trong các chủ đầu tư đã biết của tỉnh. */
+const placesFor = (phrase, job) => (!job.criteria.provinces?.length || !job.owners?.length || isNamed(phrase) ? ['nation'] : job.owners.length < THIN_DIRECTORY ? ['owned', 'nation'] : ['owned']);
+/** Máy mới dùng chưa biết mấy chủ đầu tư của tỉnh: dưới mức này thì hỏi thêm cả nước, kẻo chỉ thấy gói của vài đơn vị. */
+export const THIN_DIRECTORY = 60;
+const resultsFor = (phrase, job, scope, kind) => placesFor(phrase, job).map((place) => wordTask('results', phrase, { ...scope, owners: job.owners }, kind || (place === 'nation' && job.criteria.provinces?.length ? 'extra' : 'quick'), place));
+/** Nhiều cụm, nhiều từ rộng thì số câu nhân lên nhanh; cụm người dùng gõ được xét trước. */
+const RESULT_TASKS = 8;
+export function resultTasks(job) {
+  const c = job.criteria;
+  return asksOf(c.phrases).sort((a, b) => Number(Boolean(a.wide)) - Number(Boolean(b.wide))).flatMap(({ phrase, wide }) => resultsFor(phrase, job, c).filter((task) => !wide || task.place !== 'nation' || !c.provinces?.length || !job.owners?.length).map((task) => ({ ...task, ...(wide ? { wide } : {}) }))).slice(0, RESULT_TASKS);
+}
+/**
+ * Ít kết quả quá: có thể công trình đã duyệt từ mấy năm trước, có thể nhớ thừa hay nhớ sai một chữ. Hỏi lại ở MỌI năm. Cụm có tên riêng thì chỉ cần hỏi từng tên riêng:
+ * mọi tên có "kè suối Đạ Hàm" đều có "Đạ Hàm", nên câu đó đã gồm luôn câu gốc.
+ */
+export function moreTasks(job) {
+  const c = job.criteria, always = { ...c, dateRange: null, days: 0, since: 0 }, tasks = [], pieces = [...new Set(c.phrases.flatMap((phrase) => namePieces(phrase)))].slice(0, 3), older = c.days > 0;
+  if (older) for (const phrase of c.phrases) if (!namePieces(phrase).length) tasks.push(wordTask('plans', phrase, always, 'older'), ...resultsFor(phrase, job, always, 'older'));
+  for (const piece of pieces) tasks.push(...[wordTask('plans', piece, always, 'older'), wordTask('tenders', piece, always, 'older'), ...resultsFor(piece, job, always, 'older')].map((task) => ({ ...task, relaxed: true })));
+  return { tasks, relaxed: pieces, older };
+}
 
 const typedAccents = (phrase) => wordsOf(phrase).some((word) => word.a !== word.p);
 /** Các nấc đã hỏi của từng cặp (bước, cụm từ). */
 function ladders(job) {
   const map = new Map();
   (job.steps || []).forEach((row, i) => {
-    if (!['plans', 'tenders'].includes(row.step) || !row.kind) return;
-    const key = `${row.step}|${row.of || row.phrase}`;
-    if (!map.has(key)) map.set(key, { step: row.step, phrase: row.of || row.phrase, relaxed: row.relaxed, wide: row.wide || '', spread: [] });
+    if (!['plans', 'tenders', 'results'].includes(row.step) || !row.kind) return;
+    const key = `${row.step}|${row.place || ''}|${row.of || row.phrase}`;
+    if (!map.has(key)) map.set(key, { step: row.step, place: row.place || '', phrase: row.of || row.phrase, relaxed: row.relaxed, wide: row.wide || '', spread: [] });
     if (row.kind === 'spread') map.get(key).spread.push({ ...row, index: i }); else map.get(key)[row.kind] = { ...row, index: i };
   });
   return [...map.values()];
@@ -189,12 +321,15 @@ export function judgeSharp({ got = 0, hits = 0, total = null, quickTotal = null,
 }
 /** Còn câu hỏi theo từ nào phải hỏi thêm một nấc nữa không. */
 export function widerTasks(job) {
-  const out = [], asked = new Set((job.steps || []).filter((row) => row.kind && row.kind !== 'sharp').map((row) => `${row.step}|${nameKey(row.phrase)}`));
-  for (const { step, phrase, relaxed, wide, quick, sharp, spread, full } of ladders(job)) {
+  const out = [], scope = { ...job.criteria, owners: job.owners }, asked = new Set((job.steps || []).filter((row) => row.kind && row.kind !== 'sharp').map((row) => `${row.step}|${nameKey(row.phrase)}`));
+  for (const { step, place, phrase, relaxed, wide, quick, sharp, spread, full, extra } of ladders(job)) {
+    // Tên riêng mà cả nước vẫn còn nhiều hơn hai trang: hỏi thêm trong các chủ đầu tư của tỉnh.
+    if (extra?.capped && place === 'nation' && job.owners?.length && !(job.steps || []).some((row) => row.step === step && row.place === 'owned' && nameKey(row.phrase) === nameKey(phrase))) out.push(wordTask(step, phrase, scope, 'quick', 'owned'));
     if (!quick?.capped || full || spread.length) continue;
     // Cụm hay gặp nào đã hỏi rồi thì thôi: tìm "hồ chứa" có hỏi kèm "hồ", mà "hồ chứa" cũng là một cụm hay gặp của "hồ".
-    const near = spreadWords(phrase).filter((word) => !asked.has(`${step}|${nameKey(word)}`)), add = (words, kind) => out.push(...words.map((word) => { if (kind === 'spread') asked.add(`${step}|${nameKey(word)}`);
-      return { ...wordTask(step, word, job.criteria, kind), ...(kind === 'spread' ? { of: phrase } : {}), ...(relaxed ? { relaxed: true } : {}), ...(wide ? { wide } : {}) }; }));
+    // Kết quả các năm thì chỉ cần phần mới nhất: không hỏi thêm cụm hay gặp.
+    const near = step === 'results' ? [] : spreadWords(phrase).filter((word) => !asked.has(`${step}|${nameKey(word)}`)), add = (words, kind) => out.push(...words.map((word) => { if (kind === 'spread') asked.add(`${step}|${nameKey(word)}`);
+      return { ...wordTask(step, word, scope, kind, place), ...(kind === 'spread' ? { of: phrase } : {}), ...(relaxed ? { relaxed: true } : {}), ...(wide ? { wide } : {}) }; }));
     if (!sharp && typedAccents(phrase) && !job.sharpBroken) add([phrase], 'sharp');
     else if (!sharp || sharp.verdict === 'weak' || (sharp.verdict === 'same' && sharp.capped)) { if (near.length) add(near, 'spread'); else if (!sharp || sharp.verdict === 'weak') add([phrase], 'full'); }
   }
@@ -204,23 +339,26 @@ export function widerTasks(job) {
 export function uncovered(job) {
   const out = [], done = (row) => row?.status === 'OK' && !row.capped, whole = ({ quick, sharp, full }) => done(quick) || done(full) || (done(sharp) && ['ok', 'same'].includes(sharp.verdict)), all = ladders(job);
   for (const ladder of all) {
-    const { step, phrase, relaxed, wide, quick, sharp, spread, full } = ladder;
-    if (!quick || ['WAIT', 'SKIP'].includes(quick.status) || whole(ladder)) continue;
+    const { step, place, phrase, relaxed, wide, quick, sharp, spread, full } = ladder;
+    // Câu hỏi kết quả cả nước khi đã chọn tỉnh chỉ để vét thêm: chưa đọc hết cũng không phải thiếu.
+    if (!quick || ['WAIT', 'SKIP'].includes(quick.status) || whole(ladder) || (place === 'nation' && job.criteria?.provinces?.length)) continue;
     // `backed`: từ này chỉ tìm kèm, còn cụm người dùng gõ thì đã đọc hết.
-    out.push({ step, phrase, relaxed: Boolean(relaxed), ...(wide ? { wide, backed: all.some((row) => row.step === step && row.phrase === wide && whole(row)) } : {}), total: (full || quick).total, read: Math.max(quick.got || 0, sharp?.got || 0, full?.got || 0), spread: spread.map((row) => row.phrase) });
+    out.push({ step, phrase, relaxed: Boolean(relaxed), ...(wide ? { wide, backed: all.some((row) => row.step === step && row.place === place && row.phrase === wide && whole(row)) } : {}), total: (full || quick).total, read: Math.max(quick.got || 0, sharp?.got || 0, full?.got || 0), spread: spread.map((row) => row.phrase) });
   }
-  for (const row of job.steps || []) if (['links', 'area'].includes(row.step) && row.capped) out.push({ step: row.step, phrase: '', relaxed: false, total: row.total, read: row.got, spread: [] });
+  for (const row of job.steps || []) if (['links', 'owners', 'area'].includes(row.step) && row.capped) out.push({ step: row.step, phrase: '', relaxed: false, total: row.total, read: row.got, spread: [] });
   if (job.linked?.total > job.linked?.asked && !job.codesFailed) out.push({ step: 'codes', phrase: '', relaxed: false, total: job.linked.total, read: job.linked.asked, spread: [] });
   return out;
 }
 
 /* ------------------------------------------------------------------ rút gọn bản ghi --- */
 const clip = (value, max) => { const text = cleanText(value); return text.length > max ? `${text.slice(0, max - 1)}…` : text; };
+/** Mã chủ đầu tư trên e-GP ("vnz000…", "vn0…"), chữ thường; không đúng dạng thì rỗng. */
+export const ownerCode = (value) => { const code = String(value ?? '').trim().toLowerCase(); return /^vn[a-z0-9-]{6,30}$/.test(code) ? code : ''; };
 /** Kế hoạch đã chuẩn hoá (normalizeKhlcntPlan) → phần cần cho trang này, khoảng 1 KB. `how`: 'words' tìm theo từ, 'linked' tìm theo mã. */
 export function compactPlan(plan, how = 'words') {
   const bound = (plan.packages || []).length === 1 && Number.isFinite(plan.packages[0].price) ? plan.packages[0].price : null;
   return { key: plan.key, sourceId: plan.sourceId, planNo: plan.planNo, version: plan.version, name: clip(plan.name, 400), project: clip(plan.projectName, 400), topic: clip(plan.planTopic ?? planTopic(plan.name), 400),
-    investor: clip(plan.investorName, 200), location: clip(plan.location || (plan.provinces || []).join('; '), 200), decisionDate: plan.decisionDate || null, publicDate: plan.publicDate || null,
+    investor: clip(plan.investorName, 200), owner: ownerCode(plan.investorCode), location: clip(plan.location || (plan.provinces || []).join('; '), 200), decisionDate: plan.decisionDate || null, publicDate: plan.publicDate || null,
     packages: (plan.packages || []).slice(0, 80).map((pkg) => clip(pkg.name, 300)), packageCount: Number(plan.packageCount) || (plan.packages || []).length, onlyPrice: bound,
     prices: plan.listPrice ? { total: plan.listPrice.total, max: plan.listPrice.max, count: plan.listPrice.count, values: plan.listPrice.values.slice(0, 40) } : null,
     investTotal: Number(plan.investTotal) || null, unannounced: plan.hasUnannounced ? true : plan.allAnnounced ? false : null, fields: (plan.fieldCodes || []).slice(0, 6), how };
@@ -231,14 +369,14 @@ export function compactTender(raw, how = 'words') {
   if (!t?.notifyNo) return null;
   const step = Number((/step-(\d)/.exec(String(raw.stepCode || '')) || [])[1]) || 1, award = step === 4 ? normalizeKqlcntRecord(raw) : null;
   return { key: t.key, notifyNo: t.notifyNo, version: t.version, bidNo: t.bidNo, planNo: isPlanCode(t.planNo) ? t.planNo : '', name: clip(t.bidName, 400), project: clip(planTopic(t.projectName), 400),
-    price: t.price ?? null, publicDate: t.publicDate || null, closeDate: t.closeDate || null, openDate: parseDate(raw.bidOpenDate) || null, investor: clip(t.investorName || t.procuringEntityName, 200),
-    location: clip(t.location, 200), field: t.fieldCode || '', provinceCodes: (t.provinceCodes || []).slice(0, 12), step,
-    awarded: award ? classifyWinningResult(award).state === 'MATCH' : null, winner: award ? clip(award.winnerName, 200) : '', winningPrice: award?.winningPrice ?? null, awardDate: award?.decisionDate || null, url: String(t.detailUrl || '').slice(0, 1600), how, source: 'egp' };
+    price: t.price ?? null, publicDate: t.publicDate || null, closeDate: t.closeDate || null, openDate: parseDate(raw.bidOpenDate) || null, investor: clip(t.investorName || t.procuringEntityName, 200), owner: ownerCode(t.investorCode) || ownerCode(t.procuringEntityCode),
+    location: clip(t.location, 200), field: t.fieldCode || '', form: t.bidForm || '', provinceCodes: (t.provinceCodes || []).slice(0, 12), step,
+    awarded: award ? classifyWinningResult(award).state === 'MATCH' : null, winner: award ? clip(award.winnerName, 200) : '', winningPrice: award?.winningPrice ?? null, ...(award ? { cut: award.discountRate ?? null, bidders: award.numBidderJoin || 0, winnerCodes: (award.winningTaxCodes || []).slice(0, 8), postedDate: award.publicDateKqlcnt || null } : {}), awardDate: award?.decisionDate || null, url: String(t.detailUrl || '').slice(0, 1600), how, source: 'egp' };
 }
 /** Gói trong kho trên máy → cùng hình dạng. Dùng cho kết quả tức thì trong lúc e-GP chưa trả lời. */
 export function storedTender(t) {
   return { key: t.key, notifyNo: t.notifyNo, version: t.version, bidNo: t.bidNo || '', planNo: isPlanCode(t.planNo) ? t.planNo : '', name: clip(t.bidName, 400), project: clip(planTopic(t.projectName), 400), price: t.price ?? null,
-    publicDate: t.publicDate || null, closeDate: t.closeDate || null, openDate: null, investor: clip(t.investorName || t.procuringEntityName, 200), location: clip(t.location, 200), field: t.fieldCode || '',
+    publicDate: t.publicDate || null, closeDate: t.closeDate || null, openDate: null, investor: clip(t.investorName || t.procuringEntityName, 200), owner: ownerCode(t.investorCode) || ownerCode(t.procuringEntityCode), location: clip(t.location, 200), field: t.fieldCode || '', form: t.bidForm || '',
     provinceCodes: (t.provinceCodes || []).slice(0, 12), step: 1, awarded: null, winner: '', winningPrice: null, url: String(t.detailUrl || '').slice(0, 1600), how: 'words', source: 'kho', seenAt: t.lastSeenAt || null };
 }
 
@@ -256,8 +394,13 @@ export function relevance({ project = [], packages = [], around = [] }, phrases)
     const inProject = project.length ? matchLevel(project, phrase) : { level: 0, share: 0 }, says = (list) => list.filter((name) => hasPhrase(name, phrase)), about = (list) => list.some((name) => !onlyMentions(name, phrase));
     const titles = inProject.level === 3 ? says(project) : [], packs = titles.length && about(titles) ? [] : says(packages), aside = !about(titles) && !about(packs) && titles.length + packs.length > 0;
     let tier = titles.length && about(titles) ? 5 : packs.length && about(packs) ? 4 : aside || inProject.level === 2 ? 3 : 0, share = 1;
-    if (!tier) { const all = matchLevel([...project, ...packages, ...around], phrase); tier = all.level >= 2 ? 2 : 0; share = all.share; }
-    if (tier > best.tier || (tier === best.tier && share > best.share)) best = { tier, share, phrase, ...(tier === 3 && aside ? { aside: true } : {}) };
+    let accents = '';
+    if (!tier) {
+      const every = [...project, ...packages, ...around], all = matchLevel(every, phrase); tier = all.level >= 2 ? 2 : 0; share = all.share;
+      // Tên riêng khác dấu ("hồ Đa Quy" / "hồ Đa Quý"): vẫn nhận, ghi rõ là khác dấu. Từ nghề thì vẫn phải đúng dấu (lib/recall.js).
+      if (!tier && (accents = otherAccents(every, phrase))) { tier = 2; share = 1; }
+    }
+    if (tier > best.tier || (tier === best.tier && share > best.share)) best = { tier, share, phrase, ...(tier === 3 && aside ? { aside: true } : {}), ...(accents ? { accents } : {}) };
   }
   return best;
 }
@@ -285,13 +428,35 @@ export function relaxPhrases(phrase) {
 /* ------------------------------------------------------------------ gom dự án --- */
 const keysSeen = new Map();
 /** Khoá so tên: chữ thường, đúng dấu, bỏ dấu câu. Đang tìm thì cả danh sách được gom lại mỗi giây nên nhớ lại khoá đã tính. */
-function nameKey(value) {
+export function nameKey(value) {
   const text = String(value ?? ''); let key = keysSeen.get(text);
   if (key === undefined) { key = wordsIn(text).map((word) => word.a).join(' ').slice(0, 300); if (keysSeen.size >= 20000) keysSeen.clear(); keysSeen.set(text, key); }
   return key;
 }
 /** Mức liên quan của từng bản ghi trong lượt đang xem: cụm từ không đổi thì không tính lại. Khoá gồm MỌI chữ được xét: bản trong kho thiếu địa điểm, bản e-GP vừa trả thì có. */
 let scored = { sign: '', map: new Map() };
+/** Nơi chốn người dùng gõ kèm ("xã Đạ Tẻh") có mặt trong các chữ của bản ghi không, sai dấu cũng nhận. */
+const atPlace = (texts, local) => { const names = nameRuns(local).map((run) => run.map((word) => word.text).join(' ')); return names.length > 0 && names.every((name) => hasPhrase(texts, name) || Boolean(otherAccents(texts, `xã ${name}`))); };
+/**
+ * Hàm chấm mức liên quan cho một lượt tìm: score(khoá, các chữ, mã kế hoạch, mã thông báo). Kết quả được nhớ theo khoá, đổi cụm từ thì tính lại từ đầu.
+ * Ngoài mức của relevance còn có: `missing` chữ đáng kể không thấy (kết quả gần đúng) · `local` đúng nơi chốn đã gõ kèm.
+ */
+export function scorer(query) {
+  const phrases = query.phrases || [], wide = query.wide || [], relaxed = query.relaxed || [], locals = query.locals || [], sign = JSON.stringify([phrases, wide, relaxed, locals, query.code, query.notice]);
+  if (scored.sign !== sign || scored.map.size > 20000) scored = { sign, map: new Map() };
+  const memory = scored.map, rate = (texts, planNo, notifyNo) => {
+    if (query.code || query.notice) return (query.code && planNo === query.code) || (query.notice && notifyNo === query.notice) ? { tier: 5, share: 1, phrase: query.notice || query.code, code: true } : { tier: 0, share: 0, phrase: '' };
+    let out = relevanceOf(texts, phrases, wide);
+    if (!out.tier && relaxed.length) {
+      const near = relevance(texts, relaxed);
+      if (near.tier) { const every = [...(texts.project || []), ...(texts.packages || []), ...(texts.around || [])], best = phrases.map((phrase) => recallShare(every, phrase)).reduce((a, b) => (b.share > a.share ? b : a), { share: 0, missing: [] }); out = { tier: 1, share: Math.max(best.share, 0.01), phrase: near.phrase, ...(best.missing.length ? { missing: best.missing } : {}) }; }
+    }
+    return out.tier && locals.some((local) => atPlace([...(texts.project || []), ...(texts.packages || []), ...(texts.around || [])], local)) ? { ...out, local: true } : out;
+  };
+  return (key, texts, planNo = '', notifyNo = '') => { let hit = memory.get(key); if (!hit) memory.set(key, hit = rate(texts, planNo, notifyNo)); return hit; };
+}
+/** Mức cao hơn trong hai mức; đúng nơi chốn thì giữ dấu đó lại. */
+const higher = (a, b) => { const top = b.tier > a.tier || (b.tier === a.tier && (b.share > a.share || (b.share === a.share && a.wide && !b.wide))) ? b : a; return top.tier && (a.local || b.local) && !top.local ? { ...top, local: true } : top; };
 /** Gói làm công trình (phân biệt với tư vấn, bảo hiểm…) — để xếp thứ tự và để biết giai đoạn CHÍNH của dự án, không dùng để loại gói nào. */
 export function isWorkPackage(name) {
   if (/(?:tư vấn|giám sát|thẩm tra|thẩm định|kiểm toán|bảo hiểm|khảo sát|thiết kế|quan trắc|quản lý dự án|đánh giá|lập |rà phá|kiểm định)/iu.test(String(name || '').normalize('NFC'))) return false;
@@ -333,20 +498,21 @@ function latestTenders(tenders) {
   return [...map.values()];
 }
 
+/** Gói này có đúng loại người dùng chọn không; không chọn loại thì hỏi có phải gói làm công trình không. */
+export function mainOf(category) {
+  const field = categoryField(category || '');
+  return (name, own = '') => (field ? (own ? own === field : field === 'XL' ? isWorkPackage(name) : field === 'TV' ? !isWorkPackage(name) : true) : own ? own === 'XL' : isWorkPackage(name));
+}
 /**
  * Gom kế hoạch và gói mời thầu thành DỰ ÁN, xếp theo mức liên quan.
  * @param {{plans?: object[], tenders?: object[]}} data bản ghi rút gọn
- * @param {{phrases: string[], wide?: string[], relaxed?: string[], code?: string, notice?: string, category?: string}} query các cụm từ; `wide` là từ rộng hơn tìm kèm; `relaxed` là cụm đã nới khi không đủ kết quả; `code`, `notice` khi tìm thẳng một mã
+ * @param {{phrases: string[], wide?: string[], relaxed?: string[], locals?: string[], code?: string, notice?: string, category?: string}} query các cụm từ; `wide` là từ rộng hơn tìm kèm; `relaxed` là cụm đã nới khi không đủ kết quả; `code`, `notice` khi tìm thẳng một mã
  */
 export function buildProjects(data, query, now = Date.now()) {
-  const phrases = query.phrases || [], wide = query.wide || [], relaxed = query.relaxed || [], groups = new Map(), byPlan = new Map();
-  const score = (texts, planNo, notifyNo = '') => { if (query.code || query.notice) return (query.code && planNo === query.code) || (query.notice && notifyNo === query.notice) ? { tier: 5, share: 1, phrase: query.notice || query.code, code: true } : { tier: 0, share: 0, phrase: '' }; const exact = relevanceOf(texts, phrases, wide); if (exact.tier || !relaxed.length) return exact; const near = relevance(texts, relaxed); return near.tier ? { tier: 1, share: Math.max(exact.share, 0.01), phrase: near.phrase } : exact; };
-  const sign = JSON.stringify([phrases, wide, relaxed, query.code, query.notice]);
-  if (scored.sign !== sign || scored.map.size > 20000) scored = { sign, map: new Map() };
-  const known = (key, compute) => { let hit = scored.map.get(key); if (!hit) scored.map.set(key, hit = compute()); return hit; };
+  const groups = new Map(), byPlan = new Map(), score = scorer(query);
   /* Gói CHÍNH là gói đúng loại người dùng chọn (không chọn thì là gói xây lắp): dự án có gói xây lắp đã xong mà gói giám sát đang mời thì
      với nhà thầu xây lắp đó là dự án đã có kết quả, không phải "đang mời thầu". */
-  const field = categoryField(query.category || ''), isMain = (name, own = '') => (field ? (own ? own === field : field === 'XL' ? isWorkPackage(name) : field === 'TV' ? !isWorkPackage(name) : true) : own ? own === 'XL' : isWorkPackage(name));
+  const isMain = mainOf(query.category);
   const groupFor = (key, seed) => { if (!groups.has(key)) groups.set(key, { id: key, name: '', named: false, investor: '', location: '', plans: [], tenders: [], ...seed }); return groups.get(key); };
 
   for (const plan of latestPlans(data.plans)) {
@@ -354,7 +520,7 @@ export function buildProjects(data, query, now = Date.now()) {
     const title = plan.project || plan.topic, key = title ? `${nameKey(title)}|${nameKey(plan.investor)}` : `KH:${plan.planNo}`;
     const group = groupFor(key, { name: title || plan.name, named: Boolean(title), investor: plan.investor, location: plan.location });
     if (!group.location) group.location = plan.location;
-    group.plans.push({ ...plan, relevance: known([plan.planNo, plan.version, plan.project, plan.topic, plan.location, plan.investor, plan.packages.length].join('\n'), () => score(planTexts(plan), plan.planNo)), items: plan.packages.map((name) => ({ name, key: nameKey(name), work: isMain(name), tender: null })) });
+    group.plans.push({ ...plan, relevance: score([plan.planNo, plan.version, plan.project, plan.topic, plan.location, plan.investor, plan.packages.length].join('\n'), planTexts(plan), plan.planNo), items: plan.packages.map((name) => ({ name, key: nameKey(name), work: isMain(name), tender: null })) });
     byPlan.set(plan.planNo, group);
   }
   for (const tender of latestTenders(data.tenders)) {
@@ -376,12 +542,12 @@ export function buildProjects(data, query, now = Date.now()) {
       (group.loose ||= []).push(row);
     }
     const project = tender.project || (group.named ? group.name : '');
-    group.tenders.push({ ...row, relevance: known([tender.notifyNo, tender.version, tender.name, project, tender.location, tender.investor, tender.planNo].join('\n'), () => score(tenderTexts({ ...tender, project }), tender.planNo, tender.notifyNo)) });
+    group.tenders.push({ ...row, relevance: score([tender.notifyNo, tender.version, tender.name, project, tender.location, tender.investor, tender.planNo].join('\n'), tenderTexts({ ...tender, project }), tender.planNo, tender.notifyNo) });
   }
 
   const out = [];
   for (const group of groups.values()) {
-    const best = [...group.plans, ...group.tenders].map((row) => row.relevance).reduce((a, b) => (b.tier > a.tier || (b.tier === a.tier && (b.share > a.share || (b.share === a.share && a.wide && !b.wide))) ? b : a), { tier: 0, share: 0, phrase: '' });
+    const best = [...group.plans, ...group.tenders].map((row) => row.relevance).reduce(higher, { tier: 0, share: 0, phrase: '' });
     if (!best.tier) continue;                                             // e-GP so không dấu nên trả cả "hộ", "kế"… khi tìm "hồ", "kè"
     group.plans.sort((a, b) => newest(a.decisionDate, b.decisionDate));
     const main = group.tenders.some((tender) => tender.work) ? group.tenders.filter((tender) => tender.work) : group.tenders, stages = new Set(main.map((tender) => tender.stage));
@@ -404,7 +570,8 @@ export function sortProjects(projects, by = 'relevance') {
   const rank = (p) => STAGE_ORDER.indexOf(p.stage), date = (a, b) => newest(a.date, b.date), tail = (a, b) => date(a, b) || String(a.id).localeCompare(String(b.id), 'vi');
   const close = (p) => (p.closing ? Date.parse(p.closing) : Infinity);
   const orders = {
-    relevance: (a, b) => b.relevance.tier - a.relevance.tier || b.relevance.share - a.relevance.share || rank(a) - rank(b) || Number(Boolean(a.relevance.wide)) - Number(Boolean(b.relevance.wide)) || (a.stage === 'OPEN' ? close(a) - close(b) || 0 : 0) || tail(a, b),
+    // Đúng nơi chốn đã gõ kèm thì lên trước, nhưng không vượt lên trên khi chỉ là gần đúng.
+    relevance: (a, b) => Number(b.relevance.tier > 1) - Number(a.relevance.tier > 1) || Number(Boolean(b.relevance.local)) - Number(Boolean(a.relevance.local)) || b.relevance.tier - a.relevance.tier || b.relevance.share - a.relevance.share || rank(a) - rank(b) || Number(Boolean(a.relevance.wide)) - Number(Boolean(b.relevance.wide)) || (a.stage === 'OPEN' ? close(a) - close(b) || 0 : 0) || tail(a, b),
     closing: (a, b) => (close(a) === close(b) ? 0 : close(a) - close(b)) || rank(a) - rank(b) || tail(a, b),
     newest: tail,
     price: (a, b) => (Number(b.maxPrice) || 0) - (Number(a.maxPrice) || 0) || tail(a, b)
@@ -474,19 +641,25 @@ const chunk = (list, size) => Array.from({ length: Math.ceil(list.length / size)
  * Mỗi việc nới / nối chỉ làm MỘT lần trong một lượt (job.phase), nên lượt nào cũng kết thúc.
  */
 export function nextTasks(job, data, now = Date.now()) {
-  const c = job.criteria, phase = job.phase || 'words', projects = buildProjects(data, c, now);
+  const c = job.criteria, phase = job.phase || 'words', projects = buildProjects(data, c, now), asking = ['words', 'results', 'more', 'relaxed'].includes(phase);
   // Gõ mã thông báo mời thầu (IB…): thấy gói rồi thì lấy trọn kế hoạch của nó.
   if (c.notice && phase === 'words') { const planNo = (data.tenders || []).find((tender) => tender.notifyNo === c.notice)?.planNo; return isPlanCode(planNo) ? { phase: 'end', code: planNo, tasks: codeTasks(planNo) } : { phase: 'end', tasks: [] }; }
   if (c.code || c.notice) return { phase: 'end', tasks: [] };
-  if (phase === 'words' || phase === 'relaxed') { const wider = widerTasks(job); if (wider.length) return { phase, tasks: wider }; }
-  if (phase === 'words') {
-    const had = new Set((job.steps || []).map((row) => nameKey(row.phrase))), works = projects.length < ENOUGH_PROJECTS ? [...new Set(c.phrases.flatMap(relaxPhrases))] : [];
-    const tasks = firstTasks(works, c).filter((task) => !had.has(nameKey(task.phrase))).map(({ wide, ...task }) => ({ ...task, relaxed: true }));
+  if (asking) { const wider = widerTasks(job); if (wider.length) return { phase, tasks: wider }; }
+  const exact = projects.filter((project) => project.relevance.tier > 1).length;
+  if (phase === 'words' && job.results) { const tasks = resultTasks(job); if (tasks.length) return { phase: 'results', tasks }; }
+  if (['words', 'results'].includes(phase) && job.results && exact < ENOUGH_PROJECTS) { const more = moreTasks(job); if (more.tasks.length) return { phase: 'more', ...more }; }
+  // Tìm nới theo loại công trình. Có tên riêng mà đã thấy công trình nhớ đúng phần lớn thì thôi, khỏi kéo mọi "kè" của tỉnh vào.
+  const recalled = projects.filter((project) => project.relevance.tier > 1 || project.relevance.share >= 0.6).length, thin = job.results ? recalled < (c.phrases.every(isNamed) ? 1 : ENOUGH_PROJECTS) : projects.length < ENOUGH_PROJECTS;
+  if (asking && phase !== 'relaxed') {
+    const had = new Set((job.steps || []).map((row) => nameKey(row.phrase))), works = thin ? [...new Set(c.phrases.flatMap(relaxPhrases))] : [];
+    const tasks = [...firstTasks(works, { ...c, locals: [] }), ...(job.results ? works.slice(0, 2).flatMap((word) => resultsFor(word, job, { ...c, since: 0 }, 'older')) : [])].filter((task) => !had.has(nameKey(task.phrase))).map(({ wide, ...task }) => ({ ...task, relaxed: true }));
     if (tasks.length) return { phase: 'relaxed', relaxed: [...new Set([...works, ...wideOf(works)])].filter((word) => !c.phrases.includes(word)), tasks };
   }
-  if (phase === 'words' || phase === 'relaxed') {
+  const owners = job.results ? ownersToRead(projects) : [], fallback = () => (!codesToLink(projects, { main: true }).length ? null : owners.length ? { phase: 'owners', task: ownerTask(owners, c) } : c.provinces?.length ? { phase: 'area', task: areaTask(c) } : null);
+  if (asking) {
     const names = codesToName(projects), known = [...new Set((data.tenders || []).map((tender) => tender.planNo).filter(isPlanCode))];
-    if (job.codesBroken) return { phase: 'codes', tasks: [...oneByOne(projects), ...(codesToLink(projects, { main: true }).length && c.provinces?.length ? [areaTask(c)] : [])] };
+    if (job.codesBroken) { const plan = fallback(); return { phase: plan?.phase === 'owners' ? 'owners' : 'codes', tasks: [...oneByOne(projects), ...(plan ? [plan.task] : [])] }; }
     // Gói thấy qua tên mà chưa biết kế hoạch: hỏi luôn các gói cùng mã kế hoạch với nó.
     const all = [...new Set([...names, ...codesToLink(projects)])], links = all.slice(0, CODES_PER_RUN);
     const control = known[0] || (isPlanCode(job.controlCode) ? job.controlCode : ''), tasks = [];
@@ -496,11 +669,17 @@ export function nextTasks(job, data, now = Date.now()) {
   }
   if (phase === 'codes') {
     const steps = job.steps || [], broken = job.codesFailed || steps.some((step) => step.step === 'links' && ['broken', 'doubt'].includes(step.verdict)), silent = job.codesFailed || steps.some((step) => step.step === 'projects' && step.kind !== 'one' && !step.hits);
-    return { phase: 'area', tasks: [...(silent ? oneByOne(projects) : []), ...(broken && c.provinces?.length && codesToLink(projects, { main: true }).length ? [areaTask(c)] : [])] };
+    const plan = broken ? fallback() : null;
+    return { phase: plan?.phase || 'area', tasks: [...(silent ? oneByOne(projects) : []), ...(plan ? [plan.task] : [])] };
   }
+  // Hỏi theo mã chủ đầu tư mà e-GP không lọc hoặc báo lỗi: còn cách cuối là danh sách của cả tỉnh.
+  if (phase === 'owners') { const last = (job.steps || []).filter((step) => step.step === 'owners').at(-1); return { phase: 'area', tasks: last && (last.verdict === 'broken' || last.status === 'FAIL') && c.provinces?.length && codesToLink(projects, { main: true }).length ? [areaTask(c)] : [] }; }
   return { phase: 'end', tasks: [] };
 }
 const oneByOne = (projects) => codesToName(projects, NAMES_ONE_BY_ONE).map((code) => ({ step: 'projects', kind: 'one', mode: 'khlcnt', codes: [code], control: '', query: { ...projectQuery([code]), matchType: 'exact' }, maxPages: 1, purpose: 'results' }));
+/** Mã chủ đầu tư của các kế hoạch còn chỗ chưa rõ, kế hoạch liên quan nhất trước. */
+const ownersToRead = (projects) => [...new Set(projects.flatMap((project) => project.plans.filter((plan) => plan.relevance.tier > 0 && plan.owner && unsettled(plan, true)).map((plan) => plan.owner)))].slice(0, 60);
+const ownerTask = (owners, scope) => ({ step: 'owners', mode: 'tbmt', owners: owners.length, query: ownerQuery(owners, scope), maxPages: STEP_PAGES.owners, purpose: 'results' });
 const areaTask = (scope) => ({ step: 'area', mode: 'tbmt', query: areaQuery(scope), maxPages: STEP_PAGES.area, purpose: 'results' });
 
 /** Tìm thẳng một mã thông báo mời thầu: ô tìm của e-GP nhận mã này. Có gói rồi mới biết mã kế hoạch để hỏi tiếp (nextTasks). */

@@ -1,6 +1,10 @@
-# Giáo Sư Cùi Bắp 4.27.0
+# Giáo Sư Cùi Bắp 4.28.0
 
-**Bản 4.27.0 (25/12/2026)** làm lại toàn bộ màu sắc và cách trình bày: mỗi trang một gam lấy từ cảnh hồ đập, băng màu đầu trang, ô số liệu nhiều màu. Trên iPad có bản mới thì chạm dấu trang là được hỏi ngay, bấm Cập nhật là đổi tại chỗ. Ở ô Từ khoá, dấu phẩy nghĩa là "hoặc": `hồ chứa, kè` tìm cả hai. Đọc `HUONG-DAN-4.27.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+**Bản 4.28.0 (25/12/2026)** cho trang **Tìm theo từ gợi ý** ra thẳng gói thầu: sắp mời, đang mời, chờ kết quả, đã có kết quả kèm đơn vị trúng và giá trúng. Nhớ thiếu chữ, sai dấu, quên bật bộ gõ vẫn tìm được; có gợi ý khi gõ, theo dõi từng gói, mặt bằng giá trúng, gói tương tự, gửi qua Zalo. Đọc `HUONG-DAN-4.28.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+
+### 4.27.0
+
+Bản 4.27.0 làm lại toàn bộ màu sắc và cách trình bày: mỗi trang một gam lấy từ cảnh hồ đập, băng màu đầu trang, ô số liệu nhiều màu. Trên iPad có bản mới thì chạm dấu trang là được hỏi ngay, bấm Cập nhật là đổi tại chỗ. Ở ô Từ khoá, dấu phẩy nghĩa là "hoặc": `hồ chứa, kè` tìm cả hai. Đọc `HUONG-DAN-4.27.0.md`.
 
 ### 4.26.0
 

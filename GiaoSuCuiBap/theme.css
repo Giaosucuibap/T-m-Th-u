@@ -727,6 +727,20 @@ input.sg-input{padding-right:40px;scroll-margin-top:96px}
 .sg-title{color:var(--ink);font-weight:500}
 .sg-title mark{background:transparent;color:var(--brand-700);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .sg-sub{color:var(--muted);font-size:var(--fs-sm)}
+/* Trang Tìm gói thầu: lối sang trang Tìm theo từ gợi ý (4.28.0). */
+.to-words{display:flex;align-items:flex-start;gap:9px;margin:14px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
+.to-words>.ico,.to-words>[data-icon]{flex:none;margin-top:3px;color:var(--warn)}
+.to-words a{color:var(--brand-700);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+html[data-touch] .to-words a{display:inline-block;padding:9px 0;margin:-9px 0}
+/* Gợi ý dưới ô tìm gói thầu (4.28.0): nằm trong dòng chảy của trang, không đè lên ô Tỉnh và nút tìm. Biểu tượng bên trái, tên, rồi chủ đầu tư hoặc ngày tìm. */
+.ws-pop{margin-top:10px;overflow:hidden;border:1px solid var(--line-strong);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-sm);text-align:left}
+.ws-pop[hidden]{display:none}
+.ws-pop .sg-head{position:static}
+.ws-pop .sg-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-opt.ws-opt{flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:11px}
+.ws-opt>.ico{flex:none;margin-top:3px;color:var(--subtle)}
+.ws-opt>.grow{flex:1;min-width:0}
+.ws-opt .sg-title,.ws-opt .sg-sub{display:block}
 .sg-badge{display:inline-block;margin-right:2px;padding:0 7px;border-radius:999px;background:var(--info-bg);color:var(--info);font-size:var(--fs-xs);font-weight:600}
 .sg-divider{padding:6px 14px;background:var(--surface-3);border-bottom:1px solid var(--line);color:var(--text-2);font-size:var(--fs-xs);font-weight:600}
 .sg-opt.is-legacy .sg-title{color:var(--text-2);font-weight:400}
@@ -913,6 +927,11 @@ body.workspace>main{padding-top:20px}
 .home-due.danger{background:var(--bad-bg);color:var(--bad)}
 .home-due.warn{background:var(--warn-bg);color:var(--warn)}
 .home-due.good,.home-due.ok{background:var(--ok-bg);color:var(--ok)}
+.home-due.info,.home-due.done{background:var(--info-bg);color:var(--info)}
+.home-follow{margin:0 0 16px}
+.home-tag.news{background:var(--warn-bg);color:var(--warn);vertical-align:2px}
+.home-news{display:flex;align-items:flex-start;gap:7px;margin-top:7px;color:var(--warn);font-size:var(--fs-sm);font-weight:600;line-height:1.5}
+.home-news .ico{flex:none;margin-top:2px}
 .home-when{color:var(--subtle);font-size:12.5px;white-space:nowrap}
 .home-empty{margin:4px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
 .home-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 8px}
