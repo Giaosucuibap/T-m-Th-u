@@ -1,10 +1,9 @@
 # Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, viết cho người dùng đọc.
 # Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
-Trang mới "Tìm theo từ gợi ý": gõ hồ chứa, kè, kênh mương… và tỉnh là ra dự án, kế hoạch, gói thầu nối liền nhau.
-Gõ "kênh mương" là tìm luôn kênh và mương, "hồ chứa" là tìm luôn hồ. Quên dấu phẩy, gõ lẫn tên tỉnh, dán mã IB đều hiểu.
-Từ khoá nay tìm cả trong tên dự án, đúng dấu; thấy được gói bị loại vì chữ nào.
-Kế hoạch: có ngay tổng giá và gói lớn nhất, thêm ô "Có gói từ … tỷ".
-Điểm phù hợp chấm theo nghề thủy lợi, nên số gói đạt ngưỡng sẽ khác trước.
-Ô "Không chứa từ": cách các cụm bằng dấu phẩy (nội thất, phần mềm). Tiêu chí cũ viết liền thì thêm dấu phẩy.
-Trang chủ: nút Tìm dự án mở trang mới; nút Gói đang mời kèm từ gợi ý thì chỉ hiện gói đang mời thầu.
+Màu sắc mới cho cả phần mềm: mỗi trang một gam lấy từ cảnh hồ đập, băng màu, ô số liệu nhiều màu.
+Có bản mới thì chạm dấu trang là được hỏi ngay, bấm Cập nhật là đổi tại chỗ; có ô để từ nay tự cập nhật.
+Ô Từ khoá: dấu phẩy nghĩa là "hoặc". Gõ hồ chứa, kè là tìm cả hai, ở Tìm gói, Kế hoạch, Bộ săn, Mở thầu.
+Bộ săn cũ ghi "Không chứa từ" viết liền: có nút tách giúp ngay trên thẻ.
+Mở thầu: ô giá ghi theo tỷ đồng, gõ 3 là 3 tỷ.
+Bộ săn có dấu phẩy ở ô Từ khoá có thể báo nhiều hơn ở lượt chạy đầu.
 Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản.

@@ -47,7 +47,7 @@ try {
   const bar = hub.ui.shadow.querySelector('.bar');
   out.bar = { scroll: bar.scrollWidth, client: bar.clientWidth };
   out.wake = await window.__GSCB_APP__.ask('giu-thuc', { on: false });
-  out.label = hub.ui.shadow.querySelector('.brand small').textContent;
+  out.label = hub.ui.shadow.querySelector('[data-el="ver-text"]').textContent + (window.__GSCB_APP__ ? ' · App' : ' · Safari');
   // Ẩn rồi quay lại bằng NÚT NỔI — trong app không có dấu trang, đây là đường quay về.
   hub.ui.hide();
   await sleep(400);

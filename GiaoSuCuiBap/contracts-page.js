@@ -1,10 +1,13 @@
 import { escapeHtml } from './lib/html.js';
 import { contractExpiryAlert } from './lib/checklist-due.js';
 import { contractMatrix, matrixSummary } from './lib/hsmt-matrix.js';
+import { attachMoneyEcho } from './lib/money-echo.js';
 
 const $ = (id) => document.getElementById(id);
 const send = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
 const esc = escapeHtml;
+attachMoneyEcho($('price'));
+const WORK = Object.fromEntries([...$('workType').options].map((o) => [o.value, o.textContent]));
 
 async function refresh() {
   const s = await send('GET_STATE');
@@ -12,14 +15,16 @@ async function refresh() {
     const exp = contractExpiryAlert(c);
     const matrix = contractMatrix(c);
     const sum = matrixSummary(matrix);
-    return `<article class="ws-result">
-      <b>${esc(c.name)}</b> <span class="code">${esc(c.workType)}</span>
-      <p class="muted small">${esc(c.year || '')} · ${esc(c.province || '')} · ${c.price ? Number(c.price).toLocaleString('vi-VN') + ' đ' : ''}</p>
-      <p class="${exp.ok ? 'muted small' : 'notice error'}">${esc(exp.text)}</p>
-      <p class="muted small">${esc(sum.text)} · ${matrix.map((m) => esc(m.text)).join(' · ')}</p>
-      <button type="button" data-del="${esc(c.id)}">Xóa</button>
+    return `<article class="row-item">
+      <div class="row-main">
+        <div class="row-title"><b>${esc(c.name)}</b><span class="tag">${esc(WORK[c.workType] || c.workType)}</span></div>
+        <p>${c.price ? `<b class="money-ink">${Number(c.price).toLocaleString('vi-VN')} đ</b> · ` : ''}${esc([c.year, c.province].filter(Boolean).join(' · '))}</p>
+        <p class="${exp.ok ? 'muted small' : 'bad small'}">${esc(exp.text)}</p>
+        <p class="muted small">${esc(sum.text)} · ${matrix.map((m) => esc(m.text)).join(' · ')}</p>
+      </div>
+      <div class="result-links"><button type="button" data-del="${esc(c.id)}">Xóa</button></div>
     </article>`;
-  }).join('') || '<p class="muted">Chưa có hợp đồng.</p>';
+  }).join('') || '<p class="muted">Chưa có hợp đồng nào. Thêm hợp đồng công ty đã làm ở khung trên.</p>';
 }
 
 $('parse').onclick = async () => {

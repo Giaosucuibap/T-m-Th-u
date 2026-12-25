@@ -1,6 +1,10 @@
-# Giáo Sư Cùi Bắp 4.26.0
+# Giáo Sư Cùi Bắp 4.27.0
 
-**Bản 4.26.0 (25/12/2026)** thêm trang **Tìm theo từ gợi ý**: gõ vài chữ và một tỉnh, ra từng dự án kèm kế hoạch lựa chọn nhà thầu và các gói thầu của nó. Từ khoá so cả tên dự án, đúng dấu; kế hoạch có giá ngay từ danh sách; điểm phù hợp chấm theo nghề thủy lợi. Đọc `HUONG-DAN-4.26.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+**Bản 4.27.0 (25/12/2026)** làm lại toàn bộ màu sắc và cách trình bày: mỗi trang một gam lấy từ cảnh hồ đập, băng màu đầu trang, ô số liệu nhiều màu. Trên iPad có bản mới thì chạm dấu trang là được hỏi ngay, bấm Cập nhật là đổi tại chỗ. Ở ô Từ khoá, dấu phẩy nghĩa là "hoặc": `hồ chứa, kè` tìm cả hai. Đọc `HUONG-DAN-4.27.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+
+### 4.26.0
+
+Bản 4.26.0 thêm trang **Tìm theo từ gợi ý**: gõ vài chữ và một tỉnh, ra từng dự án kèm kế hoạch lựa chọn nhà thầu và các gói thầu của nó. Từ khoá so cả tên dự án, đúng dấu; kế hoạch có giá ngay từ danh sách; điểm phù hợp chấm theo nghề thủy lợi. Đọc `HUONG-DAN-4.26.0.md`.
 
 ### 4.21.0
 

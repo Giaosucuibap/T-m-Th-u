@@ -102,7 +102,7 @@ test('các trang: giờ đóng thầu ghi thẳng trên thẻ; 20 gói một tra
   // 4.24.1: máy tính cũng nhận mã thẻ thu gọn (theme.css quyết định theo mật độ Gọn/Thoáng) — số nhãn của máy cảm ứng không đổi.
   assert.match(search, /capChipHtml\(allChips,TOUCH\?\(innerWidth<=540\?2:1\):\(innerWidth>=1600\?2:1\)\)/);
   assert.doesNotMatch(dashboard, /investField \(\$\{/, 'tên trường nội bộ không còn lộ ra màn hình Kho gói');
-  assert.match(dashboard, /gói chưa có mã lĩnh vực chính thức từ e-GP/);
+  assert.match(dashboard, /gói e-GP không ghi lĩnh vực\./);
   assert.match(shell, /import \{ TOUCH, markDocument \} from '\.\/lib\/device\.js';\n[\s\S]{0,400}markDocument\(\);/);
   assert.match(shell, /tip\.className = 'touch-tip'/);
   assert.match(read('GiaoSuCuiBap', 'search.html'), /<span class="key-hint"><br>Nhấn <kbd>\/<\/kbd>/);

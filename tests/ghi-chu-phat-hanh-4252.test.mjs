@@ -21,7 +21,7 @@ test('ghi chú phát hành: 3 ý đầu + câu cuối vừa hộp báo 400 ký t
 
 const src = fs.readFileSync(path.join(ROOT, 'safari/src/80-phat-hanh.js'), 'utf8');
 const start = src.indexOf('const UPDATE_TAIL');
-const end = src.indexOf('\nfunction announceUpdate');
+const end = src.indexOf('\n/** Lời báo ở góc màn hình. */');
 assert.ok(start > 0 && end > start, 'tìm thấy updateMessage trong 80-phat-hanh.js');
 const updateMessage = new Function(`${src.slice(start, end)}; return updateMessage;`)();
 
@@ -48,6 +48,6 @@ test('updateMessage: không có ghi chú', () => {
   assert.equal(updateMessage(undefined), `Bản mới đã tải về máy. ${TAIL}`);
 });
 
-test('announceUpdate dùng updateMessage', () => {
-  assert.match(src, /message: updateMessage\(result\.notes\)/);
+test('lời báo ở góc màn hình dùng updateMessage', () => {
+  assert.match(src, /message: updateMessage\(next\.notes\)/);
 });

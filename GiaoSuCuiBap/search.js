@@ -4,7 +4,8 @@ import { createWardPicker } from './ward-picker.js';
 import { hardFilterReason } from './lib/hard-filter.js';
 import { createResultView, resultRows, wordDrops } from './lib/result-view.js';
 import { markHtml, intended } from './lib/text-match.js';
-import { attachExcludeNote, attachKeywordNote } from './lib/exclude-note.js';
+import { keywordMarks } from './lib/keyword-any.js';
+import { attachExcludeNote, attachKeywordNote, attachMustNote } from './lib/exclude-note.js';
 import { createSearchIndex } from './lib/search-index.js';
 import { GATE_LABEL, coverageText } from './lib/match-gate.js';
 import { formatMoney, formatDate, BID_STATUS_LABEL } from './lib/core.js';
@@ -23,7 +24,7 @@ import { contractMatrix, matrixSummary } from './lib/hsmt-matrix.js';
 import { marketBidPercentiles } from './lib/rivals.js';
 import { guaranteeReminder } from './lib/audit-filter.js';
 import { TOUCH, PLATFORM, pageSize, capChipHtml } from './lib/device.js';
-import { parseNaturalQuery, moneyShort } from './lib/nl-query.js';
+import { parseNaturalQuery, moneyShort, moneyTile } from './lib/nl-query.js';
 
 const $=id=>document.getElementById(id);
 initInvestorInput($('investor'));
@@ -52,8 +53,8 @@ function validatedFormCriteria(){
   return {...out,investor:$('investor').value};
 }
 $('category').innerHTML=TENDER_CATEGORIES.map(c=>`<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
-const noteExclude=attachExcludeNote($('excludeKeywords')),noteKeyword=attachKeywordNote($('keyword'),{after:$('keyword').closest('label')});
-function fillCriteria(c){wardPicker.clear();wardPicker.set(c?.wardIdentities);for(const k of CRITERIA_FIELDS)$(k).value=k==='category'?normalizeCategory(c?.[k]):(c?.[k]??'');noteExclude();noteKeyword();writeLocal(LAST,criteria());loadWards();}
+const noteExclude=attachExcludeNote($('excludeKeywords')),noteMust=attachMustNote($('mustKeywords')),noteKeyword=attachKeywordNote($('keyword'),{after:$('keyword').closest('label')});
+function fillCriteria(c){wardPicker.clear();wardPicker.set(c?.wardIdentities);for(const k of CRITERIA_FIELDS)$(k).value=k==='category'?normalizeCategory(c?.[k]):(c?.[k]??'');noteExclude();noteMust();noteKeyword();writeLocal(LAST,criteria());loadWards();}
 async function send(type,payload={}){
   try {const r=await chrome.runtime.sendMessage({type,payload});return r||{ok:false,message:'Tiện ích chưa trả lời. Thử tải lại trang.'};}
   catch(e){return {ok:false,message:'Không kết nối được tiện ích. Tải lại trang sau khi cập nhật. '+String(e.message||'').slice(0,160)};}
@@ -134,6 +135,11 @@ function rebuildIndex(){
   $('result-province').innerHTML='<option value="">Mọi tỉnh trong lượt tìm</option>'+[...resultIndex.byProvinceCode.keys()].sort().map(code=>`<option value="${esc(code)}">Mã tỉnh ${esc(code)} (${resultIndex.byProvinceCode.get(code).size} gói)</option>`).join('');
   if(resultIndex.byProvinceCode.has(chosen))$('result-province').value=chosen;
 }
+/** Các bộ lọc nằm trong khung "Lọc thêm" đang bật bao nhiêu: khung gập lại vẫn phải thấy là đang lọc. */
+function markMore(){
+  const on=[$('criteria-state').value!=='MATCH',$('minScoreFilter').value!=='0',$('result-province').value,$('close-from').value,$('close-to').value,$('only').checked,$('only-watch').checked].filter(Boolean).length;
+  $('more-count').textContent=on;show('more-count',on>0);
+}
 function viewFilters(){return {criteriaState:$('criteria-state').value,text:$('result-q').value,status:$('statusFilter').value,minScore:$('minScoreFilter').value,sortBy:$('sortBy').value,onlyMatched:$('only').checked,onlyWatch:$('only-watch').checked,provinceCode:$('result-province').value,closeFrom:$('close-from').value,closeTo:$('close-to').value};}
 
 async function loadProvinces(){
@@ -185,6 +191,7 @@ async function refresh(){
 
 function renderPresets(){
   runComparison.refresh();
+  show('presets-row',(STATE.savedSearches||[]).length>0);
   $('saved-searches').innerHTML=(STATE.savedSearches||[]).map(s=>`<span class="saved-search"><button data-preset="${esc(s.id)}" type="button" title="Điền tiêu chí: ${esc(s.name)}">${esc(s.name)}</button><button data-delete-preset="${esc(s.id)}" type="button" aria-label="Xóa bộ tìm kiếm ${esc(s.name)}">${icon('close',12)}</button></span>`).join('');
 }
 const RUN_LABEL={SUCCESS:'Đã hoàn tất',PARTIAL:'Kết quả một phần',ERROR:'Lượt tìm có lỗi',CANCELLED:'Đã dừng',TIMEOUT:'Quá thời gian',STARTING:'Đang chuẩn bị',RUNNING:'Đang tìm'};
@@ -203,12 +210,12 @@ function renderScope(run,all){
   const localKeyword=Boolean(run.criteria?.investor&&run.criteria?.keyword);
   const category=normalizeCategory(run.criteria?.category);
   const description=run.criteria?[category?categoryLabel(category):'',run.criteria.keyword,run.criteria.investor,run.criteria.province,run.criteria.ward].filter(Boolean).join(' · '):'';
-  $('run-scope').innerHTML=`${icon(incomplete?'info':'check',18)}<div><b>${esc(RUN_LABEL[run.status]||run.status)}</b>${description?` · ${esc(description)}`:''}<span class="run-date">${esc(formatDate(run.finishedAt||run.startedAt))} · Giờ Việt Nam · Chỉ dữ liệu của lượt này</span>${incomplete?`<div>${esc(run.message||'Lượt bị gián đoạn.')} Không xem đây là toàn bộ kết quả thị trường.</div>`:''}${!live&&!run.resultStates?'<div>Bản lưu cũ chưa lưu riêng giá và kết quả đối chiếu tại thời điểm tìm. Các nhãn dưới đây được kiểm tra lại trên dữ liệu hiện có; nên chạy lại để xác nhận.</div>':''}${localKeyword?'<div>Từ khóa tên gói lọc tại máy trên các trang đã tải theo chủ đầu tư.</div>':''}${category.startsWith('TV_')?'<div>Chuyên môn tư vấn nhận diện theo tên gói trong các trang đã tải.</div>':''}${lost?`<div>${lost} gói của lượt này không còn trong kho (đã xóa hoặc vượt giới hạn lưu).</div>`:''}${!hasKeys?'<div>Bản lưu cũ không có liên kết kết quả. Cần chạy lại để xác định đúng phạm vi.</div>':''}${run.coverage?`<div>${esc(run.coverage.text||coverageText(run.coverage))}</div>`:''}<div>Điểm phù hợp dùng để ưu tiên các gói khớp tiêu chí; không phải xác suất trúng thầu.</div>${historySelect()}</div>`;
+  $('run-scope').innerHTML=`${icon(incomplete?'info':'check',18)}<div><b>${esc(RUN_LABEL[run.status]||run.status)}</b>${description?` · ${esc(description)}`:''}<span class="run-date">${esc(formatDate(run.finishedAt||run.startedAt))}${run.coverage?` · ${esc(run.coverage.text||coverageText(run.coverage))}`:''}</span>${incomplete?`<div>${esc(run.message||'Lượt bị gián đoạn.')} Không xem đây là toàn bộ kết quả thị trường.</div>`:''}${!live&&!run.resultStates?'<div>Bản lưu cũ chưa lưu riêng giá và kết quả đối chiếu tại thời điểm tìm. Các nhãn dưới đây được kiểm tra lại trên dữ liệu hiện có; nên chạy lại để xác nhận.</div>':''}${localKeyword?'<div>Từ khóa tên gói lọc tại máy trên các trang đã tải theo chủ đầu tư.</div>':''}${category.startsWith('TV_')?'<div>Chuyên môn tư vấn nhận diện theo tên gói trong các trang đã tải.</div>':''}${lost?`<div>${lost} gói của lượt này không còn trong kho (đã xóa hoặc vượt giới hạn lưu).</div>`:''}${!hasKeys?'<div>Bản lưu cũ không có liên kết kết quả. Cần chạy lại để xác định đúng phạm vi.</div>':''}</div>${historySelect()}`;
 }
 function historySelect(){
   const runs=STATE.runs.filter(x=>x.mode==='form');
   if(runs.length<2&&!runId)return '';
-  return `<label class="history-label">Lịch sử tra cứu <select id="run-history" aria-label="Chọn lượt tìm trong lịch sử"><option value="" disabled ${!runs.some(r=>r.id===runId)?'selected':''}>Chọn lượt tìm</option>${runs.slice(0,30).map(r=>`<option value="${esc(r.id)}" ${r.id===runId?'selected':''}>${esc(formatDate(r.startedAt))} · ${esc([normalizeCategory(r.criteria?.category)?categoryLabel(r.criteria.category):'',r.criteria?.keyword||r.criteria?.province||r.criteria?.investor].filter(Boolean).join(' · ')||'Theo tiêu chí')} · ${esc(RUN_LABEL[r.status]||r.status)}</option>`).join('')}</select></label>`;
+  return `<label class="history-label"><span>Lịch sử tra cứu</span><select id="run-history" aria-label="Chọn lượt tìm trong lịch sử"><option value="" disabled ${!runs.some(r=>r.id===runId)?'selected':''}>Chọn lượt tìm</option>${runs.slice(0,30).map(r=>`<option value="${esc(r.id)}" ${r.id===runId?'selected':''}>${esc(formatDate(r.startedAt))} · ${esc([normalizeCategory(r.criteria?.category)?categoryLabel(r.criteria.category):'',r.criteria?.keyword||r.criteria?.province||r.criteria?.investor].filter(Boolean).join(' · ')||'Theo tiêu chí')} · ${esc(RUN_LABEL[r.status]||r.status)}</option>`).join('')}</select></label>`;
 }
 function packCategory(t){
   return matchesTenderCategory(t,'TV_SUPERVISION')?'TV_SUPERVISION':tenderFieldOf(t);
@@ -221,7 +228,7 @@ function renderDrops(all,stale){
   $('drop-strip').innerHTML=`${icon('filter',18)}<div class="grow"><b>Từ khóa đang loại ${total} gói e-GP trả về.</b> ${groups.slice(0,4).map(g=>`${esc(g.reason)}: ${g.count}`).join(' · ')}${groups.length>4?` · và ${groups.length-4} lý do khác`:''}</div><button class="btn light" type="button" data-drops="${shown?'MATCH':'OUT_OF_RANGE'}">${shown?'Quay lại gói khớp':'Xem các gói bị loại'}</button>`;
 }
 /** Chữ người dùng gõ ở ô từ khoá của lượt đang xem, để tô đậm trong tên gói. */
-function markedWords(){const c=chosenRun()?.criteria||{};return [c.keyword,c.mustKeywords].filter(v=>v&&!/^(?:IB|PL|BP)\d{6,}/i.test(v)).map(intended);}
+function markedWords(){const c=chosenRun()?.criteria||{};return [...keywordMarks(c.keyword),...(c.mustKeywords?[intended(c.mustKeywords)]:[])];}
 function card(t){
   const words=markedWords();
   const st=statusOf(t), dl=deadlineInfo(t), fresh=freshness(t), score=Math.max(0,Math.min(100,Number(t.score)||0));
@@ -248,7 +255,7 @@ function card(t){
   const chips=capChipHtml(allChips,TOUCH?(innerWidth<=540?2:1):(innerWidth>=1600?2:1));
   return `<article class="ws-result ${st==='CLOSED'?'closed':''} ${selected.has(t.key)?'selected':''} ${isOpen?'open':''}" data-key="${esc(t.key)}">
     <div class="ws-result-top">${badgeFor(t.key)}<span class="status-tag ${st==='CLOSED'?'closed':st!=='OPEN'?'warn':''}"><i></i>${esc(BID_STATUS_LABEL[st])}</span><span class="code">${esc(t.displayCode||t.notifyNo||t.bidNo||'')}</span><span class="ws-due ${dl.level}">${icon('clock',14)}<span class="${dl.level} deadline-left" title="${esc(formatDate(t.closeDate))} · Giờ Việt Nam">${esc(dl.label)}</span>${t.closeDate?`<span class="deadline-exact"><i>đóng </i>${esc(formatDate(t.closeDate))}</span>`:''}</span><label class="select-check"><input type="checkbox" data-select="${esc(t.key)}" aria-label="Chọn so sánh ${esc(t.bidName)}" ${selected.has(t.key)?'checked':''}>So sánh</label></div>
-    ${t.filterState==='OUT_OF_RANGE'?`<div class="drop-why">${esc(t.filterReason)}</div>`:''}<div class="ws-result-body"><div><h3>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">${markHtml(t.bidName,words)}</a>`:markHtml(t.bidName,words)}</h3>${t.projectName&&t.projectName!==t.bidName?`<p class="ws-project">Dự án: ${markHtml(t.projectName,words)}</p>`:''}<div class="ws-result-meta"><div class="ws-price">${icon('wallet',14)}<strong>${esc(formatMoney(t.price))}</strong></div><div>${icon('building',14)}<span>${esc(t.investorName||t.procuringEntityName||'Chưa rõ chủ đầu tư')}</span></div><div>${icon('pin',14)}<span>${esc(t.location||'Chưa rõ địa điểm')}</span></div></div></div><div class="ws-score" title="Điểm phù hợp theo cấu hình; không phải xác suất trúng thầu"><div class="score-number">${score}</div><small>điểm phù hợp</small><div class="score-bar"><i style="width:${score}%"></i></div></div></div>
+    ${t.filterState==='OUT_OF_RANGE'?`<div class="drop-why">${esc(t.filterReason)}</div>`:''}<div class="ws-result-body"><div><h3>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">${markHtml(t.bidName,words)}</a>`:markHtml(t.bidName,words)}</h3>${t.projectName&&t.projectName!==t.bidName?`<p class="ws-project">Dự án: ${markHtml(t.projectName,words)}</p>`:''}<div class="ws-result-meta"><div class="ws-price">${icon('wallet',14)}<strong>${esc(formatMoney(t.price))}</strong></div><div>${icon('building',14)}<span>${esc(t.investorName||t.procuringEntityName||'Chưa rõ chủ đầu tư')}</span></div><div>${icon('pin',14)}<span>${esc(t.location||'Chưa rõ địa điểm')}</span></div></div></div><div class="ws-score ${score>=80?'cao':score>=65?'':score>=45?'kha':'thap'}" title="Điểm phù hợp theo cấu hình; không phải xác suất trúng thầu"><div class="score-number" style="--d:${score}">${score}</div><small>điểm phù hợp</small><div class="score-bar"><i style="width:${score}%"></i></div></div></div>
     <div class="ws-result-bottom"><div class="reason-chips">${chips}</div><div class="result-links"><button type="button" data-watch="${esc(t.key)}" class="${t.watchlisted?'on':''}" aria-pressed="${Boolean(t.watchlisted)}">${icon('bookmark',14)}${t.watchlisted?'Đã lưu':'Theo dõi'}</button>${t.notifyNo&&url&&PLATFORM!=='safari'?`<button type="button" data-download="${esc(t.key)}">${icon('download',14)}E-HSMT</button>`:''}${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Xem e-GP ${icon('external',14)}</a>`:''}<a href="brief.html?key=${encodeURIComponent(t.key)}" data-brief aria-label="Hồ sơ quyết định"><span class="lbl-long">Hồ sơ quyết định</span><span class="lbl-short" aria-hidden="true">Quyết định</span></a><button type="button" data-outline="${esc(t.key)}">Khung BPTC</button><button type="button" class="card-more" data-more="${esc(t.key)}" aria-expanded="${isOpen}">${isOpen?'Thu gọn':'Chi tiết'}</button></div></div>
     <details class="explain"><summary data-check-summary="${esc(t.key)}">Hồ sơ dự thầu ${progress.done}/${progress.total}${progress.owner?` · ${esc(progress.owner)}`:''}${checklistSaving.has(t.key)?' · đang lưu…':''}</summary><div>${list.map(item=>`<label><input type="checkbox" data-check="${esc(t.key)}" data-item="${esc(item.id)}" data-cat="${esc(cat)}" ${progress.items[item.id]?'checked':''} ${STATE.settings?.readOnlyMode?'disabled':''}> ${esc(item.label)}</label>`).join('<br>')}</div></details>
     <details class="explain"><summary>Vì sao có điểm này? · ${esc(reason)}</summary><ul>${(t.reasons||[]).map(r=>`<li>${esc(r)}</li>`).join('')}<li>Mức đầy đủ trường: ${confidence.value}/100. Đây không phải độ chính xác được bảo đảm.</li>${miss.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><p>Hạn đã ghi nhận: ${esc(formatDate(t.closeDate))} · Giờ Việt Nam. ${esc(action.note)}</p></details><div class="fresh-stamp ${fresh.stale?'stale':''}">${esc(fresh.label)}${fresh.stale?' · Nên kiểm tra lại dữ liệu trên e-GP':''}</div>
@@ -277,31 +284,33 @@ function render(){
   // phạm vi hay chất lượng dữ liệu của lượt này.
   renderScope(run,stale?[]:all);
   const quality=summarizeTenderFields(all);
-  $('run-field-quality').classList.toggle('hidden',stale||!all.length);
-  $('run-field-quality').textContent=`${quality.missingOfficial}/${quality.total} gói chưa có trường lĩnh vực gốc investField (${quality.missingOfficialPercent.toLocaleString('vi-VN',{maximumFractionDigits:1})}%). ${quality.invalidOfficial} giá trị nguồn chưa nhận diện; ${quality.unclassified} gói chưa phân loại. Tính trên dữ liệu của lượt đã nhận, không đoán theo tên.`;
+  const untyped=quality.missingOfficial+quality.invalidOfficial;
+  $('run-field-quality').classList.toggle('hidden',stale||!untyped);
+  $('run-field-quality').textContent=`${untyped}/${quality.total} gói e-GP ${quality.invalidOfficial?'không ghi hoặc ghi lĩnh vực lạ':'không ghi lĩnh vực'}. Phần mềm để là chưa phân loại, không đoán theo tên gói.`;
   const valid=new Set(all.map(t=>t.key));selected=new Set([...selected].filter(k=>valid.has(k)));
   show('summary',Boolean(run));show('results-section',all.length>0);show('empty-state',!all.length);
   const summary=view.summary;
-  $('m-total').textContent=summary.total.toLocaleString('vi-VN');$('m-total-sub').textContent=`${summary.match} khớp · ${summary.insufficient} thiếu dữ liệu · ${summary.outOfRange} ngoài tiêu chí · Toàn bộ trang sau lọc`;
+  $('m-total').textContent=summary.total.toLocaleString('vi-VN');$('m-total-sub').textContent=[`${summary.match} khớp`,summary.insufficient&&`${summary.insufficient} thiếu dữ liệu`,summary.outOfRange&&`${summary.outOfRange} ngoài tiêu chí`].filter(Boolean).join(' · ');
   $('m-match').textContent=summary.matched;
   $('m-open').textContent=summary.open;
-  $('m-val').textContent=summary.totalValue===null?'Chưa xác định':formatMoney(summary.totalValue);
-  $('m-val-sub').textContent=`${summary.priced}/${summary.total} gói sau lọc có giá · Không ước đoán giá thiếu`;
+  $('m-val').textContent=summary.totalValue===null?'Chưa rõ':moneyTile(summary.totalValue)||formatMoney(summary.totalValue);$('m-val').title=summary.totalValue===null?'':formatMoney(summary.totalValue);
+  $('m-val-sub').textContent=summary.priced===summary.total?`Cộng giá của cả ${summary.total} gói`:`Cộng ${summary.priced}/${summary.total} gói có giá, không đoán giá thiếu`;
   filtered=view.rows;
+  markMore();
   renderDrops(all,stale);
   $('result-count').textContent=filtered.length;
   const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));page=Math.min(page,pages);
   const offset=(page-1)*PAGE_SIZE, rows=filtered.slice(offset,offset+PAGE_SIZE);
   $('list-count').textContent=`${filtered.length?`${offset+1}–${offset+rows.length}`:'0'} / ${filtered.length} gói sau lọc · ${all.length} gói ${showingStore?'trong kho trên máy':showingOld?'trong lượt trước cùng tiêu chí':'trong lượt tìm'}`;
-  $('list').innerHTML=rows.map(card).join('')||'<div class="empty-state"><h3>Chưa có gói khớp bộ lọc nhanh.</h3><p>Thử xóa từ khóa, giảm ngưỡng điểm hoặc chọn mọi trạng thái.</p></div>';
+  $('list').innerHTML=rows.map(card).join('')||'<div class="empty-state"><h3>Chưa có gói khớp bộ lọc</h3><p>Thử xóa từ khóa, giảm ngưỡng điểm hoặc chọn mọi trạng thái.</p></div>';
   show('pagination',pages>1);$('page-label').textContent=`Trang ${page} / ${pages}`;$('prev-page').disabled=page<=1;$('next-page').disabled=page>=pages;
   // Danh sách tạm (lượt trước / kho trên máy) không được xuất: Excel và lịch chỉ lấy dữ liệu của lượt đang xem.
   $('csv').disabled=stale||!filtered.length;$('calendar').disabled=stale||!filtered.some(t=>statusOf(t)==='OPEN');
   $('csv').title=`Xuất ${filtered.length} gói sau lọc, bao gồm mọi trang`;
   $('calendar').title='Xuất lịch cho các gói còn hạn trong kết quả sau lọc';
   if(!all.length){
-    const title=running?'Đang tìm cơ hội trên e-GP…':run?(['ERROR','TIMEOUT'].includes(run.status)?'Chưa nhận được kết quả.':run.status==='CANCELLED'?'Lượt tìm đã dừng.':'Chưa có gói trong lượt tìm này.'):'Cơ hội tiếp theo bắt đầu từ đây.';
-    $('empty-state').innerHTML=`<img src="icons/radar-scene.svg" alt=""><h3>${esc(title)}</h3><p>${running?'Kết quả sẽ xuất hiện khi e-GP gửi dữ liệu về.':run?'Kiểm tra phạm vi phía trên hoặc nới rộng tiêu chí và tìm lại.':'Nhập địa bàn, lĩnh vực hoặc chủ đầu tư bạn quan tâm.<br>Nhấn <kbd>/</kbd> để nhập · <kbd>Ctrl Enter</kbd> để tìm.'}</p>`;
+    const title=running?'Đang tìm trên e-GP…':run?(['ERROR','TIMEOUT'].includes(run.status)?'Chưa nhận được kết quả':run.status==='CANCELLED'?'Lượt tìm đã dừng':'Chưa có gói trong lượt tìm này'):'Chưa có lượt tìm nào';
+    $('empty-state').innerHTML=`<img src="icons/radar-scene.svg" alt=""><h3>${esc(title)}</h3><p>${running?'Kết quả sẽ xuất hiện khi e-GP gửi dữ liệu về.':run?'Kiểm tra phạm vi phía trên hoặc nới rộng tiêu chí và tìm lại.':'Nhập từ khoá, tỉnh hoặc chủ đầu tư rồi bấm Tìm gói thầu.<span class="key-hint"><br>Nhấn <kbd>/</kbd> để bắt đầu nhập · <kbd>Ctrl Enter</kbd> để tìm.</span>'}</p>`;
   }
   renderSelection();
 }
@@ -345,7 +354,7 @@ function applyNaturalQuery(){
   page=1;render();
   box.innerHTML=`<span class="nl-label">Đã hiểu:</span>${parsed.understood.map(u=>`<span class="nl-chip ${u.kind==='ignored'?'ignored':''}">${esc(u.text)}</span>`).join('')}`
     +`<button id="nl-run" class="btn sm" type="button">Tìm với các tiêu chí này</button>`
-    +`<span class="nl-note">Các ô bên dưới đã được điền lại — sửa tay được trước khi tìm.${parsed.view.closeTo?' Hạn đóng thầu lọc trên kết quả đã tải.':''}</span>`;
+    +`<span class="nl-note">Các ô bên dưới đã được điền lại — sửa tay được trước khi tìm.${parsed.view.closeFrom||parsed.view.closeTo?' Hạn đóng thầu lọc trên kết quả đã tải.':''}</span>`;
   show('nl-understood',true);
   $('nl-run').addEventListener('click',()=>$('go').click());
 }

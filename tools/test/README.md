@@ -325,3 +325,12 @@ trong `GiaoSuCuiBap/lib/trade-words.js`, rồi thêm một dòng vào bảng c�
 
 Hai câu hỏi đó **chưa có bằng chứng trên e-GP thật**, nên bài đơn vị (`tests/tim-goi-y-426.test.mjs`) thử đủ cả lúc e-GP hiểu lẫn lúc không. Trên nhân Safari: kịch bản
 cuối cùng của `safari-app.mjs` ("TÌM THEO TỪ GỢI Ý…"), lượt iPhone chạy với `accents=2,codes=2`.
+
+## 14. Màu sắc và ô từ khoá (4.27.0)
+
+- **Màu.** Mười gam nằm ở cuối `GiaoSuCuiBap/theme.css` (khối "4.27.0 — BẢNG MÀU"); trang chọn gam bằng `data-mau` trên thẻ `<html>`, menu lấy màu theo `PAGE_COLORS` trong `shell.js`.
+  Thêm trang hay sửa màu thì chạy `node --test tests/bang-mau-427.test.mjs`: bài này tính tương phản của mọi cặp chữ/nền, cả sau bộ lọc giao diện tối của bản Safari. Phần đo trên
+  trang đang chạy vẫn là `bang-doc-duoc.mjs`.
+- **Dấu phẩy là "hoặc".** Một chỗ đọc duy nhất: `GiaoSuCuiBap/lib/keyword-any.js`. Bài đơn vị `tests/dau-phay-427.test.mjs`; trên nhân Safari là kịch bản cuối của `safari-app.mjs`
+  ("DẤU PHẨY LÀ "HOẶC"…"). Nhật ký của `mock-egp.mjs` nay ghi thêm `keyWord=“…”` để kịch bản đếm đúng số câu đã hỏi.
+- **iPad báo bản mới.** Bài đơn vị `tests/cap-nhat-427.test.mjs` chạy chính `safari/src/80-phat-hanh.js` với đồng hồ và kho giả; phần bấm thật ở kịch bản "CÓ BẢN MỚI KHI PHẦN MỀM ĐANG MỞ SẴN".

@@ -152,7 +152,8 @@ test('bản Safari: mở phần mềm vào trang chủ; Tuỳ chọn cho chọn 
   const main = read('safari', 'src', '90-main.js'), ui = read('safari', 'src', '50-ui.js');
   // Từ 4.25.1 lần đầu trên máy thì lớp vỏ tự mở trang "Bắt đầu sử dụng" (tests/safari-lan-dau-4251.test.mjs); các lần sau
   // vẫn vào trang người dùng chọn làm trang đầu.
-  assert.match(main, /if \(!hub\.ui\.hasPage\(\)\) hub\.ui\.navigate\(firstRun \? FIRST_RUN_PAGE : hub\.ui\.startPage\(\)\);/);
+  // Từ 4.27.0, vừa đổi bản ngay tại chỗ thì mở lại đúng màn hình đang xem (backTo); còn lại vẫn là trang người dùng chọn.
+  assert.match(main, /if \(!hub\.ui\.hasPage\(\)\) hub\.ui\.navigate\(firstRun \? FIRST_RUN_PAGE : backTo \|\| hub\.ui\.startPage\(\)\);/);
   assert.match(ui, /startPage: \(\) => \(prefs\.start === 'search' \? 'search\.html' : 'home\.html'\),/);
   assert.match(ui, /const prefs = \{ zoom: [^}]*start: 'home' \};/);
   assert.match(ui, /if \(\['home', 'search'\]\.includes\(saved\.start\)\) prefs\.start = saved\.start;/);

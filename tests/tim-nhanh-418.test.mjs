@@ -97,7 +97,7 @@ test('kết quả tức thì: danh sách tạm không bao giờ được xuất 
   assert.match(src, /const showingStore=!showingOld&&running&&!view\.all\.length&&instant\.forRun===runId&&instant\.keys\.length>0&&Boolean\(run\?\.criteria\);/);
   // Phạm vi và chất lượng dữ liệu mô tả LƯỢT ĐANG CHẠY, không mô tả danh sách tạm.
   assert.match(src, /renderScope\(run,stale\?\[\]:all\);/);
-  assert.match(src, /\$\('run-field-quality'\)\.classList\.toggle\('hidden',stale\|\|!all\.length\);/);
+  assert.match(src, /\$\('run-field-quality'\)\.classList\.toggle\('hidden',stale\|\|!untyped\);/);
   // Lượt đang chạy chưa có kết quả không bị gọi là "bản lưu cũ".
   assert.match(src, /const live=STATE\.activeRun\?\.id===run\.id;/);
   assert.match(src, /\$\{!live&&!run\.resultStates\?'<div>Bản lưu cũ chưa lưu riêng giá/);

@@ -188,20 +188,23 @@ test('thẻ đổi chữ (đếm ngược từng phút) thì khung gập đang m
   assert.equal(patchItems(one, ['<details></details>'], ['<b></b><details></details>']), 1); assert.equal(one.children[0].folds[0].open, true);
 });
 
-test('trang Tìm gói, Kế hoạch, Bộ săn đòi đủ mọi chữ: gõ hai cụm hoặc gõ "kênh mương" thì nhắc ngay dưới ô, chỉ đường sang trang tìm được cả hai', () => {
-  assert.deepEqual(keywordNote('hồ chứa, kênh mương'), { text: 'Ô này đòi tên có đủ mọi chữ đã gõ, dấu phẩy không có nghĩa là “hoặc”. Muốn “hồ chứa” hoặc “kênh mương” thì dùng trang', words: 'hồ chứa, kênh mương' });
-  assert.deepEqual(keywordNote('kênh mương'), { text: 'Chỉ ra tên có đủ các chữ “kênh mương”. Muốn cả tên chỉ ghi “kênh”, “mương” thì dùng trang', words: 'kênh mương' });
-  assert.deepEqual(keywordNote('hồ chứa'), { text: 'Chỉ ra tên có đủ các chữ “hồ chứa”. Muốn cả tên chỉ ghi “hồ” thì gõ “hồ”, hoặc dùng trang', words: 'hồ chứa' });
-  assert.deepEqual(keywordNote('kè hoặc cống', { hunt: true }), { text: 'Ô này đòi tên có đủ mọi chữ đã gõ, dấu phẩy không có nghĩa là “hoặc”. Muốn “kè” hoặc “cống” thì lập mỗi cụm một bộ săn.', words: '' });
-  assert.equal(keywordNote('hồ chứa', { hunt: true }).text, 'Chỉ ra tên có đủ các chữ “hồ chứa”. Muốn cả tên chỉ ghi “hồ” thì gõ “hồ”.'); assert.match(keywordNote('kenh muong', { hunt: true }).text, /lập mỗi từ một bộ săn\.$/);
+test('trang Tìm gói, Kế hoạch, Bộ săn: gõ "kênh mương" hoặc quên dấu phẩy thì nhắc ngay dưới ô, kèm nút đổi giúp', () => {
+  assert.deepEqual(keywordNote('kênh mương'), { text: 'Chỉ ra tên có đủ các chữ “kênh mương”.', fix: { label: 'Tìm cả tên có “kênh” hoặc “mương”', value: 'kênh, mương' } });
+  assert.deepEqual(keywordNote('hồ chứa'), { text: 'Chỉ ra tên có đủ các chữ “hồ chứa”.', fix: { label: 'Tìm mọi tên có “hồ”', value: 'hồ' } });
+  assert.deepEqual(keywordNote('hồ chứa kè'), { text: 'Đang đòi tên có đủ mọi chữ “hồ chứa kè”.', fix: { label: 'Tìm “hồ chứa” hoặc “kè”', value: 'hồ chứa, kè' } });
+  // Từ 4.27.0 dấu phẩy và chữ "hoặc" ở ô này nghĩa là "hoặc" (tests/dau-phay-427.test.mjs).
+  assert.deepEqual(keywordNote('hồ chứa, kênh mương'), { text: 'Tìm tên có “hồ chứa” hoặc “kênh mương”. Muốn tên có đủ cả hai thì bỏ dấu phẩy.' }); assert.deepEqual(keywordNote('kè hoặc cống'), { text: 'Tìm tên có “kè” hoặc “cống”. Muốn tên có đủ cả hai thì bỏ dấu phẩy.' });
   for (const plain of ['', 'kè', 'trường học', 'IB2600455310', 'kè suối Đạ Tẻh']) assert.equal(keywordNote(plain).text, '', plain || '(trống)');
-  const placed = [], listeners = {}; globalThis.document = { createElement: (tag) => ({ tag, setAttribute() {}, kids: [], set textContent(text) { this.kids = [text]; }, get textContent() { return this.kids.map((kid) => kid.textContent ?? kid).join(''); }, append(...kids) { this.kids.push(...kids); } }) };
+  const placed = [], listeners = {}, had = globalThis.Event; globalThis.Event = class { constructor(type) { this.type = type; } };
+  globalThis.document = { createElement: (tag) => ({ tag, on: {}, setAttribute() {}, addEventListener(type, fn) { this.on[type] = fn; }, kids: [], set textContent(text) { this.kids = [text]; }, get textContent() { return this.kids.map((kid) => kid.textContent ?? kid).join(''); }, append(...kids) { this.kids.push(...kids); } }) };
   try {
-    const label = { after: (el) => placed.push(el) }, input = { value: '', after() { throw Error('đặt nhầm chỗ'); }, addEventListener: (type, fn) => { listeners[type] = fn; } }, paint = attachKeywordNote(input, { after: label });
-    assert.equal(placed[0].hidden, true); input.value = 'hồ chứa, kè'; paint(); assert.equal(placed[0].hidden, false); assert.match(placed[0].textContent, /thì dùng trang Tìm theo từ gợi ý\.$/); assert.equal(placed[0].kids[2].href, 'discover.html?q=h%E1%BB%93%20ch%E1%BB%A9a%2C%20k%C3%A8');
+    const label = { after: (el) => placed.push(el) }, input = { value: '', after() { throw Error('đặt nhầm chỗ'); }, addEventListener: (type, fn) => { listeners[type] = fn; }, dispatchEvent: (event) => listeners[event.type]?.() }, paint = attachKeywordNote(input, { after: label });
+    assert.equal(placed[0].hidden, true); input.value = 'kênh mương'; paint(); assert.equal(placed[0].hidden, false); const button = placed[0].kids[2]; assert.deepEqual([button.tag, button.type, button.textContent], ['button', 'button', 'Tìm cả tên có “kênh” hoặc “mương”']);
+    // Bấm nút: ô đổi thành hai cụm, trang nhận sự kiện như người dùng gõ, dòng nhắc ghi lại cách hiểu mới.
+    button.on.click(); assert.equal(input.value, 'kênh, mương'); assert.equal(placed[0].textContent, 'Tìm tên có “kênh” hoặc “mương”. Muốn tên có đủ cả hai thì bỏ dấu phẩy.');
     input.value = 'kè'; listeners.input(); assert.equal(placed[0].hidden, true); assert.equal(placed[0].kids.length, 1);
-  } finally { delete globalThis.document; }
+  } finally { delete globalThis.document; if (had) globalThis.Event = had; else delete globalThis.Event; }
   const page = (name) => fs.readFileSync(new URL(`../GiaoSuCuiBap/${name}`, import.meta.url), 'utf8');
   for (const [name, times] of [['plans.js', 3], ['search.js', 1]]) assert.equal((page(name).match(/noteKeyword\(\);/g) || []).length, times, `${name}: trang tự điền tiêu chí cũ thì lời nhắc phải vẽ lại`);
-  assert.match(page('hunts.js'), /noteWords\.forEach\(paint=>paint\(\)\)/); assert.doesNotMatch(page('plans.html'), /placeholder="VD: hồ chứa, kênh mương"/, 'ví dụ trong ô không được dạy cách gõ ra 0 kết quả');
+  assert.match(page('hunts.js'), /noteWords\.forEach\(paint=>paint\(\)\)/); for (const name of ['search.html', 'plans.html', 'hunts.html']) assert.match(page(name), /placeholder="[^"]*VD: hồ chứa, kè"/, `${name}: ví dụ trong ô dạy cách gõ hai cụm`);
 });

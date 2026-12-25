@@ -259,6 +259,8 @@ function createStore() {
     totalBytes: () => bytes(null),
     /** Tab này đã nhường quyền cho tab khác: thôi ghi xuống máy. */
     freeze() { frozen = true; },
+    /** Chờ mọi lượt ghi đang xếp hàng xuống hết máy (4.27.0, đổi bản tại chỗ: bản mới phải đọc được dữ liệu mới nhất). */
+    async drain() { for (let last = null; last !== chain;) { last = chain; await last; } },
     getMeta: (key) => meta.get(key),
     setMeta(key, value) { meta.set(key, value); return persist('meta', { puts: [[key, value]] }); }
   };

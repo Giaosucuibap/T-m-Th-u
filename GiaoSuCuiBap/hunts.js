@@ -4,7 +4,7 @@ import { escapeHtml } from './lib/html.js';
 import { huntLabel } from './lib/hunts.js';
 import { slotLabel, durationLabel } from './lib/station.js';
 import { createWardPicker } from './ward-picker.js';
-import { attachExcludeNote, attachKeywordNote } from './lib/exclude-note.js';
+import { attachExcludeNote, attachKeywordNote, attachMustNote, excludeNote } from './lib/exclude-note.js';
 
 const $ = (id) => document.getElementById(id);
 initInvestorInput($('investor'));
@@ -19,8 +19,13 @@ export function deltaLine(h) {
   if (st.broken) return `<p class="small" style="color:var(--danger,#b42318)"><b>Quét nhanh đã TỰ TẮT:</b> ${esc(st.brokenReason || '')}</p>`;
   return `<p class="muted small">Quét nhanh: ${st.proven ? 'bộ lọc ngày đăng đã được kiểm chứng trên máy này' : 'chưa kiểm chứng — lượt nhanh trả 0 gói sẽ được quét đầy đủ lại ngay'} · quét đầy đủ gần nhất: ${esc(t(st.lastFullAt))} · ${st.fullRuns || 0} lượt đầy đủ, ${st.deltaRuns || 0} lượt nhanh</p>`;
 }
+/** Bộ săn lưu từ trước 4.26.0 ghi ô "Không chứa từ" viết liền: nay ô đó chỉ loại tên có nguyên cụm, nên gần như không loại gói nào. */
+function splitLine(h) {
+  const { text, fix } = excludeNote(h.criteria?.excludeKeywords);
+  return text ? `<div class="row-warn"><p><b>Ô “Không chứa từ” chưa loại được như ý.</b> ${esc(text)}</p>${fix ? `<button type="button" class="note-fix" data-split="${esc(h.id)}">${esc(fix.label)}</button>` : ''}</div>` : '';
+}
 const wardPicker=createWardPicker({send,province:$('province'),ward:$('ward'),list:$('ward-list'),hint:$('ward-hint'),investor:$('investor')});
-const noteExclude=attachExcludeNote($('excludeKeywords')),noteWords=['keyword','mustKeywords'].map(id=>attachKeywordNote($(id),{hunt:true}));
+const noteExclude=attachExcludeNote($('excludeKeywords')),noteWords=[attachKeywordNote($('keyword')),attachMustNote($('mustKeywords'))];
 $('province').addEventListener('change',()=>{wardPicker.clear();wardPicker.load();});
 
 $('category').innerHTML = TENDER_CATEGORIES.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
@@ -70,11 +75,13 @@ async function refresh() {
   if (s.schemaHealth && s.schemaHealth.ok === false) {
     setNotice('schema', 'Schema e-GP vừa qua thiếu trường quen thuộc. Kết quả săn có thể thiếu; đối chiếu trực tiếp trên cổng.', 'error');
   } else setNotice('schema', '');
-  $('hunt-list').innerHTML = (s.hunts || []).map((h) => `<article class="ws-result">
-    <div class="ws-result-top"><b>${esc(h.name)}</b><span class="code">${esc(h.kind === 'plan' ? 'KHLCNT' : 'TBMT')}</span></div>
-    <p class="muted small">${esc(huntLabel(h))}${h.criteria?.investor?`<br>Chủ đầu tư: ${esc(h.criteria.investor)}`:''}<br>Giờ: ${esc((h.times || []).join(', '))} · ${h.enabled ? 'Đang bật' : 'Đang tắt'} · ${h.telegram ? 'Có Telegram' : 'Không Telegram'}</p>
-    ${deltaLine(h)}
-    <p class="muted small">${h.lastRunAt ? `Lần chạy gần nhất: ${esc(new Date(h.lastRunAt).toLocaleString('vi-VN'))} · ${esc(h.lastStatus || '')} ${esc(h.lastMessage || '')}` : 'Chưa chạy'}</p>
+  $('hunt-list').innerHTML = (s.hunts || []).map((h) => `<article class="row-item">
+    <div class="row-main">
+    <div class="row-title"><b>${esc(h.name)}</b><span class="tag">${esc(h.kind === 'plan' ? 'Kế hoạch' : 'Mời thầu')}</span><span class="tag ${h.enabled ? 'tag-ok' : ''}">${h.enabled ? 'Đang bật' : 'Đang tắt'}</span></div>
+    <p>${esc(huntLabel(h))}${h.criteria?.investor?`<br>Chủ đầu tư: ${esc(h.criteria.investor)}`:''}</p>
+    <p class="muted small">Chạy lúc ${esc((h.times || []).join(', ') || 'chưa hẹn')} · ${h.telegram ? 'có báo Telegram' : 'không báo Telegram'} · ${h.lastRunAt ? `lần gần nhất ${esc(new Date(h.lastRunAt).toLocaleString('vi-VN'))}: ${esc(h.lastStatus || '')} ${esc(h.lastMessage || '')}` : 'chưa chạy lần nào'}</p>
+    ${deltaLine(h)}${splitLine(h)}
+    </div>
     <div class="result-links">
       <button type="button" data-edit="${esc(h.id)}">Sửa</button>
       <button type="button" data-run="${esc(h.id)}">Chạy ngay</button>
@@ -82,9 +89,9 @@ async function refresh() {
       <button type="button" data-del="${esc(h.id)}">Xóa</button>
     </div>
   </article>`).join('') || '<p class="muted">Chưa có bộ săn.</p>';
-  $('watch-list').innerHTML = (s.watchedInvestors || []).map((w) => `<div class="ws-result" style="margin-top:8px">
-    <b>${esc(w.name)}</b> ${w.taxCode ? `<span class="code">${esc(w.taxCode)}</span>` : ''}
-    <button type="button" data-unwatch="${esc(w.id)}" class="btn light" style="margin-left:8px">Bỏ theo dõi</button>
+  $('watch-list').innerHTML = (s.watchedInvestors || []).map((w) => `<div class="row-item">
+    <div class="row-main"><b>${esc(w.name)}</b>${w.taxCode ? `<p class="muted small">${esc(w.taxCode)}</p>` : ''}</div>
+    <div class="result-links"><button type="button" data-unwatch="${esc(w.id)}">Bỏ theo dõi</button></div>
   </div>`).join('') || '<p class="muted">Chưa theo dõi đơn vị nào.</p>';
   window.__hunts = s.hunts || [];
   await renderStation();
@@ -159,6 +166,15 @@ $('hunt-list').onclick = async (e) => {
   const run = e.target.closest('[data-run]');
   const del = e.target.closest('[data-del]');
   const resetDelta = e.target.closest('[data-delta-reset]');
+  const split = e.target.closest('[data-split]');
+  if (split) {
+    const hunt = (window.__hunts || []).find((h) => h.id === split.dataset.split), fix = hunt && excludeNote(hunt.criteria?.excludeKeywords).fix;
+    if (fix) {
+      const r = await send('SAVE_HUNT', { ...hunt, criteria: { ...hunt.criteria, excludeKeywords: fix.value } });
+      setNotice('alert', r?.ok ? `Bộ săn “${hunt.name}” từ nay loại riêng từng cụm: ${fix.value}.` : (r?.message || 'Không lưu được.'), r?.ok ? 'ok' : 'error');
+      await refresh();
+    }
+  }
   if (resetDelta) {
     const hunt = (window.__hunts || []).find((h) => h.id === resetDelta.dataset.deltaReset);
     if (hunt) {

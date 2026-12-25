@@ -9,6 +9,8 @@
  *  Lý do kỹ thuật nằm ở đầu tệp lib/profile360.js.
  * ========================================================================== */
 
+import { moneyTile } from './lib/nl-query.js';
+
 const $ = (id) => document.getElementById(id);
 const send = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
 
@@ -119,8 +121,8 @@ function moTaDoTuoi(f) {
   if (!f) return '';
   const luc = f.at ? new Date(f.at).toLocaleString('vi-VN') : '';
   return f.fresh
-    ? ` · <span style="color:#166534;font-weight:800">🟢 Số liệu vừa lấy từ e-GP${luc ? ' lúc ' + esc(luc) : ''}</span>`
-    : ` · <span style="color:#b45309;font-weight:800">🟠 DỮ LIỆU CŨ đã lưu${luc ? ' từ ' + esc(luc) : ''} — chưa cập nhật hôm nay</span>`;
+    ? ` · <b class="good">Số liệu vừa lấy từ e-GP${luc ? ' lúc ' + esc(luc) : ''}</b>`
+    : ` · <b class="stale-note">Dữ liệu cũ đã lưu${luc ? ' từ ' + esc(luc) : ''}, chưa cập nhật hôm nay</b>`;
 }
 
 function render(res) {
@@ -132,7 +134,7 @@ function render(res) {
   $('p-name').textContent = p.contractorName || '(e-GP không ghi tên)';
   $('p-mst').textContent = p.taxCode;
   $('p-years').innerHTML = (w.years.length
-    ? `Hoạt động ${w.years[0].year} – ${w.years[w.years.length - 1].year}` : '')
+    ? ` · hoạt động ${w.years[0].year} – ${w.years[w.years.length - 1].year}` : '')
     + moTaDoTuoi(res.freshness);
 
   $('note-complete').textContent = res.completeNote || '';
@@ -141,17 +143,17 @@ function render(res) {
 
   $('m-won').textContent = w.wonCount;
   $('m-won-sub').textContent = `${w.soloCount} độc lập · ${w.ventureCount} liên danh`;
-  $('m-solo').textContent = money(w.soloValue);
+  $('m-solo').textContent = moneyTile(w.soloValue) || money(w.soloValue);
+  $('m-solo').title = money(w.soloValue);
   $('m-venture').textContent = w.ventureValue > 0
-    ? `Thêm ${money(w.ventureValue)} ở gói liên danh (giá trị cả nhóm)`
+    ? `Thêm ${moneyTile(w.ventureValue)} ở gói liên danh, tính cho cả nhóm`
     : 'Không có gói liên danh';
   $('m-disc').textContent = pct(w.discount.median);
   $('m-disc-sub').textContent = w.discount.n
     ? `trên ${w.discount.n} gói có đủ giá${w.discount.reliable ? '' : ' — mẫu nhỏ'}`
     : 'chưa đủ dữ liệu giá';
-  $('m-scope').textContent = `${w.provinces.length} tỉnh · ${w.entities.length} bên mời thầu`;
-  $('m-scope-sub').textContent = w.provinces.length
-    ? `Nhiều nhất: ${w.provinces[0].name}` : '—';
+  $('m-scope').textContent = `${w.provinces.length} tỉnh`;
+  $('m-scope-sub').textContent = [`${w.entities.length} bên mời thầu`, w.provinces.length ? `nhiều nhất ở ${w.provinces[0].name}` : ''].filter(Boolean).join(', ');
 
   $('s-total').textContent = s.scannedCount;
   $('s-won').textContent = s.won;
@@ -175,10 +177,10 @@ function render(res) {
 }
 
 const LOSS_LABEL = {
-  WON: ['✅ Trúng', 'won'],
-  LOST: ['❌ Trượt', 'lost'],
-  UNRESOLVED: ['❔ Chưa xác định', 'pend'],
-  CANCELLED: ['🚫 Bị hủy', 'cancel']
+  WON: ['Trúng', 'tag-ok'],
+  LOST: ['Trượt', 'tag-lost'],
+  UNRESOLVED: ['Chưa xác định', 'tag-v'],
+  CANCELLED: ['Bị hủy', '']
 };
 
 /**
@@ -189,7 +191,7 @@ function drawJoined(part) {
   const rows = (part && part.rows) || [];
   if (!rows.length) {
     $('panel').innerHTML = '<div class="muted">Chưa quét được gói nào có nhà thầu này dự thầu. '
-      + 'Bấm <b>Dò gói đã trượt</b> ở khung vàng phía trên.</div>';
+      + 'Bấm <b>Dò gói đã trượt</b> ở khung phía trên.</div>';
     return;
   }
 
@@ -213,8 +215,8 @@ function drawJoined(part) {
     <div class="row space" style="margin-bottom:11px;flex-wrap:wrap;gap:10px">
       <div class="muted small">
         <b>${rows.length}</b> gói đã thấy dự thầu ·
-        <span style="color:#166534;font-weight:800">${dem('WON')} trúng</span> ·
-        <span style="color:#991b1b;font-weight:800">${dem('LOST')} trượt</span> ·
+        <b class="good">${dem('WON')} trúng</b> ·
+        <b class="bad">${dem('LOST')} trượt</b> ·
         ${dem('UNRESOLVED')} chưa xác định · ${dem('CANCELLED')} bị hủy
       </div>
       ${tongTruot ? `<div class="muted small">Tổng giá đã bỏ ở các gói trượt:
@@ -255,7 +257,7 @@ function drawJoined(part) {
     </div>
     <div class="muted small" style="margin-top:9px;line-height:1.6">
       Chỉ gồm gói phần mềm ĐÃ đọc được bảng nhà thầu, cộng với các gói đã trúng.
-      Gói trượt ngoài phạm vi đã dò không có ở đây — xem phần khoanh vùng ở khung vàng.
+      Gói trượt ngoài phạm vi đã dò không có ở đây — xem phạm vi dò ở khung phía trên.
     </div>`;
 }
 /** Khung "Dò gói đã trượt": nói rõ đã dò chưa, và sẽ dò ở đâu. */
@@ -312,10 +314,7 @@ function drawYears(w) {
           <td><b>${esc(y.year)}</b></td>
           <td class="num">${y.won}</td>
           <td style="width:38%">
-            <div style="height:9px;border-radius:999px;background:#e2e8f0">
-              <i style="display:block;height:100%;border-radius:999px;background:var(--accent);
-                        width:${Math.round((y.won / max) * 100)}%"></i>
-            </div>
+            <div class="meter"><i style="width:${Math.round((y.won / max) * 100)}%"></i></div>
           </td>
           <td class="num">${money(y.value)}</td>
           <td class="num">${pct(y.discount.median)}
@@ -463,10 +462,10 @@ async function runLossScan() {
          nãy giờ mà mất trắng vì một lỗi lẻ là tệ nhất. */
       thatBai += 1;
       $('loss-progress').innerHTML =
-        `⚠️ Bỏ qua <b>${esc(muc)}</b>: ${esc(r.message || 'không dò được')}`;
+        `Bỏ qua <b>${esc(muc)}</b>: ${esc(r.message || 'không dò được')}`;
       if (thatBai >= 3) {
         $('loss-progress').innerHTML =
-          '⚠️ Ba lượt liên tiếp không dò được. Hãy mở e-GP rồi thử lại.';
+          'Ba lượt liên tiếp không dò được. Hãy mở e-GP rồi thử lại.';
         break;
       }
       continue;
@@ -500,7 +499,7 @@ async function runLossScan() {
       if (xong === lang) {
         if (++LOSS_STALL > 150) {                 // ~3 phút không nhúc nhích
           $('loss-progress').innerHTML =
-            `⚠️ ${esc(muc)} không tiến triển, bỏ qua để sang mục kế.`;
+            `${esc(muc)} không tiến triển, bỏ qua để sang mục kế.`;
           await send('CANCEL_BID_OPEN_SCAN');
           break;
         }

@@ -2,6 +2,48 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.27.0] — 2026-12-25
+
+**Giao diện nhiều màu, iPad báo ngay khi có bản mới, dấu phẩy ở ô Từ khoá nghĩa là "hoặc"** (người dùng yêu cầu ngày 25/12/2026: "để thành bản hoàn
+thiện siêu đẹp", "cho thêm màu sắc thật đẹp nữa đi … trình bày 1 cách thật bắt mắt", và "trên ipad mình vẫn chưa có update 4.26").
+
+### Thêm
+
+- **Bảng màu mới cho cả phần mềm.** Trước bản này mọi trang chung một màu xanh ngọc trên nền trắng xám. Nay mỗi trang một gam, lấy từ cảnh hồ đập Lâm Đồng: xanh hồ, xanh biển, tím
+  phượng tím, đỏ bazan, xanh đồi chè, hồng tường vi, vàng dã quỳ… Đầu trang có băng màu với đường đồng mức như trên bản đồ địa hình; trang Hôm nay và Bắt đầu có cảnh hồ đập. Biểu tượng
+  trong menu mang đúng màu của trang nó mở, ô số liệu bốn màu, điểm phù hợp là vòng tròn. Giao diện tối giữ các màu này.
+  - Mười gam nằm ở cuối `theme.css`; trang chọn gam bằng `data-mau` ghi sẵn trên thẻ `<html>`. `tests/bang-mau-427.test.mjs` đo mọi cặp chữ/nền của cả mười gam, sáng lẫn tối: từ 4,5:1 trở lên.
+- **Trình bày lại từng trang.** Ô nhập cùng hàng thẳng nhau, nút chính nằm trong khung của nó, ô số liệu một cỡ, số lớn ghi gọn ("38,4 tỷ", rê chuột thấy đủ từng đồng), ghi chú dài gập lại, công tắc
+  gạt ở Cấu hình, hết biểu tượng emoji. Bốn bộ lọc ít dùng trên kết quả Tìm gói gom vào mục **Lọc thêm**, ghi số điều kiện đang bật.
+- **Dấu phẩy nghĩa là "hoặc" ở ô Từ khoá** của Tìm gói, Kế hoạch, Bộ săn, Biên bản mở thầu và mọi ô lọc nhanh (`lib/keyword-any.js`). Gõ `hồ chứa, kè` là hỏi e-GP hai câu rồi gộp, bỏ trùng.
+  Trước đó phải có đủ mọi chữ nên gần như không ra gì. Tối đa mười cụm mỗi lượt.
+  - Không phải dấu phẩy nào cũng là "hoặc": dán nguyên tên dự án ("Sửa chữa, nâng cấp hồ chứa nước…") vẫn đòi đủ chữ; `kè, xã Đạ Huoai` là kè **ở** xã đó. Dòng nhắc dưới ô ghi đúng điều sẽ tìm.
+  - Gõ `kênh mương` hoặc quên dấu phẩy (`hồ chứa kè`) thì có nút đổi giúp ngay dưới ô.
+  - Dán nhiều mã TBMT cách nhau bằng dấu phẩy cũng được. Ô "Phải có từ" thì dấu phẩy vẫn là "và".
+- **Nút "Tách thành…" cho ô "Không chứa từ" viết liền.** `nội thất phần mềm trụ sở` tách thành ba cụm bằng một lần bấm, ở cả trang Tìm gói lẫn ngay trên thẻ của bộ săn đã lưu.
+- Ô câu thường hiểu "kè hoặc hồ chứa", "kè, cống và đập", "chưa đóng thầu", "còn hạn".
+- Ô tiền ghi bằng đồng có dòng đọc lại ngay bên dưới: gõ `38400000000` thì hiện "= 38,4 tỷ đồng" (Hợp đồng, Năng lực, Cấu hình).
+
+### Sửa
+
+- **iPad có bản mới mà không báo.** Dựng lại đúng máy đang dùng 4.25.6 trong phòng thử thì thấy năm chỗ hở: phần mềm đang mở sẵn thì chạm dấu trang không hỏi kho; vừa hỏi xong thì 20 phút sau mới
+  hỏi lại, kể cả khi mở lại trang; tab để sẵn thì 6 giờ mới hỏi; lời báo ở góc chỉ hiện một lần; đã quay về bản cũ thì im luôn. Nay **chạm dấu trang là hỏi ngay**, quay lại tab cũng hỏi, và nửa giờ
+  một lần khi đang dùng. Bấm **Cập nhật** là đổi bản tại chỗ, không tải lại trang e-GP. Hộp hỏi có thêm ô **Từ nay tự cập nhật, không hỏi nữa**. Dấu trang đã cài không phải làm lại.
+- **Biên bản mở thầu: ô giá đọc nhầm.** Ô này nhận số bằng đồng mà không ghi đơn vị, gõ `3` là lọc từ 3 đồng. Nay ghi "tỷ đồng" như các trang khác; vẫn nhận `500 triệu` và số viết đủ.
+- Từ khoá có dấu trừ hoặc ngoặc kép (`kè -trụ`, `"hồ chứa"`) được gửi nguyên cho e-GP nên ra ít hoặc không ra gì. Nay chỉ gửi phần chữ cần có, việc loại làm tại máy.
+- Trên iPhone, danh sách gợi ý Chủ đầu tư ở trang ngắn chỉ hiện hai dòng vì trang không cuộn thêm được. Nay ô nhập luôn lên được đầu màn hình.
+- Tiến độ tra Kế hoạch theo từ khoá ghi nhầm là "Tra chủ đầu tư". Nay ghi đúng đang hỏi từ nào, lượt mấy.
+- Chữ trắng ở góc phải thanh tiêu đề nằm trên phần sáng nhất của dải màu nên khó đọc; nay có nền riêng.
+
+### Thay đổi cách dùng — cần biết
+
+- Bộ săn đã lưu có dấu phẩy ở ô Từ khoá: từ bản này là "hoặc", nên lượt chạy đầu tiên có thể báo nhiều hơn mọi ngày.
+- Trang Tìm gói, phần kết quả: lọc theo mức đối chiếu, điểm, tỉnh và hạn đóng thầu nay nằm trong **Lọc thêm**.
+
+### Chưa có bằng chứng trên e-GP thật
+
+Mới chạy trong phòng thử: nhân Safari cỡ iPad và iPhone, Chromium, e-GP giả lập. Hai cách hỏi của trang "Tìm theo từ gợi ý" vẫn chờ kết quả trên e-GP thật như ghi ở bản 4.26.0.
+
 ## [4.26.0] — 2026-12-25
 
 **Tìm theo từ gợi ý: từ vài chữ và một tỉnh ra trọn mạch dự án → kế hoạch → gói thầu** (người dùng yêu cầu ngày 25/12/2026: "khi mình

@@ -93,6 +93,30 @@ export function splitWorks(phrase) {
   return row.length > 1 && BIG.includes(row[0]) ? row : [phrase];
 }
 
+/* Ô "KHÔNG CHỨA TỪ" VIẾT LIỀN: "nội thất phần mềm trụ sở" là ba cụm. Các cụm hay bị loại khi tìm gói xây lắp thủy lợi, hạ tầng; chỉ dùng để GỢI Ý chỗ đặt
+   dấu phẩy, người dùng bấm mới đổi. Cụm dài xét trước, nên "tư vấn giám sát" không bị cắt đôi. */
+const OFTEN_EXCLUDED = byLength(['nội thất', 'phần mềm', 'trụ sở làm việc', 'trụ sở', 'nhà làm việc', 'nhà văn hóa', 'nhà ở xã hội', 'nhà ở', 'nhà đa năng', 'nhà thi đấu', 'nhà vệ sinh', 'nhà máy', 'nhà trực', 'trường học', 'trường mầm non', 'trường mẫu giáo', 'trường tiểu học',
+  'trường trung học cơ sở', 'trường trung học phổ thông', 'trường thcs', 'trường thpt', 'trường dân tộc nội trú', 'lớp học', 'phòng học', 'trạm y tế', 'bệnh viện', 'trung tâm y tế', 'vật tư y tế', 'thiết bị y tế', 'y tế', 'trang thiết bị', 'thiết bị', 'máy tính', 'máy móc', 'máy phát điện',
+  'điều hòa', 'bàn ghế', 'xe ô tô', 'ô tô', 'xe cứu thương', 'xe chuyên dùng', 'bảo hiểm', 'tư vấn giám sát', 'tư vấn thiết kế', 'tư vấn khảo sát', 'tư vấn', 'giám sát', 'khảo sát', 'thiết kế', 'lập dự án', 'lập báo cáo', 'báo cáo kinh tế kỹ thuật', 'quy hoạch', 'thẩm tra', 'thẩm định giá', 'thẩm định',
+  'kiểm toán', 'kiểm định', 'quan trắc', 'thí nghiệm', 'rà phá bom mìn', 'bom mìn', 'cây xanh', 'công viên', 'chiếu sáng', 'cấp điện', 'đường dây', 'trạm biến áp', 'điện mặt trời', 'camera', 'mạng nội bộ', 'công nghệ thông tin', 'chuyển đổi số', 'cơ sở dữ liệu', 'văn phòng phẩm', 'văn phòng',
+  'in ấn', 'vệ sinh', 'bảo vệ rừng', 'trồng rừng', 'suất ăn', 'thực phẩm', 'thuốc', 'hóa chất', 'đồng phục', 'truyền thông', 'truyền hình', 'quảng cáo', 'sân vận động', 'sân bóng', 'chợ', 'nghĩa trang', 'nghĩa địa', 'khu dân cư', 'khu tái định cư', 'tái định cư', 'khu công nghiệp', 'cụm công nghiệp',
+  'khu đô thị', 'đường giao thông', 'giao thông nông thôn', 'cầu đường', 'cầu dân sinh', 'bến xe', 'bãi rác', 'rác thải', 'nước thải', 'hội trường', 'phòng cháy chữa cháy', 'thang máy', 'hàng rào', 'đo đạc', 'cắm mốc', 'đền bù', 'giải phóng mặt bằng', 'đào tạo', 'tập huấn', 'phi tư vấn', 'mua sắm', 'thuê xe', 'giống cây trồng',
+  ...WATER.filter((phrase) => phrase.includes(' '))]);
+/** Một cụm viết liền → các cụm đọc ra được; không chắc thì chính nó. Chữ lẻ đi theo cụm đứng trước, để không ai bị loại vì một chữ như "xã". */
+export function splitRun(phrase) {
+  const source = String(phrase ?? '').normalize('NFC'), words = wordsOf(source), side = words.every((w) => w.a === w.p) ? 'p' : 'a', parts = [];
+  let known = 0;
+  for (let i = 0; i < words.length;) {
+    const hit = OFTEN_EXCLUDED.find((one) => one.words.every((w, j) => words[i + j]?.[side] === w[side])), n = hit ? hit.words.length : 1;
+    if (hit) { known += n; parts.push({ from: i, to: i + n, hit: true }); } else if (parts.length) parts[parts.length - 1].to = i + 1; else parts.push({ from: i, to: i + 1, hit: false });
+    i += n;
+  }
+  // Chữ mở đầu không nhận ra: từ hai chữ trở lên thì để thành cụm riêng, một chữ thì nhập vào cụm sau.
+  if (parts.length > 1 && !parts[0].hit && parts[0].to - parts[0].from < 2) { parts[1].from = parts[0].from; parts.shift(); }
+  if (parts.filter((part) => part.hit).length < 2 || known < words.length * 0.6) return [source.trim()];
+  return parts.map(({ from, to }) => source.slice(words[from].at, words[to - 1].to));
+}
+
 /* CÔNG TRÌNH CHÍNH, HAY CHỈ NHẮC TỚI? "Nạo vét kênh N2" là việc kênh; "Đường dọc kênh 61", "Cầu bắc qua kênh 79", "Khu dân cư phía Nam hồ Mùa Thu" thì kênh, hồ chỉ là
    chỗ đứng. Trong các tên dự án thật có chữ "kênh" (Báo Đấu thầu, cả nước), gần một nửa là đường và cầu. Cách nhận: trước chữ đó đã có tên một công trình KHÁC HỌ mà hai bên không
    nối bằng "và", "kết hợp", dấu phẩy. Cùng họ thì không tính: "đập hồ", "cống lấy nước hồ", "kênh mương hồ" đều là việc hồ. Chỉ dùng để xếp thứ tự và ghi nhãn, không bỏ dự án nào. */

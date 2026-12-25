@@ -103,8 +103,9 @@ function claimSingleInstance() {
     locks.request('gscb-safari-dang-chay', { steal: true }, () => new Promise(() => {})).catch(() => retire());
   } catch { /* Safari không nhận tuỳ chọn steal */ }
 }
-/** Dừng hẳn bản đang chạy ở trang này. `why`: 'tab-khac' (tab mở sau giành quyền) hoặc 'ra-dong' (trang này vừa được trình
- *  duyệt lấy lại từ bộ đệm Quay lại, trong lúc đó Cùi Bắp đã chạy ở một trang khác). */
+/** Dừng hẳn bản đang chạy ở trang này. `why`: 'tab-khac' (tab mở sau giành quyền), 'ra-dong' (trang này vừa được trình
+ *  duyệt lấy lại từ bộ đệm Quay lại, trong lúc đó Cùi Bắp đã chạy ở một trang khác) hoặc 'doi-ban' (sắp chạy bản khác ngay
+ *  trong trang này, xem swapInPlace ở 80-phat-hanh.js — giao diện sẽ bị gỡ nên không cần lời nhắn). */
 function retire(why = 'tab-khac') {
   if (hub.retired) return;
   hub.retired = true;                       // từ đây mọi lượt nạp trang / dựng trang còn dở tự huỷ khi chạy tiếp
@@ -113,6 +114,7 @@ function retire(why = 'tab-khac') {
   hub.tabs?.shutdown();
   for (const ctx of [...hub.contexts]) dropContext(ctx);
   for (const frame of [...hub.ui.shadow.querySelectorAll('iframe')]) { try { frame.remove(); } catch { /* đã gỡ */ } }
+  if (why === 'doi-ban') return;
   if (why === 'ra-dong') hub.ui.halt('Trang này vừa được lấy lại từ bộ nhớ của trình duyệt', 'Sau khi anh rời trang này, Cùi Bắp đã chạy ở một trang khác. Để dữ liệu mới không bị ghi đè bằng dữ liệu cũ, phần mềm ở trang này đã dừng. Bấm "Tải lại trang" rồi mở lại Cùi Bắp để dùng tiếp ở đây.');
   else hub.ui.halt('Cùi Bắp đang chạy ở một tab Safari khác', 'Mỗi lúc chỉ một tab được chạy để dữ liệu không ghi đè nhau. Về tab kia để dùng tiếp; muốn dùng ở tab này thì tải lại trang rồi chạm dấu trang Cùi Bắp.');
 }
@@ -233,7 +235,8 @@ async function boot() {
   hub.ui.trapBack();
   TOP.__GSCB_SAFARI__ = {
     version: PACK.version, build: PACK.build,
-    show: () => hub.ui.show(), hide: () => hub.ui.hide(),
+    // Dấu trang (và nút Cùi Bắp của bản tự mở) gọi show() khi phần mềm đang chạy: hiện lại, và hỏi luôn có bản mới không.
+    show: () => { hub.ui.show(); tappedAgain(); }, hide: () => hub.ui.hide(),
     diagnostics: () => hub.ui.diagnosticsText(),
     _hub: hub, _journal: journal, _timing: hub.timing,
     _update: (force) => checkForUpdate({ force: Boolean(force) })          // cho bài kiểm thử: hỏi kho ngay
@@ -272,7 +275,11 @@ async function boot() {
     // Lần đầu: trang "Bắt đầu sử dụng" (xem trên). Các lần sau: vào trang chủ "Hôm nay" (4.24.0) — thấy ngay gói sắp
     // đóng thầu từ dữ liệu trên máy, có ô tìm nhanh; ai quen vào thẳng biểu mẫu tìm thì chọn lại ở Tuỳ chọn.
     await sleep(60);
-    if (!hub.ui.hasPage()) hub.ui.navigate(firstRun ? FIRST_RUN_PAGE : hub.ui.startPage());
+    // Vừa đổi bản ngay tại chỗ: mở lại đúng màn hình người dùng đang xem.
+    const swapped = TOP.__GSCB_VUA_DOI__ || null;
+    TOP.__GSCB_VUA_DOI__ = null;
+    const backTo = swapped && FILES[String(swapped.page || '').split(/[?#]/)[0]] ? swapped.page : '';
+    if (!hub.ui.hasPage()) hub.ui.navigate(firstRun ? FIRST_RUN_PAGE : backTo || hub.ui.startPage());
     hub.timing.ui = Date.now() - started;
     clearTimeout(stuckTimer);
     // Giao diện đã lên: ghi nhận bản này mở được trên máy này (xem 80-phat-hanh.js).
@@ -282,6 +289,7 @@ async function boot() {
     if (!installed) hub.ui.toast({ id: 'chao', title: inApp() ? 'Chào anh đến với app Cùi Bắp' : 'Cùi Bắp đang chạy ngay trên Safari', seconds: 20,
       message: inApp() ? 'Dữ liệu lưu trong app trên máy này, không gửi đi đâu. Cỡ chữ và giao diện tối nằm ở nút Tuỳ chọn.'
         : `Dữ liệu lưu trong Safari của máy này, không gửi đi đâu. ${autoOpener() ? 'Mở trang muasamcong là Cùi Bắp tự mở.' : 'Mỗi lần mở lại trang muasamcong, chạm dấu trang Cùi Bắp một lần.'} Cỡ chữ và giao diện tối nằm ở nút Tuỳ chọn.` });
+    if (swapped && swapped.build !== PACK.build) hub.ui.toast({ id: 'vua-doi', title: `Đang dùng bản ${PACK.version}`, seconds: 14, message: `Vừa đổi từ bản ${swapped.from}. Dữ liệu giữ nguyên. Muốn quay về: Tuỳ chọn › Phiên bản.` });
     if (!hub.store.isPersistent()) hub.ui.toast({ title: 'Dữ liệu chưa lưu được xuống máy', message: 'Safari đang chặn lưu trữ (duyệt riêng tư?). Kết quả vẫn xem được nhưng sẽ mất khi đóng tab.', sticky: true });
     // Dấu trang đời 1 phải tải được tệp mới chạy; nó dùng bản lưu sẵn nghĩa là mạng có chuyện → báo. Bộ nạp đời 2
     // (dấu trang đời 2, bản tự mở, app) LUÔN mở từ bản lưu sẵn — đó là việc bình thường, không báo.

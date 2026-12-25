@@ -341,7 +341,8 @@ test('ô chọn xã/phường: Ban tên cũ mang chữ "(tên cũ)" ngay trong d
   assert.equal(labels[3], 'Ban QLDA · Ban Quản lý Đầu tư và Xây dựng Thủy lợi 10 · Bộ Nông nghiệp và Môi trường · tìm theo tên');
   assert.equal(labels[4], 'Ban QLDA · Ban Quản lý dự án đầu tư xây dựng thành phố Đồng Nai (tên cũ) · Thành phố Đồng Nai · tìm theo tên');
   // 4.25.6: trên màn hình một câu ngắn có ngày rà soát; phần giải thích nguồn nằm ở chú thích và mục "Cách tra cứu".
-  assert.equal(hint.textContent, '0 xã/phường · 7 Ban QLDA (rà soát 22/12/2026). Chọn Ban thì tên Ban vào ô Chủ đầu tư.');
+  assert.equal(hint.textContent, '0 xã/phường, 7 Ban QLDA');
+  assert.match(hint.title, /^Chọn Ban thì tên Ban vào ô Chủ đầu tư \(danh mục Ban rà soát 22\/12\/2026\)\./, 'phần giải thích nằm ở lời nhắc, không chiếm ba dòng dưới ô nhập');
   assert.match(hint.title, /rà soát 2026-12-22/);
   ward.value = labels[4];
   picker.read();

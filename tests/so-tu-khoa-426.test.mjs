@@ -117,10 +117,10 @@ test('mức liên quan và tô đậm chỗ khớp (an toàn với chữ lạ)',
 });
 
 test('ô "Không chứa từ" viết liền nhiều cụm (tiêu chí lưu từ bản cũ): nói rõ đang loại nguyên cụm, có dấu phẩy thì thôi nhắc', () => {
-  assert.equal(excludeNote('nội thất phần mềm'), 'Đang loại nguyên cụm “nội thất phần mềm”. Muốn loại riêng từng cụm thì thêm dấu phẩy ở giữa.');
-  for (const fine of ['', '  ', 'nội thất', 'nhà văn hóa', 'nội thất, phần mềm', '"nội thất" "phần mềm"', 'nội thất; phần mềm máy tính văn phòng', null, undefined]) assert.equal(excludeNote(fine), '', String(fine));
+  assert.deepEqual(excludeNote('nội thất phần mềm'), { text: 'Đang loại nguyên cụm “nội thất phần mềm”. Muốn loại riêng từng cụm thì thêm dấu phẩy ở giữa.', fix: { label: 'Tách thành: nội thất, phần mềm', value: 'nội thất, phần mềm' } });
+  for (const fine of ['', '  ', 'nội thất', 'nhà văn hóa', 'nội thất, phần mềm', '"nội thất" "phần mềm"', null, undefined]) assert.equal(excludeNote(fine).text, '', String(fine));
   const listeners = {}, notes = [];
-  globalThis.document = { createElement: () => ({ setAttribute() {}, className: '', textContent: '', hidden: false }) };
+  globalThis.document = { createElement: () => ({ setAttribute() {}, addEventListener() {}, append() {}, className: '', textContent: '', hidden: false }) };
   try {
     const input = { value: '', after: (el) => notes.push(el), addEventListener: (type, fn) => { listeners[type] = fn; } }, paint = attachExcludeNote(input);
     assert.equal(notes[0].hidden, true); input.value = 'nội thất phần mềm'; paint(); assert.deepEqual([notes[0].hidden, /thêm dấu phẩy/.test(notes[0].textContent)], [false, true]);

@@ -18,31 +18,42 @@ const UI_TAB_ID = 1;
 const DARK_FILTER = 'invert(1) hue-rotate(180deg)';
 const ZOOM_STEPS = [0.9, 1, 1.1, 1.2, 1.3, 1.45];
 
+/* Cảnh hồ đập (icons/ho-dap.svg) chèn thẳng mã SVG: trang e-GP có thể cấm ảnh blob, còn SVG nằm trong shadow DOM thì luôn vẽ được. */
+const SCENE = (() => { const svg = FILES['icons/ho-dap.svg'] && FILES['icons/ho-dap.svg'].s; return svg ? `<div class="canh" aria-hidden="true">${svg.replace(/^[^<]*(?:<\?[^>]*>)?/, '').replace('xMaxYMax', 'xMidYMax')}</div>` : ''; })();
 const SHELL_CSS = `
 :host{all:initial}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-.root{--paper:#fff;--paper-2:#f1f5f9;--ink:#0f172a;--ink-2:#475569;--rule:#e2e8f0;--soft:#e2e8f0;--accent:#0f766e;--on-accent:#fff;
-  position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper-2);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+.root{--paper:#fff;--paper-2:#f1f9fe;--ink:#0b1626;--ink-2:#475569;--rule:#d3e6f3;--soft:#e9f3fa;--accent:#00629b;--accent-soft:#dcf0fc;--on-accent:#fff;--dai:linear-gradient(100deg,#0a3b8c,#0b6cb0 58%,#0b8aa3);--nang:linear-gradient(100deg,#ffc53a,#ff9b1f);--tren-nang:#3a2300;--lift:0 1px 2px rgba(15,23,42,.05),0 18px 44px rgba(15,23,42,.16);
+  position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper-2);color:var(--ink);font:15px/1.5 "GSCB Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
-.root.dark{--paper:#151b23;--paper-2:#0d1117;--ink:#e6edf3;--ink-2:#9fb0c0;--rule:#2a3441;--soft:#232c38;--accent:#2dd4bf;--on-accent:#04201c}
-.bar{flex:none;min-height:52px;display:flex;align-items:center;gap:8px;padding:4px 10px;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--rule)}
-.brand{display:inline-flex;align-items:center;gap:9px;min-width:0;font-weight:700;font-size:15px;white-space:nowrap}
-.brand small{font-weight:500;color:var(--ink-2)}
+.root.dark{--paper:#151b23;--paper-2:#0d1117;--ink:#e6edf3;--ink-2:#a3b3c2;--rule:#2a3441;--soft:#232c38;--accent:#6cc6f7;--accent-soft:#12304a;--on-accent:#04203a;--lift:0 0 0 1px #2a3441,0 18px 44px rgba(0,0,0,.5);color-scheme:dark}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bar{flex:none;min-height:54px;display:flex;align-items:center;gap:4px;padding:5px 10px;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--rule)}
+.brand{display:inline-flex;align-items:center;min-width:0;padding-left:2px;font-weight:700;font-size:15.5px;letter-spacing:-.01em;white-space:nowrap}
 .bname{overflow:hidden;text-overflow:ellipsis}
 .grow{flex:1;min-width:4px}
-button{font:inherit;cursor:pointer}
-.bar button{font-weight:600;font-size:14px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:0 12px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
-.bar button svg{width:20px;height:20px;flex:none}
+.bar button{font-weight:600;font-size:14px;color:var(--ink);background:transparent;border:0;border-radius:12px;padding:0 13px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.bar button svg{width:21px;height:21px;flex:none}
+.bar button[data-act="back"]{padding:0;color:var(--accent);background:var(--accent-soft)}
+.bar button[data-act="hide"]{color:var(--ink-2)}
+.bar button.wide{color:var(--ink-2)}
 .bar button:active{background:var(--soft)}
-.bar button[disabled]{opacity:.4}
-.bar button.on{background:#f59e0b;border-color:#f59e0b;color:#1c1917}
-.bar .chip{border-radius:999px;font-size:13px;padding:0 12px;min-width:0;overflow:hidden;max-width:46vw}
-.chip i{width:9px;height:9px;border-radius:50%;background:#10b981;flex:none}
+@media (hover:hover){.bar button:hover{background:var(--soft)}}
+.bar button[disabled]{opacity:.32;background:transparent}
+.bar .ver{flex:none;padding:0 6px;color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums}
+.bar .ver span{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 10px;border:1px solid var(--rule);border-radius:999px}
+.bar .ver:hover,.bar .ver:active{background:transparent}
+.bar .ver.new span{border-color:transparent;background:#ffb52e;background-image:var(--nang);background-origin:border-box;color:var(--tren-nang);height:36px;padding:0 15px;box-shadow:0 6px 14px -6px rgba(214,120,0,.75)}
+.bar .ver.new span::before{content:"";width:8px;height:8px;border-radius:50%;background:#c2320d}
+.bar .chip{font-size:13.5px;color:var(--ink-2);padding:0 10px;min-width:0;overflow:hidden;max-width:46vw}
+.chip i{width:9px;height:9px;border-radius:50%;background:#10b981;flex:none;box-shadow:0 0 0 3px rgba(16,185,129,.16)}
 .chip span{overflow:hidden;text-overflow:ellipsis}
-.chip.busy i{background:#f59e0b}.chip.warn i{background:#f97316}.chip.bad i{background:#ef4444}
+.chip.busy i{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}.chip.warn i{background:#f97316;box-shadow:0 0 0 3px rgba(249,115,22,.18)}.chip.bad i{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18)}
 .bell{display:none!important}
 .bell.has{display:inline-flex!important}
-.bell b{background:#f59e0b;color:#1c1917;border-radius:999px;padding:0 6px;font-size:12px;line-height:18px}
+.bell b{background:#f59e0b;color:#1c1917;border-radius:999px;padding:0 7px;font-size:12px;line-height:19px}
 .stage{flex:1;position:relative;min-height:0;background:var(--paper)}
 .layer{position:absolute;inset:0}
 .egp{z-index:1}.ui{z-index:2;background:var(--paper)}
@@ -50,73 +61,105 @@ button{font:inherit;cursor:pointer}
 .peekbar{display:none;position:absolute;left:0;right:0;bottom:0;z-index:4;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#fef3c7;color:#78350f;font-weight:600;font-size:14px;border-top:1px solid #f59e0b;text-align:center;cursor:pointer}
 .stage.peek .peekbar{display:block}
 .ui iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
-.toasts{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 24px));pointer-events:none}
-.toast{pointer-events:auto;background:#0f172a;color:#f8fafc;border-radius:14px;padding:12px 6px 12px 14px;box-shadow:0 10px 30px rgba(15,23,42,.35);font-size:14px;display:flex;gap:6px;align-items:flex-start}
-.root.dark .toast{background:#232c38;border:1px solid #3a4654}
+.toasts{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;flex-direction:column;gap:10px;width:min(420px,calc(100vw - 32px));pointer-events:none}
+.toast{pointer-events:auto;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:16px;padding:14px 6px 14px 18px;box-shadow:var(--lift);font-size:14px;display:flex;gap:6px;align-items:flex-start;animation:gscb-in .22s ease-out}
 .toast .txt{flex:1;min-width:0}
-.toast b{display:block;margin-bottom:2px}
-.toast .msg{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
-.toast .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.toast b{display:block;margin-bottom:3px;font-size:15px;line-height:1.35}
+.toast .msg{color:var(--ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.toast .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .toast .row:empty{display:none}
-.toast button,.toast a{font:inherit;font-weight:600;font-size:14px;color:#0f172a;background:#e2e8f0;border:0;border-radius:10px;padding:0 14px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
-.toast .x{flex:none;background:transparent;color:#cbd5e1;font-size:22px;line-height:1;padding:0;min-width:44px;min-height:44px;justify-content:center;margin:-8px 0}
+.toast button,.toast a{font:inherit;font-weight:600;font-size:14px;color:var(--ink);background:var(--soft);border:0;border-radius:11px;padding:0 16px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.toast .row>:first-child{background:#0a4a9a;background-image:var(--dai);color:#fff}
+.toast .x{flex:none;background:transparent;color:var(--ink-2);font-size:22px;font-weight:400;line-height:1;padding:0;min-width:44px;min-height:44px;justify-content:center;margin:-10px 0}
+@keyframes gscb-in{from{opacity:0;transform:translateY(8px)}}
 .short{display:none}
-.list{overflow:auto;flex:1;padding:6px 16px;-webkit-overflow-scrolling:touch}
-.item{padding:12px 0;border-bottom:1px solid var(--rule)}
+.list{overflow:auto;flex:1;padding:4px 22px;-webkit-overflow-scrolling:touch}
+.item{padding:14px 0;border-bottom:1px solid var(--rule)}
 .item:last-child{border-bottom:0}
 .item b{display:block}
 .item small{color:var(--ink-2)}
 .item .row{padding:10px 0 0;border:0}
-.none{padding:22px 16px;color:var(--ink-2);text-align:center}
-.modal{position:absolute;inset:0;z-index:8;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.none{padding:28px 16px;color:var(--ink-2);text-align:center}
+.modal{position:absolute;inset:0;z-index:8;background:rgba(11,22,38,.46);display:none;align-items:center;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .modal.open{display:flex}
-.sheet{background:var(--paper);color:var(--ink);border-radius:16px;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.3)}
-.sheet.narrow{width:min(520px,100%)}
-.sheet h2{margin:0;padding:15px 18px;font-size:18px;border-bottom:1px solid var(--rule)}
-.sheet pre{margin:0;padding:14px 16px;overflow:auto;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;flex:1;-webkit-overflow-scrolling:touch}
-.sheet .row{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--rule);flex-wrap:wrap}
-.sheet button{font-weight:600;font-size:15px;color:var(--ink);background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:0 16px;min-height:44px;white-space:nowrap}
-.sheet button:active{filter:brightness(.92)}
-.sheet button.main,.sheet button[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.sheet button[hidden]{display:none}
-.opts{overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 18px 10px}
-.opts section{padding:14px 0;border-bottom:1px solid var(--rule)}
+.sheet{background:var(--paper);color:var(--ink);border-radius:20px;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--lift)}
+.sheet.narrow{width:min(540px,100%)}
+.sheet h2{margin:0;padding:16px 22px;background:#0a3b8c;background-image:var(--dai);color:#fff;font-size:20px;line-height:1.3;letter-spacing:-.01em}
+.sheet pre{margin:0;padding:4px 22px 16px;overflow:auto;font:13px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;flex:1;-webkit-overflow-scrolling:touch}
+.sheet .row{display:flex;gap:10px;padding:14px 22px 18px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.sheet button{font-weight:600;font-size:15px;color:var(--ink);background:var(--soft);border:0;border-radius:12px;padding:0 18px;min-height:46px;white-space:nowrap}
+.sheet button:active{filter:brightness(.94)}
+.sheet button.main{background:#0a4a9a;background-image:var(--dai);color:#fff;box-shadow:0 8px 16px -9px rgba(10,59,140,.8)}
+.sheet button[disabled]{opacity:.5}
+.opts{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 22px 8px}
+.opts section{padding:16px 0;border-bottom:1px solid var(--rule)}
+.opts section:first-child{padding-top:4px}
 .opts section:last-child{border-bottom:0}
-.opts h3{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
-.opts p{margin:8px 0 0;font-size:14px;color:var(--ink-2)}
+.opts h3{margin:0 0 10px;font-size:15px;font-weight:700}
+.opts p{margin:9px 0 0;font-size:14px;color:var(--ink-2)}
 .seg{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .seg button{flex:1 1 0;min-width:72px}
 .seg output{flex:0 0 76px;text-align:center;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.seg[role="radiogroup"]{gap:4px;padding:4px;border-radius:14px;background:var(--soft)}
+.seg[role="radiogroup"] button{background:transparent;color:var(--ink-2);border-radius:11px}
+.seg[role="radiogroup"] button[aria-checked="true"]{background:var(--paper);color:var(--accent);box-shadow:0 1px 3px rgba(15,23,42,.16)}
+.root.dark .seg[role="radiogroup"] button[aria-checked="true"]{background:#33404f}
 .sw{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600;cursor:pointer}
-.sw input{width:24px;height:24px;flex:none;accent-color:var(--accent)}
-.splash{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--paper-2);text-align:center;padding:24px}
-.splash b{font-size:20px;color:var(--accent)}.splash span{color:var(--ink-2);max-width:520px}
-.slogo{display:flex;align-items:center;justify-content:center;margin-bottom:6px;border-radius:12px}
-.slogo[hidden]{display:none}
+.sw input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent)}
+.relhead{position:relative;flex:none;min-height:148px;padding:22px 22px 30px;overflow:hidden;background:#0b4a9c;color:#fff}
+.relhead .tag{position:relative;z-index:1;display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:999px;background:#ffc53a;color:var(--tren-nang);font-size:13px;font-weight:700}
+.sheet .relhead h2{position:relative;z-index:1;max-width:62%;padding:0;background:none;font-size:24px}
+.relhead .canh{position:absolute;inset:0;-webkit-mask-image:linear-gradient(90deg,transparent 6%,#000 58%);mask-image:linear-gradient(90deg,transparent 6%,#000 58%)}
+.rel{overflow:auto;-webkit-overflow-scrolling:touch;padding:18px 22px 10px}
+.rel p{margin:0;color:var(--ink-2)}
+.rel ul{margin:16px 0 10px;padding:0;list-style:none}
+.rel li{position:relative;padding:7px 0 7px 26px}
+.rel li::before{content:"";position:absolute;left:4px;top:14px;width:9px;height:9px;border-radius:50%;background:#f59e0b}
+.rel li:nth-child(3n+2)::before{background:#16a34a}.rel li:nth-child(3n)::before{background:#7c3aed}
+.canh svg{display:block;width:100%;height:100%}
+.splash{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0f62b8;background-image:linear-gradient(180deg,#0a3b8c,#1470c2 58%,#58bcd8);color:#fff;text-align:center;padding:24px 24px max(24px,30vh)}
+.splash>*{position:relative;z-index:1}
+.splash .canh{position:absolute;z-index:0;left:0;right:0;bottom:0;height:clamp(210px,36vh,400px);-webkit-mask-image:linear-gradient(transparent,#000 42%);mask-image:linear-gradient(transparent,#000 42%)}
+.splash b{font-size:26px;letter-spacing:-.015em;color:#fff}.splash span{color:#fff;max-width:520px}
+.slogo{display:flex;align-items:center;justify-content:center;margin-bottom:8px;padding:14px 20px;border-radius:20px;background:#fff;box-shadow:0 18px 36px -18px rgba(3,24,66,.7)}
 .slogo img{display:block;width:auto;height:auto;max-width:min(260px,70vw);max-height:120px}
-.root.dark .slogo{background:#fff;padding:10px 14px}
-.sbar{width:min(220px,60vw);height:4px;margin-top:8px;border-radius:99px;background:var(--soft);overflow:hidden}
-.sbar i{display:block;width:40%;height:100%;border-radius:99px;background:var(--accent);animation:gscb-run 1.1s ease-in-out infinite}
+.sbar{width:min(240px,60vw);height:5px;margin-top:10px;border-radius:99px;background:rgba(255,255,255,.32);overflow:hidden}
+.sbar i{display:block;width:40%;height:100%;border-radius:99px;background:#ffd34d;animation:gscb-run 1.1s ease-in-out infinite}
 .splash.halted .sbar{display:none}
 @keyframes gscb-run{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
-@media (prefers-reduced-motion:reduce){.sbar i{animation:none;width:100%;opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sbar i{animation:none;width:100%;opacity:.5}.toast{animation:none}}
 .splash .row{display:none;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 .splash.halted .row{display:flex}
-.splash .row button{font-weight:600;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--rule);background:var(--paper);color:var(--ink)}
+.splash .row button{font-weight:600;font-size:15px;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--rule);background:var(--paper);color:var(--ink)}
 .splash.gone{display:none}
 @media (max-width:700px){
-  .bar{gap:6px;padding:4px 6px}
-  .brand small{display:none}
+  .bar{gap:2px;padding:5px 6px}
   .bar .chip{max-width:34vw}
   .wide{display:none!important}
   .long{display:none}.short{display:inline}
-  .toasts{left:8px;right:8px;max-width:none}
+  .toasts{left:10px;right:10px;width:auto}
+  .rel{padding:16px 18px 8px}.opts{padding:0 18px 8px}.sheet h2{padding:14px 18px}.relhead{padding:18px 18px 26px}.sheet .relhead h2{padding:0;font-size:21px}.sheet .row{padding:12px 18px 16px}
 }
 @media (max-width:480px){
-  .brand{display:none}
+  .brand,.ver:not(.new){display:none!important}
+  .bar .ver.new span{padding:0 12px}
   .bar .chip{max-width:none;flex:0 1 auto}
+  .ver.new+.chip span{display:none}
 }
 `;
+/* Lớp vỏ dùng chung phông chữ với các trang của phần mềm (4.27.0). Quy tắc @font-face trong shadow DOM không có hiệu lực, nên đăng
+   ký từng kiểu chữ vào trang, đọc thẳng từ theme.css để không phải chép dải ký tự hai nơi. Trang cấm phông nhúng (CSP) thì
+   dùng phông của máy. */
+function loadShellFont() {
+  try {
+    const css = FILES['theme.css'] && FILES['theme.css'].s, fonts = TOP.document.fonts;
+    if (!css || !fonts || typeof TOP.FontFace !== 'function' || [...fonts].some((face) => /GSCB Be Vietnam Pro/.test(face.family))) return;
+    for (const rule of css.match(/@font-face\{[^}]+\}/g) || []) {
+      const of = (name) => (new RegExp(`${name}:([^;}]+)`).exec(rule) || [])[1], file = (/url\(['"]?([^'")]+)/.exec(rule) || [])[1];
+      if (file && FILES[file]) fonts.add(new TOP.FontFace('GSCB Be Vietnam Pro', `url("${assetUrl(file)}")`, { weight: of('font-weight') || '400', unicodeRange: of('unicode-range') || 'U+0-10FFFF', display: 'swap' }));
+    }
+  } catch { /* phông của máy */ }
+}
 
 /* Những mục của tiện ích cần thứ mà Safari trên iPad/iPhone không có. Nhắc một lần mỗi phiên. */
 const SAFARI_NOTES = {
@@ -163,7 +206,8 @@ function createUi() {
 <div class="root" part="root">
   <div class="bar">
     <button data-act="back" aria-label="Quay lại màn hình trước" disabled>${ICON_BACK}</button>
-    <span class="brand"><span class="bname" data-el="brand-name">Giáo Sư Cùi Bắp</span><small>${PACK.version} · ${TOP.__GSCB_APP__ ? 'App' : 'Safari'}</small></span>
+    <span class="brand"><span class="bname" data-el="brand-name">Giáo Sư Cùi Bắp</span></span>
+    <button class="ver" data-act="ver" data-el="ver"><span data-el="ver-text">${PACK.version}</span></button>
     <button class="chip busy" data-act="diag" data-el="chip" aria-label="Tình trạng — chạm để xem chẩn đoán"><i></i><span data-el="chip-text" role="status">Đang khởi động…</span></button>
     <span class="grow"></span>
     <button class="bell" data-act="bell" data-el="bell" aria-label="Thông báo của Cùi Bắp">${ICON_BELL}<b data-el="bell-count">0</b></button>
@@ -174,11 +218,12 @@ function createUi() {
   <div class="stage" data-el="stage">
     <div class="layer egp" data-el="egp"></div>
     <div class="layer ui" data-el="ui"></div>
-    <div class="splash" data-el="splash"><div class="slogo" data-el="splash-logo" hidden></div><b>Giáo Sư Cùi Bắp</b><span data-el="splash-text">Đang chuẩn bị không gian tìm thầu trên Safari…</span><div class="sbar" aria-hidden="true"><i></i></div><div class="row"><button data-act="diag">Chẩn đoán</button><button data-act="reload">Tải lại trang</button></div></div>
+    <div class="splash" data-el="splash">${SCENE}<div class="slogo" data-el="splash-logo" hidden></div><b>Giáo Sư Cùi Bắp</b><span data-el="splash-text">Đang chuẩn bị không gian tìm thầu trên Safari…</span><div class="sbar" aria-hidden="true"><i></i></div><div class="row"><button data-act="diag">Chẩn đoán</button><button data-act="reload">Tải lại trang</button></div></div>
     <div class="peekbar" data-act="peek-off">Đây là trang muasamcong thật mà phần mềm đang điều khiển. Chỉ để xem — đừng bấm khi đang tra cứu. Chạm vào dòng này để quay về Cùi Bắp.</div>
     <div class="toasts" data-el="toasts" aria-live="polite"></div>
     <div class="modal" data-el="modal" role="dialog" aria-modal="true" aria-label="Chẩn đoán"><div class="sheet"><h2>Chẩn đoán — Cùi Bắp trên Safari</h2><pre data-el="diag-text"></pre><div class="row"><button class="main" data-act="diag-copy">Chép chẩn đoán</button><button data-act="diag-refresh">Làm mới</button><button data-act="peek">Xem trang e-GP</button><button data-act="diag-close">Đóng</button></div></div></div>
     <div class="modal" data-el="inbox" role="dialog" aria-modal="true" aria-label="Thông báo"><div class="sheet"><h2>Thông báo</h2><div class="list" data-el="inbox-list"></div><div class="row"><button data-act="inbox-clear">Xoá hết</button><button class="main" data-act="inbox-close">Đóng</button></div></div></div>
+    <div class="modal" data-el="relsheet" role="dialog" aria-modal="true" aria-labelledby="gscb-rel-title"><div class="sheet narrow"><div class="relhead">${SCENE}<span class="tag" data-el="rel-from"></span><h2 id="gscb-rel-title" data-el="rel-title"></h2></div><div class="rel"><p>Bản mới chỉ thay khi anh đồng ý. Dữ liệu giữ nguyên, và quay về bản cũ lúc nào cũng được.</p><ul data-el="rel-notes"></ul><label class="sw"><input type="checkbox" data-el="rel-always"><span>${ALWAYS_TEXT}</span></label></div><div class="row"><button class="main" data-act="rel-use">Cập nhật ngay</button><button data-act="rel-later">Để sau</button></div></div></div>
     <div class="modal" data-el="menu" role="dialog" aria-modal="true" aria-label="Tuỳ chọn"><div class="sheet narrow"><h2>Tuỳ chọn</h2><div class="opts">
       <section><h3>Cỡ hiển thị</h3><div class="seg"><button data-act="zoom-out" aria-label="Thu nhỏ chữ và nút">A−</button><output data-el="zoom-val" aria-live="polite">100%</output><button data-act="zoom-in" aria-label="Phóng to chữ và nút">A+</button></div><p>Phóng cả chữ lẫn nút, áp dụng ngay cho mọi màn hình.</p></section>
       <section><h3>Giao diện</h3><div class="seg" role="radiogroup" aria-label="Giao diện sáng hay tối"><button role="radio" data-theme="auto">Theo máy</button><button role="radio" data-theme="light">Sáng</button><button role="radio" data-theme="dark">Tối</button></div></section>
@@ -193,6 +238,7 @@ function createUi() {
 </div>`;
   const el = (name) => shadow.querySelector(`[data-el="${name}"]`);
   const root = shadow.querySelector('.root');
+  loadShellFont();
   /** Logo và tên công ty trên thanh trên cùng và màn chờ (bản sao trong localStorage). */
   function paintBrand() {
     const brand = readBrandMirror();
@@ -213,6 +259,7 @@ function createUi() {
   const prefs = { zoom: TOUCH && TOP.innerWidth >= 700 ? 1.1 : 1, theme: 'auto', wake: false, start: 'home' };
   let release = { state: {}, hand: null };          // tình trạng phát hành (80-phat-hanh.js), làm mới mỗi khi mở Tuỳ chọn / Chẩn đoán
   let update = null, updateBusy = false;            // lần hỏi kho gần nhất (cập nhật ngầm, 4.25.0)
+  let waiting = null;                               // bản mới đã về máy mà chưa dùng (4.27.0): { version, build, notes, from }
   /* CÁCH MỞ (4.25.0): bộ nạp ghi lại nó là gì — dấu trang đời 1 không ghi gì (tải tệp mỗi lần chạm); bộ nạp đời 2 ghi
      `nap` và `kieu` ('dau-trang' | 'tu-mo' | 'app'). */
   const opener = () => { const src = TOP.__GSCB_SRC__ || {}; return !src.nap ? 'doi-1' : src.kieu === 'app' ? 'app' : src.kieu === 'tu-mo' ? 'tu-mo' : 'doi-2'; };
@@ -229,7 +276,7 @@ function createUi() {
   /** Một câu về lần hỏi kho gần nhất. */
   function updateText() {
     if (updateBusy) return 'Đang hỏi kho có bản mới không…';
-    if (!update || !update.at) return 'Chưa kiểm bản mới lần nào (phần mềm tự kiểm vài giây sau khi mở, rồi 6 giờ một lần).';
+    if (!update || !update.at) return 'Chưa kiểm bản mới lần nào. Phần mềm tự kiểm khi mở, khi anh chạm dấu trang, và nửa giờ một lần.';
     // Bản trên kho không chạy được trên Safari này: đã kiểm xong, chỉ là không dùng được bản đó.
     if (update.bad) return `Kiểm lúc ${when(update.at)}: ${clampText(update.error || 'bản trên kho không chạy được trên máy này', 200)}`;
     if (!update.ok) return `Lần kiểm ${when(update.at)} chưa xong: ${clampText(update.error || 'không rõ lý do', 160)}`;
@@ -339,19 +386,47 @@ function createUi() {
     readRelease().then((value) => { release = value; renderMenu(); }, () => {});
     readUpdate().then((value) => { update = value; renderMenu(); }, () => {});
   }
+  /** Nút phiên bản trên thanh trên cùng: số bản đang dùng; còn bản mới thì sáng lên và đổi chữ thành "Cập nhật …". */
+  function paintVersion() {
+    const bt = el('ver');
+    bt.classList.toggle('new', Boolean(waiting));
+    el('ver-text').textContent = waiting ? `Cập nhật ${waiting.version}` : updateBusy ? 'Đang kiểm…' : PACK.version;
+    bt.setAttribute('aria-label', waiting ? `Có bản mới ${waiting.version}, chạm để xem và cập nhật` : `Đang dùng bản ${PACK.version}, chạm để kiểm tra bản mới`);
+  }
+  paintVersion();
+  /** Hộp hỏi "Có bản mới" ở giữa màn hình. */
+  function openRelease() {
+    if (!waiting) { checkNow(); return; }
+    for (const m of shadow.querySelectorAll('.modal.open')) m.classList.remove('open');
+    shadow.querySelector('.toast[data-id="ban-moi"]')?.remove();
+    el('rel-from').textContent = `Máy đang dùng ${waiting.from}`;
+    el('rel-title').textContent = `Có bản mới ${waiting.version}`;
+    const list = el('rel-notes');
+    list.textContent = '';
+    for (const line of waiting.notes.length ? waiting.notes : ['Bản mới đã tải về máy.']) { const li = doc.createElement('li'); li.textContent = clampText(line, 200); list.appendChild(li); }
+    el('rel-always').checked = false;
+    el('relsheet').classList.add('open');
+  }
+  function takeRelease() {
+    const next = waiting, always = el('rel-always').checked;
+    el('relsheet').classList.remove('open');
+    if (!next) return;
+    Promise.resolve(always ? setReleaseAsk(false) : null).then(() => switchRelease('newest')).then(() => reloadForRelease(api, `Đang chuyển sang bản ${next.version}`)).catch(fail('Chưa đổi được sang bản mới'));
+  }
   /** Nút "Kiểm tra bản mới": hỏi kho ngay, báo kết quả bằng một dòng dễ hiểu. */
   function checkNow() {
     if (updateBusy) return;
-    updateBusy = true; renderMenu();
-    checkForUpdate({ force: true }).then((result) => {
-      updateBusy = false; update = result && result.at ? result : update;
-      return readRelease().then((value) => { release = value; }, () => {}).then(() => {
-        renderMenu();
-        if (result && result.fresh) { el('menu').classList.remove('open'); announceUpdate({ ...result, pinned: false }, api); }
-        else if (result && result.ok) toast({ id: 'kiem-ban', title: 'Đã kiểm kho', message: updateText() });
-        else toast({ id: 'kiem-ban', title: 'Chưa kiểm được bản mới', message: clampText((result && result.error) || 'Không rõ lý do.', 240) });
-      });
-    }, (error) => { updateBusy = false; renderMenu(); toast({ id: 'kiem-ban', title: 'Chưa kiểm được bản mới', message: String(error?.message || error) }); });
+    const settle = () => { updateBusy = false; renderMenu(); paintVersion(); };
+    updateBusy = true; renderMenu(); paintVersion();
+    checkForUpdate({ force: true }).then(async (result) => {
+      update = result && result.at ? result : update;
+      try { release = await readRelease(); } catch { /* giữ sổ đã đọc trước đó */ }
+      settle();
+      if (await offerUpdate(api, 'nut')) return;                       // còn bản mới: hộp hỏi đã mở
+      const inUse = release.state && release.state.dung, newest = !result || !inUse || !result.build || result.build === inUse.build;
+      if (result && result.ok) toast({ id: 'kiem-ban', title: newest ? 'Máy đang dùng bản mới nhất' : 'Đã kiểm kho', message: updateText() });
+      else toast({ id: 'kiem-ban', title: 'Chưa kiểm được bản mới', message: clampText((result && result.error) || 'Không rõ lý do.', 240) });
+    }).catch((error) => { settle(); toast({ id: 'kiem-ban', title: 'Chưa kiểm được bản mới', message: String(error?.message || error) }); });
   }
   function setPeek(on) {
     stage.classList.toggle('peek', on);
@@ -703,6 +778,9 @@ function createUi() {
     else if (act === 'rel-previous') { el('menu').classList.remove('open'); switchRelease('previous').then((state) => reloadForRelease(api, `Đã chọn quay về bản ${state.dung.version}`), fail('Chưa quay về được bản trước')); }
     else if (act === 'rel-newest') { el('menu').classList.remove('open'); switchRelease('newest').then((state) => reloadForRelease(api, `Đã chọn bản ${state.dung.version}`), fail('Chưa đổi được sang bản mới')); }
     else if (act === 'upd-check') checkNow();
+    else if (act === 'ver') openRelease();
+    else if (act === 'rel-use') takeRelease();
+    else if (act === 'rel-later') { const next = waiting; el('relsheet').classList.remove('open'); if (next) void deferRelease(next.build).then(() => offerUpdate(api, 'im')); }
     else if (act === 'mark2-copy') {
       Promise.resolve().then(() => TOP.navigator.clipboard.writeText(PACK.mark2)).then(() => toast({ id: 'chep-dau-trang', title: 'Đã chép mã dấu trang đời 2', seconds: 20, message: 'Mở cột Dấu trang › nhấn giữ dấu trang Cùi Bắp › Sửa › xoá hết ô địa chỉ rồi Dán › Xong.' }),
         () => toast({ id: 'chep-dau-trang', title: 'Chưa chép được', message: 'Safari không cho chép lúc này. Mã dấu trang đời 2 cũng có trong trang hướng dẫn cài đặt.' }));
@@ -739,18 +817,23 @@ function createUi() {
     try { TOP.sessionStorage.removeItem(REST_KEY); } catch { /* sessionStorage bị khoá */ }
     void applyWake();
   }
-  function hide() {
-    host.style.display = 'none';
-    // Người dùng muốn dùng trang muasamcong: bản tự mở không mở lại Cùi Bắp trong tab này cho tới khi họ chạm nút.
-    try { TOP.sessionStorage.setItem(REST_KEY, '1'); } catch { /* sessionStorage bị khoá */ }
+  function restorePage() {
     if (savedOverflow !== null) { doc.documentElement.style.overflow = savedOverflow; savedOverflow = null; }
     if (savedViewport !== null) {
       const meta = doc.querySelector('meta[name="viewport"]');
       if (meta) { if (savedViewport.had) meta.setAttribute('content', savedViewport.content); else meta.remove(); }
       savedViewport = null;
     }
+  }
+  function hide() {
+    host.style.display = 'none';
+    // Người dùng muốn dùng trang muasamcong: bản tự mở không mở lại Cùi Bắp trong tab này cho tới khi họ chạm nút.
+    try { TOP.sessionStorage.setItem(REST_KEY, '1'); } catch { /* sessionStorage bị khoá */ }
+    restorePage();
     toastOutside();
   }
+  /** Gỡ hẳn giao diện khỏi trang muasamcong (đổi bản tại chỗ — swapInPlace ở 80-phat-hanh.js). */
+  function dispose() { clearInterval(statusTimer); restorePage(); host.remove(); }
   /** Phần mềm tự tải lại trang muasamcong (đổi bản, nút "Tải lại trang"). Chốt chuyển trang của chính phần mềm (90-main.js)
    *  chặn mọi lệnh chuyển trang không do người dùng bấm khi Cùi Bắp đang hiện — nên mở hạn cho mình, và ẩn giao diện trước. */
   function reloadTop() {
@@ -769,15 +852,17 @@ function createUi() {
     setTimeout(() => tip.remove(), 5000);
   }
 
-  setInterval(refreshStatus, 1000);
+  const statusTimer = setInterval(refreshStatus, 1000);
   onJournalError = refreshStatus;
   root.classList.toggle('dark', isDark());
 
   const api = {
     tabId: UI_TAB_ID, host, shadow, egpLayer,
-    show, hide, navigate, back, toast, setInbox, refreshStatus, diagnosticsText, applyPrefs, trapBack, visible, paintBrand, checkNow, reloadTop,
+    show, hide, navigate, back, toast, setInbox, refreshStatus, diagnosticsText, applyPrefs, trapBack, visible, paintBrand, checkNow, reloadTop, openRelease, dispose,
     /** Kết quả một lần hỏi kho (cập nhật ngầm) — để Tuỳ chọn và Chẩn đoán hiện ngay. */
     setUpdate(value) { if (value && value.at) { update = value; if (el('menu').classList.contains('open')) renderMenu(); } },
+    /** Bản mới đang chờ trong máy (hoặc null) — xem waitingRelease ở 80-phat-hanh.js. */
+    setWaiting(next) { waiting = next || null; paintVersion(); if (!waiting) el('relsheet').classList.remove('open'); },
     /** Trang hiện ra khi mở phần mềm (Tuỳ chọn › Trang mở đầu). */
     startPage: () => (prefs.start === 'search' ? 'search.html' : 'home.html'),
     splash(text) { el('splash-text').textContent = text; },
@@ -786,6 +871,7 @@ function createUi() {
     prefs: () => ({ ...prefs, dark: isDark(), wakeHeld: wakeHeld() }),
     backTrap: () => ({ on: trapOn, armed: trapArmed, count: trapped }),
     currentPage: () => (current ? current.page : ''),
+    currentSpot: () => (current ? current.page + current.search : ''),
     currentUrl: () => (current ? extensionUrl(current.page, current.search, current.hash) : extensionUrl('search.html')),
     currentFrame: () => frame,
     hasPage: () => trail.length > 0

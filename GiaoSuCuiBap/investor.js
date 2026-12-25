@@ -183,7 +183,7 @@ function renderPicker(scan) {
           : ''}
       </div>
       <div style="text-align:right;white-space:nowrap">
-        <div class="num" style="font-weight:850">${c.packages} gói</div>
+        <div class="num"><b>${c.packages} gói</b></div>
         <div class="muted small">trong mẫu đã dò</div>
       </div>
     </div>`).join('');
@@ -210,7 +210,7 @@ function renderProfile(scan) {
     };
   }
   $('p-years').textContent = s.years.length
-    ? `Hoạt động ${s.years[0]} – ${s.years[s.years.length - 1]}` : '';
+    ? ` · hoạt động ${s.years[0]} – ${s.years[s.years.length - 1]}` : '';
 
   $('m-pkg').textContent = s.packageCount;
   $('m-pkg-sub').textContent = `Giá trị ${money(s.soloValue + s.ventureValue)}`;
@@ -219,8 +219,7 @@ function renderProfile(scan) {
     ? `Nhiều nhất: ${s.topContractor.name || s.topContractor.taxCode} (${s.topShare.text})`
     : '—';
   $('m-join').textContent = s.joinTotal;
-  $('m-join-sub').innerHTML = `TB ${s.joinAverage ?? '—'} nhà thầu/gói ·
-    <b>${s.joinZeroCount}</b> gói e-GP ghi 0`;
+  $('m-join-sub').textContent = `Trung bình ${s.joinAverage == null ? '—' : Number(s.joinAverage).toLocaleString('vi-VN')} nhà thầu/gói${s.joinZeroCount ? ` · ${s.joinZeroCount} gói e-GP ghi 0` : ''}`;
 
   const c = s.concentration;
   $('m-hhi').textContent = c.value === null ? '—' : c.level;
@@ -229,9 +228,8 @@ function renderProfile(scan) {
     : `HHI ${c.value.toLocaleString('vi-VN')} trên ${c.n} nhà thầu · chỉ gói độc lập, loại liên danh`;
 
   const completeHeading = $('note-complete').previousElementSibling;
-  if (completeHeading) completeHeading.textContent = isIncomplete(scan)
-    ? '⚠️ Số liệu chưa đầy đủ'
-    : '✅ Số liệu đầy đủ';
+  if (completeHeading) completeHeading.textContent = isIncomplete(scan) ? 'Số liệu chưa đầy đủ.' : 'Số liệu đầy đủ.';
+  $('band-complete')?.classList.toggle('warn', isIncomplete(scan));
   $('note-complete').textContent = isIncomplete(scan)
     ? `Lượt lấy dữ liệu chưa hoàn tất. ${scan.message || 'Chỉ xem các chỉ số này như kết quả tạm thời.'}`
     : (scan.completeNote || '');
@@ -305,10 +303,7 @@ function drawTally(rows, title) {
           <td><b>${esc(r.key)}</b></td>
           <td class="num">${r.packages}</td>
           <td style="width:34%">
-            <div style="height:9px;border-radius:999px;background:#e2e8f0">
-              <i style="display:block;height:100%;border-radius:999px;background:var(--accent);
-                        width:${Math.round((r.packages / max) * 100)}%"></i>
-            </div>
+            <div class="meter"><i style="width:${Math.round((r.packages / max) * 100)}%"></i></div>
           </td>
           <td class="num">${money(r.value)}</td>
           <td class="num"${weak(r.discount.reliable)}>${pct(r.discount.median)}
@@ -360,7 +355,7 @@ $('back').addEventListener('click', () => {
 });
 $('stop').addEventListener('click', async () => {
   $('stop').disabled = true;
-  $('stop').textContent = '⏳ Đang dừng…';
+  $('stop').textContent = 'Đang dừng…';
   clearInterval(POLL);
   POLL = null;
   await send('CANCEL_INVESTOR_SCAN');

@@ -20,6 +20,7 @@ import { pageSize } from './lib/device.js';
 import { pagedList } from './lib/paged-list.js';
 import { enterToSearch } from './lib/enter-search.js';
 import { looksLikeTaxCode, normalizeTaxCodeForEgp, formatDiscount } from './lib/kqlcnt.js';
+import { moneyTile } from './lib/nl-query.js';
 
 const $ = (id) => document.getElementById(id);
 initInvestorInput($('investor'));
@@ -238,8 +239,8 @@ function renderPackages(lk) {
   const soloRows = list.filter(p => !p.isVenture), ventureRows = list.filter(p => p.isVenture);
   const soloKnown = Number.isInteger(s.soloKnownPriceCount) ? s.soloKnownPriceCount : soloRows.filter(hasAwardPrice).length;
   const ventureKnown = Number.isInteger(s.ventureKnownPriceCount) ? s.ventureKnownPriceCount : ventureRows.filter(hasAwardPrice).length;
-  $('m-value').textContent = !soloRows.length ? '—' : soloKnown ? formatMoney(s.soloValue || 0) : 'Chưa có giá';
-  $('m-basis').innerHTML = `${soloKnown}/${soloRows.length} gói độc lập đã có giá.${soloKnown < soloRows.length ? ' Tổng chỉ gồm giá đã công bố.' : ''}`
+  $('m-value').textContent = !soloRows.length ? '—' : soloKnown ? moneyTile(s.soloValue) || formatMoney(s.soloValue || 0) : 'Chưa có giá';
+  $('m-basis').innerHTML = `${Number(s.soloValue) >= 1e6 ? `${esc(formatMoney(s.soloValue))}<br>` : ''}${soloKnown}/${soloRows.length} gói độc lập đã có giá.${soloKnown < soloRows.length ? ' Tổng chỉ gồm giá đã công bố.' : ''}`
     + (ventureRows.length ? `<br>Liên danh: <b>${ventureKnown ? esc(formatMoney(s.ventureValue || 0)) : 'chưa có giá'}</b> · ${ventureKnown}/${ventureRows.length} gói đã có giá
        <span title="e-GP không công bố tỷ lệ góp của từng thành viên">(giá trị của cả nhóm)</span>` : '');
 
@@ -276,20 +277,20 @@ function winnerRow(p) {
       <td class="num"><div class="cell-stack">
         <a class="link tbmt" href="${esc(p.detailUrl)}" target="_blank" rel="noopener"
            title="Mở kết quả lựa chọn nhà thầu trên e-GP">${esc(p.notifyNoStand)} ↗</a>
-        <button class="btn light" style="width:auto;margin-top:6px;padding:4px 8px;font-size:14px"
+        <button class="btn light cell-btn"
                 data-dl data-no="${esc(p.notifyNo)}" data-url="${esc(p.detailUrl)}"
                 data-net="${p.isInternet ? '1' : '0'}"
                 title="Tải quyết định phê duyệt và báo cáo đánh giá (chấm thầu) qua phần mềm hỗ trợ e-GP"
-        >📎 Tải hồ sơ</button>
+        >Tải hồ sơ</button>
         ${p.planNo ? `
-        <button class="btn light" style="width:auto;margin-top:6px;padding:4px 8px;font-size:14px"
+        <button class="btn light cell-btn"
                 data-plan="${esc(p.planNo)}"
                 title="Mở Kế hoạch lựa chọn nhà thầu ${esc(p.planNo)} — đường chắc ăn khi trang chi tiết KQLCNT của e-GP trắng trơn, hay gặp với gói chỉ định thầu"
-        >📋 Xem KHLCNT</button>` : ''}
+        >Xem kế hoạch</button>` : ''}
       </div></td>
       <td class="wrap">
         <a class="link" href="${esc(p.detailUrl)}" target="_blank" rel="noopener"
-           style="font-weight:700;color:inherit">${esc(p.bidName)}</a>
+           style="font-weight:600;color:inherit">${esc(p.bidName)}</a>
         <div class="muted small">${esc([p.fieldLabel, p.bidFormLabel, p.location].filter(Boolean).join(' · '))}</div>
         <div style="margin-top:4px">${transparencyChip(transparencyIndex(p))}</div>
         ${p.isVenture && p.memberNames.length
@@ -299,7 +300,7 @@ function winnerRow(p) {
       <td class="wrap">${esc(p.winnerName || 'Chưa công bố tên')}<div class="small muted mst">${esc((p.winningTaxCodes || []).join(' · '))}</div></td>
       <td class="wrap">${esc(p.investorName || '—')}</td>
       <td class="num">${esc(formatMoney(p.priceBasis))}</td>
-      <td class="num" style="font-weight:800;color:#166534">${esc(formatMoney(p.winningPrice))}</td>
+      <td class="num"><b class="good">${esc(formatMoney(p.winningPrice))}</b></td>
       <td class="num">${discountCell(p)}</td>
       <td class="num">${esc(formatDate(p.decisionDate))}</td>
     </tr>`;
@@ -339,7 +340,7 @@ enterToSearch($('q'), submit, { main: true });
 enterToSearch($('investor'), submit);   // ô tỉnh: Enter chỉ chọn gợi ý (lib/enter-search.js)
 $('stop').addEventListener('click', async () => {
   $('stop').disabled = true;
-  $('stop').textContent = '⏳ Đang dừng…';
+  $('stop').textContent = 'Đang dừng…';
   await send('CANCEL_WINNER_LOOKUP');
 });
 $('reset').addEventListener('click', async () => {
@@ -381,14 +382,14 @@ refresh();
 async function downloadDocs(btn, notifyNo, detailUrl, isInternet) {
   const old = btn.textContent;
   btn.disabled = true;
-  btn.textContent = '⏳ Đang lấy…';
+  btn.textContent = 'Đang lấy…';
   const res = await send('FETCH_AND_DOWNLOAD', { notifyNo, detailUrl, isInternet });
   btn.disabled = false;
   if (res && res.ok) {
-    btn.textContent = `✅ ${res.downloaded} tệp`;
+    btn.textContent = `Đã tải ${res.downloaded} tệp`;
     setTimeout(() => { btn.textContent = old; }, 4000);
   } else {
-    btn.textContent = '⚠️ Lỗi';
+    btn.textContent = 'Chưa tải được';
     alertBox(esc((res && res.message) || 'Không tải được hồ sơ.'), 'error');
     setTimeout(() => { btn.textContent = old; }, 4000);
   }

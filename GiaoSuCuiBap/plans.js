@@ -9,9 +9,10 @@ import { initInvestorInput, readInvestorInput } from './investor-input.js';
 import { coverageText } from './lib/match-gate.js';
 import { hardFilterReason } from './lib/hard-filter.js';
 import { safeSource, billionInput, billionText, validateCriteria } from './lib/workspace.js';
-import { markHtml, intended, splitPhrases, wordsOf } from './lib/text-match.js';
+import { markHtml, wordsOf } from './lib/text-match.js';
+import { readKeyword, keywordMarks } from './lib/keyword-any.js';
 import { attachKeywordNote } from './lib/exclude-note.js';
-import { moneyShort } from './lib/nl-query.js';
+import { moneyShort, moneyTile } from './lib/nl-query.js';
 import { formatMoney, formatDate } from './lib/core.js';
 import { icon } from './lib/icons.js';
 import { TENDER_CATEGORIES, normalizeCategory, categoryLabel } from './lib/tender-categories.js';
@@ -62,7 +63,7 @@ function isCapped(lookup) {
 }
 
 /** Từ khoá chỉ có một chữ (kè, cống, hồ…): e-GP so không dấu nên trả về rất nhiều thứ lẫn. */
-const loneWord = (criteria) => splitPhrases(criteria?.keyword).find((phrase) => wordsOf(phrase).length === 1) || '';
+const loneWord = (criteria) => readKeyword(criteria?.keyword).list.find((phrase) => wordsOf(phrase).length === 1) || '';
 
 function isIncomplete(lookup) {
   return Boolean(lookup && (lookup.status === 'PARTIAL' || lookup.partial || lookup.cancelled || isCapped(lookup)));
@@ -90,7 +91,7 @@ async function loadProvinceOptions() {
     return;
   }
   fillDatalist('province-list', res.provinces);
-  $('ward-hint').textContent = `${res.provinces.length} tỉnh/thành. Chọn tỉnh để hiện danh sách xã/phường.`;
+  if (!$('province').value.trim()) $('ward-hint').textContent = 'Chọn tỉnh trước; có cả Ban QLDA';
 }
 
 async function loadWardOptions() {
@@ -173,7 +174,7 @@ async function start() {
   show($('last-run'), false);
   show($('detail-bar'), false);
   plansList.set([], 'dang-tra');
-  show($('only-wrap'), false);
+  show($('only-wrap'), false);show($('csv'), false);
   show($('progress'), true);
   $('progress-text').textContent = 'Đang tra cứu kế hoạch trên e-GP theo tiêu chí đã chọn…';
 
@@ -260,7 +261,7 @@ function showLastRun(running) {
 let markedFor = null, marked = [];
 function searchWords() {
   const typed = String(LOOKUP?.criteria?.keyword || '');
-  if (typed !== markedFor) { markedFor = typed; marked = /^(?:IB|PL|BP)\d{6,}/i.test(typed) ? [] : [intended(typed)].filter(Boolean); }
+  if (typed !== markedFor) { markedFor = typed; marked = keywordMarks(typed); }
   return marked;
 }
 /** Danh sách e-GP ghi đủ các mức giá nhưng không nói mức nào của gói nào: nói thẳng như vậy, không đoán. */
@@ -279,15 +280,10 @@ function planCard(p) {
   const insufficient = p.filterState === 'INSUFFICIENT';
   const totalPackages = Number(p.originalPackageCount ?? p.packageCount ?? pkgs.length);
   const knownPrices = pkgs.length > 0 && pkgs.every(pkg => pkg.price !== null && pkg.price !== undefined && Number.isFinite(Number(pkg.price)) && !pkg.priceBindingPending);
-  const priceSummary = knownPrices ? esc(formatMoney(p.totalPackagePrice)) : 'chưa đủ dữ liệu giá';
   const money = planPriceFacts(p), words = searchWords();
-  const packageSummary = unread
-    ? `${totalPackages || pkgs.length} gói`
-    : insufficient
-    ? `${pkgs.length}/${totalPackages} gói cần đối chiếu · giá ${priceSummary}`
-    : matchedOnly
-    ? `${pkgs.length}/${totalPackages} gói khớp · giá các gói khớp ${priceSummary}`
-    : `${p.packageCount} gói · tổng ${priceSummary}`;
+  const packageSummary = unread ? `${totalPackages || pkgs.length} gói`
+    : insufficient ? `${pkgs.length}/${totalPackages} gói cần đối chiếu`
+      : matchedOnly ? `${pkgs.length}/${totalPackages} gói khớp` : `${p.packageCount} gói`;
   const table = pkgs.length
     ? `<table>
         <thead><tr><th style="width:44px">STT</th><th>${unread ? 'Gói thầu trong kế hoạch' : insufficient ? 'Gói thầu chưa đủ dữ liệu đối chiếu' : matchedOnly ? 'Gói thầu khớp tiêu chí đã chọn' : 'Gói thầu trong kế hoạch'}</th><th style="width:170px">Giá gói thầu</th></tr></thead>
@@ -297,26 +293,23 @@ function planCard(p) {
        </table>${unread ? listedPrices(p) : ''}`
     : '<div class="muted small" style="padding:10px 13px">Kế hoạch này chưa liệt kê gói thầu trong dữ liệu công khai.</div>';
 
+  // Những con số cần nhìn đầu tiên xếp thành một hàng ô, số đúng từng đồng nằm ở lời nhắc của ô (4.27.0).
+  const facts = unread && money.source === 'list'
+    ? [['Tổng giá các gói', moneyShort(money.total) || '0 đ', formatMoney(money.total)], ['Gói lớn nhất', moneyShort(money.max) || '0 đ', formatMoney(money.max)]]
+    : [[matchedOnly ? 'Giá các gói khớp' : 'Tổng giá các gói', knownPrices ? moneyShort(p.totalPackagePrice) || '0 đ' : 'chưa đủ dữ liệu giá', knownPrices ? formatMoney(p.totalPackagePrice) : '']];
+  if (p.investTotal) facts.push(['Tổng mức đầu tư', moneyShort(p.investTotal) || '0 đ', formatMoney(p.investTotal)]);
+  facts.push(['Phê duyệt', formatDate(p.decisionDate), ''], ['Gói thầu', packageSummary, '']);
+  const kind = [p.planTypeLabel, (p.fields || []).join(', ')].filter(Boolean).join(' · ');
   return `
     <div class="plan">
       <header>
-        <h3>${source?`<a class="link" href="${esc(source)}" target="_blank" rel="noopener">${markHtml(p.name, words)} ↗</a>`:markHtml(p.name, words)}</h3>
-        <div class="muted small">
-          <span class="code">${esc(p.planNoStand)}</span>${unread?` · <span class="tag tag-unread">${money.source === 'list' ? 'Có tổng giá, chưa đọc từng gói' : 'Chưa đọc giá từng gói'}</span>`:p.filterState==='INSUFFICIENT'?` · <span class="tag tag-wait">Chưa đủ dữ liệu: ${esc(hardFilterReason({reason:p.filterReason,state:p.filterState}))}</span>`:''}
-          ${p.hasUnannounced ? ' · <span class="tag tag-new">Còn gói chưa mời thầu</span>' : ''}
-          ${p.planTypeLabel ? ` · ${esc(p.planTypeLabel)}` : ''}
-          ${p.fields?.length ? ` · ${esc(p.fields.join(', '))}` : ''}
-        </div>
-        <div class="muted small plan-line" style="margin-top:3px">${icon('building', 14)}<span>${esc(p.investorName || '—')}${p.investorCode ? ` (${esc(p.investorCode)})` : ''}</span></div>
-        <div class="muted small plan-line">${icon('pin', 14)}<span>${esc(p.location || '—')}</span></div>
+        <div class="plan-top"><span class="code">${esc(p.planNoStand)}</span>${p.hasUnannounced ? '<span class="tag tag-new">Còn gói chưa mời thầu</span>' : ''}${unread ? `<span class="tag tag-unread">${money.source === 'list' ? 'Có tổng giá, chưa đọc từng gói' : 'Chưa đọc giá từng gói'}</span>` : insufficient ? `<span class="tag tag-wait">Chưa đủ dữ liệu: ${esc(hardFilterReason({ reason: p.filterReason, state: p.filterState }))}</span>` : ''}${kind ? `<span class="plan-kind">${esc(kind)}</span>` : ''}</div>
+        <h3>${source ? `<a class="link" href="${esc(source)}" target="_blank" rel="noopener">${markHtml(p.name, words)} ↗</a>` : markHtml(p.name, words)}</h3>
         ${p.projectName ? `<div class="muted small plan-line">${icon('archive', 14)}<span>Dự án: ${markHtml(p.projectName, words)}</span></div>` : ''}
-        ${unread && money.source === 'list' ? `<div class="plan-money"><span>Tổng giá các gói <b title="${esc(formatMoney(money.total))}">${esc(moneyShort(money.total) || '0 đ')}</b></span><span>Gói lớn nhất <b title="${esc(formatMoney(money.max))}">${esc(moneyShort(money.max) || '0 đ')}</b></span><span class="muted small">giá lấy từ danh sách e-GP</span></div>` : ''}
-        <div class="muted small" style="margin-top:3px">
-          ${packageSummary}
-          ${p.investTotal ? ` · TMĐT ${esc(formatMoney(p.investTotal))}` : ''}
-          · phê duyệt ${esc(formatDate(p.decisionDate))}
-        </div>
-        ${p.detailReadError ? `<div class="muted small" style="margin-top:6px">Chi tiết chưa đọc được: ${esc(p.detailReadError)}</div>` : ''}
+        <div class="muted small plan-line">${icon('building', 14)}<span>${esc(p.investorName || '—')}${p.investorCode ? ` (${esc(p.investorCode)})` : ''}</span></div>
+        <div class="muted small plan-line">${icon('pin', 14)}<span>${esc(p.location || '—')}</span></div>
+        <dl class="plan-facts">${facts.map(([label, value, full]) => `<div${full ? ` title="${esc(full)}"` : ''}><dt>${esc(label)}</dt><dd>${esc(value || '—')}</dd></div>`).join('')}</dl>
+        ${p.detailReadError ? `<div class="muted small plan-error">Chi tiết chưa đọc được: ${esc(p.detailReadError)}</div>` : ''}
         ${unread || p.detailReadError ? `<button class="btn light read-one" type="button" data-read="${esc(p.key)}"${LOOKUP?.status === 'RUNNING' ? ' disabled' : ''}>${p.detailReadError ? 'Đọc lại chi tiết' : 'Đọc giá từng gói'}</button>` : ''}
       </header>
       ${table}
@@ -477,16 +470,17 @@ function render() {
     $('m-pkg-sub').textContent = unread.length ? `trong ${matched.length} kế hoạch đã đọc giá` : matchedOnly
       ? `Trong ${plans.reduce((sum, p) => sum + Number(p.originalPackageCount ?? p.packageCount ?? 0), 0)} gói của các kế hoạch đang khớp`
       : (s.planCount ? `trung bình ${(s.packageCount / s.planCount).toFixed(1)} gói/kế hoạch` : '');
-    $('m-val').textContent = formatMoney(byList ? shown.listTotal : s.totalValue);
-    $('m-invest').textContent = [byList ? `Theo danh sách e-GP${matchedOnly ? ', gồm cả gói khác loại' : ''}; gói lớn nhất ${moneyShort(shown.listMax)}` : unread.length ? 'Chỉ gồm các kế hoạch đã đọc giá' : '', byList && matchedOnly && s.totalValue ? `Riêng gói khớp đã đọc: ${formatMoney(s.totalValue)}` : '', shown.investTotal ? `TMĐT toàn bộ dự án trong các kế hoạch này: ${formatMoney(shown.investTotal)}` : ''].filter(Boolean).join(' · ');
-    $('m-new').textContent = shown.withUnannounced;
+    const total = byList ? shown.listTotal : s.totalValue;
+    $('m-val').textContent = moneyTile(total) || formatMoney(total);
+    $('m-invest').textContent = [moneyShort(total) ? formatMoney(total) : '', byList ? `Theo danh sách e-GP${matchedOnly ? ', gồm cả gói khác loại' : ''}; gói lớn nhất ${moneyShort(shown.listMax)}` : unread.length ? 'Chỉ gồm các kế hoạch đã đọc giá' : '', byList && matchedOnly && s.totalValue ? `Riêng gói khớp đã đọc: ${formatMoney(s.totalValue)}` : '', shown.investTotal ? `TMĐT toàn bộ dự án trong các kế hoạch này: ${formatMoney(shown.investTotal)}` : ''].filter(Boolean).join(' · ');
+    $('m-new').textContent = shown.withUnannounced; $('m-new').classList.toggle('good', shown.withUnannounced > 0);
 
     const chips = (items) => (items || []).map((x) => `<span class="pill">${esc(x.name)} (${x.count})</span>`).join('') || '<span class="muted small">—</span>';
     $('by-investor').innerHTML = chips(shown.byInvestor);
     $('by-ward').innerHTML = chips(shown.byWard);
   }
 
-  show($('only-wrap'), plans.length>0);
+  show($('only-wrap'), plans.length>0);show($('csv'), plans.length>0);
   plansList.set($('only').checked ? plans.filter((p) => p.hasUnannounced) : plans, `${LOOKUP.id}|${$('only').checked}`);
 }
 
@@ -496,7 +490,7 @@ $('go').addEventListener('click', start);
 $('only').addEventListener('change', render);
 $('stop').addEventListener('click', async () => {
   $('stop').disabled = true;
-  $('stop').textContent = '⏳ Đang dừng…';
+  $('stop').textContent = 'Đang dừng…';
   await send('CANCEL_PLAN_LOOKUP');
 });
 $('reset').addEventListener('click', async () => {
@@ -504,13 +498,13 @@ $('reset').addEventListener('click', async () => {
   ['investor', 'province', 'ward', 'keyword', 'category', 'minPrice', 'fromDate', 'toDate'].forEach((id) => { $(id).value = ''; dirtyCriteria.add(id); }); noteKeyword();
   $('period').value='';dirtyCriteria.add('period');syncDateRange();
   wardPicker.clear();
-  $('ward-hint').textContent = 'Chọn tỉnh trước để hiện danh sách xã/phường.';
+  $('ward-hint').textContent = 'Chọn tỉnh trước; có cả Ban QLDA';
   stopPolling();
   await send('CANCEL_PLAN_LOOKUP');
   await send('CLEAR_PLAN_LOOKUP');
   show($('progress'), false);
   show($('summary'), false);
-  show($('only-wrap'), false);show($('last-run'), false);
+  show($('only-wrap'), false);show($('csv'), false);show($('last-run'), false);
   LOOKUP=null;unreadKeys=[];plansList.set([],'xoa');stateRevision=null;renderedView=null;$('go').disabled=false;show($('insufficient-wrap'),false);show($('dropped-wrap'),false);
   alertBox('', null);
 });

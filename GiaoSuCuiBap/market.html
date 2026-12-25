@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-mau="ngoc">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -65,67 +65,59 @@
   <main>
     <div class="card">
       <div class="scope">
-        <div><label for="investor">Chủ đầu tư / Ban quản lý dự án</label><input id="investor" maxlength="500"></div>
+        <div class="wide">
+          <label for="investor">Chủ đầu tư / Ban quản lý dự án</label>
+          <input id="investor" maxlength="500">
+        </div>
         <div>
-          <label for="province">Tỉnh / Thành phố</label>
+          <label for="province">Tỉnh / thành phố</label>
           <input id="province" placeholder="VD: Tỉnh Lâm Đồng" list="province-list" autocomplete="off">
           <datalist id="province-list"></datalist>
         </div>
         <div>
-          <label for="ward">Xã / Phường / Ban QLDA (tùy chọn)</label>
-          <input id="ward" placeholder="Chọn tỉnh trước để có danh sách" list="ward-list" autocomplete="off">
+          <label for="ward">Xã / phường / Ban QLDA</label>
+          <input id="ward" placeholder="VD: Đức Trọng" list="ward-list" autocomplete="off">
           <datalist id="ward-list"></datalist>
           <small id="ward-hint" class="muted"></small>
         </div>
-        <div>
-          <label>&nbsp;</label>
-          <button id="go" class="btn"><span data-icon="search"></span>Soi địa bàn</button>
-        </div>
       </div>
-      <details id="adv" style="margin-top:14px">
-        <summary style="cursor:pointer;font-weight:800;color:var(--accent)"><span data-icon="filter"></span> Thu hẹp phạm vi (giúp chạy nhanh hơn nhiều)</summary>
-        <div class="filters" style="margin-top:12px">
-          <div>
-            <label for="fromYear">Từ năm</label>
-            <select id="fromYear"></select>
+      <details id="adv" class="more-filters">
+        <summary>Thu hẹp phạm vi<span class="summary-note">chọn càng hẹp chạy càng nhanh</span></summary>
+        <div>
+          <div class="fields">
+            <div class="wide">
+              <label for="fromYear">Từ năm – đến năm</label>
+              <div class="pair"><select id="fromYear" aria-label="Từ năm"></select><span>–</span><select id="toYear" aria-label="Đến năm"></select></div>
+            </div>
+            <div>
+              <label for="online">Dự thầu</label>
+              <select id="online">
+                <option value="">Tất cả</option>
+                <option value="1">Qua mạng</option>
+                <option value="0">Không qua mạng</option>
+              </select>
+            </div>
+            <div class="wide">
+              <label for="minPrice">Giá gói thầu</label>
+              <div class="pair"><select id="minPrice" aria-label="Giá gói thầu từ">
+                <option value="">Không giới hạn</option>
+                <option value="100000000">Từ 100 triệu</option>
+                <option value="500000000">Từ 500 triệu</option>
+                <option value="1000000000">Từ 1 tỷ</option>
+                <option value="5000000000">Từ 5 tỷ</option>
+                <option value="20000000000">Từ 20 tỷ</option>
+                <option value="100000000000">Từ 100 tỷ</option>
+              </select><span>–</span><select id="maxPrice" aria-label="Giá gói thầu đến">
+                <option value="">Không giới hạn</option>
+                <option value="500000000">Đến 500 triệu</option>
+                <option value="1000000000">Đến 1 tỷ</option>
+                <option value="5000000000">Đến 5 tỷ</option>
+                <option value="20000000000">Đến 20 tỷ</option>
+                <option value="100000000000">Đến 100 tỷ</option>
+              </select></div>
+            </div>
           </div>
-          <div>
-            <label for="toYear">Đến năm</label>
-            <select id="toYear"></select>
-          </div>
-          <div>
-            <label for="minPrice">Giá gói thầu từ</label>
-            <select id="minPrice">
-              <option value="">Không giới hạn</option>
-              <option value="100000000">100 triệu</option>
-              <option value="500000000">500 triệu</option>
-              <option value="1000000000">1 tỷ</option>
-              <option value="5000000000">5 tỷ</option>
-              <option value="20000000000">20 tỷ</option>
-              <option value="100000000000">100 tỷ</option>
-            </select>
-          </div>
-          <div>
-            <label for="maxPrice">đến</label>
-            <select id="maxPrice">
-              <option value="">Không giới hạn</option>
-              <option value="500000000">500 triệu</option>
-              <option value="1000000000">1 tỷ</option>
-              <option value="5000000000">5 tỷ</option>
-              <option value="20000000000">20 tỷ</option>
-              <option value="100000000000">100 tỷ</option>
-            </select>
-          </div>
-          <div>
-            <label for="online">Hình thức dự thầu</label>
-            <select id="online">
-              <option value="">Tất cả</option>
-              <option value="1">Qua mạng</option>
-              <option value="0">Không qua mạng</option>
-            </select>
-          </div>
-          <div>
-            <label>Lĩnh vực</label>
+          <div class="check-group"><span class="check-title">Lĩnh vực</span>
             <div class="checks" id="fields">
               <label><input type="checkbox" value="XL"> Xây lắp</label>
               <label><input type="checkbox" value="HH"> Hàng hoá</label>
@@ -134,8 +126,7 @@
               <label><input type="checkbox" value="HON_HOP"> Hỗn hợp</label>
             </div>
           </div>
-          <div style="grid-column:1/-1">
-            <label>Hình thức lựa chọn nhà thầu</label>
+          <div class="check-group"><span class="check-title">Hình thức lựa chọn nhà thầu</span>
             <div class="checks" id="forms">
               <label><input type="checkbox" value="DTRR"> Đấu thầu rộng rãi</label>
               <label><input type="checkbox" value="CHCT"> Chào hàng cạnh tranh</label>
@@ -145,22 +136,24 @@
               <label><input type="checkbox" value="CGTT"> Chào giá trực tuyến</label>
             </div>
           </div>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <button id="clear" class="btn light" style="width:auto">Bỏ lọc bổ sung</button>
-          <span id="filter-note" class="muted small"></span>
+          <div class="more-row">
+            <span id="filter-note" class="muted small"></span>
+            <button id="clear" class="btn ghost" type="button">Bỏ lọc bổ sung</button>
+          </div>
         </div>
       </details>
-
-      <div class="muted small" style="margin-top:12px;line-height:1.6">
-        Nhập một hoặc nhiều cụm tên chủ đầu tư / ban quản lý dự án, cách nhau bằng dấu <b>;</b>.
-        Ví dụ <b>Đức Trọng; Đơn Dương; Phan Thiết</b> kết hợp tỉnh Lâm Đồng chỉ lấy đơn vị khớp một trong ba cụm và thuộc tỉnh đã chọn.
-        Tên đơn vị không thay thế mã xã/phường; chỉ chọn thêm xã/phường khi cần thu hẹp tiếp.
-        Nếu chỉ nhập xã/phường, lượt dò tìm chủ đầu tư có tên chứa địa danh đó; không coi đây là xác nhận địa điểm thực hiện gói thầu. Kết quả được gộp, bỏ trùng và đối chiếu theo phạm vi này.
+      <div class="form-actions">
+        <button id="go" class="btn"><span data-icon="search"></span>Soi địa bàn</button>
+        <p>Điền chủ đầu tư, tỉnh, hoặc cả hai.</p>
       </div>
+      <details class="help-more"><summary>Phạm vi lấy dữ liệu</summary><div>
+        Tên chủ đầu tư kết hợp với tỉnh: gõ <b>Đức Trọng; Đơn Dương; Phan Thiết</b> cùng tỉnh Lâm Đồng thì chỉ lấy đơn vị khớp một trong ba cụm và thuộc tỉnh đã chọn.
+        Tên đơn vị không thay thế mã xã/phường; chỉ chọn thêm xã/phường khi cần thu hẹp tiếp.
+        Nếu chỉ nhập xã/phường, phần mềm dò chủ đầu tư có tên chứa địa danh đó; đây không phải xác nhận nơi thi công. Kết quả được gộp, bỏ trùng và đối chiếu theo phạm vi này.
+      </div></details>
     </div>
 
-    <div id="progress" class="notice hidden" style="margin-top:14px">
+    <div id="progress" class="notice hidden">
       <div class="row space">
         <div><span class="spin"></span><span id="progress-text">Đang tra cứu…</span></div>
         <button id="stop" class="btn warn" style="width:auto">Dừng</button>
@@ -169,19 +162,10 @@
       <div class="muted small" style="margin-top:8px">Đang thao tác trên tab e-GP. Đừng đóng tab đó.</div>
     </div>
 
-    <div id="alert" class="notice hidden" style="margin-top:14px"></div>
+    <div id="alert" class="notice hidden"></div>
     <div id="insufficient-records" hidden style="margin-top:14px"></div>
-    <div id="heat-box" class="card" style="margin-top:14px">
-      <h2>Nhiệt địa bàn trên kho gói đã lưu</h2><p class="muted small">Toàn bộ kho đã lưu · bảng riêng, không theo lượt phân tích phía trên.</p>
-      <p class="muted small">Gộp các gói đã lưu theo tỉnh. Chấm là điểm tham chiếu tỉnh gần đúng, không phải vị trí công trình. Gói chưa xác định tọa độ vẫn được đếm ở bảng dưới.</p>
-      <div class="map-consent"><p class="muted small" id="map-privacy">Bản đồ mặc định tắt. Khi bật, OpenStreetMap nhận yêu cầu tải ảnh nền và địa chỉ IP của bạn. Bảng số liệu vẫn dùng được khi tắt.</p><button id="toggle-map" type="button" class="btn light" aria-pressed="false" aria-describedby="map-privacy" disabled>Bật nền bản đồ</button></div>
-      <div id="heat-map" class="hidden" style="height:320px;margin:10px 0;border-radius:10px"></div>
-      <div id="heat-detail" class="muted small"></div>
-      <div id="heat-list" class="muted small">Đang đọc kho…</div>
-    </div>
-<script src="vendor/leaflet.js"></script>
-
     <div id="result" class="hidden">
+      <div class="results-heading"><h2>Kết quả soi</h2><div class="results-actions"><button id="xlsx" class="btn light" type="button"><span data-icon="download"></span>Xuất Excel</button></div></div>
       <div class="metrics">
         <div class="card"><div class="muted small">Nhà thầu từng trúng</div>
           <div id="m-contractor" class="metric num">0</div>
@@ -190,11 +174,11 @@
           <div id="m-investor" class="metric num">0</div>
           <div id="m-investor-sub" class="muted small">—</div></div>
         <div class="card"><div class="muted small">Tổng giá trị trúng thầu</div>
-          <div id="m-value" class="num" style="font-weight:850;font-size:20px">—</div>
+          <div id="m-value" class="metric money">—</div>
           <div id="m-years" class="muted small">—</div></div>
-        <div class="card"><div class="muted small">Mức tập trung thị trường</div>
-          <div id="m-hhi" class="num" style="font-weight:850;font-size:20px">—</div>
-          <button id="xlsx" class="btn light" style="width:auto;margin-top:8px"><span data-icon="download"></span>Xuất Excel</button></div>
+        <div class="card"><div class="muted small">Mức tập trung</div>
+          <div id="m-hhi" class="metric money">—</div>
+          <div id="m-hhi-sub" class="muted small">—</div></div>
       </div>
 
       <div id="signals"></div>
@@ -205,16 +189,27 @@
         <button data-tab="investors">Theo chủ đầu tư</button>
         <button data-tab="pricing">Giá thị trường</button>
       </div>
-      <div id="panel" class="card" style="border-radius:0 10px 10px 10px"></div>
+      <div id="panel" class="card"></div>
 
-      <div class="caveat">
-        <b>Đọc con số này thế nào cho đúng</b>
-        <div id="disclaimer" style="margin-top:6px"></div>
-        <div id="scope-note" style="margin-top:10px"></div>
+      <details class="help-more help-box"><summary>Đọc các con số này thế nào cho đúng</summary><div>
+        <p id="disclaimer"></p>
+        <p id="scope-note"></p>
+      </div></details>
+    </div>
+    <div id="heat-box" class="card heat-card">
+      <div class="heat-head">
+        <div><h2 class="card-title">Nhiệt địa bàn trong kho gói đã lưu</h2>
+          <p class="muted small">Toàn bộ kho đã lưu trên máy, gộp theo tỉnh. Bảng này riêng, không theo lượt soi phía trên.</p></div>
+        <button id="toggle-map" type="button" class="btn light" aria-pressed="false" aria-describedby="map-privacy" disabled>Bật nền bản đồ</button>
       </div>
+      <div id="heat-map" class="hidden"></div>
+      <div id="heat-detail" class="muted small"></div>
+      <div id="heat-list" class="muted small">Đang đọc kho…</div>
+      <p class="muted small" id="map-privacy">Bản đồ mặc định tắt. Khi bật, OpenStreetMap nhận yêu cầu tải ảnh nền và địa chỉ IP của bạn. Chấm trên bản đồ là điểm tham chiếu gần đúng của tỉnh, không phải vị trí công trình; gói chưa xác định tọa độ vẫn được đếm ở bảng.</p>
     </div>
   </main>
 
+  <script src="vendor/leaflet.js"></script>
   <script type="module" src="market.js"></script>
   <script src="logo.js"></script>
 <script type="module" src="shell.js"></script></body>

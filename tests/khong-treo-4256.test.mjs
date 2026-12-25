@@ -348,7 +348,7 @@ test('rời ô tỉnh lần nữa không tải lại danh mục của cùng tỉ
   const f = wardForm(async (type, payload) => { asked.push(payload.province); return ok ? { ok: true, wardIdentities: [{ code: '1', parentCode: '75', name: 'Xã A', current: true }], organizationOptions: [], organizationCoverage: { text: 'rà soát 2026-12-22' } } : { ok: false, message: 'HTTP 503' }; });
   f.province.value = 'Đồng Nai'; await f.picker.load(); await f.picker.load(); await f.picker.load();
   assert.deepEqual(asked, ['Đồng Nai']);
-  assert.deepEqual(f.hint.log, ['1 xã/phường · 0 Ban QLDA (rà soát 22/12/2026). Chọn Ban thì tên Ban vào ô Chủ đầu tư.'], 'một câu duy nhất, không nháy');
+  assert.deepEqual(f.hint.log, ['1 xã/phường, 0 Ban QLDA'], 'một câu duy nhất, không nháy');
   ok = false; f.province.value = 'Lâm Đồng'; await f.picker.load(); assert.match(f.hint.textContent, /HTTP 503/);
   ok = true; await f.picker.load(); assert.deepEqual(asked, ['Đồng Nai', 'Lâm Đồng', 'Lâm Đồng'], 'lấy hỏng thì lần rời ô sau được thử lại');
   f.province.value = ''; await f.picker.load(); assert.match(f.hint.textContent, /^Chọn tỉnh trước/);
@@ -360,6 +360,6 @@ test('danh mục về chậm thì có báo "Đang lấy…"; đổi tỉnh giữ
   const f = wardForm(async (type, payload) => { if (payload.province === 'Cà Mau') await gate; return { ok: true, wardIdentities: [], organizationOptions: [] }; });
   f.province.value = 'Cà Mau'; const slow = f.picker.load();
   await new Promise((resolve) => setTimeout(resolve, 330)); assert.match(f.hint.textContent, /^Đang lấy danh mục/);
-  f.province.value = 'An Giang'; await f.picker.load(); const settled = f.hint.textContent; assert.match(settled, /^0 xã\/phường · 0 Ban QLDA\./);
+  f.province.value = 'An Giang'; await f.picker.load(); const settled = f.hint.textContent; assert.equal(settled, '0 xã/phường, 0 Ban QLDA');
   release(); await slow; await tick(); assert.equal(f.hint.textContent, settled);
 });

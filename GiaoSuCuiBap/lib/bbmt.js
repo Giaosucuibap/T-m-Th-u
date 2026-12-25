@@ -41,6 +41,7 @@ import { cleanText, foldText, parseMoney, parseDate,
 import { CONFIDENCE, isOfficial } from './provenance.js';
 import { tenderFieldOf } from './tender-categories.js';
 import { recordWardIdentities } from './area-match.js';
+import { serverKeyword } from './keyword-any.js';
 import {
   EGP_ORIGIN, ES_INDEX, ES_TYPE_NOTIFY,
   normalizeTaxCodeForEgp, toWinningCode, priceFacts
@@ -231,7 +232,7 @@ export function buildBbmtQuery(scope = {}) {
      được theo nhà thầu (chỉ mục e-GP không chứa danh tính người dự — xem đầu
      tệp này), nên chủ đầu tư là thứ thay thế gần nhất. */
   const investor = ownerFilter.value;
-  const keyword = cleanText(scope.keyword);
+  const keyword = cleanText(serverKeyword(scope.keyword));
   if (investor) {
     query.keyWord = investor;
     query.matchType = 'all-0';

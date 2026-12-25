@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head>
+<html lang="vi" data-mau="ho"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Khung biện pháp thi công — Giáo Sư Cùi Bắp</title>
 <link rel="stylesheet" href="app.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css"><link rel="icon" href="icons/icon32.png">
@@ -9,9 +9,11 @@
 <main id="main">
   <div class="ws-topbar"><div class="breadcrumb"><span>Không gian</span><b>Khung BPTC</b></div></div>
   <section class="ws-intro"><div><h1>Mục lục biện pháp.<br><em>Không bịa khối lượng.</em></h1><p id="disc" class="muted"></p></div></section>
-  <h2 id="title"></h2>
-  <p><button class="btn" id="docx" type="button">Xuất Word (mục lục trống số liệu)</button></p>
-  <ol id="sections"></ol>
+  <section class="card">
+    <div class="section-label"><span class="label-icon" data-icon="plan"></span><h2 id="title"></h2><button class="btn right" id="docx" type="button"><span data-icon="download"></span>Xuất Word</button></div>
+    <p class="muted small">Tệp Word chỉ có mục lục, chỗ khối lượng và số liệu để trống cho bạn điền.</p>
+    <ol id="sections" class="outline-list"></ol>
+  </section>
 </main>
 <script type="module" src="shell.js"></script>
 <script type="module" src="outline-page.js"></script>

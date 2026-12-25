@@ -68,6 +68,14 @@ export function moneyShort(value) {
   return `${Math.round(n).toLocaleString('vi-VN')} đ`;
 }
 
+/** Số tiền cho ô số liệu lớn (4.27.0): "1.142 tỷ", "387,1 tỷ", "38,4 tỷ". Số đúng từng đồng ghi ở dòng nhỏ bên dưới. */
+export function moneyTile(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const [unit, name] = n >= 1e9 ? [1e9, 'tỷ'] : n >= 1e6 ? [1e6, 'triệu'] : [1, 'đ'], x = n / unit;
+  return `${x.toLocaleString('vi-VN', { maximumFractionDigits: unit === 1 || x >= 1000 ? 0 : x >= 100 ? 1 : 2 })} ${name}`;
+}
+
 const two = (n) => String(n).padStart(2, '0');
 /** Ngày theo giờ Việt Nam, dạng YYYY-MM-DD (đúng dạng ô <input type="date">). */
 export function vnDateInput(ms) {
@@ -169,6 +177,11 @@ export function parseNaturalQuery(text, { provinces = [], now = Date.now() } = {
         take(m.index, m.index + m[0].length);
       }
     }
+  }
+  // "còn hạn", "chưa đóng thầu" không kèm số ngày (4.27.0): từ hôm nay trở đi, không có ngày cuối.
+  if (!view.closeTo) {
+    m = find('\\b(?:chua dong thau|chua dong|chua het han|con han(?: nop)?(?: thau| ho so)?|con nop duoc|dang moi thau)\\b');
+    if (m) { view.closeFrom = vnDateInput(now); understood.push({ kind: 'deadline', text: 'Chưa đóng thầu' }); take(m.index, m.index + m[0].length); }
   }
 
   /* 2. GIÁ ---------------------------------------------------------------- */
@@ -273,23 +286,23 @@ export function parseNaturalQuery(text, { provinces = [], now = Date.now() } = {
     break;
   }
 
-  /* 6. TỪ KHOÁ: phần còn lại --------------------------------------------- */
+  /* 6. TỪ KHOÁ: phần còn lại. Dấu phẩy hoặc chữ "hoặc" đứng giữa hai cụm thì giữ lại: ở ô Từ khoá chúng nghĩa là "hoặc" (4.27.0). */
   const pieces = [];
-  let buffer = '';
-  const flush = () => { if (buffer.trim()) pieces.push(buffer.trim()); buffer = ''; };
+  let buffer = '', listed = false;
+  const flush = () => { for (const [i, part] of buffer.split(/(?:^|\s)(?:hoặc|hoac)(?=\s|$)/iu).entries()) { if (i) listed = true; if (part.trim()) { pieces.push({ text: part.trim(), listed }); listed = false; } } buffer = ''; };
   for (let i = 0; i < original.length; i++) {
-    if (used[i] || /[,;.!?:()"“”]/.test(original[i])) flush(); else buffer += original[i];
+    if (used[i] || /[,;.!?:()"“”]/.test(original[i])) { flush(); if (!used[i] && /[,;]/.test(original[i])) listed = true; } else buffer += original[i];
   }
   flush();
   const cleaned = pieces.map((piece) => {
-    let text = piece.trim();
+    let text = piece.text.replace(piece.listed ? /^(?:và|va|với|hay)\s+/iu : /^$/, '');
     text = text.slice((text.toLowerCase().match(LEAD_WORDS) || [''])[0].length);
     const tail = (text.toLowerCase().match(TAIL_WORDS) || [''])[0].length;
     if (tail) text = text.slice(0, text.length - tail);
-    return text.trim();
-  }).filter((piece) => piece.length >= 2);
-  const keyword = cleaned.join(' ').slice(0, 200);
-  if (keyword) { criteria.keyword = keyword; understood.push({ kind: 'keyword', text: `Từ khoá: ${keyword}` }); }
+    return { text: text.trim(), listed: piece.listed };
+  }).filter((piece) => piece.text.length >= 2);
+  const keyword = cleaned.reduce((line, piece) => `${line}${line ? (piece.listed ? ', ' : ' ') : ''}${piece.text}`, '').slice(0, 200);
+  if (keyword) { criteria.keyword = keyword; understood.push({ kind: 'keyword', text: `Từ khoá: ${keyword.split(', ').join(' hoặc ')}` }); }
 
   return { criteria, view, understood, leftover: keyword, empty: !understood.some((item) => item.kind !== 'ignored') };
 }

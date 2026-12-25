@@ -1,5 +1,6 @@
 /** One traceable decision for storage, counts, alerts, display and export. */
 import { matchesQuery, excludedBy, missingWords, projectTexts } from './text-match.js';
+import { readKeyword, missingKeyword, matchesKeyword, isRecordCode } from './keyword-any.js';
 import { matchesAreaCodes, matchesWardCodes } from './area-match.js';
 import { cleanText, parseMoney, dateRangeFrom, firstStampMs, parseDayMs, isConstructionTender } from './core.js';
 import { normalizeCategory, matchesTenderCategory, tenderFieldOf } from './tender-categories.js';
@@ -73,17 +74,19 @@ export function passesHardFilter(record = {}, criteria = {}, areas = null) {
   else if (category && !tenderFieldOf(record)) add('category', 'insufficient-category', GATE_INSUFFICIENT);
   else if (category && !matchesTenderCategory(record, category)) add('category', 'category');
   const title = ['bidName','notifyName','packageName','bidPackageName','name'].map(k => text(record[k])).find(Boolean) || '';
-  const codeQuery = /^(?:IB|PL|BP)\d{8,}(?:-\d+)?$/i.test(cleanText(criteria.keyword));
-  const codeMatches = codeQuery && ['notifyNo','planNo','bidNo','displayCode','notifyNoStand','planNoStand'].some(k => cleanText(record[k]).toUpperCase() === cleanText(criteria.keyword).toUpperCase());
-  const hasTitleCriteria = ['mustKeywords','excludeKeywords'].some(k => present(criteria[k])) || (present(criteria.keyword) && !codeQuery) || list(criteria.requiredKeywords).length > 0;
-  if (codeQuery && !codeMatches) add('keyword', 'keyword');
+  // Ô từ khoá có thể gồm nhiều cụm nối bằng "hoặc" (4.27.0), cụm nào là mã TBMT hay mã kế hoạch thì so với số hiệu.
+  const asked = readKeyword(criteria.keyword).list, codes = asked.filter(isRecordCode), wordsAsked = asked.length > codes.length;
+  const codeMatches = codes.length > 0 && ['notifyNo','planNo','bidNo','displayCode','notifyNoStand','planNoStand'].some(k => codes.some(code => cleanText(record[k]).toUpperCase() === code.trim().toUpperCase()));
+  const keywordByName = wordsAsked && !codeMatches;
+  const hasTitleCriteria = ['mustKeywords','excludeKeywords'].some(k => present(criteria[k])) || keywordByName || list(criteria.requiredKeywords).length > 0;
+  if (codes.length && !wordsAsked && !codeMatches) add('keyword', 'keyword');
   // Từ khóa so với TÊN GÓI lẫn TÊN DỰ ÁN (4.26.0). Trước đó chỉ so tên gói: gõ "hồ chứa" thì mất cả ba hồ Ka Pét, Tư Nghĩa, Đạ Lây vì
   // gói xây lắp của chúng chỉ tên "Gói thầu số 4 Thi công xây dựng". Từ loại trừ cũng xét cả hai: loại "trụ sở" là bỏ luôn dự án trụ sở.
   const texts = [title, ...projectTexts(record)], banned = present(criteria.excludeKeywords) ? excludedBy(texts, criteria.excludeKeywords) : '';
   if (banned) add('excludeKeywords', 'exclude', GATE_OUT, banned);
   if (hasTitleCriteria && !title) add('title', 'insufficient-title', GATE_INSUFFICIENT);
   else {
-    if (present(criteria.keyword) && !codeQuery && !matchesQuery(texts, criteria.keyword)) add('keyword', 'keyword', GATE_OUT, missingWords(texts, criteria.keyword).join(' '));
+    if (keywordByName && !matchesKeyword(texts, criteria.keyword)) add('keyword', 'keyword', GATE_OUT, missingKeyword(texts, criteria.keyword));
     if (present(criteria.mustKeywords) && !matchesQuery(texts, criteria.mustKeywords)) add('mustKeywords', 'must', GATE_OUT, missingWords(texts, criteria.mustKeywords).join(' '));
     if (list(criteria.requiredKeywords).length && !list(criteria.requiredKeywords).some(q => matchesQuery(texts, q))) add('requiredKeywords', 'required');
   }

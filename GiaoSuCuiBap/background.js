@@ -4,7 +4,8 @@ import { createPlanDetailReader } from './lib/plan-detail-reader.js';
 import { sameThread, stillViewing, waitForQuiet, autoScanOn } from './lib/pace.js';
 import { parseInvestorFilter } from './lib/investor-filter.js';
 import { explainDiscount, PRICE_BASIS_SOURCE } from './lib/provenance.js';
-import { investorScopes, lookupBatch, batchTask, batchHasNext, provinceEvidence, enrichProvince, batchCoverage } from './lib/investor-query-plan.js';
+import { investorScopes, lookupBatch, batchTask, batchHasNext, batchStep, provinceEvidence, enrichProvince, batchCoverage } from './lib/investor-query-plan.js';
+import { keywordLimit } from './lib/keyword-any.js';
 import { buildTbmtQueries, buildKqlcntQueries, buildWardMarketQueries, classifyWinningResult } from './lib/kqlcnt.js';
 import { buildKhlcntQueries } from './lib/khlcnt.js';
 import { buildInvestorDiscoveryQueries } from './lib/investor.js';
@@ -97,7 +98,7 @@ const LOOKUP_AWARD_GATE_VERSION=1;
 const withLock=fn=>{storageQueue=storageQueue.then(fn,fn);return storageQueue;};
 const appStorage=getAppStorage(chrome.storage.local);
 const directoryRuntime=createDirectoryRuntime({local:chrome.storage.local,storage:appStorage,getCatalog:async()=>{const d=await chrome.storage.local.get({provinceCatalog:null,areas:null});return d.provinceCatalog||d.areas||{};}});
-/* ĐỌC CHI TIẾT TỪNG KẾ HOẠCH (4.25.6). Danh sách e-GP chỉ có TÊN các gói; giá và lĩnh vực từng gói nằm ở trang chi tiết
+/* ĐỌC CHI TIẾT TỪNG KẾ HOẠCH (4.25.6). Danh sách e-GP ghi tên các gói và một dãy giá, không nói giá nào của gói nào; giá và lĩnh vực từng gói nằm ở trang chi tiết
    của kế hoạch. Tới 4.25.5, tra xong là phần mềm tự mở lần lượt tới 200 trang chi tiết, bất kể người dùng làm gì sau đó —
    trên iPad các trang ấy chạy chung luồng với giao diện nên màn hình gần như đứng suốt nhiều phút (đo 23/12/2026: 96% thời
    gian). Nay lượt người dùng bấm chỉ tự đọc vài kế hoạch mới nhất, phần còn lại đọc khi người dùng yêu cầu (PLAN_DETAIL_MORE).
@@ -508,7 +509,11 @@ async function sendToTab(tabId,message,retries=8){
   throw last||new Error('Không kết nối được tiện ích với trang e-GP.');
 }
 function scanTimeoutMs(s){return Math.max(45,Number(s.settings.scanTimeoutSeconds||75))*1000;}
-function runningMessage(queue,i){return queue.length>1?`Bộ lọc ${i+1}/${queue.length}: đang chạy truy vấn an toàn...`:(queue[i]?'Đang chạy bộ lọc e-GP bằng truy vấn mới...':'Đang lấy các TBMT công khai gần nhất...');}
+function runningMessage(queue,i){
+  // Mỗi chủ đầu tư, hoặc mỗi cụm từ khoá nối bằng dấu phẩy, là một câu hỏi riêng: nói rõ đang hỏi điều gì.
+  const asked=queue.length>1&&(queue[i]?.criteria?.investor||queue[i]?.criteria?.keyword);
+  if(asked)return `Đang hỏi e-GP “${asked}” (${i+1}/${queue.length})...`;
+  return queue.length>1?`Bộ lọc ${i+1}/${queue.length}: đang chạy truy vấn an toàn...`:(queue[i]?'Đang chạy bộ lọc e-GP bằng truy vấn mới...':'Đang lấy các TBMT công khai gần nhất...');}
 
 /**
  * Chuyển bộ lọc cũ thành đúng một query của bộ máy KQLCNT/TBMT.
@@ -898,10 +903,10 @@ async function claimActiveRun(run){
 async function dispatchBatchTask(key,id){
   const s=await readJobState(key),job=s[key];
   if(job?.id!==id||job.cancelled||!isLookupActive(lookupKind(key),job))return;
-  const task=batchTask(job);if(!task)throw Error('Thiếu truy vấn trong danh sách chủ đầu tư.');
+  const task=batchTask(job);if(!task)throw Error('Thiếu truy vấn trong danh sách cần hỏi.');
   await chrome.alarms.create(TIMEOUT_PREFIX+id,{when:Date.now()+RUN_STALE_MS});
   return dispatchLookupToTab(job.tabId,{id,mode:task.mode,queryIndex:Number(job.qi)||0,
-    label:key==='discover'?`bước ${Number(job.qi||0)+1}/${job.queryBatch.length} · ${job.label||''}`:`${task.purpose==='province'?'Đối chiếu tỉnh từ TBMT':'Tra chủ đầu tư'} ${Number(job.qi||0)+1}/${job.queryBatch.length} · ${job.label||''}`,
+    label:key==='discover'?`bước ${Number(job.qi||0)+1}/${job.queryBatch.length} · ${job.label||''}`:`${batchStep(job)} · ${job.label||''}`,
     query:task.query,pageSize:PAGE_SIZE,maxPages:task.maxPages,focusTaxCode:job.focusTaxCode||''});
 }
 
@@ -912,7 +917,7 @@ async function advanceLookupBatch(key,id){
     const qi=Number(job.qi||0)+1;
     const row={...job,qi,status:key==='bidOpenScan'?'LISTING':'RUNNING',receivedPages:[],
       queryKeys:[],pageDone:false,finalPageReceipt:null,finishedAt:null,listingDone:false,
-      message:`Đang tra mục ${qi+1}/${job.queryBatch.length} trong danh sách chủ đầu tư...`};
+      message:`Đang hỏi e-GP ${batchStep({...job,qi})}...`};
     await save({[key]:row});return row;
   });
   if(!next)return false;
@@ -1258,6 +1263,7 @@ async function startBidOpenScan(payload={}){
   };
   const validation=validateCriteria({...scope,keyword:scope.keyword||'Biên bản mở thầu'});
   if(!validation.ok)return {ok:false,message:validation.message};
+  const tooMany=!scope.investor&&keywordLimit(scope.keyword);if(tooMany)return {ok:false,message:tooMany};
   if(scope.fromDate&&scope.toDate&&scope.fromDate>scope.toDate)return {ok:false,message:'Ngày kết thúc phải từ ngày bắt đầu trở đi.'};
   scope.dateRange=dateRangeFrom(scope);
   const maxPackages=Math.max(1,Math.min(Number(payload.maxPackages)||150,600));
@@ -2408,6 +2414,7 @@ async function startPlanLookup(payload={}){
   const province=String(payload.province||'').trim();
   const ward=String(payload.ward||'').trim();
   const keyword=String(payload.keyword||'').trim();
+  const tooMany=!investor&&keywordLimit(keyword);if(tooMany)return {ok:false,field:'keyword',message:tooMany};
   const category=normalizeCategory(payload.category);
   if(isUnknownCategory(payload.category))return {ok:false,message:'Loại gói thầu không hợp lệ. Hãy chọn lại trong danh sách.'};
   const fromDate=String(payload.fromDate||'').trim();
@@ -3115,6 +3122,7 @@ async function startTbmtSearch(payload={}){
   const validation=validateCriteria(payload);
   if(!validation.ok)return validation;
   const criteria=validation.criteria;
+  const tooMany=!criteria.investor&&keywordLimit(criteria.keyword);if(tooMany)return {ok:false,field:'keyword',message:tooMany};
 
   const s=await getState();
   // Lượt cũ còn kẹt thì dọn rồi chạy tiếp, thay vì chặn người dùng vô thời hạn.
@@ -3156,7 +3164,7 @@ async function startTbmtSearch(payload={}){
   const run={...newRun('form'),queue,qi:0,criteria:{...criteria,provinces},huntId:payload.huntId||'',huntPlan,
     message:huntPlan?.mode==='delta'
       ?`Quét nhanh: chỉ hỏi e-GP các gói đăng từ ${new Date(huntPlan.since+7*36e5).toISOString().slice(0,16).replace('T',' ')} (giờ VN)...`
-      :'Đang hỏi e-GP các gói thầu khớp tiêu chí...'};
+      :queue.length>1?runningMessage(queue,0):'Đang hỏi e-GP các gói thầu khớp tiêu chí...'};
   const claimed=await claimActiveRun(run);
   if(!claimed.ok)return {ok:false,message:'Một lượt quét khác vừa được bắt đầu.',run:claimed.current};
 

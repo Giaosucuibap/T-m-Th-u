@@ -83,7 +83,8 @@ async function run(deviceKey) {
   const until = async (check, ms, what) => { const end = Date.now() + ms; for (;;) { const v = await check().catch(() => null); if (v) return v; if (Date.now() > end) throw new Error(`Hết hạn chờ: ${what}`); await sleep(300); } };
   const open = async (page) => {
     await wk.exec('window.__GSCB_SAFARI__._hub.ui.navigate(arguments[0]); return true;', [page]);
-    await until(() => ui('return W.location.pathname.endsWith("/" + arguments[0]) && D.readyState === "complete";', [page]), 20000, `mở ${page}`);
+    // Trang tải xong chưa đủ: máy đang bận thì mã của trang chạy sau đó một nhịp. shell.js ghi data-room sau cùng, có nó là các ô đã được gắn gợi ý.
+    await until(() => ui('return W.location.pathname.endsWith("/" + arguments[0]) && D.readyState === "complete" && !!D.documentElement.dataset.room;', [page]), 20000, `mở ${page}`);
     await sleep(600);
     await wk.exec('const R = window.__GSCB_SAFARI__._hub.ui.shadow; for (const x of R.querySelectorAll(".toast .x")) x.click(); return true;').catch(() => {});
   };

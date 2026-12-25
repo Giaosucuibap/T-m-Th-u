@@ -1,15 +1,21 @@
 import { escapeHtml } from './lib/html.js';
+import { formatDate } from './lib/core.js';
+import { DECISION_STATES } from './lib/decision.js';
 const $ = (id) => document.getElementById(id);
 const send = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
 const esc = escapeHtml;
+const at = (value) => (Number.isFinite(Date.parse(value || '')) ? formatDate(value) : String(value || ''));
+/** Nhật ký ghi bằng mã ngắn; màn hình nói bằng lời. */
+const AUDIT_KIND = { decision: 'Quyết định', checklist: 'Checklist', approval: 'Duyệt', watch: 'Theo dõi', delete: 'Xóa', settings: 'Cấu hình', import: 'Nhập dữ liệu' };
+const STATE_LABEL = Object.fromEntries(DECISION_STATES.map(({ value, label }) => [value, label]));
 
 async function refresh() {
   const s = await send('GET_STATE');
-  $('list').innerHTML = (s.amendmentLog || []).map((r) => `<article class="ws-result">
-    <span class="code">${esc(r.notifyNo || r.key)}</span>
-    <b>${esc(r.bidName || '')}</b>
-    <p class="muted small">${esc(r.at)} · ${esc(r.field)}: ${esc(r.before)} → ${esc(r.after)}</p>
-  </article>`).join('') || '<p class="muted">Chưa ghi nhận điều chỉnh.</p>';
+  $('list').innerHTML = (s.amendmentLog || []).map((r) => `<article class="row-item"><div class="row-main">
+    <div class="row-title"><b>${esc(r.bidName || r.notifyNo || r.key)}</b><span class="tag">${esc(r.notifyNo || r.key)}</span></div>
+    <p>${esc(r.field)}: <s>${esc(r.before)}</s> → <b>${esc(r.after)}</b></p>
+    <p class="muted small">${esc(at(r.at))}</p>
+  </div></article>`).join('') || '<p class="muted">Chưa có gói nào đổi hạn nộp, phiên bản hoặc tên.</p>';
   if (s.domRegression) {
     $('dom-box').textContent = s.domRegression.ok === false && s.domRegression.message
       ? s.domRegression.message
@@ -27,8 +33,9 @@ async function refreshAudit() {
   });
   if ($('audit-list')) {
     $('audit-list').innerHTML = (r.rows || []).slice(0, 80).map((row) =>
-      `<p class="muted small">${esc(row.at)} · ${esc(row.operator)} · ${esc(row.kind)} · ${esc(row.key)} · ${esc(row.detail)}</p>`
-    ).join('') || '<p class="muted small">Chưa có nhật ký.</p>';
+      `<div class="row-item"><div class="row-main"><div class="row-title"><b>${esc(row.operator || 'Không ghi tên')}</b><span class="tag">${esc(AUDIT_KIND[row.kind] || row.kind)}</span></div>
+      <p>${esc([String(row.detail || '').replace(/^[A-Z][A-Z_]+/, (code) => STATE_LABEL[code] || code), String(row.key || '').split('::')[0]].filter(Boolean).join(' · '))}</p><p class="muted small">${esc(at(row.at))}</p></div></div>`
+    ).join('') || '<p class="muted">Chưa có nhật ký.</p>';
   }
 }
 

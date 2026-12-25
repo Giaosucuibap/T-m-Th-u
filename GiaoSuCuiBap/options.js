@@ -1,7 +1,8 @@
-import {validateCriteria} from './lib/workspace.js';
+import {validateCriteria,billionText} from './lib/workspace.js';
 import {readBackupBytes,fileSizeText} from './lib/telegram-backup.js';
 import {PLATFORM} from './lib/device.js';
 import {autoScanOn} from './lib/pace.js';
+import {attachMoneyEcho} from './lib/money-echo.js';
 /* Giáo Sư Cùi Bắp — options.js : trang Cấu hình. */
 
 const ids = ['minPrice', 'maxPrice', 'minDaysToClose', 'reportMinScore', 'maxPagesHint', 'dailyTime',
@@ -36,10 +37,16 @@ function esc(x) {
   return String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/** Số đồng đã lưu → chữ điền vào ô giá: 3000000000 → "3 tỷ"; số lẻ dưới một triệu giữ nguyên từng đồng. */
+const moneyInputText = (value) => { const n = Number(value) || 0; return !n ? '' : n % 1e6 ? n.toLocaleString('vi-VN') : `${billionText(n)} tỷ`; };
+const moneyLines = ['minPrice', 'maxPrice'].map((id) => attachMoneyEcho($(id)));
 async function load() {
   const priv = await msg('GET_PRIVATE_SETTINGS');
   const s = (priv?.ok && priv.settings) ? priv.settings : (await msg('GET_STATE')).settings;
   ids.forEach((id) => { $(id).value = s[id] ?? ''; });
+  // Hai ô giá nhận cả "3 tỷ": hiện lại theo tỷ khi số tròn triệu, không thì để nguyên số đồng cho khỏi sai lệch.
+  for (const id of ['minPrice', 'maxPrice']) $(id).value = moneyInputText(s[id]);
+  for (const paint of moneyLines) paint();
   checks.forEach((id) => { $(id).checked = Boolean(s[id]); });
   // Bản Safari: hai ô quét tự động hiện đúng thứ đang chạy — tắt cho tới khi người dùng tự tích rồi bấm Lưu (lib/pace.js).
   for (const id of ['autoScan', 'scanOnStartup']) $(id).checked = autoScanOn(s, id, PLATFORM === 'safari');
@@ -142,14 +149,14 @@ function tgSay(html, kind) {
 $('telegramDetect').onclick = async () => {
   const token = $('telegramBotToken').value.trim();
   if (!token) return tgSay('Nhập <b>Bot Token</b> trước đã.', 'error');
-  tgSay('⏳ Đang hỏi Telegram…');
+  tgSay('Đang hỏi Telegram…');
   const r = await msg('TELEGRAM_DETECT_CHAT', { token });
 
-  if (!r || !r.ok) return tgSay(`❌ ${esc((r && r.message) || 'Không dò được.')}`, 'error');
+  if (!r || !r.ok) return tgSay(`${esc((r && r.message) || 'Không dò được.')}`, 'error');
 
   if (r.chats.length === 1) {
     $('telegramChatId').value = r.chats[0].id;
-    tgSay(`✅ Đã điền Chat ID <b>${esc(r.chats[0].id)}</b> (${esc(r.chats[0].name)}).
+    tgSay(`Đã điền Chat ID <b>${esc(r.chats[0].id)}</b> (${esc(r.chats[0].name)}).
       Bấm <b>Gửi thử</b> để kiểm tra, rồi nhớ <b>Lưu cấu hình</b>.`, 'ok');
     return;
   }
@@ -159,7 +166,7 @@ $('telegramDetect').onclick = async () => {
   $('tgMsg').querySelectorAll('.pick').forEach((b) => {
     b.addEventListener('click', () => {
       $('telegramChatId').value = b.dataset.id;
-      tgSay(`✅ Đã chọn Chat ID <b>${esc(b.dataset.id)}</b>. Bấm <b>Gửi thử</b> rồi <b>Lưu cấu hình</b>.`, 'ok');
+      tgSay(`Đã chọn Chat ID <b>${esc(b.dataset.id)}</b>. Bấm <b>Gửi thử</b> rồi <b>Lưu cấu hình</b>.`, 'ok');
     });
   });
 };
@@ -172,11 +179,11 @@ $('telegramTest').onclick = async () => {
   if (!cfg.telegramBotToken || !cfg.telegramChatId) {
     return tgSay('Cần có cả <b>Bot Token</b> và <b>Chat ID</b> trước khi gửi thử.', 'error');
   }
-  tgSay('⏳ Đang gửi…');
+  tgSay('Đang gửi…');
   const r = await msg('TELEGRAM_TEST', cfg);
   tgSay(r.ok
-    ? '✅ Đã gửi. Mở Telegram xem thử. Nếu thấy tin nhắn, nhớ tick <b>Bật gửi tự động</b> rồi <b>Lưu cấu hình</b>.'
-    : `❌ ${esc(r.message || 'Không gửi được.')}`, r.ok ? 'ok' : 'error');
+    ? 'Đã gửi. Mở Telegram xem thử. Nếu thấy tin nhắn, nhớ tick <b>Bật gửi tự động</b> rồi <b>Lưu cấu hình</b>.'
+    : `${esc(r.message || 'Không gửi được.')}`, r.ok ? 'ok' : 'error');
   loadLog();
 };
 
@@ -187,7 +194,7 @@ async function loadLog() {
   const kind = { test: 'Gửi thử', matches: 'Gói mới', summary: 'Báo định kỳ', send: 'Gửi' };
   $('tgLog').innerHTML = log.slice(0, 8).map((e) => {
     const t = new Date(e.at);
-    return `<div>${e.ok ? '✅' : '❌'} ${esc(t.toLocaleString('vi-VN'))} · ${esc(kind[e.kind] || e.kind || '')}
+    return `<div>${e.ok ? 'Đã gửi' : 'Chưa gửi'} · ${esc(t.toLocaleString('vi-VN'))} · ${esc(kind[e.kind] || e.kind || '')}
       — ${esc(e.message || '')}</div>`;
   }).join('');
 }
@@ -243,7 +250,7 @@ $('brandName').addEventListener('input', logoName);
 $('logoFile').onchange = async (ev) => {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
-  logoSay('⏳ Đang xử lý ảnh…');
+  logoSay('Đang xử lý ảnh…');
   try {
     const { prepareLogo } = await import('./lib/brandlogo.js');
     const out = await prepareLogo(file, { removeWhite: $('logoStripWhite').checked });
@@ -264,7 +271,7 @@ $('logoFile').onchange = async (ev) => {
   } catch (e) {
     logoPending = null;
     logoPaint();
-    logoSay(`❌ ${esc(e.message || e)}`, 'error');
+    logoSay(`${esc(e.message || e)}`, 'error');
   }
 };
 
@@ -282,9 +289,9 @@ $('logoSave').onclick = async () => {
     await chrome.storage.local.set({ [LOGO_KEY]: entry });
     logoCurrent = entry; logoPending = null; $('logoFile').value = '';
     logoPaint();
-    logoSay(`✅ Đã lưu. ${entry.dataUrl ? 'Logo' : 'Tên công ty'} hiện ở đầu thanh điều hướng, trang chủ và đầu bản in ngay bây giờ, và <b>không mất khi cập nhật phần mềm</b>.`, 'ok');
+    logoSay(`Đã lưu. ${entry.dataUrl ? 'Logo' : 'Tên công ty'} hiện ở đầu thanh điều hướng, trang chủ và đầu bản in ngay bây giờ, và <b>không mất khi cập nhật phần mềm</b>.`, 'ok');
   } catch (e) {
-    logoSay(`❌ Không lưu được: ${esc(e.message || e)}`, 'error');
+    logoSay(`Không lưu được: ${esc(e.message || e)}`, 'error');
   }
 };
 
@@ -307,7 +314,7 @@ $('logoOff').onclick = async () => {
     $('logoFile').value = ''; $('brandName').value = '';
     logoPaint();
     logoSay('Đã tắt logo công ty trên máy này. Khung phần mềm dùng dấu Giáo Sư Cùi Bắp.', 'ok');
-  } catch (e) { logoSay(`❌ Không lưu được: ${esc(e.message || e)}`, 'error'); }
+  } catch (e) { logoSay(`Không lưu được: ${esc(e.message || e)}`, 'error'); }
 };
 
 /* Vẽ lại phần xem thử, dòng ghi chú và nhãn nút theo trạng thái hiện tại (xem ba trạng thái ở đầu mục). */

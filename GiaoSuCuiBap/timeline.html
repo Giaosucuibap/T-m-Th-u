@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head>
+<html lang="vi" data-mau="hong"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nhật ký điều chỉnh — Giáo Sư Cùi Bắp</title>
 <link rel="stylesheet" href="app.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css"><link rel="icon" href="icons/icon32.png">
@@ -9,17 +9,34 @@
 <main id="main">
   <div class="ws-topbar"><div class="breadcrumb"><span>Không gian</span><b>Nhật ký điều chỉnh</b></div></div>
   <section class="ws-intro"><div><h1>Gia hạn và<br><em>điều chỉnh TBMT.</em></h1><p>Chỉ ghi các gói đang theo dõi khi hạn nộp, phiên bản hoặc tên gói đổi.</p></div></section>
-  <p><button class="btn" id="xlsx" type="button">Xuất điều chỉnh</button>
-     <button class="btn light" id="dom" type="button">Đối chiếu DOM e-GP</button>
-     <button class="btn light" id="audit" type="button">Xuất nhật ký nội bộ</button>
-     <button class="btn light" id="pack" type="button">Xuất JSON đồng bộ</button>
-     <label class="btn light">Nhập JSON<input type="file" id="pack-file" accept="application/json" hidden></label></p>
   <div id="alert" class="notice hidden"></div>
-  <div id="dom-box" class="muted small"></div>
-  <div id="diff-box" class="card muted small"></div>
-  <div class="card search-grid"><div><label>Lọc người</label><input id="audit-who"></div><div><label>Từ ngày</label><input id="audit-from" type="date"></div><div><label>Đến ngày</label><input id="audit-to" type="date"></div><div><label>Mã TBMT</label><input id="audit-key"></div></div>
-  <div id="audit-list"></div>
-  <div id="list"></div>
+  <section class="card">
+    <div class="section-label"><span class="label-icon" data-icon="clock"></span><h2>Gói đang theo dõi có thay đổi</h2><button class="btn light right" id="xlsx" type="button">Xuất Excel</button></div>
+    <div id="list" class="row-list"></div>
+  </section>
+  <section class="card">
+    <div class="section-label"><span class="label-icon" data-icon="checklist"></span><h2>Ai đã làm gì</h2><button class="btn light right" id="audit" type="button">Xuất nhật ký</button></div>
+    <div class="fields four">
+      <div><label for="audit-who">Người làm</label><input id="audit-who"></div>
+      <div><label for="audit-key">Mã TBMT</label><input id="audit-key"></div>
+      <div><label for="audit-from">Từ ngày</label><input id="audit-from" type="date"></div>
+      <div><label for="audit-to">Đến ngày</label><input id="audit-to" type="date"></div>
+    </div>
+    <div id="audit-list" class="row-list"></div>
+  </section>
+  <details class="card fold">
+    <summary>Đồng bộ giữa hai máy và kiểm tra trang e-GP</summary>
+    <div>
+      <p class="muted small">Tệp đồng bộ mang checklist và quyết định sang máy khác của công ty; đặt cùng một khoá ở Cấu hình của hai máy để kiểm tra tệp không bị sửa.</p>
+      <div class="form-actions">
+        <button class="btn light" id="pack" type="button">Xuất tệp đồng bộ</button>
+        <label class="btn light">Nhập tệp đồng bộ<input type="file" id="pack-file" accept="application/json" hidden></label>
+        <button class="btn light" id="dom" type="button">Kiểm tra trang e-GP đang mở</button>
+      </div>
+      <div id="dom-box" class="muted small"></div>
+      <div id="diff-box" class="muted small"></div>
+    </div>
+  </details>
 </main>
 <script type="module" src="shell.js"></script>
 <script type="module" src="timeline.js"></script>

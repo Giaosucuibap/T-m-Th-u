@@ -29,6 +29,7 @@ import { categoryField, normalizeCategory, isUnknownCategory, matchesTenderCateg
 import { matchesQuery, matchesExcludeKeywords, planTopic, projectTexts } from './text-match.js';
 import { parseInvestorFilter, matchesInvestorFilter } from './investor-filter.js';
 import { coverageOf } from './match-gate.js';
+import { serverKeyword, keywordScopes } from './keyword-any.js';
 
 const CHILD_LOCATION_KEYS = ['locations','wardIdentities','wardCode','districtCode','wardParentCode','parentCode','parentAreaCode',
   'provinceCodes','provinceCode','provCode','areaProvCode','provinces','wards','location','locationName','provinceName','provName','wardName','districtName','areaName'];
@@ -151,7 +152,7 @@ export function buildKhlcntQuery(scope = {}) {
   const terms = investorTerms(scope.investor);
   if (terms.length > 1) throw new Error('Mỗi truy vấn e-GP chỉ nhận một chủ đầu tư. Hãy dùng buildKhlcntQueries.');
   const investor = terms[0] || '';
-  const keyword = cleanText(scope.keyword);
+  const keyword = cleanText(serverKeyword(scope.keyword));
 
   if (investor) {
     query.keyWord = investor;
@@ -171,7 +172,8 @@ export function buildKhlcntQuery(scope = {}) {
 /** Separate native queries implement OR without relying on undocumented syntax. */
 export function buildKhlcntQueries(scope = {}) {
   const terms = investorTerms(scope.investor);
-  return (terms.length ? terms : ['']).map(investor => buildKhlcntQuery({...scope, investor}));
+  return terms.length ? terms.map(investor => buildKhlcntQuery({...scope, investor}))
+    : keywordScopes(scope.keyword).map(keyword => buildKhlcntQuery({...scope, investor: '', keyword}));
 }
 
 /** Nhãn đúng nguyên văn trong ô "Loại thông báo" của e-GP. */

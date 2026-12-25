@@ -1,6 +1,6 @@
 import { checklistItemsFor, checklistProgress } from './lib/capability.js';
 import { tenderFieldOf, matchesTenderCategory } from './lib/tender-categories.js';
-import { compileQuery } from './lib/text-match.js';
+import { compileKeyword } from './lib/keyword-any.js';
 import { formatDate } from './lib/core.js';
 import { createSearchIndex } from './lib/search-index.js';
 const $=id=>document.getElementById(id);
@@ -15,7 +15,7 @@ const category=t=>matchesTenderCategory(t,'TV_SUPERVISION')?'TV_SUPERVISION':ten
 function current(key){return drafts.get(key)||state.checklists?.[key]||{};}
 function render(){
   const scope=$('checklist-filter').value;
-  const matches=compileQuery($('checklist-q').value,{live:true});
+  const matches=compileKeyword($('checklist-q').value,{live:true});
   const rows=index.rows.filter(t=>matches([t.bidName,t.projectName,t.notifyNo,t.bidNo]))
     .filter(t=>key||scope==='all'||t.watchlisted||(scope==='working'&&['REVIEW','GO','BID'].includes(t.decisionState)));
   $('scope-note').innerHTML=key?`Đang xem checklist của gói được chọn trong kho. <a href="checklist.html">Xem các gói khác trong kho</a>`:`Phạm vi: kho gói đã lưu trên máy · ${state.tenders.length} gói. ${state.settings?.readOnlyMode?'Chế độ chỉ xem đang bật.':'Các thay đổi checklist được lưu trên máy.'}`;

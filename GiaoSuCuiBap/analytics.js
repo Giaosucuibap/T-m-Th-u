@@ -68,8 +68,8 @@ async function loadStore() {
   if (!r.total) {
     box.className = 'notice error';
     box.innerHTML = `<b>Kho dữ liệu còn trống.</b> Phân tích cần dữ liệu tích luỹ trước:
-      chạy <a class="link" href="winners.html">🏆 Tra cứu trúng thầu</a> theo mã số thuế,
-      và <a class="link" href="bidopen.html">⏳ Soi biên bản mở thầu</a> — nguồn thứ hai quan trọng hơn
+      chạy <a class="link" href="winners.html">Tra cứu trúng thầu</a> theo mã số thuế,
+      và <a class="link" href="bidopen.html">Soi biên bản mở thầu</a> — nguồn thứ hai quan trọng hơn
       vì nó cho biết mỗi gói có bao nhiêu nhà thầu dự và họ giảm giá bao nhiêu.`;
     return;
   }
@@ -97,7 +97,7 @@ async function showProfile() {
   const d = p.discount;
 
   $('profileOut').innerHTML = `
-    ${p.sampleNote ? `<div class="notice error" style="margin-top:14px">⚠️ ${esc(p.sampleNote)}</div>` : ''}
+    ${p.sampleNote ? `<div class="notice error" style="margin-top:14px">${esc(p.sampleNote)}</div>` : ''}
     <div class="card" style="margin-top:14px">
       <div style="font-size:20px;font-weight:850">${esc(p.name || '(chưa rõ tên)')}</div>
       <div class="muted small">Mã số thuế <span class="pill-tax">${esc(p.taxCode)}</span> ·
@@ -191,7 +191,7 @@ async function showDiscount() {
     </tr>`).join('');
 
   $('discountOut').innerHTML = `
-    ${d.note ? `<div class="notice error" style="margin-top:14px">⚠️ ${esc(d.note)}</div>` : ''}
+    ${d.note ? `<div class="notice error" style="margin-top:14px">${esc(d.note)}</div>` : ''}
     <div class="metrics">
       ${metric('Mức giảm trung vị', pct(d.overall.median), sample(d.overall.n, d.overall.reliable), d.overall.reliable)}
       ${metric('Nửa giữa dao động', `${pct(d.overall.q1)} – ${pct(d.overall.q3)}`, 'khoảng Q1–Q3', d.overall.reliable)}
@@ -211,7 +211,7 @@ async function showDiscount() {
       <b>Ngưỡng giảm giá để thắng</b>
       <div class="muted small">Tính trên các gói ĐÃ có kết quả: người thắng đã giảm bao nhiêu.
         Cột <b>Nên cân nhắc từ</b> là phân vị 25 — thấp hơn mức này thì 3/4 người thắng đã giảm sâu hơn bạn.</div>
-      ${t.note ? `<div class="notice error" style="margin-top:10px">⚠️ ${esc(t.note)}</div>` : ''}
+      ${t.note ? `<div class="notice error" style="margin-top:10px">${esc(t.note)}</div>` : ''}
       ${thRows ? `<div style="overflow:auto"><table style="margin-top:8px">
         <thead><tr><th>Khoảng giá</th><th>Số gói</th><th>Nên cân nhắc từ</th><th>Trung vị</th><th>Mạnh tay</th><th>Cao nhất</th></tr></thead>
         <tbody>${thRows}</tbody></table></div>` : ''}
@@ -247,7 +247,7 @@ async function showRelations() {
   const hhClass = (lv) => lv === 'Tập trung cao' ? 'hh-high' : lv === 'Tập trung vừa' ? 'hh-mid' : 'hh-low';
 
   $('relOut').innerHTML = `
-    <div class="disclaimer">⚠️ <b>Đọc kỹ trước khi dùng.</b> ${esc(RELATIONSHIP_DISCLAIMER)}</div>
+    <div class="disclaimer"><b>Đọc kỹ trước khi dùng.</b> ${esc(RELATIONSHIP_DISCLAIMER)}</div>
 
     <div class="metrics">
       ${metric('Gói đọc được biên bản', c.packageCount, 'nguồn duy nhất biết số nhà thầu dự')}
@@ -256,7 +256,7 @@ async function showRelations() {
       ${metric('Gói chỉ 1 nhà thầu', c.singleBidderCount, c.singleBidderRate.text + ' số gói', c.singleBidderRate.reliable)}
       ${metric('Nhiều nhất', c.bidders.max === null ? '—' : c.bidders.max, 'nhà thầu trong một gói', c.bidders.reliable)}
     </div>
-    ${c.note ? `<div class="notice error">⚠️ ${esc(c.note)}</div>` : ''}
+    ${c.note ? `<div class="notice error">${esc(c.note)}</div>` : ''}
 
     <div class="card">
       <b>Số nhà thầu tham dự mỗi gói</b>

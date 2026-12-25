@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-mau="la">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -57,27 +57,34 @@
 
   <main>
     <div class="card">
-      <label for="q">Nhà thầu (tùy chọn khi đã nhập chủ đầu tư): tên công ty hoặc mã số thuế trên Hệ thống mạng đấu thầu quốc gia</label>
-      <div class="search-row">
-        <input id="q" placeholder="VD: 5400512273  hoặc  Công ty TNHH Thương mại và Xây lắp An Khang" autofocus>
+      <div class="scope">
+        <div class="wide">
+          <label for="q">Nhà thầu</label>
+          <input id="q" placeholder="Mã số thuế hoặc tên công ty" autofocus>
+          <small class="muted">Mã số thuế cho kết quả đủ nhất, gồm cả gói trúng theo liên danh</small>
+        </div>
+        <div>
+          <label for="province">Tỉnh / thành phố</label>
+          <input id="province" placeholder="VD: Tỉnh Lâm Đồng" list="province-list" autocomplete="off"><datalist id="province-list"></datalist>
+        </div>
+        <div class="wide">
+          <label for="investor">Chủ đầu tư</label>
+          <input id="investor" maxlength="500">
+        </div>
+      </div>
+      <div class="form-actions">
         <button id="go" class="btn">Tra cứu trên e-GP</button>
-        <button id="reset" class="btn light" style="width:auto">Xóa</button>
+        <button id="reset" class="btn light">Xóa</button>
+        <p>Điền nhà thầu, chủ đầu tư, hoặc cả hai.</p>
       </div>
-      <div class="owner-scope-grid">
-        <div><label for="investor">Chủ đầu tư (tùy chọn)</label><input id="investor" maxlength="500"></div>
-        <div><label for="province">Tỉnh / Thành phố (tùy chọn)</label><input id="province" placeholder="VD: Tỉnh Lâm Đồng" list="province-list" autocomplete="off"><datalist id="province-list"></datalist></div>
-      </div>
-      <p id="result-scope" class="muted small owner-result-scope hidden"></p>
-      <p class="muted small" style="margin:10px 0 0">Nhập <b>mã số thuế</b> để có kết quả đầy đủ nhất — gồm cả gói trúng theo <b>liên danh</b> mà tìm theo tên sẽ bỏ sót.</p>
+      <div id="hist" class="chips"></div>
       <details class="help-more"><summary>Nguồn dữ liệu</summary><div>
-        Kết quả được lấy trực tiếp từ mục <b>Kết quả lựa chọn nhà thầu</b> của
-        <b>muasamcong.mof.gov.vn</b> ngay tại thời điểm bạn bấm tra cứu.
+        Kết quả lấy trực tiếp từ mục <b>Kết quả lựa chọn nhà thầu</b> của <b>muasamcong.mof.gov.vn</b> ngay lúc bạn bấm tra cứu.
         e-GP định danh nhà thầu trúng thầu theo mã số thuế, nên tra theo mã số thuế không phụ thuộc cách viết tên công ty.
       </div></details>
-      <div id="hist" class="chips"></div>
     </div>
 
-    <div id="progress" class="notice hidden" style="margin-top:14px">
+    <div id="progress" class="notice hidden">
       <div class="row space">
         <div><span class="spin"></span><span id="progress-text">Đang tra cứu…</span></div>
         <button id="stop" class="btn warn" style="width:auto">Dừng</button>
@@ -85,12 +92,13 @@
       <div class="bar"><i></i></div>
       <div class="muted small" style="margin-top:8px">
         Giáo Sư Cùi Bắp đang thao tác trên tab e-GP đã mở và sẽ lấy <b>hết mọi trang kết quả</b>.
-        Với nhà thầu có nhiều gói, việc này mất vài phút — cứ để tab đó chạy, hoặc bấm <b>Dừng</b>
+        Với nhà thầu có nhiều gói, việc này mất vài phút: cứ để tab đó chạy, hoặc bấm <b>Dừng</b>
         để giữ lại phần đã lấy được.
       </div>
     </div>
 
-    <div id="alert" class="notice hidden" style="margin-top:14px"></div>
+    <p id="result-scope" class="run-line owner-result-scope hidden"></p>
+    <div id="alert" class="notice hidden"></div>
     <div id="insufficient-records" hidden style="margin-top:14px"></div>
 
     <!-- Bước chọn công ty khi người dùng tra theo tên -->
@@ -109,46 +117,42 @@
         <div class="card">
           <div class="muted small">Nhà thầu</div>
           <div id="m-name" class="cname">—</div>
-          <div id="m-tax" class="muted small" style="margin-top:4px">—</div>
+          <div id="m-tax" class="muted small">—</div>
         </div>
         <div class="card"><div class="muted small">Số gói đã trúng</div><div id="m-total" class="metric num">0</div>
           <div id="m-split" class="muted small">—</div></div>
-        <div class="card"><div class="muted small">Tổng giá trúng độc lập đã biết</div><div id="m-value" class="metric num" style="font-size:22px;color:#166534">—</div>
+        <div class="card"><div class="muted small">Tổng giá trúng độc lập</div><div id="m-value" class="metric money">—</div>
           <div id="m-basis" class="muted small">—</div></div>
-        <div class="card"><div class="muted small">Tỷ lệ giảm giá bình quân</div><div id="m-disc" class="metric num" style="font-size:22px">—</div>
+        <div class="card"><div class="muted small">Giảm giá bình quân</div><div id="m-disc" class="metric num">—</div>
           <div id="m-disc-sub" class="muted small">—</div></div>
       </div>
-      <div class="card" style="margin-bottom:14px">
-        <div class="row space">
-          <div><span class="muted small">Gói trúng lớn nhất</span>
-            <div id="m-max-name" style="font-weight:750"></div></div>
-          <div id="m-max" class="num" style="font-weight:850;font-size:19px">—</div>
-        </div>
+      <div class="card biggest">
+        <div><div class="muted small">Gói trúng lớn nhất</div><div id="m-max-name" class="biggest-name"></div></div>
+        <div id="m-max" class="num biggest-value">—</div>
       </div>
-
-      <div class="card" style="margin-bottom:14px">
-        <div class="row space">
-          <b>Phân bố</b>
-          <span>
-            <button id="csv" class="btn light" style="width:auto"><span data-icon="download"></span>Xuất Excel (.xlsx)</button>
-          </span>
+      <details class="card fold" open>
+        <summary>Phân bố và quan hệ</summary>
+        <div>
+          <div class="form-grid">
+            <div><div class="muted small">Theo lĩnh vực</div><div id="by-field" class="chips"></div></div>
+            <div><div class="muted small">Theo năm phê duyệt</div><div id="by-year" class="chips"></div></div>
+            <div class="full"><div class="muted small">Chủ đầu tư trong kết quả</div><div id="by-investor" class="chips"></div></div>
+          </div>
+          <div id="relations"></div>
         </div>
-        <div class="form-grid" style="margin-top:10px">
-          <div><div class="muted small">Theo lĩnh vực</div><div id="by-field" class="chips"></div></div>
-          <div><div class="muted small">Theo năm phê duyệt</div><div id="by-year" class="chips"></div></div>
-          <div class="full"><div class="muted small">Chủ đầu tư trong kết quả</div><div id="by-investor" class="chips"></div></div>
-        </div>
-        <div id="relations" style="margin-top:14px"></div>
-      </div>
+      </details>
     </div>
 
     <div id="results" class="hidden">
-      <div id="rows-tools" class="list-tools hidden"></div>
+      <div class="result-bar">
+        <div id="rows-tools" class="list-tools hidden"></div>
+        <button id="csv" class="btn light" type="button"><span data-icon="download"></span>Xuất Excel</button>
+      </div>
       <div class="card" style="padding:0;overflow:auto">
       <table>
         <thead><tr>
           <th>Vai trò</th><th>Mã TBMT</th><th>Gói thầu</th><th>Nhà thầu trúng thầu</th><th>Chủ đầu tư</th>
-          <th>Giá gói thầu<br><span style="text-transform:none;font-weight:400">(hoặc dự toán)</span></th>
+          <th>Giá gói thầu<br><span class="th-note">hoặc dự toán</span></th>
           <th>Giá trúng thầu</th><th>Giảm giá</th><th>Phê duyệt</th>
         </tr></thead>
         <tbody id="rows"></tbody>
@@ -157,14 +161,11 @@
       <div id="rows-pages" class="pagination list-pages hidden"></div>
     </div>
 
-    <div id="pricenote" class="muted small hidden" style="margin-top:10px;line-height:1.6">
-      <b>Về cột giá:</b> mốc so sánh là con số e-GP công bố kèm kết quả — đó là
-      <b>dự toán gói thầu được duyệt sau khi phê duyệt KHLCNT</b> nếu gói có dự toán,
-      còn lại là <b>giá gói thầu</b>. Đây đúng là mốc trần dùng để đánh giá hồ sơ dự thầu,
-      nên tỷ lệ giảm giá tính trên nó. <b>Giá dự thầu của riêng từng nhà thầu</b>
-      (và giá sau hiệu chỉnh sai lệch) chỉ có trên trang chi tiết từng gói —
-      bấm mã TBMT ở mỗi dòng để xem.
-    </div>
+    <details id="pricenote" class="help-more hidden"><summary>Về cột giá</summary><div>
+      Mốc so sánh là con số e-GP công bố kèm kết quả: <b>dự toán gói thầu được duyệt sau khi phê duyệt KHLCNT</b> nếu gói có dự toán,
+      còn lại là <b>giá gói thầu</b>. Đây là mốc trần dùng để đánh giá hồ sơ dự thầu, nên tỷ lệ giảm giá tính trên nó.
+      <b>Giá dự thầu của riêng từng nhà thầu</b> và giá sau hiệu chỉnh sai lệch chỉ có trên trang chi tiết từng gói: bấm mã TBMT ở mỗi dòng để xem.
+    </div></details>
   </main>
 
   <script type="module" src="winners.js"></script>

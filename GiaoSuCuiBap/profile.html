@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-mau="cham">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -53,36 +53,28 @@
 
   <main data-print="Hồ sơ nhà thầu 360°">
     <div class="card">
-      <div class="row" style="gap:10px;align-items:end">
-        <div style="flex:1">
-          <label for="mst">Mã số thuế nhà thầu (10 chữ số)</label>
-          <input id="mst" placeholder="VD: 3400726761" autocomplete="off">
+      <div class="scope">
+        <div class="wide">
+          <label for="mst">Mã số thuế nhà thầu</label>
+          <input id="mst" placeholder="10 chữ số, VD: 3400726761" inputmode="numeric" autocomplete="off">
         </div>
-        <button id="go" class="btn" style="width:auto"><span data-icon="radar"></span>Dựng hồ sơ</button>
-        <button id="xlsx" class="btn light hidden" style="width:auto"><span data-icon="download"></span>Xuất Excel</button>
       </div>
-      <div id="build-progress" class="muted small hidden" style="margin-top:8px"></div>
-      <div class="muted small" style="margin-top:10px;line-height:1.6">
-        Mỗi lần bấm <b>Dựng hồ sơ</b> là một lượt hỏi e-GP mới theo mã số thuế — không dùng lại số liệu của lần tra trước. Cần mở sẵn một tab e-GP.<b>Tra chính xác theo MST</b> ở trang Trúng thầu trước.
+      <div class="form-actions">
+        <button id="go" class="btn"><span data-icon="radar"></span>Dựng hồ sơ</button>
+        <p>Mỗi lần bấm là một lượt hỏi e-GP mới, không dùng lại số liệu cũ. Chưa biết mã số thuế thì dò tên ở trang Trúng thầu.</p>
       </div>
+      <div id="build-progress" class="muted small hidden" style="margin-top:12px"></div>
     </div>
 
-    <div id="alert" class="notice hidden" style="margin-top:14px"></div>
+    <div id="alert" class="notice hidden"></div>
 
     <div id="result" class="hidden">
-      <div class="card" style="margin-top:14px">
-        <div class="row space">
-          <div>
-            <div id="p-name" style="font-weight:900;font-size:21px">—</div>
-            <div class="muted small">Mã số thuế <span id="p-mst" class="code">—</span></div>
-          </div>
-          <div id="p-years" class="muted small"></div>
+      <div class="card profile-head">
+        <div>
+          <div id="p-name" class="profile-name">—</div>
+          <div class="muted small">Mã số thuế <span id="p-mst" class="code">—</span><span id="p-years"></span></div>
         </div>
-      </div>
-
-      <div class="band">
-        <b>✅ Nhóm số liệu ĐẦY ĐỦ</b>
-        <div id="note-complete" style="margin-top:4px"></div>
+        <div class="profile-actions"><button id="xlsx" class="btn light hidden"><span data-icon="download"></span>Xuất Excel</button></div>
       </div>
 
       <div class="metrics">
@@ -90,56 +82,54 @@
           <div id="m-won" class="metric num">0</div>
           <div id="m-won-sub" class="muted small">—</div></div>
         <div class="card"><div class="muted small">Giá trị trúng độc lập</div>
-          <div id="m-solo" class="num" style="font-weight:850;font-size:20px">—</div>
+          <div id="m-solo" class="metric money">—</div>
           <div id="m-venture" class="muted small">—</div></div>
         <div class="card"><div class="muted small">Giảm giá trung vị</div>
           <div id="m-disc" class="metric num">—</div>
           <div id="m-disc-sub" class="muted small">—</div></div>
-        <div class="card"><div class="muted small">Địa bàn & bên mời thầu</div>
-          <div id="m-scope" class="num" style="font-weight:850;font-size:20px">—</div>
+        <div class="card"><div class="muted small">Địa bàn đã trúng</div>
+          <div id="m-scope" class="metric money">—</div>
           <div id="m-scope-sub" class="muted small">—</div></div>
       </div>
+      <div class="band"><b>Số liệu đầy đủ.</b> <span id="note-complete"></span></div>
 
-      <div class="band warn">
-        <b>⚠️ Nhóm số liệu CHỈ TRONG PHẠM VI ĐÃ QUÉT</b>
-        <div id="note-partial" style="margin-top:4px"></div>
-        <div class="pills">
-          <div class="pill"><div id="s-total" class="v">0</div><div class="k">Đã thấy dự thầu</div></div>
-          <div class="pill won"><div id="s-won" class="v">0</div><div class="k">Trúng</div></div>
-          <div class="pill lost"><div id="s-lost" class="v">0</div><div class="k">Trượt</div></div>
-          <div class="pill pend"><div id="s-pend" class="v">0</div><div class="k">Chưa xác định</div></div>
-          <div class="pill cancel"><div id="s-cancel" class="v">0</div><div class="k">Bị hủy</div></div>
+      <div class="card partial-card">
+        <h2 class="card-title">Gói đã dự, trúng và trượt</h2>
+        <p id="note-partial" class="muted small"></p>
+        <div class="tally">
+          <div><b id="s-total">0</b><span>Đã thấy dự thầu</span></div>
+          <div class="won"><b id="s-won">0</b><span>Trúng</span></div>
+          <div class="lost"><b id="s-lost">0</b><span>Trượt</span></div>
+          <div class="pend"><b id="s-pend">0</b><span>Chưa xác định</span></div>
+          <div><b id="s-cancel">0</b><span>Bị hủy</span></div>
         </div>
-        <div id="s-rate" class="muted small" style="margin-top:10px"></div>
+        <div id="s-rate" class="small"></div>
 
-        <div id="loss-box" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)">
-          <div id="loss-note" class="small" style="line-height:1.6"></div>
-          <label class="small" style="display:flex;gap:7px;align-items:center;margin-top:9px;font-weight:700">
-            <input type="checkbox" id="loss-all" style="width:auto">
-            Dò TOÀN QUỐC (chậm hơn nhiều, nhưng không bỏ sót tỉnh nhà thầu chưa từng trúng)
+        <div id="loss-box">
+          <div id="loss-note" class="small"></div>
+          <div id="loss-scope" class="muted small"></div>
+          <label class="checkline">
+            <input type="checkbox" id="loss-all">
+            Dò toàn quốc: chậm hơn nhiều nhưng không bỏ sót tỉnh nhà thầu chưa từng trúng
           </label>
-          <div class="row" style="margin-top:9px">
-            <button id="loss-scan" class="btn" style="width:auto"><span data-icon="search"></span>Dò gói đã trượt</button>
-            <button id="loss-stop" class="btn warn hidden" style="width:auto">Dừng</button>
+          <div class="form-actions">
+            <button id="loss-scan" class="btn"><span data-icon="search"></span>Dò gói đã trượt</button>
+            <button id="loss-stop" class="btn warn hidden">Dừng</button>
           </div>
-          <div id="loss-scope" class="muted small" style="margin-top:7px"></div>
-          <div id="loss-progress" class="muted small hidden" style="margin-top:7px"></div>
+          <div id="loss-progress" class="muted small hidden"></div>
         </div>
       </div>
 
       <div class="tabs">
         <button data-tab="years" class="on">Theo năm</button>
-        <button data-tab="provinces">Tỉnh / Thành phố</button>
+        <button data-tab="provinces">Theo tỉnh</button>
         <button data-tab="entities">Bên mời thầu</button>
-        <button data-tab="packages">Danh sách gói đã trúng</button>
-        <button data-tab="joined">Gói đã dự (trúng &amp; trượt)</button>
+        <button data-tab="packages">Gói đã trúng</button>
+        <button data-tab="joined">Gói đã dự</button>
       </div>
-      <div id="panel" class="card" style="border-radius:0 10px 10px 10px"></div>
+      <div id="panel" class="card"></div>
 
-      <div class="band info">
-        <b>Dùng hồ sơ này vào việc gì</b>
-        <div id="note-use" style="margin-top:4px"></div>
-      </div>
+      <details class="help-more help-box"><summary>Dùng hồ sơ này vào việc gì</summary><div><p id="note-use"></p></div></details>
     </div>
   </main>
 

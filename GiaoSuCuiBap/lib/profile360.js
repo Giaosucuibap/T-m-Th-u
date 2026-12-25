@@ -290,15 +290,13 @@ export function buildProfile360({ taxCode, contractorName, wonPackages, observat
 }
 
 export const PROFILE_COMPLETE_NOTE =
-  'Các số ở nhóm này lấy trực tiếp từ e-GP theo MÃ SỐ THUẾ nên ĐẦY ĐỦ — không bỏ sót gói nào, '
+  'Các số phía trên lấy trực tiếp từ e-GP theo mã số thuế nên không bỏ sót gói nào, '
   + 'kể cả gói trúng theo liên danh (tìm theo tên công ty thì sẽ bỏ sót).';
 
 export const PROFILE_PARTIAL_NOTE =
-  'Các số ở nhóm này CHỈ TÍNH TRÊN CÁC GÓI BẠN ĐÃ QUÉT, không phải toàn bộ lịch sử nhà thầu. '
-  + 'Lý do: chỉ mục tìm kiếm của e-GP không chứa danh tính nhà thầu dự thầu — đã kiểm chứng bằng '
-  + 'đối chứng có kiểm soát. Danh tính người dự chỉ có trong bảng nhà thầu của từng biên bản mở '
-  + 'thầu, phải đọc từng gói một. Càng dùng chức năng "Gói đang chờ kết quả" nhiều thì phần này '
-  + 'càng đầy đủ. ĐỪNG đọc tỷ lệ trúng ở đây như tỷ lệ trúng thật của nhà thầu.';
+  'Chỉ tính trên các gói bạn đã quét, không phải toàn bộ lịch sử nhà thầu: e-GP không cho tìm theo '
+  + 'người dự thầu, tên họ chỉ có trong biên bản mở thầu của từng gói. Đọc càng nhiều biên bản ở trang '
+  + 'Mở thầu thì phần này càng đủ. Đừng đọc tỷ lệ trúng ở đây như tỷ lệ trúng thật của nhà thầu.';
 
 export const PROFILE_USE_NOTE =
   'Dùng để: soi đối thủ (họ mạnh ở địa bàn nào, quen bên mời thầu nào, thường đánh gói cỡ bao '

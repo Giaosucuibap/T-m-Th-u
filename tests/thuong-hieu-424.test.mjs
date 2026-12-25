@@ -180,8 +180,9 @@ test('nối dây: khung, cửa sổ bật lên, Cấu hình, bản Safari đều
   // Bản Safari: lớp vỏ đọc đúng khoá bản sao; thanh trái (nay nền sáng) không còn nằm trong danh sách "giữ màu thật".
   assert.match(ui, new RegExp(`const BRAND_MIRROR = '${MIRROR_KEY}';`));
   assert.match(ui, /data-el="splash-logo"/);
-  assert.match(assets, /const SAFARI_KEEP = \[[^\]]*'\.keep-colors'[^\]]*\];/);
-  assert.doesNotMatch(assets.match(/const SAFARI_KEEP = \[[^\]]*\];/)[0], /ws-sidebar/);
+  const keep = assets.match(/const SAFARI_KEEP = \[[\s\S]*?\];\n/)[0];
+  assert.match(keep, /'\.keep-colors'/);
+  assert.doesNotMatch(keep, /ws-sidebar/);
   assert.match(assets, /html\[data-gscb-dark\] \.ws-brand-logo,html\[data-gscb-dark\] \.home-logo\{background:#fff/);
   assert.match(css, /\.print-brand\{display:none\}/);
   // Logo không nằm trong sao lưu hay tệp chẩn đoán (mỗi người dùng tự nạp logo của công ty mình).

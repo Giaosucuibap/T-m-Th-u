@@ -51,6 +51,12 @@ export const SPELLINGS = Object.freeze({
 /** Cách gõ khác của tên tỉnh CŨ (để gõ "Vũng Tàu", "Đắc Nông" vẫn ra). */
 const OLD_SPELLINGS = Object.freeze({ 'Bà Rịa - Vũng Tàu': ['Vũng Tàu', 'Bà Rịa', 'BRVT'], 'Đắk Nông': ['Đắc Nông', 'Dak Nong', 'Đăk Nông'], 'Kon Tum': ['Kontum', 'Công Tum'] });
 
+/* Mười một đơn vị giữ nguyên khi sắp xếp năm 2025; cùng 23 đơn vị nhận sáp nhập ở trên là đủ 34. */
+const UNCHANGED = ['Hà Nội', 'Huế', 'Lai Châu', 'Điện Biên', 'Sơn La', 'Lạng Sơn', 'Cao Bằng', 'Quảng Ninh', 'Thanh Hóa', 'Nghệ An', 'Hà Tĩnh'];
+const KNOWN = new Set([...Object.keys(MERGED_2025), ...Object.values(MERGED_2025), ...UNCHANGED, ...Object.values(SPELLINGS).flat(), ...Object.values(OLD_SPELLINGS).flat()].map(foldName));
+/** Cả đoạn chữ là tên một tỉnh, thành (hiện nay hoặc trước 1/7/2025), có hay không có chữ "tỉnh" đứng trước. */
+export const isProvinceName = (text) => KNOWN.has(provinceCore(text));
+
 const MERGED_BY_CORE = new Map(Object.entries(MERGED_2025).map(([old, into]) => [foldName(old), { old, into, intoCore: foldName(into) }]));
 
 /** Các tỉnh cũ đã nhập vào đơn vị này: "Lâm Đồng" → Đắk Nông, Bình Thuận. Hồ sơ đăng trước 1/7/2025 ở đó còn mang mã tỉnh cũ. */

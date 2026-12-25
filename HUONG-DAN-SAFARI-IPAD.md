@@ -9,7 +9,7 @@ khi cầm dọc, thẻ gói thầu gọn), thêm trang chủ **Hôm nay** và ch
 `HUONG-DAN-4.24.0.md`; trong đó mục A chỉ cách để mở Cùi Bắp bằng **một chạm** thay vì ba. Bản **4.25.0** thêm ba
 cách mở nhanh hơn — **dấu trang đời 2** (mở từ bản lưu sẵn trong máy), **bản tự mở** (không phải chạm dấu trang) và
 **app** — xem mục J ở cuối tệp này và `HUONG-DAN-4.25.0.md`. Bản **4.26.0** thêm trang **Tìm theo từ gợi ý** — xem
-`HUONG-DAN-4.26.0.md`.
+`HUONG-DAN-4.26.0.md`. Bản **4.27.0** làm lại màu sắc cả phần mềm và để iPad **tự hỏi ngay khi có bản mới** — xem `HUONG-DAN-4.27.0.md`.
 
 - Không cần máy tính công ty đang bật. Không quét mã QR. Không cài thêm app nào.
 - Dữ liệu vẫn do **chính trang muasamcong** trả về cho máy của anh, đúng cơ chế của tiện ích trên Chrome —
@@ -60,13 +60,22 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật 25/12/2026 — bản 4.26.0.** Bản đang phát hành là **4.26.0**: thêm trang **Tìm theo từ gợi ý**.
+> **Cập nhật 25/12/2026 — bản 4.27.0.** Bản đang phát hành là **4.27.0**.
+> - **Màu sắc mới cho cả phần mềm**: mỗi trang một gam lấy từ cảnh hồ đập, băng màu đầu trang, ô số liệu nhiều màu, trang Hôm nay có cảnh hồ đập.
+> - **Có bản mới mà iPad không báo** (anh gặp với 4.26.0) đã sửa: từ bản này, chạm dấu trang là phần mềm hỏi kho ngay, kể cả khi đang mở sẵn; bấm **Cập nhật ngay** là
+>   đổi tại chỗ; có ô **Từ nay tự cập nhật, không hỏi nữa**. Chi tiết ở mục E.
+> - Ô Từ khoá: **dấu phẩy nghĩa là "hoặc"** ở Tìm gói, Kế hoạch, Bộ săn, Mở thầu. Bộ săn cũ ghi "Không chứa từ" viết liền thì trên thẻ có nút **Tách thành…**.
+> - Mới thử **trong phòng thử** (nhân Safari cỡ iPad và iPhone, e-GP giả lập), có thử nâng cấp từ đúng tệp 4.26.0 đã phát hành.
+> - Cách cập nhật lần này: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.27.0"** hiện ra thì bấm **Cập nhật**. Chưa thấy hộp đó thì vào **Tuỳ chọn → Phiên bản → Kiểm tra bản mới** rồi bấm
+>   **Cập nhật**: bản đang nằm trong máy còn lỗi không báo nên lần này có thể phải làm bằng tay một lần.
+>
+> **Cập nhật 25/12/2026 — bản 4.26.0** (đã được 4.27.0 thay): thêm trang **Tìm theo từ gợi ý**.
 > - Gõ vài chữ như *hồ chứa, kè* và chọn tỉnh là ra từng **dự án**, kèm **kế hoạch lựa chọn nhà thầu** và **các gói thầu** của nó: gói nào đang mời,
 >   hạn nộp, giá, ai đã trúng. Vào từ ô đầu tiên của trang **Hôm nay** hoặc ô **Gợi ý** ở dải bên trái.
 > - Gõ "kênh mương" là tìm luôn "kênh" và "mương", "hồ chứa" là tìm luôn "hồ". Quên dấu phẩy, gõ lẫn tên tỉnh, dán mã IB… đều hiểu.
 > - Từ khoá tìm cả trong tên dự án và so đúng dấu; thấy được gói bị loại vì chữ nào. Trang Kế hoạch có ngay tổng giá, gói lớn nhất và ô **"Có gói từ … tỷ"**.
 > - Điểm phù hợp chấm theo nghề thủy lợi nên số gói đạt ngưỡng sẽ khác trước.
-> - **Cần sửa một chỗ:** ô "Không chứa từ" trong bộ săn, tiêu chí đã lưu mà viết liền nhiều cụm thì thêm dấu phẩy giữa các cụm.
+> - Ô "Không chứa từ" trong bộ săn, tiêu chí đã lưu mà viết liền nhiều cụm thì cần dấu phẩy giữa các cụm (từ 4.27.0 có nút tách giúp).
 > - Mới thử **trong phòng thử** (nhân Safari cỡ iPad và iPhone, e-GP giả lập). Ba phép thử ngắn trên e-GP thật: `HUONG-DAN-4.26.0.md`, mục G.
 > - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.26.0"** hiện ra, bấm **Cập nhật**.
 >
@@ -224,16 +233,16 @@ Trên thẻ gói, bấm **Chi tiết** để mở đủ thông tin; chạm vào 
 
 ## E. Cập nhật
 
-Anh **không phải cài lại dấu trang**. Từ 4.22.0, bản mới **chỉ thay khi anh đồng ý**:
+Anh **không phải cài lại dấu trang**. Từ 4.22.0, bản mới **chỉ thay khi anh đồng ý**. Từ **4.27.0**:
 
-- Có bản mới thì lần chạm dấu trang kế tiếp hiện hộp **"Có bản mới"** kèm vài dòng ghi chú. Bấm **Cập nhật
-  ngay**, hoặc **Để sau** (bản đang dùng chạy tiếp; 3 ngày sau mới hỏi lại).
-- **Tuỳ chọn → Phiên bản**: xem bản đang dùng, **quay về bản trước**, hoặc bật "tự cập nhật, không hỏi".
+- **Chạm dấu trang là phần mềm hỏi kho ngay**, kể cả khi Cùi Bắp đang mở sẵn. Có bản mới thì hộp **"Có bản mới"** hiện ra kèm vài dòng ghi chú.
+- **Cập nhật ngay**: tải, kiểm đúng kích thước và mã băm, rồi đổi bản tại chỗ, không tải lại trang muasamcong. **Để sau**: bản đang dùng chạy tiếp, nút phiên bản ở thanh trên
+  vẫn sáng, 3 ngày sau hỏi lại.
+- Tích ô **Từ nay tự cập nhật, không hỏi nữa** thì các lần sau phần mềm tự đổi bản khi anh mở nó. Đổi ý thì vào **Tuỳ chọn → Phiên bản**.
+- Khi đang dùng, phần mềm cũng hỏi kho lúc anh quay lại tab và nửa giờ một lần; thấy bản mới thì chỉ báo ở góc, không tự đổi giữa lúc anh đang làm.
+- **Tuỳ chọn → Phiên bản**: xem bản đang dùng, **Kiểm tra bản mới**, **quay về bản trước**.
 - Nếu một lần mở bị dở dang, lần chạm sau phần mềm tự hỏi "thử lại hay dùng bản trước".
 - Mất mạng tới GitHub thì nó chạy **bản đã lưu sẵn trên máy** và báo "Đang dùng bản lưu sẵn".
-- Từ 4.25.0 phần mềm **tự kiểm bản mới ở nền**: 8 giây sau khi mở rồi 6 giờ một lần nó đọc một tệp nhỏ trên kho;
-  có bản mới thì tải về, kiểm đúng kích thước và mã băm rồi mới cất, và hiện lời nhắc **Có bản mới** với nút
-  **Cập nhật** / **Để sau**. Nó không tự đổi bản đang dùng. **Tuỳ chọn → Phiên bản → Kiểm tra bản mới** để hỏi ngay.
 
 Em chỉ đưa một bản lên kênh này sau khi nó qua toàn bộ kiểm thử; mã đang làm dở không còn tự vào máy anh như
 trước.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-mau="ngoc">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -22,21 +22,13 @@
   </header>
 
   <main>
-    <section class="hero" aria-labelledby="page-title">
-      <div>
-        <h1 id="page-title">Kho gói thầu và việc cần làm</h1>
-      </div>
-      <div class="hero-actions">
+    <div class="dash-head">
+      <div id="banner" class="notice command-banner" role="status" aria-live="polite">Đang đọc trạng thái hệ thống…</div>
+      <div class="dash-actions">
         <button id="scan" class="btn" type="button">Quét theo bộ lọc</button>
         <button id="openEgp" class="btn light" type="button">Mở e-GP</button>
       </div>
-    </section>
-
-    <div id="banner" class="notice command-banner" role="status" aria-live="polite">Đang đọc trạng thái hệ thống…</div>
-    <section id="warehouse-health" class="warehouse-health" aria-label="Dung lượng và chất lượng kho">
-      <div><strong id="warehouse-size">Đang kiểm tra kho…</strong><p id="warehouse-field-quality"></p><p id="warehouse-warning" class="hidden"></p></div>
-      <button id="cleanup-preview" class="btn light" type="button">Xem trước dọn kho</button>
-    </section>
+    </div>
 
     <section class="executive-grid" aria-label="Chỉ số điều hành">
       <article class="card stat-card accent">
@@ -45,19 +37,19 @@
         <div id="m-live-sub" class="stat-sub">trong kho dữ liệu</div>
       </article>
       <article class="card stat-card good">
-        <div class="stat-label">Đạt ngưỡng phù hợp</div>
+        <div class="stat-label">Đạt ngưỡng điểm</div>
         <div id="m-match" class="stat-value">0</div>
         <div id="m-match-sub" class="stat-sub">gói phù hợp</div>
       </article>
       <article class="card stat-card danger">
-        <div class="stat-label">Sát hạn cần xử lý</div>
+        <div class="stat-label">Sát hạn</div>
         <div id="m-urgent" class="stat-value">0</div>
-        <div class="stat-sub">điểm ≥ 70, còn không quá 3 ngày</div>
+        <div class="stat-sub">từ 70 điểm, còn tối đa 3 ngày</div>
       </article>
       <article class="card stat-card warn">
-        <div class="stat-label">Đang trong quy trình</div>
+        <div class="stat-label">Đang làm hồ sơ</div>
         <div id="m-pipeline" class="stat-value">0</div>
-        <div class="stat-sub">sàng lọc, dự thầu hoặc lập HSDT</div>
+        <div class="stat-sub">sàng lọc, dự thầu, lập HSDT</div>
       </article>
     </section>
 
@@ -72,32 +64,43 @@
 
       <aside class="card">
         <div class="section-title">
-          <h2>Pipeline quyết định</h2>
+          <h2>Quy trình quyết định</h2>
           <button id="clearPipeline" class="btn ghost hidden" type="button">Bỏ lọc</button>
         </div>
         <div id="pipeline" class="pipeline" aria-label="Lọc theo trạng thái quyết định"></div>
       </aside>
     </section>
 
-    <section class="card" aria-label="Ngữ cảnh radar">
-      <div class="row space mobile-stack">
-        <div style="max-width:820px">
-          <b>Radar đang dùng</b>
-          <div id="requirementInfo" class="muted small"></div>
-          <div id="templateInfo" class="muted small" style="margin-top:5px"></div>
+    <div class="fold-pair">
+      <details class="card fold">
+        <summary>Bộ lọc đang dùng để quét</summary>
+        <div>
+          <p id="requirementInfo"></p>
+          <p id="templateInfo" class="muted small"></p>
+          <div class="form-actions">
+            <button id="saveTemplate" class="btn light" type="button">Lưu bộ lọc vừa tìm</button>
+            <button id="openGuide" class="btn light" type="button">Hướng dẫn bộ lọc</button>
+            <a class="btn light" href="options.html">Chỉnh cấu hình</a>
+          </div>
         </div>
-        <div class="row mobile-stack">
-          <button id="saveTemplate" class="btn light" type="button">Lưu bộ lọc vừa tìm</button>
-          <button id="openGuide" class="btn light" type="button">Hướng dẫn bộ lọc</button>
-          <a class="btn light" href="options.html">Chỉnh cấu hình</a>
+      </details>
+      <details id="warehouse-health" class="card fold">
+        <summary id="warehouse-size">Đang kiểm tra kho…</summary>
+        <div>
+          <p id="warehouse-warning" class="hidden"></p>
+          <p id="warehouse-field-quality" class="muted small"></p>
+          <div class="form-actions">
+            <button id="cleanup-preview" class="btn light" type="button">Xem trước dọn kho</button>
+            <button id="backupSafe" class="btn light" type="button" title="Không chứa queue request, token, CAPTCHA, Bot Token hoặc Chat ID">Sao lưu dữ liệu</button>
+          </div>
         </div>
-      </div>
-    </section>
+      </details>
+    </div>
 
     <section class="card control-panel" aria-label="Lọc danh sách cơ hội">
-      <div class="control-grid">
-        <div class="control-search">
-          <label for="q">Tìm trong kho dữ liệu</label>
+      <div class="scope">
+        <div class="wide">
+          <label for="q">Tìm trong kho</label>
           <input id="q" type="search" placeholder="Tên gói, mã TBMT, địa bàn, chủ đầu tư…" autocomplete="off">
         </div>
         <div>
@@ -128,28 +131,22 @@
             <option value="price">Giá lớn trước</option>
           </select>
         </div>
-        <label class="checkline" for="onlyWatch">
-          <input id="onlyWatch" type="checkbox"> Chỉ gói theo dõi
-        </label>
-        <label class="checkline" for="onlyMatched">
-          <input id="onlyMatched" type="checkbox"> Chỉ gói đạt ngưỡng
-        </label>
       </div>
-      <div class="row" style="margin-top:12px">
-        <button id="csv" class="btn light" type="button">Xuất Excel</button>
-        <button id="mobile" class="btn light" type="button">Báo cáo điện thoại</button>
-        <button id="backupSafe" class="btn light" type="button" title="Không chứa queue request, token, CAPTCHA, Bot Token hoặc Chat ID">Sao lưu dữ liệu an toàn</button>
+      <div class="more-row">
+        <label class="checkline" for="onlyWatch"><input id="onlyWatch" type="checkbox"> Chỉ gói theo dõi</label>
+        <label class="checkline" for="onlyMatched"><input id="onlyMatched" type="checkbox"> Chỉ gói đạt ngưỡng</label>
       </div>
     </section>
 
     <section aria-labelledby="result-title">
-      <div class="section-title">
-        <div>
-          <h2 id="result-title">Danh sách cơ hội</h2>
-          <div id="result-caption" class="muted small"></div>
+      <div class="results-heading">
+        <h2 id="result-title">Danh sách cơ hội <span id="count" class="count-pill">0 gói</span></h2>
+        <div class="results-actions">
+          <button id="mobile" class="btn ghost" type="button">Báo cáo điện thoại</button>
+          <button id="csv" class="btn light" type="button"><span data-icon="download"></span>Xuất Excel</button>
         </div>
-        <span id="count" class="pill">0 gói</span>
       </div>
+      <p id="result-caption" class="muted small results-note"></p>
       <div id="list"></div>
       <div id="warehouse-pagination" class="pagination hidden" aria-label="Trang gói thầu trong kho">
         <button id="warehouse-prev" class="btn light" type="button">← Trước</button><span id="warehouse-page-label" aria-live="polite"></span><button id="warehouse-next" class="btn light" type="button">Tiếp →</button>

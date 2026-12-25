@@ -1,5 +1,5 @@
 import {deadlineInfo, safeSource} from './lib/workspace.js';
-import {compileQuery} from './lib/text-match.js';
+import {compileKeyword} from './lib/keyword-any.js';
 import { statusOf } from './lib/decision.js';
 import { icon } from './lib/icons.js';
 /* Giáo Sư Cùi Bắp — popup.js : bảng điều khiển một-cú-click.
@@ -119,7 +119,7 @@ function renderStatus() {
 
 // ---------- Lọc + vẽ danh sách ----------
 function applyFilters(list) {
-  const matches = compileQuery(filters.text.trim(), { live: true });      // gõ dở vẫn nhận; gõ có dấu thì đúng dấu
+  const matches = compileKeyword(filters.text.trim(), { live: true });      // gõ dở vẫn nhận; gõ có dấu thì đúng dấu; dấu phẩy là "hoặc"
   return list.filter((t) => {
     if (Number(t.score || 0) < filters.minScore) return false;
     if (filters.matched && !t.matched) return false;

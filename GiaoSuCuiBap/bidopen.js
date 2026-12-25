@@ -1,9 +1,11 @@
 import { initInvestorInput, readInvestorInput } from './investor-input.js';
+import { attachKeywordNote } from './lib/exclude-note.js';
 import { formatDate } from './lib/core.js';
 import { formatOpeningMoney as formatMoney } from './lib/bbmt.js';
 import { formatDiscount, priceFacts } from './lib/kqlcnt.js';
 import { FIELD_OPTIONS, findBidder, bbmtReadStateOf, summarizeBidOpenings, openingFinancialPricePending } from './lib/bbmt.js';
-import { safeSource } from './lib/workspace.js';
+import { safeSource, billionInput, billionText, validateCriteria } from './lib/workspace.js';
+import { moneyTile } from './lib/nl-query.js';
 import { openingTimeNotes } from './lib/bbmt-labels.js';
 import { coverageText } from './lib/match-gate.js';
 import { hardFilterReason } from './lib/hard-filter.js';
@@ -12,6 +14,7 @@ import { pagedList } from './lib/paged-list.js';
 
 const $ = id => document.getElementById(id);
 initInvestorInput($('investor'));
+const noteKeyword=attachKeywordNote($('keyword'));
 const send = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const show = (el, on) => el.classList.toggle('hidden', !on);
@@ -40,13 +43,15 @@ $('days').addEventListener('change',syncDateRange);
 async function start(){
   if(starting||running())return;
   if(!readInvestorInput($('investor')))return;
-  if(!$('minPrice').checkValidity()||!$('maxPrice').checkValidity())return alertBox('Nhập giá không âm bằng đồng.',true);
+  // Ô giá ghi "tỷ đồng" như các trang khác: gõ 3 là 3 tỷ, gõ "500 triệu" cũng nhận.
+  const price=validateCriteria({keyword:'giá',minPrice:billionInput($('minPrice').value),maxPrice:billionInput($('maxPrice').value)});
+  if(!price.ok){alertBox(price.message,true);$(price.field==='maxPrice'?'maxPrice':'minPrice').focus();return;}
   const custom=$('days').value==='custom';
   if(custom&&$('fromDate').value&&$('toDate').value&&$('fromDate').value>$('toDate').value)return alertBox('Ngày kết thúc phải từ ngày bắt đầu trở đi.',true);
   const payload={query:$('q').value.trim(),taxCode:$('q').value.trim(),days:custom?0:Number($('days').value),
     fromDate:custom?$('fromDate').value:'',toDate:custom?$('toDate').value:'',field:$('field').value,
     province:$('province').value.trim(),investor:$('investor').value.trim(),keyword:$('keyword').value.trim(),
-    minPrice:Number($('minPrice').value)||0,maxPrice:Number($('maxPrice').value)||0,
+    minPrice:Number(price.criteria.minPrice)||0,maxPrice:Number(price.criteria.maxPrice)||0,
     maxPackages:Number($('maxPackages').value),focusTab:false};
   if(payload.maxPrice&&payload.minPrice>payload.maxPrice)return alertBox('Giá đến phải lớn hơn hoặc bằng giá từ.',true);
   starting=true;$('go').disabled=true;alertBox('Đang lấy danh sách gói và chuẩn bị đọc biên bản…');
@@ -64,10 +69,12 @@ async function refresh(){
     if(running()&&!POLL)POLL=setInterval(refresh,1500);
     if(!running()&&POLL){clearInterval(POLL);POLL=null;}
     $('go').disabled=starting||running();show($('progress'),running());
-    if(!SCAN){show($('summary'),false);show($('list-title'),false);packageList.set([],'');return;}
+    if(!SCAN){show($('summary'),false);show($('list-title'),false);show($('csv'),false);packageList.set([],'');return;}
     if(!formRestored){
       formRestored=true;const c=SCAN.scope||{};
-      for(const key of ['field','province','investor','keyword','minPrice','maxPrice'])$(key).value=c[key]||'';
+      for(const key of ['field','province','investor','keyword'])$(key).value=c[key]||'';
+      for(const key of ['minPrice','maxPrice'])$(key).value=billionText(c[key]);
+      noteKeyword();
       $('q').value=SCAN.contractorQuery||'';setMaxPackages(SCAN.maxPackages);
       $('days').value=c.fromDate||c.toDate?'custom':String(c.days||30);
       $('fromDate').value=c.fromDate||'';$('toDate').value=c.toDate||'';syncDateRange();
@@ -145,13 +152,13 @@ function render(){
   $('m-scan-sub').textContent=`trên ${packages.length} gói · ${missing} gói chưa đủ dữ liệu`+(SCAN.cachedCount?` · ${SCAN.cachedCount} bản lưu`:'');
   $('m-join-label').textContent=watching?'Gói khớp MST theo dõi':'Lượt nhà thầu đã đọc';
   $('m-join').textContent=watching?s.joinedCount:packages.reduce((n,p)=>n+(p.bidders?.length||0),0);
-  $('m-join-sub').textContent=watching?`${s.cheapestCount} gói có giá thấp nhất trong bảng đã đọc${s.financialPendingCount?` · ${s.financialPendingCount} gói có hai mức giá 0 chưa xếp hạng`:''}`:'Hiển thị trực tiếp dưới từng gói';
+  $('m-join-sub').textContent=watching?`${s.cheapestCount} gói chào giá thấp nhất trong bảng đã đọc${s.financialPendingCount?` · ${s.financialPendingCount} gói có hai mức giá 0 chưa xếp hạng`:''}`:'Xem bảng dưới từng gói';
   $('m-disc').textContent=watching?formatDiscount(s.avgDiscount):'—';
-  $('m-disc-sub').textContent=watching?'Tỷ lệ giảm trên giá dự thầu của nhà thầu':'Mức giảm so mốc giá ở bảng từng gói';
-  $('m-val').textContent=watching?formatMoney(s.totalBidValue):'—';
-  $('csv').disabled=!packages.some(p=>p.bidders?.length);
+  $('m-disc-sub').textContent=watching?'Tính trên giá dự thầu':'Xem bảng dưới từng gói';
+  $('m-val').textContent=watching?moneyTile(s.totalBidValue)||formatMoney(s.totalBidValue):'—';$('m-val-sub').textContent=watching?formatMoney(s.totalBidValue):'Điền nhà thầu cần theo dõi để cộng';
+  $('csv').disabled=!packages.some(p=>p.bidders?.length);show($('csv'),packages.length>0);
   show($('retry-missing'),!running()&&missing>0);
-  $('retry-missing').textContent=`Đọc tiếp ${missing} gói chưa đủ dữ liệu`;
+  $('retry-missing').textContent=`Đọc tiếp ${missing} gói còn thiếu`;
   /* Lỗi và kết quả một phần đã hiện trong khung cảnh báo bên dưới (alertBox).
      Hiện thêm ở dòng trạng thái là cùng một câu xuất hiện HAI LẦN trên màn hình
      — người dùng đã chụp đúng cảnh đó gửi về. Dòng trạng thái chỉ giữ thông

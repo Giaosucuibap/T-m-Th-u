@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-mau="tim">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -61,37 +61,26 @@
     <div class="card">
       <div class="scope">
         <div>
-          <label for="investor">Chủ đầu tư (tên hoặc mã định danh)</label>
-          <input id="investor" placeholder="VD: Ban Quản lý dự án đầu tư xây dựng khu vực Hàm Tân" maxlength="500">
-        </div>
-        <div>
-          <label for="province">Tỉnh / Thành phố</label>
+          <label for="province">Tỉnh / thành phố</label>
           <input id="province" placeholder="VD: Tỉnh Lâm Đồng" list="province-list" autocomplete="off">
           <datalist id="province-list"></datalist>
         </div>
         <div>
-          <label for="ward">Xã / Phường / Ban QLDA</label>
-          <input id="ward" placeholder="Chọn tỉnh trước để có danh sách" list="ward-list" autocomplete="off">
-          <datalist id="ward-list"></datalist>
-          <small id="ward-hint" class="muted"></small>
-        </div>
-        <div>
-          <label for="keyword">Từ khoá (tuỳ chọn)</label>
-          <input id="keyword" placeholder="VD: hồ chứa Đạ Tẻh" enterkeyhint="search">
-          <small class="muted">Tìm trong tên dự án lẫn tên gói. Gõ không dấu cũng được.</small>
+          <label for="keyword">Từ khoá</label>
+          <input id="keyword" placeholder="VD: hồ chứa, kè" enterkeyhint="search">
+          <small class="muted">Có trong tên dự án hoặc tên gói</small>
         </div>
         <div>
           <label for="category">Loại gói thầu</label>
           <select id="category" aria-describedby="category-hint"></select>
-          <small id="category-hint" class="muted">Chọn nhóm hoặc chuyên môn tư vấn cần tìm.</small>
+          <small id="category-hint" class="muted">Xây lắp, tư vấn, hàng hóa…</small>
         </div>
         <div>
           <label for="minPrice">Có gói từ (tỷ đồng)</label>
-          <input id="minPrice" inputmode="decimal" placeholder="VD: 3" maxlength="20" autocomplete="off">
-          <small class="muted">Để trống là mọi mức giá. Ghi “500 triệu” cũng được.</small>
+          <input id="minPrice" inputmode="decimal" placeholder="VD: 3 hoặc 500 triệu" maxlength="20" autocomplete="off">
         </div>
         <div>
-          <label for="period">Kế hoạch phê duyệt trong</label>
+          <label for="period">Phê duyệt trong</label>
           <select id="period">
             <option value="">Không giới hạn thời gian</option>
             <option value="30">30 ngày gần đây</option>
@@ -101,6 +90,16 @@
             <option value="custom">Tự chọn khoảng ngày…</option>
           </select>
         </div>
+        <div>
+          <label for="ward">Xã / phường / Ban QLDA</label>
+          <input id="ward" placeholder="VD: Đức Trọng" list="ward-list" autocomplete="off">
+          <datalist id="ward-list"></datalist>
+          <small id="ward-hint" class="muted"></small>
+        </div>
+        <div class="wide">
+          <label for="investor">Chủ đầu tư</label>
+          <input id="investor" placeholder="Tên hoặc mã định danh" maxlength="500">
+        </div>
         <div id="dateRange" class="hidden">
           <label for="fromDate">Từ ngày</label>
           <input id="fromDate" type="date">
@@ -108,14 +107,14 @@
         <div id="dateRange2" class="hidden">
           <label for="toDate">Đến ngày</label>
           <input id="toDate" type="date">
-          <small class="muted">Bỏ trống ô nào thì bên đó không giới hạn.</small>
+          <small class="muted">Bỏ trống là không giới hạn</small>
         </div>
       </div>
-      <div class="row" style="margin-top:12px">
+      <div class="form-actions">
         <button id="go" class="btn"><span data-icon="search"></span>Tra cứu trên e-GP</button>
-        <button id="reset" class="btn light" style="width:auto">Xóa</button>
+        <button id="reset" class="btn light">Xóa</button>
+        <p>Chọn Tỉnh hoặc Loại gói thầu là đủ để tra cứu.</p>
       </div>
-      <p class="muted small" style="margin:12px 0 0">Cần <b>ít nhất một tiêu chí</b> — chọn Loại gói thầu hoặc Tỉnh/Thành phố là đủ để tra cứu.</p>
       <details class="help-more"><summary>Cách tra cứu và phạm vi dữ liệu</summary><div>
         Mỗi tên/mã chủ đầu tư là một nhánh tìm trên e-GP; kết quả được gộp, bỏ trùng và đối chiếu với tỉnh, xã/phường cùng các tiêu chí đã chọn.
         Loại gói thầu đối chiếu từng gói trong kế hoạch; các nhóm tư vấn thiết kế, giám sát… nhận diện theo tên gói.
@@ -131,7 +130,7 @@
       </div></details>
     </div>
 
-    <div id="progress" class="notice hidden" style="margin-top:14px">
+    <div id="progress" class="notice hidden">
       <div class="row space">
         <div><span class="spin"></span><span id="progress-text">Đang tra cứu…</span></div>
         <button id="stop" class="btn warn" style="width:auto">Dừng</button>
@@ -140,26 +139,27 @@
       <div class="muted small" style="margin-top:8px">Giáo Sư Cùi Bắp đang thao tác trên tab e-GP. Đừng đóng tab đó.</div>
     </div>
 
-    <p id="last-run" class="muted small hidden" style="margin:14px 0 0"></p>
-    <div id="alert" class="notice hidden" style="margin-top:14px"></div>
+    <p id="last-run" class="run-line hidden"></p>
+    <div id="alert" class="notice hidden"></div>
 
     <div id="summary" class="hidden">
       <div class="metrics">
         <div class="card"><div class="muted small">Số kế hoạch</div><div id="m-plan" class="metric num">0</div>
           <div id="m-plan-sub" class="muted small">—</div></div>
+        <div class="card"><div class="muted small">Còn gói chưa mời thầu</div><div id="m-new" class="metric num">0</div>
+          <div class="muted small">kế hoạch nên chuẩn bị sớm</div></div>
         <div class="card"><div id="m-pkg-title" class="muted small">Tổng số gói thầu</div><div id="m-pkg" class="metric num">0</div>
           <div id="m-pkg-sub" class="muted small">—</div></div>
-        <div class="card"><div id="m-val-title" class="muted small">Tổng giá các gói</div><div id="m-val" class="num" style="font-weight:850;font-size:20px">—</div>
+        <div class="card"><div id="m-val-title" class="muted small">Tổng giá các gói</div><div id="m-val" class="metric money">—</div>
           <div id="m-invest" class="muted small">—</div></div>
-        <div class="card"><div class="muted small">Còn gói chưa mời thầu</div><div id="m-new" class="metric num" style="color:#166534">0</div>
-          <button id="csv" class="btn light" style="width:auto;margin-top:8px"><span data-icon="download"></span>Xuất Excel</button></div>
       </div>
-      <div class="card" style="margin-bottom:4px">
+      <details class="card fold">
+        <summary>Phân bố theo chủ đầu tư, xã / phường</summary>
         <div class="form-grid">
           <div><div class="muted small">Chủ đầu tư</div><div id="by-investor" class="chips"></div></div>
-          <div><div class="muted small">Xã / Phường</div><div id="by-ward" class="chips"></div></div>
+          <div><div class="muted small">Xã / phường</div><div id="by-ward" class="chips"></div></div>
         </div>
-      </div>
+      </details>
     </div>
 
     <div id="detail-bar" class="notice hidden" role="status">
@@ -173,11 +173,11 @@
       </div>
     </div>
 
-    <label id="only-wrap" class="hidden" style="display:flex;gap:6px;align-items:center;font-weight:600;margin-top:12px">
-      <input type="checkbox" id="only" style="width:auto"> Chỉ hiện kế hoạch còn gói chưa đăng thông báo mời thầu
-    </label>
-
-    <div id="list-tools" class="list-tools hidden"></div>
+    <div class="result-bar">
+      <div id="list-tools" class="list-tools hidden"></div>
+      <label id="only-wrap" class="checkline hidden"><input type="checkbox" id="only"> Chỉ kế hoạch còn gói chưa mời thầu</label>
+      <button id="csv" class="btn light hidden"><span data-icon="download"></span>Xuất Excel</button>
+    </div>
     <div id="list"></div>
     <div id="list-pages" class="pagination list-pages hidden"></div>
     <details id="dropped-wrap" class="notice drop-box hidden"><summary id="dropped-title">Kế hoạch bị loại</summary><p id="dropped-note" class="muted small"></p><div id="dropped-reasons" class="chips"></div><div id="dropped-list" class="drop-rows"></div></details>

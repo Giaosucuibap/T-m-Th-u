@@ -57,7 +57,7 @@ export function createWardPicker({send,province,ward,list,hint,investor}){
     const selectedProvince=province.value.trim();
     if(selectedProvince&&selectedProvince===loadedFor)return;
     const id=++request;loadedFor=selectedProvince;options=[];organizations=[];list.innerHTML='';
-    if(!selectedProvince){hint.textContent='Chọn tỉnh trước để xem xã/phường và Ban QLDA có nguồn.';return;}
+    if(!selectedProvince){hint.textContent='Chọn tỉnh trước; có cả Ban QLDA';return;}
     const wait=setTimeout(()=>{if(id===request)hint.textContent='Đang lấy danh mục xã/phường và Ban QLDA…';},250);
     try{
       const result=await send('AREA_OPTIONS',{province:selectedProvince});
@@ -75,8 +75,8 @@ export function createWardPicker({send,province,ward,list,hint,investor}){
       fill();
       // Trên màn hình chỉ một câu ngắn; phần giải thích nguồn nằm ở chú thích (rê chuột) và ở mục "Cách tra cứu và phạm vi dữ liệu".
       const reviewed=/rà soát (\d{4})-(\d{2})-(\d{2})/.exec(result.organizationCoverage?.text||'');
-      hint.textContent=`${options.length} xã/phường · ${organizations.length} Ban QLDA${reviewed?` (rà soát ${reviewed[3]}/${reviewed[2]}/${reviewed[1]})`:''}. Chọn Ban thì tên Ban vào ô Chủ đầu tư.`;
-      hint.title=['Chọn xã thì tra theo đúng cặp mã xã và tỉnh.',result.organizationCoverage?.text].filter(Boolean).join(' ');
+      hint.textContent=`${options.length} xã/phường, ${organizations.length} Ban QLDA`;
+      hint.title=[`Chọn Ban thì tên Ban vào ô Chủ đầu tư${reviewed?` (danh mục Ban rà soát ${reviewed[3]}/${reviewed[2]}/${reviewed[1]})`:''}.`,'Chọn xã thì tra theo đúng cặp mã xã và tỉnh.',result.organizationCoverage?.text].filter(Boolean).join(' ');
       const first=saved[0],picked=first&&options.find(o=>o.code===first.code&&o.parentCode===first.parentCode);
       if(picked&&ward.value.trim()===first.name)ward.value=picked.label;
     }catch(e){clearTimeout(wait);if(id===request){loadedFor='';if(province.value.trim()===selectedProvince)hint.textContent=wardCatalogErrorMessage(e);}}

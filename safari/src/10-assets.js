@@ -85,14 +85,16 @@ function pageHtml(page) {
      thêm một lần cho ảnh, bản đồ và những khối vốn đã tối (thanh trái, băng đầu trang) để
      chúng giữ nguyên màu thật. */
 const SAFARI_DARK_TOKENS = '--bg:#ebeff5;--surface:#dee4ec;--surface-2:#d8dfe9;--surface-3:#cdd6e2;--line:#c2ccd9;--line-strong:#a9b6c6;'
-  + '--brand-50:#beddd9;--brand-100:#a5d0ca;--ok-bg:#c0decd;--warn-bg:#e2d6bd;--bad-bg:#f7d7d4;--info-bg:#c6dafc;'
+  + '--m-bg:#ebeff5;--m-line:#c2ccd9;--m-50:var(--d-50);--m-100:var(--d-100);--brand-50:var(--d-50);--brand-100:var(--d-100);--tint-info:#cddcf3;--tint-info-line:#9dbbe8;--tint-ok:#c9e3d4;--tint-ok-line:#92c7a7;--tint-warn:#e4dac3;--tint-warn-line:#c9ae72;--tint-bad:#f3d9d6;--tint-bad-line:#e9aba4;--ok-bg:#c0decd;--warn-bg:#e2d6bd;--bad-bg:#f7d7d4;--info-bg:#c6dafc;'
   + '--ok-line:#6fbb8c;--warn-line:#c2a25a;--bad-line:#f4a49d;--info-line:#81acfa;--card:var(--surface);--card-soft:var(--surface-2);--accent-soft:var(--brand-50);--gold-soft:var(--warn-bg)';
-const SAFARI_KEEP = ['img', 'video', 'canvas', 'svg image', '.hero', '.keep-colors', '.leaflet-container', '.map-canvas'];
+const SAFARI_KEEP = ['img', 'video', 'canvas', 'svg image', '.hero', '.keep-colors', '.leaflet-container', '.map-canvas',
+  // 4.27.0 — băng màu đầu trang, ô số liệu màu, ô biểu tượng: giữ màu thật trong giao diện tối.
+  'body.workspace>header', '.label-icon', '.step-no', '.dc-badge', '.dc-stage[aria-pressed="true"]', '.metrics>*', '.ws-metrics>*', '.executive-grid>*', '.kpis>*', '.home-kpis>*', '.home-shortcuts a>span', '.popup-launch'];
 /* Bề mặt mà CSS của tiện ích viết cứng màu trắng (thẻ, bảng, nút sáng…): trong giao diện tối chúng lấy màu thẻ
    của bảng màu tối, để thẻ SÁNG HƠN nền một bậc — không thì trắng bị đảo thành đen tuyền, tối hơn cả nền trang
    (đo 11/11/2026 trên ảnh chụp WebKit). Ô nhập cố ý giữ đen: ô lõm xuống so với thẻ, dễ thấy chỗ gõ. */
 const SAFARI_DARK_SURFACES = ['.workspace .card', '.card', '.ws-result', '.run-strip', '.ws-metric', '.saved-search', '.warehouse-health', '.investor-directory-list', '.workflow-strip a',
-  'table', 'tbody tr>td', '.pipeline-button', '.pkg-footer', '.qf-panel', 'body.workspace>header', '.btn.light', '.workspace .btn.light', '.density-toggle', '.ws-menu-btn',
+  'table', 'tbody tr>td', '.pipeline-button', '.pkg-footer', '.qf-panel', 'main .btn.light', '.workspace main .btn.light',
   '.quick button', '.chips button', '.chip', '.result-links button', '.result-links a', '.brief-pick'];
 const SAFARI_HIDE = ['.ws-sidebar a[href="phone.html"]', '#station', 'section[aria-labelledby="native-title"]', '#native-check', '#native-guide', '#native-status', '[data-download]', '#canary-config', 'a[href="options.html#canary-config"]'];
 const SAFARI_TOUCH_CSS = '<style data-gscb-safari>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}'

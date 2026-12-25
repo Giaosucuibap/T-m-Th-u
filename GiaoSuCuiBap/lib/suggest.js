@@ -88,6 +88,13 @@ function uncover(input, host) {
     window.scrollBy(0, -Math.ceil((bar.getBoundingClientRect().bottom - rect.top) / (scale || 1) + 10));
   }
 }
+/** Trang ngắn thì đã tới đáy mà ô nhập vẫn nằm thấp, danh sách chỉ còn hai dòng (iPhone, trang Kế hoạch lúc chưa tra): nối thêm
+ *  khoảng trống ở cuối trang cho cuộn tiếp được. Khoảng đó để nguyên, bỏ đi thì trang giật xuống đúng lúc người dùng vừa chọn. */
+function lengthen(px) {
+  const page = document.querySelector('main') || document.body; let tail = document.getElementById('pop-tail');
+  if (!tail) { tail = document.createElement('div'); tail.id = 'pop-tail'; tail.setAttribute('aria-hidden', 'true'); page.append(tail); }
+  tail.style.height = `${Math.ceil(tail.offsetHeight + px)}px`;
+}
 /** Chiều cao danh sách vừa chỗ còn trống; chật hơn `least` px thì nhích trang cho ô nhập lên. */
 export function fitPop(input, host, pop, { allowScroll = false, least = 210, tallest = 380 } = {}) {
   let { room, scale } = roomBelow(input);
@@ -98,7 +105,11 @@ export function fitPop(input, host, pop, { allowScroll = false, least = 210, tal
     root.style.scrollBehavior = 'auto';
     try {
       // Máy cảm ứng: bàn phím che nửa dưới — đưa ô nhập lên đầu vùng nhìn. Máy tính: chỉ nhích trang vừa đủ cho danh sách.
-      if (allowScroll && typeof input.scrollIntoView === 'function') { input.scrollIntoView({ block: 'start' }); uncover(input, host); }
+      if (allowScroll && typeof input.scrollIntoView === 'function') {
+        const lift = () => { input.scrollIntoView({ block: 'start' }); uncover(input, host); };
+        lift(); const short = least - roomBelow(input).room;
+        if (short > 4) { lengthen(Math.max(short, input.getBoundingClientRect().top - 150) / (scale || 1)); lift(); }
+      }
       else if (!TOUCH) window.scrollBy(0, Math.max(0, Math.min(least + 40 - room, input.getBoundingClientRect().top - 90)) / (scale || 1));
     } finally { root.style.scrollBehavior = smooth; }
     ({ room, scale } = roomBelow(input));

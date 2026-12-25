@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="vi" data-mau="ho"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hôm nay · Giáo Sư Cùi Bắp</title>
 <link rel="icon" href="icons/icon32.png"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css">
 </head><body class="workspace">
 <aside id="workspace-nav" class="ws-sidebar"></aside>
 <main id="main">
   <div class="ws-topbar"><div class="breadcrumb"><span>Tổng quan</span><span data-icon="chevron"></span><b>Hôm nay</b></div></div>
+  <div class="home-id" data-band>
+    <span id="home-logo" class="home-logo" hidden></span>
+    <div class="home-id-text"><p id="home-date" class="home-date"></p><h2 id="home-title">Hôm nay có gì cần làm?</h2><p id="home-sub" class="home-sub">Số liệu dưới đây lấy từ dữ liệu đã lưu trên máy này, không gọi e-GP.</p></div>
+  </div>
   <section class="card home-hero" aria-labelledby="home-title">
-    <div class="home-id">
-      <div class="home-id-text"><p id="home-date" class="home-date"></p><h2 id="home-title">Hôm nay có gì cần làm?</h2><p id="home-sub" class="home-sub">Số liệu dưới đây lấy từ dữ liệu đã lưu trên máy này, không gọi e-GP.</p></div>
-      <span id="home-logo" class="home-logo keep-colors" hidden></span>
-    </div>
     <form id="home-search" class="home-search" novalidate aria-label="Tìm dự án và gói thầu">
       <div class="home-field grow"><label for="keyword">Từ gợi ý</label><input id="keyword" placeholder="Ví dụ: hồ chứa, kè, kênh mương" maxlength="300" autocomplete="off" enterkeyhint="search"></div>
       <div class="home-field"><label for="province">Tỉnh / thành phố</label><input id="province" data-suggest="province" placeholder="Gõ tên tỉnh" autocomplete="off"></div>
@@ -36,14 +36,14 @@
     <div id="home-hunts" class="home-rows"></div>
   </section>
   <nav class="home-shortcuts" aria-label="Lối tắt">
-    <a href="discover.html"><span data-icon="bulb"></span><b>Tìm theo từ gợi ý</b><small>Từ dự án tới gói thầu trong tỉnh</small></a>
-    <a href="plans.html"><span data-icon="plan"></span><b>Kế hoạch lựa chọn nhà thầu</b><small>Gói sắp được mời thầu</small></a>
-    <a href="bidopen.html"><span data-icon="clock"></span><b>Mở thầu · Chờ kết quả</b><small>Ai đã nộp, giá bao nhiêu</small></a>
-    <a href="winners.html"><span data-icon="trophy"></span><b>Nhà thầu trúng thầu</b><small>Tra theo mã số thuế</small></a>
-    <a href="rivals.html"><span data-icon="compare"></span><b>Đối thủ địa bàn</b><small>Ai hay trúng ở đâu</small></a>
-    <a href="options.html"><span data-icon="settings"></span><b>Cấu hình</b><small>Logo công ty, tiêu chí, Telegram</small></a>
+    <a href="discover.html" data-mau="vang"><span data-icon="bulb"></span><b>Tìm theo từ gợi ý</b><small>Từ dự án tới gói thầu trong tỉnh</small></a>
+    <a href="plans.html" data-mau="tim"><span data-icon="plan"></span><b>Kế hoạch lựa chọn nhà thầu</b><small>Gói sắp được mời thầu</small></a>
+    <a href="bidopen.html" data-mau="cam"><span data-icon="clock"></span><b>Mở thầu · Chờ kết quả</b><small>Ai đã nộp, giá bao nhiêu</small></a>
+    <a href="winners.html" data-mau="la"><span data-icon="trophy"></span><b>Nhà thầu trúng thầu</b><small>Tra theo mã số thuế</small></a>
+    <a href="rivals.html" data-mau="hong"><span data-icon="compare"></span><b>Đối thủ địa bàn</b><small>Ai hay trúng ở đâu</small></a>
+    <a href="options.html" data-mau="cham"><span data-icon="settings"></span><b>Cấu hình</b><small>Logo công ty, tiêu chí, Telegram</small></a>
   </nav>
-  <footer class="ws-footer"><span>GIÁO SƯ CÙI BẮP <span data-version></span> · Công cụ hỗ trợ sàng lọc cơ hội</span><span>Điểm phù hợp không phải xác suất trúng thầu. Đối chiếu hồ sơ gốc trước khi quyết định.</span></footer>
+  <footer class="ws-footer"><span>Giáo Sư Cùi Bắp <span data-version></span></span><span>Điểm phù hợp chỉ để xếp ưu tiên, không phải xác suất trúng thầu. Đối chiếu hồ sơ gốc trước khi quyết định.</span></footer>
 </main>
 <script type="module" src="shell.js"></script><script type="module" src="home.js"></script>
 </body></html>

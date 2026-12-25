@@ -1,7 +1,9 @@
 import { normalizeCapability } from './lib/capability.js';
+import { attachMoneyEcho } from './lib/money-echo.js';
 
 const $ = (id) => document.getElementById(id);
 const send = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
+const echoes = ['maxComfortPrice', 'avgRevenue', 'liquidAssets'].map((id) => attachMoneyEcho($(id)));
 
 function fill(cap) {
   const c = normalizeCapability(cap || {});
@@ -14,6 +16,7 @@ function fill(cap) {
   $('taxCode').value = c.taxCode || '';
   $('avgRevenue').value = c.avgRevenue || '';
   $('liquidAssets').value = c.liquidAssets || '';
+  for (const paint of echoes) paint();
 }
 
 async function load() {

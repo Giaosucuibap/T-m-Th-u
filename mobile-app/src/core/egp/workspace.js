@@ -4,6 +4,7 @@ import { parseMoney, parseDate, bidStatus, formatDate } from './core.js';
 import { normalizeCategory, isUnknownCategory } from './tender-categories.js';
 import { parseInvestorFilter } from './investor-filter.js';
 import { compileQuery, matchesQuery, matchesExcludeKeywords, projectTexts } from './text-match.js';
+import { matchesKeyword } from './keyword-any.js';
 
 /* So chữ (đúng dấu, đúng từ, đúng cụm) nằm ở lib/text-match.js từ 4.26.0; vẫn xuất ở đây cho các trang đang dùng. */
 export { compileQuery, matchesQuery, matchesExcludeKeywords };
@@ -115,7 +116,7 @@ export function recordTitle(record = {}) {
 const recordTexts = record => [recordTitle(record), ...projectTexts(record)];
 export function matchesAdditionalKeyword(record, criteria = {}) {
   if (!criteria.investor || !criteria.keyword) return true;
-  return matchesQuery(recordTexts(record), criteria.keyword);
+  return matchesKeyword(recordTexts(record), criteria.keyword);
 }
 
 export function matchesLocalFilters(record, criteria = {}) {

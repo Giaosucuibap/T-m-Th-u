@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-mau="tim">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -55,29 +55,28 @@
   <main data-print="Hồ sơ chủ đầu tư">
     <div class="card">
       <div class="scope">
-        <div>
-          <label for="keyword">Chủ đầu tư — một hoặc nhiều tên / mã</label>
-          <input id="keyword" placeholder='VD: Đức Linh · Hàm Tân · chi cục thủy lợi · phát triển nông thôn'
-                 autocomplete="off" maxlength="500">
+        <div class="wide">
+          <label for="keyword">Chủ đầu tư</label>
+          <input id="keyword" autocomplete="off" maxlength="500">
         </div>
         <div>
-          <label for="province">Tỉnh / Thành phố (nên chọn)</label>
+          <label for="province">Tỉnh / thành phố</label>
           <input id="province" placeholder="VD: Tỉnh Lâm Đồng" list="province-list" autocomplete="off">
           <datalist id="province-list"></datalist>
         </div>
-        <div>
-          <button id="go" class="btn"><span data-icon="search"></span>Dò chủ đầu tư</button>
-        </div>
       </div>
-      <div class="muted small" style="margin-top:10px;line-height:1.6">
-        Không cần nhớ tên đầy đủ — gõ vài chữ, phần mềm liệt kê các đơn vị khớp rồi bạn chọn.
-        <b>Rất nhiều đơn vị trùng tên hoàn toàn nhưng khác mã</b> (riêng "Chi cục Thủy lợi" có ít nhất
-        5 mã khác nhau trên cả nước), nên phần mềm gom theo <b>mã định danh</b> và hiện đủ mọi tên
-        mà mã đó từng dùng. <b>Chọn Tỉnh</b> để lọc bớt đơn vị trùng tên ở tỉnh khác.
+      <div class="form-actions">
+        <button id="go" class="btn"><span data-icon="search"></span>Dò chủ đầu tư</button>
+        <p>Gõ vài chữ trong tên là đủ, phần mềm liệt kê các đơn vị khớp để chọn.</p>
       </div>
+      <details class="help-more"><summary>Vì sao phải chọn đúng mã</summary><div>
+        Rất nhiều đơn vị trùng tên hoàn toàn nhưng khác mã (riêng “Chi cục Thủy lợi” có ít nhất 5 mã khác nhau trên cả nước),
+        nên phần mềm gom theo <b>mã định danh</b> và hiện đủ mọi tên mà mã đó từng dùng.
+        Chọn thêm <b>Tỉnh</b> để bớt đơn vị trùng tên ở tỉnh khác.
+      </div></details>
     </div>
 
-    <div id="progress" class="notice hidden" style="margin-top:14px">
+    <div id="progress" class="notice hidden">
       <div class="row space">
         <div><span class="spin"></span><span id="progress-text">Đang tra cứu…</span></div>
         <button id="stop" class="btn warn" style="width:auto">Dừng</button>
@@ -86,32 +85,29 @@
       <div class="muted small" style="margin-top:8px">Đang thao tác trên tab e-GP. Đừng đóng tab đó.</div>
     </div>
 
-    <div id="alert" class="notice hidden" style="margin-top:14px"></div>
+    <div id="alert" class="notice hidden"></div>
     <div id="insufficient-records" hidden style="margin-top:14px"></div>
 
     <!-- BƯỚC 1: chọn đúng đơn vị -->
     <div id="picker" class="hidden">
-      <div class="card" style="margin-top:14px">
-        <b>Chọn đúng chủ đầu tư</b>
-        <div id="pick-note" class="muted small" style="margin-top:4px"></div>
-        <div id="pick-list" style="margin-top:10px"></div>
+      <div class="card pick-card">
+        <h2 class="card-title">Chọn đúng chủ đầu tư</h2>
+        <div id="pick-note" class="muted small"></div>
+        <div id="pick-list"></div>
       </div>
     </div>
 
     <!-- BƯỚC 2: hồ sơ đầy đủ -->
     <div id="result" class="hidden">
-      <div class="card" style="margin-top:14px">
-        <div class="row space">
-          <div>
-            <div id="p-name" style="font-weight:900;font-size:20px">—</div>
-            <div class="muted small">Mã định danh <span id="p-code" class="code">—</span></div>
-            <p style="margin:8px 0 0"><button type="button" class="btn" id="watch-investor">Theo dõi đơn vị này</button></p>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center">
-            <span id="p-years" class="muted small"></span>
-            <button id="xlsx" class="btn light" style="width:auto"><span data-icon="download"></span>Xuất Excel</button>
-            <button id="back" class="btn light" style="width:auto">← Chọn đơn vị khác</button>
-          </div>
+      <div class="card profile-head">
+        <div>
+          <div id="p-name" class="profile-name">—</div>
+          <div class="muted small">Mã định danh <span id="p-code" class="code">—</span><span id="p-years" class="profile-years"></span></div>
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="btn light" id="watch-investor"><span data-icon="bookmark"></span>Theo dõi</button>
+          <button id="xlsx" class="btn light"><span data-icon="download"></span>Xuất Excel</button>
+          <button id="back" class="btn ghost">Chọn đơn vị khác</button>
         </div>
       </div>
 
@@ -126,19 +122,17 @@
           <div id="m-join" class="metric num">0</div>
           <div id="m-join-sub" class="muted small">—</div></div>
         <div class="card"><div class="muted small">Mức tập trung</div>
-          <div id="m-hhi" class="num" style="font-weight:850;font-size:20px">—</div>
+          <div id="m-hhi" class="metric money">—</div>
           <div id="m-hhi-sub" class="muted small">—</div></div>
       </div>
 
-      <div class="band">
-        <b>✅ Số liệu đầy đủ</b>
-        <div id="note-complete" style="margin-top:4px"></div>
+      <div class="band" id="band-complete">
+        <b>Số liệu đầy đủ.</b> <span id="note-complete"></span>
       </div>
-      <div class="band warn">
-        <b>⚠️ Đọc kỹ con số "lượt tham dự"</b>
-        <div id="note-join" style="margin-top:4px"></div>
-        <div id="note-partial" style="margin-top:8px"></div>
-      </div>
+      <details class="help-more help-box"><summary>Cách đọc số “lượt tham dự”</summary><div>
+        <p id="note-join"></p>
+        <p id="note-partial"></p>
+      </div></details>
 
       <div class="tabs">
         <button data-tab="contractors" class="on">Nhà thầu đã trúng</button>
@@ -146,7 +140,7 @@
         <button data-tab="forms">Theo hình thức</button>
         <button data-tab="packages">Danh sách gói</button>
       </div>
-      <div id="panel" class="card" style="border-radius:0 10px 10px 10px"></div>
+      <div id="panel" class="card"></div>
 
       <div class="band info">
         <div id="note-disclaimer"></div>

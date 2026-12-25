@@ -91,7 +91,9 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
   const hint = document.createElement('small');
   hint.id = `${input.id}-multi-hint`;
   hint.className = 'muted investor-multi-hint';
-  hint.textContent = 'Cách bằng dấu ; · tối đa 20 tên/mã. Khớp một trong các tên hoặc mã' + (province ? ', đồng thời thuộc tỉnh đã chọn.' : ' trong kho quan sát đã lưu.');
+  // Một dòng ngắn dưới ô nhập (4.27.0: câu dài bốn dòng làm các ô cùng hàng so le nhau); phần còn lại nằm ở lời nhắc khi giữ hoặc rê vào.
+  hint.textContent = 'Nhiều đơn vị cách nhau bằng dấu ;';
+  hint.title = 'Tối đa 20 tên hoặc mã. Khớp một trong các tên hoặc mã' + (province ? ', đồng thời thuộc tỉnh đã chọn.' : ' trong kho quan sát đã lưu.');
   selections.insertAdjacentElement('afterend', hint);
   const message = document.createElement('small');
   message.id = `${input.id}-directory-message`;

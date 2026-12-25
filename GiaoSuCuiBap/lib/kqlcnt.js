@@ -32,6 +32,7 @@ import { CONFIDENCE, withProvenance, explainDiscount, PRICE_BASIS_SOURCE } from 
 import { categoryField } from './tender-categories.js';
 import { parseInvestorFilter } from './investor-filter.js';
 import { recordWardIdentities } from './area-match.js';
+import { serverKeyword, keywordScopes } from './keyword-any.js';
 
 function investorTerms(value) {
   const parsed = parseInvestorFilter(value);
@@ -380,7 +381,7 @@ export function buildTbmtQuery(c = {}) {
   /* Chỉ gửi được MỘT khối keyWord. Ưu tiên chủ đầu tư vì nó thu hẹp mạnh hơn
      và là thứ người dùng hay dùng để theo dõi một đơn vị cụ thể. */
   const investor = singleInvestor(c.investor, 'buildTbmtQueries');
-  const keyword = cleanText(c.keyword);
+  const keyword = cleanText(serverKeyword(c.keyword));
   if (investor) {
     query.keyWord = investor;
     query.matchType = 'all-0';
@@ -395,7 +396,8 @@ export function buildTbmtQuery(c = {}) {
 
 export function buildTbmtQueries(criteria = {}) {
   const terms = investorTerms(criteria.investor);
-  return (terms.length ? terms : ['']).map(investor => buildTbmtQuery({...criteria, investor}));
+  return terms.length ? terms.map(investor => buildTbmtQuery({...criteria, investor}))
+    : keywordScopes(criteria.keyword).map(keyword => buildTbmtQuery({...criteria, investor: '', keyword}));
 }
 
 /**

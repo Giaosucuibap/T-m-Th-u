@@ -28,11 +28,10 @@ function esc(v) {
 
 async function load() {
   state = await msg('GET_STATE');
-  $('summary').innerHTML = `<h2>Giáo Sư Cùi Bắp ${esc(state.manifest.version)}</h2>
-    <p><b>Extension ID:</b> ${esc(state.extensionId)}</p>
-    <p><b>Dữ liệu:</b> ${state.tenders.length} gói · ${state.runs.length} lượt quét</p>
-    <p><b>Bộ lọc:</b> ${state.template ? 'Đã lưu' : 'Chưa lưu'} · <b>Bộ lọc vừa quan sát:</b> ${state.lastTemplate ? 'Có' : 'Chưa có'}</p>
-    <p><b>Lịch:</b> ${state.alarm ? new Date(state.alarm.scheduledTime).toLocaleString('vi-VN') : 'Tắt'}</p>`;
+  const facts = [['Phiên bản', state.manifest.version], ['Dữ liệu', `${state.tenders.length.toLocaleString('vi-VN')} gói, ${state.runs.length} lượt quét`],
+    ['Bộ lọc quét', state.template ? 'Đã lưu' : 'Chưa lưu'], ['Lần quét kế tiếp', state.alarm ? new Date(state.alarm.scheduledTime).toLocaleString('vi-VN') : 'Đang tắt'],
+    ['Mã tiện ích', state.extensionId]];
+  $('summary').innerHTML = `<h2>Tình trạng phần mềm</h2><dl class="fact-list">${facts.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
   $('runs').innerHTML = state.runs.slice(0, 20)
     .map((r) => `<p><span class="pill">${esc(r.status)}</span> ${esc(r.message)}
       <span class="muted small">${new Date(r.startedAt).toLocaleString('vi-VN')}</span></p>`)
@@ -185,7 +184,7 @@ document.getElementById('epCopy').onclick = async () => {
     + `truong: ${(r.truong || []).join(', ')}; lan: ${Number(r.observedCount)||1}; gan nhat: ${r.luc||'—'}`).join('\n');
   try {
     await navigator.clipboard.writeText(text || '(trống)');
-    document.getElementById('epMsg').textContent = '✅ Đã chép. Dán vào chỗ trao đổi để gửi đi.';
+    document.getElementById('epMsg').textContent = 'Đã chép. Dán vào chỗ trao đổi để gửi đi.';
   } catch {
     document.getElementById('epMsg').textContent = 'Không chép được — hãy bôi đen bảng rồi chép tay.';
   }

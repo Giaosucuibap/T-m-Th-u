@@ -14,6 +14,7 @@ import { createWardPicker } from './ward-picker.js';
 import { pageSize } from './lib/device.js';
 import { pagedTable } from './lib/paged-list.js';
 import { enterToSearch } from './lib/enter-search.js';
+import { moneyTile } from './lib/nl-query.js';
 /** Số dòng mỗi trang của các bảng dài (lib/paged-list.js): một tỉnh có thể ra hàng nghìn cặp chủ đầu tư – nhà thầu. */
 const ROWS = pageSize(50, 25);
 const $ = (id) => document.getElementById(id);
@@ -76,7 +77,7 @@ async function loadProvinces() {
     return;
   }
   fillDatalist('province-list', res.provinces);
-  $('ward-hint').textContent = `${res.provinces.length} tỉnh/thành. Chọn tỉnh để hiện danh sách xã/phường.`;
+  if (!$('province').value.trim()) $('ward-hint').textContent = 'Chọn tỉnh trước; có cả Ban QLDA';
 }
 
 async function loadWards() {
@@ -130,7 +131,7 @@ function describeFilters(f) {
   if (f.forms.length) bits.push(`${f.forms.length} hình thức`);
   if (f.online === '1') bits.push('qua mạng');
   if (f.online === '0') bits.push('không qua mạng');
-  return bits.length ? `Bộ lọc bổ sung: ${bits.join(' · ')}` : 'Chưa dùng bộ lọc bổ sung; vẫn giữ phạm vi chủ đầu tư và địa bàn phía trên.';
+  return bits.length ? `Bộ lọc bổ sung: ${bits.join(' · ')}` : 'Chưa dùng bộ lọc bổ sung.';
 }
 
 function refreshFilterNote() {
@@ -226,23 +227,22 @@ function render(scan) {
   $('m-contractor-sub').textContent = `${s.packageCount} gói đã có kết quả`;
   $('m-investor').textContent = s.investorCount;
   $('m-investor-sub').textContent = scan.criteria.investor ? `Khớp: ${scan.criteria.investor}` : `Trong phạm vi ${scan.criteria.ward || scan.criteria.province || 'đã chọn'}`;
-  $('m-value').textContent = money(s.totalValue);
-  $('m-years').textContent = s.years.length
-    ? `Từ ${s.years[0]} đến ${s.years[s.years.length - 1]}` : '—';
+  $('m-value').textContent = moneyTile(s.totalValue) || money(s.totalValue);
+  $('m-years').textContent = [Number(s.totalValue) > 0 ? money(s.totalValue) : '', s.years.length
+    ? `${s.years[0]} – ${s.years[s.years.length - 1]}` : ''].filter(Boolean).join(' · ') || '—';
 
   const c = s.concentration;
   $('m-hhi').textContent = c.value === null ? '—' : `${c.level}`;
-  const hhiLabel = $('m-hhi').previousElementSibling;
-  if (hhiLabel) hhiLabel.textContent = 'Mức tập trung · chỉ gói độc lập';
+  $('m-hhi-sub').textContent = c.value === null ? 'chưa đủ gói độc lập' : `HHI ${c.value.toLocaleString('vi-VN')}, chỉ tính gói độc lập`;
   $('m-hhi').title = c.value === null ? 'Liên danh không được tính vào HHI'
     : `HHI ${c.value.toLocaleString('vi-VN')} trên ${c.n} nhà thầu; chỉ tính giá trị trúng độc lập, loại liên danh`;
 
   $('signals').innerHTML = s.signals.length
-    ? s.signals.map((x) => `<div class="signal">⚠️ ${esc(x.text)}
+    ? s.signals.map((x) => `<div class="signal">${esc(x.text)}
         <span class="muted small"> (cỡ mẫu ${x.n})</span></div>`).join('')
     : isIncomplete(scan)
-      ? `<div class="notice" style="margin-top:10px">Chưa thể kết luận về mức tập trung vì lượt lấy dữ liệu chưa đầy đủ.</div>`
-      : `<div class="notice ok" style="margin-top:10px">Không thấy dấu hiệu tập trung nào vượt ngưỡng
+      ? `<div class="notice">Chưa thể kết luận về mức tập trung vì lượt lấy dữ liệu chưa đầy đủ.</div>`
+      : `<div class="notice ok">Không thấy dấu hiệu tập trung nào vượt ngưỡng
           trên cỡ mẫu hiện có.</div>`;
 
   $('disclaimer').textContent = scan.disclaimer || '';
@@ -522,7 +522,7 @@ $('stop').addEventListener('click', async () => {
   // Phải gọi ĐÚNG lệnh của tính năng này. Trước đây gọi CANCEL_ACTIVE_RUN —
   // lệnh đó chỉ dừng lượt tìm TBMT, nên bấm Dừng ở đây không có tác dụng gì.
   $('stop').disabled = true;
-  $('stop').textContent = '⏳ Đang dừng…';
+  $('stop').textContent = 'Đang dừng…';
   clearInterval(POLL);
   POLL = null;
   await send('CANCEL_AREA_SCAN');
@@ -595,10 +595,10 @@ async function renderHeat() {
     const rows = districtHeat(s.tenders || [], s.areas || []);
     const box = $('heat-list');
     if (!box) return;
-    box.innerHTML = rows.map((r) => `<div style="margin:6px 0"><b>${esc(r.label)}</b> · ${r.count} gói · ${money(r.value)} (${r.knownPrices}/${r.count} gói có giá)${r.mapped ? ' · điểm tham chiếu tỉnh' : ' · không đặt điểm trên bản đồ'}<div class="bar"><i style="width:${Math.round(r.heat*100)}%;animation:none;margin:0"></i></div></div>`).join('') || 'Kho gói còn trống.';
+    box.innerHTML = rows.map((r) => `<div class="heat-row"><div class="heat-line"><b>${esc(r.label)}</b><span>${r.count} gói · <span title="${esc(money(r.value))}">${esc(moneyTile(r.value) || money(r.value))}</span>${r.knownPrices < r.count ? ` (${r.knownPrices}/${r.count} gói có giá)` : ''}${r.mapped ? '' : ' · chưa có điểm trên bản đồ'}</span></div><div class="meter"><i style="width:${Math.round(r.heat*100)}%"></i></div></div>`).join('') || 'Kho gói còn trống.';
     heatRows=rows;
     $('toggle-map').disabled=!rows.some(r=>r.mapped)||!window.L;
-    $('heat-detail').textContent=rows.some(r=>r.mapped)?'Nền bản đồ đang tắt. Bấm Bật nền bản đồ nếu bạn muốn xem điểm tham chiếu tỉnh.':'Chưa có gói với tọa độ tỉnh xác định; không đặt điểm suy đoán.';
+    $('heat-detail').textContent=rows.some(r=>r.mapped)?'':'Chưa có gói với tọa độ tỉnh xác định; không đặt điểm suy đoán.';
   } catch (error) { $('heat-list').textContent = error?.message || 'Chưa vẽ được bảng địa bàn.'; }
 }
 

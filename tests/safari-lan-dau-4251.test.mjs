@@ -28,7 +28,7 @@ test('boot(): lần đầu trên máy thì lớp vỏ tự mở trang "Bắt đ�
   const boot = MAIN.slice(MAIN.indexOf("const installed = hub.store.getMeta('installedVersion');"));
   assert.match(boot, /const firstRun = !installed;/);
   assert.match(boot, /if \(firstRun\) hub\.firstRun = \{ page: FIRST_RUN_PAGE, until: Date\.now\(\) \+ 60_000 \};/);
-  assert.match(boot, /if \(!hub\.ui\.hasPage\(\)\) hub\.ui\.navigate\(firstRun \? FIRST_RUN_PAGE : hub\.ui\.startPage\(\)\);/);
+  assert.match(boot, /if \(!hub\.ui\.hasPage\(\)\) hub\.ui\.navigate\(firstRun \? FIRST_RUN_PAGE : backTo \|\| hub\.ui\.startPage\(\)\);/);
   // Dấu "lần đầu" phải được đặt TRƯỚC khi nền nhận sự kiện cài đặt: nền nhanh thì lệnh mở của nó tới trước cả trang đầu.
   assert.ok(boot.indexOf('hub.firstRun = {') < boot.indexOf("broadcast('installed', { reason: 'install' })"), 'ghi dấu trước khi báo cho nền');
   assert.doesNotMatch(boot, /if \(!hub\.ui\.hasPage\(\)\) hub\.ui\.navigate\(hub\.ui\.startPage\(\)\);/, 'không còn "hết 60 ms thì vào trang chủ" cho cả lần đầu');

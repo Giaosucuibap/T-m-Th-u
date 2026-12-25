@@ -754,10 +754,11 @@ numbered('Thao tác LÙI của Safari (vuốt từ mép trái, nút ‹) — tr�
    cơ chế đó và đã ghi sổ phiên bản trong máy), 4.23.0 — bản chạy trên iPad của người dùng từ 21/11/2026 — và
    4.24.0 (phát hành 30/11/2026, vài giờ trước 4.24.1), 4.24.1 — bản trên kênh ổn định cho tới khi 4.25.0 thay nó — và
    4.25.0 (phát hành 01/12/2026, trên kênh ổn định cho tới khi 4.25.1 thay nó), 4.25.1 và 4.25.2 (19/12/2026), 4.25.3
-   (22/12/2026 — trên kênh ổn định vài giờ, cho tới khi 4.25.4 thay nó), 4.25.4 (22/12/2026) và 4.25.5 (sáng 23/12/2026).
+   (22/12/2026 — trên kênh ổn định vài giờ, cho tới khi 4.25.4 thay nó), 4.25.4 (22/12/2026), 4.25.5 (sáng 23/12/2026),
+   4.25.6 (24/12/2026) và 4.26.0 (25/12/2026).
    Mỗi lần phát hành, thêm tệp vừa bị thay vào tools/test/fixtures (gzip -9 -n của safari/dist/cuibap.js TRƯỚC khi
    chạy --phat-hanh). */
-for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz', 'cuibap-4.25.4-381d0a67f1e2.js.gz', 'cuibap-4.25.5-d4bc3ea4a26f.js.gz', 'cuibap-4.25.6-5a2601bbbdd6.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
+for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz', 'cuibap-4.25.4-381d0a67f1e2.js.gz', 'cuibap-4.25.5-d4bc3ea4a26f.js.gz', 'cuibap-4.25.6-5a2601bbbdd6.js.gz', 'cuibap-4.26.0-4934a264b33c.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
   const OLD = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'tools/test/fixtures', FIXTURE))).toString('utf8');
   const oldInfo = bundleInfo(OLD), newInfo = { version: PACK.version, build: PACK.build };
   const V = oldInfo.version, VR = V.replace(/\./g, '\\.');
@@ -1092,7 +1093,7 @@ numbered('MÀN CẢM ỨNG — các trang của phần mềm: chỗ bấm từ 4
       });
       await step(`${name} · mục chỉ dành cho máy tính không hiện; chữ viết cho Chrome được đổi cho đúng với Safari; Kho gói thu gọn`, async () => {
         await s.open('hunts.html');
-        const hunts = await s.ui(`const vis = (el) => !!el && el.getBoundingClientRect().height > 0; return { station: vis(D.getElementById('station')), phone: [...D.querySelectorAll('.ws-sidebar a[href="phone.html"]')].filter(vis).length, chrome: (D.querySelector('main').innerText.match(/Chrome/g) || []).length, text: D.querySelector('main').innerText.slice(0, 600), kbd: [...D.querySelectorAll('.ws-quick kbd')].filter(vis).length };`);
+        const hunts = await s.ui(`const vis = (el) => !!el && el.getBoundingClientRect().height > 0; return { station: vis(D.getElementById('station')), phone: [...D.querySelectorAll('.ws-sidebar a[href="phone.html"]')].filter(vis).length, chrome: (D.querySelector('main').innerText.match(/Chrome/g) || []).length, text: ((D.querySelector('.ws-band') || {}).innerText || '') + D.querySelector('main').innerText.slice(0, 600), kbd: [...D.querySelectorAll('.ws-quick kbd')].filter(vis).length };`);
         assert.deepEqual([hunts.station, hunts.phone, hunts.chrome, hunts.kbd], [false, 0, 0, 0], hunts.text);
         assert.match(hunts.text, /Cùi Bắp cần đang mở trên Safari/);
         await s.open('options.html');
@@ -1294,7 +1295,12 @@ const relTools = (s) => ({
     const read = await s.shell('const q = (n) => R.querySelector(\'[data-el="\' + n + \'"]\'); return { fast: q("fast-now").textContent, copy: !q("mark2-copy").hidden, how: !q("mark2-how").hidden, auto: !q("auto-sec").hidden, mode: (R.querySelector(\'[data-auto][aria-checked="true"]\') || { dataset: {} }).dataset.auto || "", autoNote: q("auto-note").textContent, upd: q("upd-text").textContent, rel: q("rel-text").textContent };');
     return read;
   },
-  closeMenu: () => s.shell('R.querySelector(\'[data-act="menu-close"]\').click(); return true;')
+  closeMenu: () => s.shell('R.querySelector(\'[data-act="menu-close"]\').click(); return true;'),
+  /** Nút phiên bản trên thanh trên cùng và hộp hỏi "Có bản mới" (4.27.0). */
+  version: () => s.shell('const q = (n) => R.querySelector(\'[data-el="\' + n + \'"]\'); return { text: q("ver-text").textContent, lit: q("ver").classList.contains("new"), seen: q("ver").getClientRects().length > 0, sheet: q("relsheet").classList.contains("open"), title: q("rel-title").textContent, from: q("rel-from").textContent, notes: [...q("rel-notes").children].map((li) => li.textContent) };'),
+  tapShell: (act) => s.shell('R.querySelector(\'[data-act="\' + arguments[0] + \'"]\').click(); return true;', [act]),
+  /** Tab bị che rồi hiện lại (chuyển ứng dụng, đổi tab). */
+  comeBack: () => s.wk.exec('document.dispatchEvent(new Event("visibilitychange")); return true;')
 });
 /** Một "bản phát hành khác" của đúng mã đang thử: chỉ đổi mã bản dựng (ở dòng đầu tệp và trong gói). */
 const variantOf = (build) => { const text = BUNDLE.split(`Bản dựng ${PACK.build}`).join(`Bản dựng ${build}`).split(`"build":"${PACK.build}"`).join(`"build":"${build}"`); assert.deepEqual(bundleInfo(text), { version: PACK.version, build }); return text; };
@@ -1397,12 +1403,13 @@ numbered('CẬP NHẬT NGẦM: bản mới về máy ở nền, kiểm mã băm 
       await s.tap2(); await t.up();
       assertFullRun(facts(await s.tbmt()));
       serve(NEW2);
-      await s.shell('HUB.ui.checkNow(); return true;');
+      await t.comeBack();                                                // phần mềm tự thấy: báo ở góc màn hình, không chen ngang việc đang làm
       await s.until(async () => (await t.toasts()).some((x) => x.id === 'ban-moi'), 20000, 'lời báo "Có bản mới"');
-      const toast = (await t.toasts()).find((x) => x.id === 'ban-moi');
+      const toast = (await t.toasts()).find((x) => x.id === 'ban-moi'), look = await t.version();
       assert.match(toast.title, new RegExp(`^Có bản mới ${PACK.version.replace(/\./g, '\\.')}$`));
       assert.match(toast.msg, /Bản mới chỉ thay khi anh đồng ý\.$/);
       assert.deepEqual(toast.buttons, ['Cập nhật', 'Để sau']);
+      assert.deepEqual([look.text, look.lit, look.sheet], [`Cập nhật ${PACK.version}`, true, false], 'nút phiên bản sáng lên');
       assert.equal(await t.slotBuild('js'), B2, 'bản mới nằm ở ngăn js');
       assert.equal(await t.slotBuild('dung'), PACK.build, 'bản đang dùng còn nguyên');
       const st = await t.meta('phat-hanh');
@@ -1413,24 +1420,30 @@ numbered('CẬP NHẬT NGẦM: bản mới về máy ở nền, kiểm mã băm 
     await step('"Để sau": lần mở kế tiếp bản đang dùng chạy tiếp (bản mới chạy trước rồi trao quyền), không hỏi lại, có lời nhắc còn bản mới', async () => {
       assert.equal(await t.clickToast('ban-moi', 'Để sau'), true);
       await s.until(async () => (await t.meta('phat-hanh'))?.hoan?.build === B2, 5000, 'ghi "để sau"');
+      await t.comeBack(); await sleep(1500); assert.ok(!(await t.toasts()).some((x) => x.id === 'ban-moi'), 'đã chọn để sau thì không báo lại'); assert.equal((await t.version()).lit, true, 'nhưng nút phiên bản vẫn sáng');
       await again(); await t.up();
       const r = await t.running();
       assert.equal(r.build, PACK.build);
       assert.equal(r.hand?.from, B2); assert.equal(r.hand?.why, 'hoan');
       assert.equal(r.src.cached, false, 'bản được trao quyền không bị báo nhầm là "không tải được bản mới"');
       assert.ok(!(await t.toasts()).some((x) => /bản lưu sẵn/.test(x.title)));
-      await s.until(async () => (await t.toasts()).some((x) => x.id === 'ban-moi' && x.buttons.includes('Cập nhật')), 15000, 'lời nhắc còn bản mới');
+      await s.until(async () => (await t.version()).lit, 15000, 'nút phiên bản sáng: còn bản mới');
+      await sleep(800); assert.ok(!(await t.toasts()).some((x) => x.id === 'ban-moi')); assert.equal((await t.version()).sheet, false);
       assert.equal(await s.wk.exec('return document.getElementById("gscb-chon-ban") === null'), true, 'không có hộp hỏi nào chen vào');
     });
     await step('"Cập nhật": bản mới thành bản đang dùng, bản cũ thành bản trước; dữ liệu còn nguyên', async () => {
-      // Bước này KHÔNG tắt việc tải lại trang: trang phải tự tải lại thật. (Trước 4.25.0 mọi bài thử đều tắt bước đó, nên
-      // không ai thấy chốt chuyển trang của chính phần mềm chặn luôn lệnh tải lại này trên Safari có Navigation API.)
-      await s.wk.exec('window.__GSCB_OPTS__.noReload = false; window.__truocKhiTaiLai = 1; return true;');
-      assert.equal(await t.clickToast('ban-moi', 'Cập nhật'), true);
-      await s.until(async () => (await t.meta('phat-hanh'))?.dung?.build === B2, 10000, 'đã ghi lựa chọn');
-      assert.ok((await t.toasts()).some((x) => x.id === 'tai-lai' && /chạm lại dấu trang Cùi Bắp/.test(x.msg)), 'dấu trang không tự mở lại được: nhắc người dùng chạm');
-      await s.until(() => s.wk.exec('return window.__truocKhiTaiLai === undefined && document.readyState === "complete" && !window.__GSCB_SAFARI__'), 20000, 'trang muasamcong TỰ tải lại sau khi chọn Cập nhật');
-      await s.tap2(); await t.up();
+      // Bước này KHÔNG tắt việc đổi bản (noReload). Từ 4.27.0 bản mới chạy ngay trong trang đang mở: không tải lại, không phải chạm dấu
+      // trang thêm lần nữa, và mở lại đúng màn hình đang xem.
+      await s.open('dashboard.html');
+      await s.wk.exec('window.__GSCB_OPTS__.noReload = false; window.__trangCu = 1; return true;');
+      await t.tapShell('ver'); const look = await t.version();
+      assert.deepEqual([look.sheet, look.title, look.from], [true, `Có bản mới ${PACK.version}`, `Máy đang dùng ${PACK.version}`]); assert.deepEqual(look.notes, PACK.notes);
+      await t.tapShell('rel-use');
+      await s.until(async () => (await t.running())?.build === B2, 20000, 'bản mới chạy ngay tại chỗ'); await t.up();
+      assert.equal(await s.wk.exec('return window.__trangCu'), 1, 'trang muasamcong không bị tải lại');
+      assert.equal((await s.page()).page, 'dashboard.html', 'mở lại đúng màn hình đang xem');
+      assert.equal(await s.wk.exec('return document.querySelectorAll("iframe").length <= 1 && window.__GSCB_SAFARI__._hub.ui.host.isConnected'), true, 'giao diện cũ đã gỡ hẳn');
+      assert.ok((await t.toasts()).some((x) => x.id === 'vua-doi' && /Dữ liệu giữ nguyên/.test(x.msg))); assert.equal((await t.version()).lit, false);
       const r = await t.running();
       assert.equal(r.build, B2); assert.equal(r.hand, null);
       const st = await t.meta('phat-hanh');
@@ -1461,6 +1474,7 @@ numbered('CẬP NHẬT NGẦM: bản mới về máy ở nền, kiểm mã băm 
       const r2 = await check(false);
       assert.equal(r2.bad, BAD);
       assert.equal(s.raws(/cuibap\.js -> 200/), before + 1, 'lần kiểm thường không tải lại bản đã biết là hỏng');
+      await t.comeBack(); await s.until(async () => (await t.version()).lit, 8000, 'bản B3 tốt vẫn đang chờ, bản hỏng không thay nó');
       const m = await t.menu();
       assert.match(m.upd, /không chạy được trên Safari của máy này/);
       await t.closeMenu();
@@ -1490,31 +1504,66 @@ numbered('CẬP NHẬT NGẦM: bản mới về máy ở nền, kiểm mã băm 
       await s.until(async () => (await t.meta('phat-hanh'))?.tuDong === true, 10000, 'bật tự cập nhật');
       await t.closeMenu();
       serve(NEW4);
-      await s.shell('HUB.ui.checkNow(); return true;');
+      await t.comeBack();
       await s.until(async () => (await t.toasts()).some((x) => x.id === 'ban-moi'), 20000, 'lời báo đã tải');
       const toast = (await t.toasts()).find((x) => x.id === 'ban-moi');
-      assert.match(toast.title, /^Đã tải bản .* về máy$/); assert.deepEqual(toast.buttons, []);
+      assert.match(toast.title, /^Đã tải bản .* về máy$/); assert.deepEqual(toast.buttons, ['Dùng ngay']);
       await again(); await t.up();
       assert.equal((await t.running()).build, B4, 'lần mở sau dùng luôn bản mới, không hỏi');
       assert.equal(await s.wk.exec('return document.getElementById("gscb-chon-ban") === null'), true);
     });
-    await step('Đang GHIM bản trước (Quay về bản trước): bản mới vẫn được đưa về máy ở nền, nhưng không nhắc "Có bản mới" mỗi lần', async () => {
+    await step('Đã "Quay về bản trước": không mời lại đúng bản vừa bỏ; có bản MỚI HƠN bản đó thì vẫn báo (tới 4.26.0 là im luôn)', async () => {
       const B5 = 'aaaaaaaaaaa5';
-      await s.shell('R.querySelector(\'[data-act="menu"]\').click(); return true;');
-      await sleep(600);
-      await s.shell('R.querySelector(\'[data-act="rel-previous"]\').click(); return true;');
+      await s.wk.exec('window.__GSCB_OPTS__.noReload = false; window.__trangCu = 2; return true;');
+      await t.tapShell('menu'); await sleep(600); await t.tapShell('rel-previous');
       await s.until(async () => (await t.meta('phat-hanh'))?.ghim === true, 10000, 'đã ghim bản trước');
+      await s.until(async () => (await t.running())?.build === B2, 20000, 'bản trước chạy ngay tại chỗ'); await t.up();
+      assert.equal(await s.wk.exec('return window.__trangCu'), 2, 'không tải lại trang'); assert.equal((await t.running()).hand?.why, 'ghim');
+      const st = await t.meta('phat-hanh'); assert.equal(st.bo, B4); await sleep(1200);
+      assert.equal((await t.version()).lit, false, 'không mời lại đúng bản vừa bỏ');
       serve(variantOf(B5));
       await s.wk.goto(START_URL);
       await s.tap2({ ...OPT, updateFirstMs: 700 }); await t.up();
       const r = await t.running();
       assert.equal(r.hand?.why, 'ghim'); assert.equal(r.build, B2, 'đang chạy bản đã ghim');
-      await s.until(async () => (await t.slotBuild('js')) === B5, 20000, 'bản mới về máy ở nền dù đang ghim bản cũ');
-      await sleep(800);
-      assert.ok(!(await t.toasts()).some((x) => x.id === 'ban-moi'), 'không nhắc "Có bản mới" khi người dùng đã chọn ở lại bản cũ');
-      assert.equal((await t.meta('phat-hanh')).dung.build, B2);
+      await s.until(async () => (await t.slotBuild('js')) === B5, 20000, 'bản mới về máy ở nền');
+      await s.until(async () => (await t.toasts()).some((x) => x.id === 'ban-moi' && /^Có bản mới/.test(x.title)), 8000, 'báo có bản mới hơn bản đã bỏ');
+      assert.equal((await t.version()).lit, true); assert.equal((await t.meta('phat-hanh')).dung.build, B2, 'vẫn chỉ thay khi người dùng đồng ý');
     });
   });
+});
+
+/* 4.27.0. Người dùng báo ngày 25/12/2026, hơn một giờ sau khi phát hành: "trên ipad mình vẫn chưa có update 4.26 nhé". Cảnh thật: iPad để tab
+   muasamcong mở sẵn với phần mềm đang chạy, bản mới lên kho, người dùng chạm lại dấu trang. Mọi bài thử trước đó đều hoặc tải lại trang, hoặc bấm
+   nút kiểm tra, hoặc đặt quãng nghỉ bằng 0 — nên không bài nào thấy. Ở đây giữ ĐÚNG quãng nghỉ mà người dùng gặp. */
+numbered('CÓ BẢN MỚI KHI PHẦN MỀM ĐANG MỞ SẴN: chạm lại dấu trang là được hỏi ngay, cả hai đời dấu trang, cả khi đang chạy bản cũ', async (index) => {
+  const file = path.join(OUT, `goi-mo-san-${index}.js`), B2 = 'aaaaaaaaaaa2', serve = (text) => fs.writeFileSync(file, text);
+  const REAL = {};                                                       // không đổi quãng nghỉ nào
+  for (const how of ['tap', 'tap2']) {
+    serve(BUNDLE);
+    await session({ chaos: 'autoload', label: `mo-san-${how}`, boot: false, bundleFile: file, opts: REAL, device: how === 'tap' ? 'ipad' : 'iphone' }, async (s) => {
+      const t = relTools(s);
+      await step(`Dấu trang đời ${how === 'tap' ? 1 : 2}: phần mềm đang mở, kho có bản mới, chạm lại dấu trang → hộp hỏi hiện ra; "Để sau" thì nút phiên bản vẫn sáng; bấm vào là cập nhật ngay tại chỗ`, async () => {
+        await s[how](REAL); await t.up(); assert.deepEqual([(await t.version()).text, (await t.version()).lit], [PACK.version, false]);
+        serve(variantOf(B2)); await sleep(5200); const t0 = Date.now(); await s[how](REAL);
+        await s.until(async () => (await t.version()).sheet, 12000, 'hộp hỏi "Có bản mới"'); console.log(`        hộp hỏi hiện sau ${((Date.now() - t0) / 1000).toFixed(1)} giây`);
+        const look = await t.version(); assert.deepEqual([look.title, look.lit, look.seen], [`Có bản mới ${PACK.version}`, true, true]);
+        await t.tapShell('rel-later'); await s.until(async () => (await t.meta('phat-hanh'))?.hoan?.build === B2, 5000, 'ghi "để sau"');
+        await sleep(5200); await s[how](REAL); await sleep(2500); assert.deepEqual([(await t.version()).sheet, (await t.version()).lit], [false, true], 'đã chọn để sau: chạm dấu trang không hỏi lại, nút vẫn sáng');
+        await s.wk.exec('window.__trangCu = 1; return true;'); await t.tapShell('ver'); assert.equal((await t.version()).sheet, true); await t.tapShell('rel-use');
+        await s.until(async () => (await t.running())?.build === B2, 20000, 'bản mới chạy'); await t.up(); assert.equal(await s.wk.exec('return window.__trangCu'), 1);
+        assert.deepEqual((await s.state()).errors, []); assert.equal((await t.meta('phat-hanh')).truoc.build, PACK.build);
+      });
+      if (how === 'tap') await step('Máy đang dùng bản 4.25.6 thật (đã bấm Để sau): chạm dấu trang khi đang mở cũng được báo bản mới hơn; quay về 4.25.6 rồi lên lại đều không mất dữ liệu', async () => {
+        const OLD = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'tools/test/fixtures/cuibap-4.25.6-5a2601bbbdd6.js.gz'))).toString('utf8'), B3 = 'aaaaaaaaaaa3';
+        await s.wk.exec('return new Promise((y, n) => { const q = indexedDB.open("gscb-safari"); q.onsuccess = () => { const tx = q.result.transaction(["goi", "meta"], "readwrite"); tx.objectStore("goi").put(arguments[0], "dung"); tx.objectStore("meta").put({ dung: { version: "4.25.6", build: "5a2601bbbdd6", at: Date.now(), co: true }, hoan: { build: arguments[1], until: Date.now() + 1e8 } }, "phat-hanh"); tx.oncomplete = () => { q.result.close(); y(true); }; tx.onerror = () => n(tx.error); }; })', [OLD, B2]);
+        await s.wk.goto(START_URL); await s.tap(REAL); await t.up(); assert.equal((await t.running()).version, '4.25.6');
+        serve(variantOf(B3)); await sleep(5200); await s.tap(REAL);
+        await s.until(async () => (await t.slotBuild('js')) === B3, 20000, 'bản mới hơn về máy');
+        await s.until(async () => (await t.toasts()).some((x) => x.id === 'ban-moi' && x.buttons.includes('Cập nhật')), 12000, 'lời báo trên giao diện của 4.25.6');
+      });
+    });
+  }
 });
 
 /** Giả lập trình quản lý userscript trong `ms` mili giây: hễ thấy một trang muasamcong MỚI (chưa chạy tệp) là chạy. Trả số lần đã chạy. */
@@ -1616,14 +1665,14 @@ numbered('BẢN TỰ MỞ (userscript): mở trang muasamcong là Cùi Bắp có
       assert.equal(await s.wk.exec('return location.hash'), '');
       assert.equal(await s.wk.url(), START_URL);
     });
-    await step('Cập nhật khi dùng bản tự mở: bấm Cập nhật → trang TỰ tải lại → Cùi Bắp TỰ MỞ LẠI bằng bản mới (dù đang để "chỉ hiện nút")', async () => {
+    await step('Cập nhật khi dùng bản tự mở mà không đổi tại chỗ được: trang TỰ tải lại → Cùi Bắp TỰ MỞ LẠI bằng bản mới (dù đang để "chỉ hiện nút")', async () => {
       const B2 = 'cccccccccccc';
       serve(variantOf(B2));
       await s.shell('HUB.ui.checkNow(); return true;');
-      await s.until(async () => (await t.toasts()).some((x) => x.id === 'ban-moi'), 20000, 'lời báo "Có bản mới"');
-      await s.wk.exec('window.__dauTrangCu = 1; return true;');
-      assert.equal(await t.clickToast('ban-moi', 'Cập nhật'), true);
-      await s.until(async () => (await t.toasts()).some((x) => x.id === 'tai-lai'), 5000, 'lời báo tải lại');
+      await s.until(async () => (await t.version()).sheet, 20000, 'hộp hỏi "Có bản mới"');
+      await s.wk.exec('window.__dauTrangCu = 1; window.__GSCB_OPTS__.noSwap = true; return true;');       // không đổi tại chỗ được: đường dự phòng
+      await t.tapShell('rel-use');
+      await s.until(async () => (await t.toasts()).some((x) => x.id === 'tai-lai' && /Trang sẽ/.test(x.msg)), 5000, 'lời báo tải lại');
       assert.match((await t.toasts()).find((x) => x.id === 'tai-lai').msg, /Trang sẽ tự tải lại rồi Cùi Bắp tự mở lại\./);
       const runs = await userscriptManager(s, OPT, 40000, async () => (await t.running().catch(() => null))?.build === B2 && await s.wk.exec('return window.__dauTrangCu === undefined'));
       assert.equal(runs, 1, 'trang tải lại đúng một lần');
@@ -1725,8 +1774,8 @@ numbered('APP iOS (phần chạy trong trang): tự mở bằng tệp kèm theo 
       assert.match(m.fast, /Anh đang dùng app Cùi Bắp/);
       assert.equal(m.copy, false);
       // Trong app không có Safari nào trước mắt người dùng: nhãn ghi "App", mẹo về dấu trang không hiện, mục "tự mở" viết cho app.
-      const look = await s.shell('const q = (n) => R.querySelector(\'[data-el="\' + n + \'"]\'); return { label: R.querySelector(".brand small").textContent, tip: q("mark-tip").hidden, auto: !q("auto-sec").hidden };');
-      assert.deepEqual(look, { label: `${PACK.version} · App`, tip: true, auto: true });
+      const look = await s.shell('const q = (n) => R.querySelector(\'[data-el="\' + n + \'"]\'); return { label: q("ver-text").textContent, tip: q("mark-tip").hidden, auto: !q("auto-sec").hidden };');
+      assert.deepEqual(look, { label: PACK.version, tip: true, auto: true });
       assert.deepEqual([m.mode, /^Mở app là Cùi Bắp có mặt\. Bấm Ẩn để dùng trang muasamcong như thường/.test(m.autoNote)], ['luon', true]);
       assert.match(await s.diagnostics(), new RegExp(`bản dựng ${PACK.build} · App iOS`));
       await t.closeMenu();
@@ -2316,6 +2365,45 @@ numbered('TÌM THEO TỪ GỢI Ý — từ dự án tới gói thầu, bấm th�
       s.proxy.block('muasamcong.mof.gov.vn'); await type(s, 'words', 'trạm bơm'); await press(s, '#go');
       await s.until(() => s.ui('return D.getElementById("run").hidden && !D.getElementById("go").disabled && /e-GP/.test(D.getElementById("alert").textContent + D.getElementById("notes").textContent);'), 90000, 'có câu báo mất mạng');
       assert.deepEqual((await s.state()).errors, []);
+    });
+  });
+});
+
+/* ─ 4.27.0. Ô từ khoá ở Tìm gói, Kế hoạch, Bộ săn: "hồ chứa, kè" là tìm cả hai (trước đó gần như không ra gì). */
+numbered('DẤU PHẨY LÀ "HOẶC" — Kế hoạch, Tìm gói hỏi e-GP từng cụm rồi gộp; nút sửa giúp dưới ô; bộ săn cũ có nút tách', async () => {
+  const type = (s, id, value) => s.ui('const el = D.getElementById(arguments[0]); el.focus(); el.value = arguments[1]; for (const t of ["input", "change"]) el.dispatchEvent(new W.Event(t, { bubbles: true })); return true;', [id, value]);
+  const press = (s, selector) => s.ui('const el = D.querySelector(arguments[0]); el.click(); return true;', [selector]);
+  const words = (s) => [...new Set([...s.mockLog().matchAll(/\[mock\] SEARCH page=0 size=50 [^\n]*keyWord=“([^”]+)”/g)].map((m) => m[1]))];
+  const note = (s, id) => s.ui('const n = [...D.querySelectorAll(".field-note")].find((e) => e.previousElementSibling === D.getElementById(arguments[0]) || e.previousElementSibling?.contains(D.getElementById(arguments[0]))); return n && !n.hidden ? n.textContent.trim() : "";', [id]);
+  await session({ chaos: 'autoload,goiy', label: 'dau-phay-ipad', opts: { touch: true } }, async (s) => {
+    await step('Kế hoạch: gõ "hồ chứa, kè" ở Lâm Đồng — hỏi e-GP hai câu, ra cả hồ lẫn kè, tô đậm đúng chữ, không lẫn "thiết kế", "hộ nghèo"', async () => {
+      await s.open('plans.html'); await type(s, 'province', 'Tỉnh Lâm Đồng'); await type(s, 'keyword', 'hồ chứa, kè'); await type(s, 'period', '365');
+      assert.equal(await note(s, 'keyword'), 'Tìm tên có “hồ chứa” hoặc “kè”. Muốn tên có đủ cả hai thì bỏ dấu phẩy.');
+      await press(s, '#go'); await s.until(() => s.ui('return D.getElementById("go").disabled;'), 8000, 'đang tra');
+      const names = await s.until(() => s.ui('if (D.getElementById("go").disabled) return null; const n = [...D.querySelectorAll("#list h3")].map((e) => e.textContent.trim()); return n.length ? n : null;'), 60000, 'lượt tra kế hoạch xong');
+      assert.deepEqual(words(s), ['hồ chứa', 'kè']); const all = names.join(' | ');
+      for (const want of ['hồ chứa nước Tân Hòa', 'hồ chứa nước Lộc Thắng', 'Kè chống sạt lở suối Đạ Lây', 'Kè bờ tả sông La Ngà']) assert.ok(all.includes(want), `thiếu ${want}: ${all}`);
+      assert.doesNotMatch(all, /hộ nghèo|Mua sắm|Đường vào/); const marks = await s.ui('return [...new Set([...D.querySelectorAll("#list mark")].map((e) => e.textContent.toLowerCase()))].sort();'); assert.deepEqual(marks, ['hồ chứa', 'kè']);
+      assert.ok(await s.ui('return D.documentElement.scrollWidth - W.innerWidth <= 1')); await s.wk.screenshot(path.join(OUT, 'dau-phay-ke-hoach.png'));
+    });
+    await step('Tìm gói: "tràn, kè" ra gói tràn và gói kè; "kênh mương" có nút đổi thành hai từ; "Không chứa từ" viết liền có nút tách', async () => {
+      await s.open('search.html'); await type(s, 'province', 'Tỉnh Lâm Đồng'); await type(s, 'keyword', 'kênh mương');
+      assert.match(await note(s, 'keyword'), /^Chỉ ra tên có đủ các chữ “kênh mương”\. Tìm cả tên có “kênh” hoặc “mương”$/);
+      const size = await s.ui('const r = D.querySelector(".note-fix").getBoundingClientRect(); return Math.round(r.height);'); assert.ok(size >= 44, `nút sửa giúp cao ${size}px`);
+      await press(s, '.note-fix'); assert.equal(await s.ui('return D.getElementById("keyword").value;'), 'kênh, mương');
+      await type(s, 'excludeKeywords', 'nội thất phần mềm trụ sở'); await s.ui('[...D.querySelectorAll(".note-fix")].find((b) => /Tách thành/.test(b.textContent)).click(); return true;');
+      assert.equal(await s.ui('return D.getElementById("excludeKeywords").value;'), 'nội thất, phần mềm, trụ sở'); await type(s, 'keyword', 'tràn, kè'); await s.wk.screenshot(path.join(OUT, 'dau-phay-tim-goi.png'));
+      const before = s.mockLog().length; await press(s, '#go');
+      await s.until(async () => /keyWord=“tràn”[\s\S]*keyWord=“kè”/.test(s.mockLog().slice(before)), 60000, 'hai câu hỏi tới e-GP');
+      const names = await s.until(() => s.ui('if (D.getElementById("go").disabled) return null; const n = [...D.querySelectorAll("#list h3")].map((e) => e.textContent.trim()); return n.some((x) => /tràn/.test(x)) && n.some((x) => /kè/.test(x)) ? n : null;'), 60000, 'cả gói tràn lẫn gói kè hiện ra');
+      assert.ok(names.every((name) => /tràn|kè/i.test(name)), names.join(' | ')); assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('Bộ săn lưu từ bản cũ ghi "Không chứa từ" viết liền: thẻ báo ngay, bấm "Tách thành" là lưu lại đúng và hết nhắc', async () => {
+      const saved = await s.ui('return W.chrome.runtime.sendMessage({ type: "SAVE_HUNT", payload: { name: "Thủy lợi thử", kind: "tbmt", enabled: false, criteria: { province: "Tỉnh Lâm Đồng", keyword: "hồ chứa, kè", excludeKeywords: "nội thất phần mềm trụ sở" } } }).then((r) => r.ok);'); assert.equal(saved, true);
+      await s.open('hunts.html'); const label = await s.until(() => s.ui('const b = D.querySelector("#hunt-list [data-split]"); return b && b.textContent;'), 10000, 'nút tách ở thẻ bộ săn'); assert.equal(label, 'Tách thành: nội thất, phần mềm, trụ sở');
+      await s.wk.screenshot(path.join(OUT, 'dau-phay-bo-san.png')); await press(s, '#hunt-list [data-split]');
+      await s.until(() => s.ui('return !D.querySelector("#hunt-list [data-split]") && /từ nay loại riêng từng cụm/.test(D.getElementById("alert").textContent);'), 10000, 'đã tách và hết nhắc');
+      const hunts = await s.ui('return W.chrome.runtime.sendMessage({ type: "GET_STATE" }).then((r) => r.hunts.map((h) => [h.criteria.keyword, h.criteria.excludeKeywords]));'); assert.deepEqual(hunts, [['hồ chứa, kè', 'nội thất, phần mềm, trụ sở']]); assert.deepEqual((await s.state()).errors, []);
     });
   });
 });

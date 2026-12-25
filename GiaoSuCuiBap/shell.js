@@ -60,6 +60,35 @@ export const RAIL_ITEMS = [
   ['hunts.html', 'radar', 'Bộ săn']
 ];
 /* Trang không nằm trong thanh trái nhưng vẫn dùng khung chung. */
+/* MÀU CỦA TỪNG TRANG (4.27.0, người dùng yêu cầu 25/12/2026: "cho thêm màu sắc thật đẹp"). Mỗi trang một gam lấy từ cảnh hồ đập Lâm Đồng:
+   xanh hồ, xanh biển, tím phượng tím, đỏ bazan, xanh đồi chè, xanh ngọc, hồng tường vi, vàng dã quỳ, chàm, xám đá. Thuộc tính data-mau ghi sẵn trên <html>
+   của từng trang để trang mở ra là đúng màu ngay; bảng này tô biểu tượng trong thanh điều hướng. Giá trị từng gam nằm trong theme.css. */
+export const PAGE_COLORS = {
+  'home.html': 'ho', 'discover.html': 'vang', 'search.html': 'bien', 'plans.html': 'tim', 'bidopen.html': 'cam', 'winners.html': 'la',
+  'dashboard.html': 'ngoc', 'brief.html': 'cham', 'hunts.html': 'hong', 'checklist.html': 'la',
+  'market.html': 'ngoc', 'analytics.html': 'bien', 'rivals.html': 'cam', 'forecast.html': 'vang', 'investor.html': 'tim', 'profile.html': 'cham', 'contractors.html': 'la',
+  'capability.html': 'ngoc', 'contracts.html': 'cham', 'outline.html': 'ho', 'timeline.html': 'hong',
+  'options.html': 'cham', 'phone.html': 'ho', 'diagnostics.html': 'bien', 'onboarding.html': 'ho', 'privacy.html': 'ho'
+};
+/* Một câu dẫn nằm trên băng màu đầu trang. Trang đã có đoạn giới thiệu riêng (.ws-intro) thì dùng đoạn đó. */
+const PAGE_LEADS = {
+  'discover.html': 'Gõ vài từ về công trình, phần mềm gom đủ dự án, kế hoạch và gói thầu liên quan trong tỉnh.',
+  'search.html': 'Thông báo mời thầu trên e-GP, xếp theo mức hợp với công ty và hạn đóng thầu.',
+  'plans.html': 'Gói sắp được mời thầu: xem trước để kịp chuẩn bị hồ sơ và vật tư.',
+  'bidopen.html': 'Ai đã nộp hồ sơ, chào giá bao nhiêu, giảm bao nhiêu phần trăm.',
+  'winners.html': 'Nhà thầu nào đã trúng gói gì, giá bao nhiêu, ở chủ đầu tư nào.',
+  'dashboard.html': 'Mọi gói đã tìm được trên máy này, kèm việc cần làm tiếp.',
+  'market.html': 'Ai hay trúng ở đâu, mức tập trung và mặt bằng giá của từng địa bàn.',
+  'analytics.html': 'Số liệu tổng hợp từ những gói đã tải về máy.',
+  'investor.html': 'Chủ đầu tư này thường giao gói cho ai, theo hình thức nào, giảm giá bao nhiêu.',
+  'profile.html': 'Soi một nhà thầu: đã trúng gì, mạnh ở đâu, giảm giá cỡ nào.',
+  'contractors.html': 'Các nhà thầu đã gặp trong dữ liệu đã tải về máy.',
+  'options.html': 'Tiêu chí chấm điểm, lịch quét, Telegram, logo công ty và sao lưu.',
+  'phone.html': 'Mở phần mềm trên điện thoại qua một đường dẫn riêng.',
+  'diagnostics.html': 'Kiểm tra phần mềm có đang đọc đúng dữ liệu của e-GP không.',
+  'onboarding.html': 'Ba bước để bắt đầu tìm gói.',
+  'privacy.html': 'Phần mềm lưu gì, gửi gì và gửi cho ai.'
+};
 const EXTRA_TITLES = { 'onboarding.html': ['check', 'Bắt đầu sử dụng'], 'privacy.html': ['shield', 'Chính sách bảo mật'] };
 
 const file = location.pathname.split('/').pop();
@@ -129,6 +158,24 @@ function adoptTopbar() {
   main.before(header);
 }
 
+/* BĂNG MÀU ĐẦU TRANG (4.27.0): nằm ngay dưới thanh tiêu đề, cùng dải màu, mép dưới lượn sóng; thẻ đầu tiên của trang nổi một phần lên trên băng.
+   Mang câu dẫn của trang; trang chủ thì mang lời chào và cảnh hồ đập (phần tử có data-band). */
+function addBand() {
+  const main = document.querySelector('main'), head = document.querySelector('body > header');
+  if (!main || !head || document.querySelector('.ws-band')) return;
+  const band = document.createElement('div'); band.className = 'ws-band keep-colors';
+  const own = main.querySelector('[data-band]'), intro = main.querySelector(':scope > .ws-intro p');
+  if (own) { band.classList.add('scene'); band.append(own); }
+  else {
+    // Đoạn giới thiệu sẵn có được đưa cả thẻ <p> lên băng (có trang ghi chữ vào đó sau, theo id).
+    const lead = intro || document.createElement('p'); lead.classList.add('ws-lead'); lead.classList.remove('muted');
+    if (!intro) lead.textContent = PAGE_LEADS[file] || '';
+    if (intro || lead.textContent) band.append(lead);
+  }
+  main.querySelector(':scope > .ws-intro')?.remove();
+  main.before(band);
+}
+
 /* THƯƠNG HIỆU CÔNG TY (4.24.0): logo và tên công ty người dùng nạp ở Cấu hình hiện ở đầu thanh điều hướng.
    Vẽ ngay từ bản sao trong localStorage, rồi đối chiếu với chrome.storage (lib/company-brand.js). */
 const escAttr = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -145,7 +192,7 @@ function paintBrand() {
 }
 
 function renderSidebar(shell) {
-  const link = ([href, glyph, label]) => `<a href="${href}" ${file === href ? 'aria-current="page"' : ''}>${icon(glyph, 19)}<span>${label}</span></a>`;
+  const link = ([href, glyph, label]) => `<a href="${href}" data-mau="${PAGE_COLORS[href] || 'ho'}" ${file === href ? 'aria-current="page"' : ''}><span class="nav-ico keep-colors">${icon(glyph, 17)}</span><span>${label}</span></a>`;
   const groups = NAV_GROUPS.map((g) => {
     const links = g.items.map(link).join('');
     if (g.id === 'tong-quan') return links;                     // một mục duy nhất, không cần tiêu đề nhóm
@@ -176,8 +223,8 @@ function renderRail(shell) {
   rail.className = 'ws-rail'; rail.id = 'workspace-rail';
   const inRail = RAIL_ITEMS.some((n) => n[0] === file);
   rail.innerHTML = `<a class="rail-brand" href="home.html" aria-label="${escAttr(brandLabel(brand))}">${railBrandHtml()}</a>`
-    + `<nav aria-label="Lối tắt">${RAIL_ITEMS.map(([href, glyph, label]) => `<a href="${href}" ${file === href ? 'aria-current="page"' : ''}>${icon(glyph, 22)}<span>${label}</span></a>`).join('')}</nav>`
-    + `<button type="button" class="rail-more${inRail ? '' : ' here'}" aria-label="Mở toàn bộ danh mục chức năng" aria-controls="workspace-nav" aria-expanded="false">${icon('grid', 22)}<span>Tất cả</span></button>`;
+    + `<nav aria-label="Lối tắt">${RAIL_ITEMS.map(([href, glyph, label]) => `<a href="${href}" data-mau="${PAGE_COLORS[href] || 'ho'}" ${file === href ? 'aria-current="page"' : ''}><span class="nav-ico keep-colors">${icon(glyph, 20)}</span><span>${label}</span></a>`).join('')}</nav>`
+    + `<button type="button" class="rail-more${inRail ? '' : ' here'}" aria-label="Mở toàn bộ danh mục chức năng" aria-controls="workspace-nav" aria-expanded="false"><span class="nav-ico keep-colors" data-mau="${inRail ? 'da' : PAGE_COLORS[file] || 'da'}">${icon('grid', 20)}</span><span>Tất cả</span></button>`;
   shell.before(rail);
   rail.querySelector('.rail-more').addEventListener('click', (event) => { event.stopPropagation(); setMenu(!document.body.classList.contains('nav-open')); });
 }
@@ -230,6 +277,7 @@ if (IS_POPUP) {
 if (!IS_POPUP) {
   adoptLegacyHeader();
   adoptTopbar();
+  addBand();
   /* 4.23.0 — hai việc dùng chung cho MỌI màn hình (sửa hai lỗi thấy trên iPad thật):
      bảng nào cũng được đo và chia cột lại cho đọc được (lib/table-fit.js); ô tỉnh/thành, xã/phường nào
      cũng dùng danh sách gợi ý riêng của phần mềm thay cho danh sách có sẵn của trình duyệt (lib/suggest.js). */

@@ -9,7 +9,7 @@ import { createResultView, verifyExportKeys } from './result-view.js';
 import { categoryLabel, normalizeCategory } from './tender-categories.js';
 import { dedupeKhlcnt, isUnreadKhlcntPlan, planPriceFacts, buildKhlcntDetailUrl } from './khlcnt.js';
 import { buildProjects, filterProjects, sortProjects, STAGE_LABEL, TIER_LABEL, STEP_LABEL, phrasesText } from './discover.js';
-import { compileQuery } from './text-match.js';
+import { compileKeyword } from './keyword-any.js';
 
 const countValue=value=>value!==null&&value!==undefined&&value!==''&&typeof value!=='boolean'&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
 const own=(value,key)=>Object.prototype.hasOwnProperty.call(value||{},key);
@@ -705,7 +705,7 @@ async function exportDiscoverXlsx(view={}){
   const {discover:job,discoverData:data}=await chrome.storage.local.get({discover:null,discoverData:null});
   if(!job||data?.id!==job.id)throw new Error('Chưa có kết quả tìm theo từ gợi ý để xuất.');
   const c=job.criteria||{},text=String(view.text||'').trim();
-  const projects=sortProjects(filterProjects(buildProjects(data,c,Date.now()),{stage:view.stage||'',minPrice:Number(view.minPrice)||0,matches:text?compileQuery(text,{live:true}):null}),view.sort||'relevance');
+  const projects=sortProjects(filterProjects(buildProjects(data,c,Date.now()),{stage:view.stage||'',minPrice:Number(view.minPrice)||0,matches:text?compileKeyword(text,{live:true}):null}),view.sort||'relevance');
   if(!projects.length)throw new Error('Chưa có dự án nào để xuất.');
   const rows=[],summary=[];
   const fit=project=>project.relevance.tier===1?`Gần đúng (theo “${project.relevance.phrase}”)`:project.relevance.aside?`Có nhắc tới “${project.relevance.phrase}” trong tên`:TIER_LABEL[project.relevance.tier]||'';

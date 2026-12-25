@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-mau="cam">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -46,24 +46,23 @@
 </header>
 
   <main>
-    <div class="notice" style="margin-bottom:14px">
-      <b>Nhà thầu và giá dự thầu — đối chiếu ngay trên từng gói.</b> Bảng hiện ngay khi từng biên bản trả về:
-      <b>giá dự thầu, giá sau giảm, chênh lệch bằng đồng và %</b>.
-      <details class="help-more"><summary>Mốc so sánh giá</summary><div>
-        Chọn tỉnh hoặc chủ đầu tư để thu hẹp danh sách.
-        Mốc so sánh ưu tiên dự toán được duyệt; khi e-GP chỉ trả giá gói thầu, bảng sẽ ghi rõ mốc này.
-        Hạng giá chỉ so sánh giá đã công bố, chưa phải kết quả trúng thầu.
-      </div></details>
-    </div>
-
     <div class="card">
       <div class="scope">
         <div>
-          <label for="q">Nhà thầu cần theo dõi (MST hoặc tên)</label>
-          <input id="q" placeholder="VD: 5400512273">
+          <label for="province">Tỉnh / thành phố</label>
+          <input id="province" placeholder="VD: Tỉnh Lâm Đồng" list="province-list" autocomplete="off">
+          <datalist id="province-list"></datalist>
         </div>
         <div>
-          <label for="days">Mở thầu trong khoảng</label>
+          <label for="keyword">Từ khoá tên gói</label>
+          <input id="keyword" placeholder="VD: kênh, mương, cống">
+        </div>
+        <div>
+          <label for="field">Lĩnh vực</label>
+          <select id="field"></select>
+        </div>
+        <div>
+          <label for="days">Mở thầu trong</label>
           <select id="days">
             <option value="7">7 ngày gần đây</option>
             <option value="15">15 ngày gần đây</option>
@@ -74,62 +73,46 @@
             <option value="365">1 năm gần đây</option>
             <option value="custom">Tự chọn khoảng ngày…</option>
           </select>
-          <div id="dateRange" class="hidden" style="margin-top:8px">
-            <label for="fromDate">Từ ngày</label>
-            <input id="fromDate" type="date">
-            <label for="toDate" style="margin-top:6px">Đến ngày</label>
-            <input id="toDate" type="date">
-            <div class="muted small" style="margin-top:6px">Bỏ trống ô nào thì bên đó không giới hạn.</div>
-          </div>
+        </div>
+        <div id="dateRange" class="wide hidden">
+          <label for="fromDate">Mở thầu từ ngày – đến ngày</label>
+          <div class="pair"><input id="fromDate" type="date" aria-label="Từ ngày"><span>–</span><input id="toDate" type="date" aria-label="Đến ngày"></div>
+          <small class="muted">Bỏ trống bên nào thì bên đó không giới hạn</small>
+        </div>
+        <div class="wide">
+          <label for="minPrice">Giá gói thầu (tỷ đồng)</label>
+          <div class="pair"><input id="minPrice" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="Từ, VD: 3" aria-label="Giá gói thầu từ, tỷ đồng"><span>–</span><input id="maxPrice" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="Đến, VD: 20" aria-label="Giá gói thầu đến, tỷ đồng"></div>
+        </div>
+        <div class="wide">
+          <label for="investor">Chủ đầu tư</label>
+          <input id="investor" placeholder="Tên hoặc mã định danh" maxlength="500">
         </div>
         <div>
-          <label for="field">Lĩnh vực</label>
-          <select id="field"></select>
+          <label for="q">Nhà thầu cần theo dõi</label>
+          <input id="q" placeholder="Mã số thuế hoặc tên">
+          <small class="muted">Bỏ trống để xem mọi nhà thầu</small>
         </div>
-        <div>
-          <label for="maxPackages">Số gói tối đa sẽ đọc</label>
+      </div>
+      <div class="form-actions">
+        <button id="go" class="btn"><span data-icon="search"></span>Đọc biên bản mở thầu</button>
+        <label class="inline-select" for="maxPackages">Đọc tối đa
           <select id="maxPackages">
             <option value="50">50 gói</option>
             <option value="150" selected>150 gói</option>
             <option value="300">300 gói</option>
             <option value="600">600 gói</option>
           </select>
-        </div>
+        </label>
+        <p>Điền tỉnh hoặc chủ đầu tư để ra nhanh hơn.</p>
       </div>
-
-      <div class="scope" style="margin-top:4px">
-        <div>
-          <label for="province">Tỉnh / Thành phố <b>(nên điền)</b></label>
-          <input id="province" placeholder="VD: Tỉnh Lâm Đồng" list="province-list" autocomplete="off">
-          <datalist id="province-list"></datalist>
-        </div>
-        <div>
-          <label for="investor">Chủ đầu tư (tên hoặc mã)</label>
-          <input id="investor" placeholder="VD: Phòng Kinh tế xã Gia Hiệp" maxlength="500">
-        </div>
-        <div>
-          <label for="keyword">Từ khoá tên gói thầu</label>
-          <input id="keyword" placeholder="VD: kênh mương, cầu cống">
-        </div>
-        <div>
-          <label for="minPrice">Giá gói thầu từ (đồng)</label>
-          <input id="minPrice" type="number" min="0" step="1" placeholder="VD: 3000000000">
-        </div>
-        <div>
-          <label for="maxPrice">đến (đồng)</label>
-          <input id="maxPrice" type="number" min="0" step="1" placeholder="Bỏ trống = không giới hạn">
-        </div>
-        <div style="display:flex;align-items:flex-end;gap:8px">
-          <button id="go" class="btn" style="flex:1"><span data-icon="search"></span>Bắt đầu quét</button>
-        </div>
-      </div>
-
-      <div class="muted small" style="margin-top:10px">
-        Để trống ô nhà thầu nếu bạn muốn xem <b>toàn cảnh</b> ai đang dự thầu và giảm giá bao nhiêu.
-      </div>
+      <details class="help-more"><summary>Mốc so sánh giá</summary><div>
+        Với từng gói, bảng ghi giá dự thầu, giá sau giảm và chênh lệch bằng đồng, bằng phần trăm.
+        Mốc so sánh ưu tiên dự toán được duyệt; khi e-GP chỉ trả giá gói thầu, bảng sẽ ghi rõ mốc này.
+        Hạng giá chỉ so sánh giá đã công bố, chưa phải kết quả trúng thầu.
+      </div></details>
     </div>
 
-    <div id="progress" class="notice hidden" style="margin-top:14px">
+    <div id="progress" class="notice hidden">
       <div class="row space">
         <div><span class="spin"></span><span id="progress-text">Đang quét…</span></div>
         <button id="stop" class="btn warn" style="width:auto">Dừng</button>
@@ -142,29 +125,29 @@
       </div>
     </div>
 
-    <div id="alert" role="alert" class="notice hidden" style="margin-top:14px"></div>
-    <div class="results-toolbar"><span id="result-status" class="small muted" role="status"></span><button id="retry-missing" class="btn light hidden">Đọc tiếp các gói còn thiếu</button></div>
+    <div id="alert" role="alert" class="notice hidden"></div>
+    <p id="result-status" class="run-line" role="status"></p>
 
     <div id="summary" class="hidden">
       <div class="metrics">
         <div class="card"><div class="muted small">Gói đã đọc biên bản</div><div id="m-scan" class="metric num">0</div>
           <div id="m-scan-sub" class="muted small">—</div></div>
-        <div class="card"><div class="muted small" id="m-join-label">Gói nhà thầu đang dự</div><div id="m-join" class="metric num" style="color:#166534">0</div>
+        <div class="card"><div class="muted small" id="m-join-label">Gói nhà thầu đang dự</div><div id="m-join" class="metric num">0</div>
           <div id="m-join-sub" class="muted small">—</div></div>
-        <div class="card"><div class="muted small">Giảm giá bình quân</div><div id="m-disc" class="metric num" style="font-size:24px">—</div>
+        <div class="card"><div class="muted small">Giảm giá bình quân</div><div id="m-disc" class="metric num">—</div>
           <div id="m-disc-sub" class="muted small">—</div></div>
-        <div class="card"><div class="muted small">Tổng giá dự thầu</div><div id="m-val" class="num" style="font-weight:850;font-size:20px">—</div>
-          <button id="csv" class="btn light" style="width:auto;margin-top:8px"><span data-icon="download"></span>Xuất Excel</button></div>
+        <div class="card"><div class="muted small">Tổng giá dự thầu</div><div id="m-val" class="metric money">—</div>
+          <div id="m-val-sub" class="muted small">Của nhà thầu đang theo dõi</div></div>
       </div>
     </div>
 
-    <div class="row space" style="margin-top:6px">
-      <b id="list-title" class="hidden">Chi tiết từng gói</b>
-      <label class="hidden" id="only-wrap" style="margin:0;display:flex;gap:6px;align-items:center;font-weight:600">
-        <input type="checkbox" id="only" style="width:auto"> Chỉ hiện gói có nhà thầu tôi theo dõi
-      </label>
+    <h2 id="list-title" class="list-title hidden">Chi tiết từng gói</h2>
+    <div class="result-bar">
+      <div id="list-tools" class="list-tools hidden"></div>
+      <label id="only-wrap" class="checkline hidden"><input type="checkbox" id="only"> Chỉ gói có nhà thầu đang theo dõi</label>
+      <button id="retry-missing" class="btn light hidden" type="button">Đọc tiếp các gói còn thiếu</button>
+      <button id="csv" class="btn light hidden" type="button"><span data-icon="download"></span>Xuất Excel</button>
     </div>
-    <div id="list-tools" class="list-tools hidden"></div>
     <div id="list"></div>
     <div id="list-pages" class="pagination list-pages hidden"></div>
     <details id="insufficient-wrap" class="notice hidden"><summary id="insufficient-title">Gói chưa đủ dữ liệu đối chiếu</summary><p>Chưa được tính vào kết quả khớp hoặc tổng giá của lượt quét. Có thể mở hồ sơ nguồn để kiểm tra thông tin còn thiếu.</p><div id="insufficient-list"></div><div id="insufficient-pages" class="pagination list-pages hidden"></div></details>

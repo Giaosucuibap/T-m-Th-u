@@ -491,7 +491,7 @@ const server = https.createServer(
         console.log(`[mock] ${demGop ? 'SEARCH-DEM' : 'SEARCH'} page=${page} size=${size} -> ${content.length}/${data.length} bản ghi` +
           (nhieu > 1 && !demGop ? ` (gộp ${nhieu} truy vấn)` : '') +
           (delay ? ` (chậm ${delay} ms)` : '') +
-          (env.query ? ` | query.filters=${(env.query[0]?.filters || []).map((f) => f.fieldName).join(',')}` : ''));
+          (env.query ? ` | query.filters=${(env.query[0]?.filters || []).map((f) => f.fieldName).join(',')}` : '') + (env.query?.[0]?.keyWord ? ` | keyWord=“${env.query[0].keyWord}”` : ''));
         setTimeout(() => {
         res.writeHead(200, { 'content-type': 'application/json;charset=UTF-8' });
         const ket = { page: { content, totalPages: Math.ceil(data.length / size), totalElements: data.length, currentPage: page, pageSize: size } };

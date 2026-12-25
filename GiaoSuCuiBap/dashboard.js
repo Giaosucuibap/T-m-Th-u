@@ -105,7 +105,7 @@ function renderBanner() {
   const scanButton = $('scan');
   if (state.activeRun) {
     box.className = 'notice command-banner';
-    box.innerHTML = `<span class="status-dot running"></span> <b>Đang quét e-GP</b> — ${esc(state.activeRun.message || RUN_LABEL[state.activeRun.status] || state.activeRun.status || 'Đang xử lý…')}`;
+    box.innerHTML = `<span class="status-dot running"></span><span><b>Đang quét e-GP.</b> ${esc(state.activeRun.message || RUN_LABEL[state.activeRun.status] || state.activeRun.status || 'Đang xử lý…')}</span>`;
     scanButton.disabled = true;
     scanButton.textContent = 'Đang quét…';
     return;
@@ -117,18 +117,20 @@ function renderBanner() {
   if (!last) {
     box.className = 'notice command-banner';
     box.innerHTML = state.template
-      ? 'Radar đã sẵn sàng. Bấm <b>Quét theo bộ lọc</b> để lấy dữ liệu mới nhất.'
-      : 'Chưa có lượt quét. Hãy mở e-GP, tìm một lần và lưu bộ lọc trước khi chạy radar.';
+      ? '<span>Bộ lọc đã sẵn sàng. Bấm <b>Quét theo bộ lọc</b> để lấy dữ liệu mới nhất.</span>'
+      : '<span>Chưa có lượt quét. Mở e-GP, tìm một lần rồi lưu bộ lọc trước khi quét.</span>';
     return;
   }
 
   const failed = ['ERROR', 'TIMEOUT'].includes(last.status);
   box.className = `notice command-banner ${last.status === 'SUCCESS' ? 'ok' : failed ? 'error' : ''}`;
   const next = state.alarm && state.alarm.scheduledTime
-    ? ` · Lịch kế tiếp ${new Date(state.alarm.scheduledTime).toLocaleString('vi-VN')}` : '';
-  box.innerHTML = `<span class="status-dot ${last.status === 'SUCCESS' ? 'ok' : failed ? 'error' : ''}"></span> `
-    + `<b>${esc(RUN_LABEL[last.status] || last.status || 'Lượt quét gần nhất')}</b> — ${esc(last.message || '')} `
-    + `<span class="muted small">${esc(formatDate(last.finishedAt || last.startedAt))}${esc(next)}</span>`;
+    ? ` · lần quét kế tiếp ${formatDate(new Date(state.alarm.scheduledTime).toISOString())}` : '';
+  const label = RUN_LABEL[last.status] || last.status || 'Lượt quét gần nhất', message = String(last.message || '').trim();
+  // Lời nhắn của lượt quét hay mở đầu bằng chính nhãn trạng thái ("Hoàn tất. e-GP báo…"): không ghi hai lần.
+  const rest = message.toLowerCase().startsWith(label.toLowerCase()) ? message.slice(label.length).replace(/^[\s.:—-]+/, '') : message;
+  box.innerHTML = `<span class="status-dot ${last.status === 'SUCCESS' ? 'ok' : failed ? 'error' : ''}"></span>`
+    + `<span><b>${esc(label)}.</b> ${esc(rest)}<small class="muted">${esc(formatDate(last.finishedAt || last.startedAt))}${esc(next)}</small></span>`;
 }
 
 function renderMetrics() {
@@ -155,7 +157,7 @@ function renderPriority() {
 
   if (!tender) {
     statePill.textContent = 'Chưa có cơ hội';
-    box.innerHTML = '<div class="priority-empty">Chưa có gói còn cơ hội xử lý. Hãy chạy radar hoặc nới bộ lọc năng lực.</div>';
+    box.innerHTML = '<div class="priority-empty">Chưa có gói còn cơ hội xử lý. Hãy quét lại hoặc nới bộ lọc năng lực.</div>';
     return;
   }
 
@@ -228,8 +230,8 @@ function renderContext() {
   const template = state.template;
   const totalTemplates = (state.templates || []).length;
   $('templateInfo').textContent = template
-    ? `Bộ lọc “${template.name || 'Mặc định'}” · lưu ${formatDate(template.capturedAt)} · ${totalTemplates || 1} bộ lọc trong radar.`
-    : 'Chưa lưu bộ lọc e-GP. Radar tự động chưa thể chạy ổn định.';
+    ? `Bộ lọc “${template.name || 'Mặc định'}” · lưu ${formatDate(template.capturedAt)} · ${totalTemplates || 1} bộ lọc đang dùng.`
+    : 'Chưa lưu bộ lọc e-GP nên quét tự động chưa chạy ổn định.';
 }
 
 function warehouseView() {
@@ -376,14 +378,15 @@ function renderList() {
 
 function renderFieldQuality(){
   const quality=summarizeTenderFields(state.tenders||[]);
-  $('warehouse-field-quality').textContent=`${quality.missingOfficial.toLocaleString('vi-VN')}/${quality.total.toLocaleString('vi-VN')} gói chưa có mã lĩnh vực chính thức từ e-GP (${quality.missingOfficialPercent.toLocaleString('vi-VN',{maximumFractionDigits:1})}%). ${quality.invalidOfficial} gói có mã lĩnh vực phần mềm chưa nhận ra; ${quality.unclassified} gói chưa phân loại. Số liệu chỉ tính trong kho đã lưu; phần mềm không đoán lĩnh vực từ tên gói.`;
+  const vn=n=>n.toLocaleString('vi-VN');
+  $('warehouse-field-quality').textContent=[quality.missingOfficial?`${vn(quality.missingOfficial)}/${vn(quality.total)} gói e-GP không ghi lĩnh vực.`:`Cả ${vn(quality.total)} gói đều có lĩnh vực do e-GP ghi.`,quality.invalidOfficial?`${vn(quality.invalidOfficial)} gói ghi lĩnh vực phần mềm chưa nhận ra.`:'',quality.unclassified?`${vn(quality.unclassified)} gói để là chưa phân loại; phần mềm không đoán theo tên gói.`:''].filter(Boolean).join(' ');
 }
 async function loadWarehouseHealth(){
   const request=++healthRequest;
   try{const r=await msg('GET_WAREHOUSE_STATUS');if(request!==healthRequest)return;if(!r?.ok)throw new Error(r?.message||'Chưa đọc được dung lượng kho.');
-    $('warehouse-size').textContent=`${Number(r.count||0).toLocaleString('vi-VN')} gói đã lưu · khoảng ${(Number(r.bytes||0)/1048576).toLocaleString('vi-VN',{maximumFractionDigits:1})} MB`;
+    $('warehouse-size').textContent=`Kho dữ liệu: ${Number(r.count||0).toLocaleString('vi-VN')} gói, khoảng ${(Number(r.bytes||0)/1048576).toLocaleString('vi-VN',{maximumFractionDigits:1})} MB`;
     $('warehouse-warning').textContent=r.warning?'Kho đang lớn. Có thể xem trước các gói đã đóng lâu để dọn bớt; gói đang làm việc được giữ lại.':'';
-    $('warehouse-warning').classList.toggle('hidden',!r.warning);$('warehouse-health').classList.toggle('warn',Boolean(r.warning));
+    $('warehouse-warning').classList.toggle('hidden',!r.warning);$('warehouse-health').classList.toggle('warn',Boolean(r.warning));if(r.warning)$('warehouse-health').open=true;
   }catch(error){if(request===healthRequest)$('warehouse-size').textContent=error.message||'Chưa đọc được dung lượng kho.';}
   $('cleanup-preview').disabled=Boolean(state.settings?.readOnlyMode||state.activeRun);
 }

@@ -10,7 +10,8 @@
 import { buildProjects, countProjects, filterProjects, sortProjects, readWords, codeIn, MAX_PHRASES } from './lib/discover.js';
 import { projectCard, stageTiles, runStages, notesFor, scopeText, stepTable, droppedHtml } from './lib/discover-view.js';
 import { nearWords } from './lib/trade-words.js';
-import { intended, wordsOf, compileQuery } from './lib/text-match.js';
+import { intended, wordsOf } from './lib/text-match.js';
+import { compileKeyword } from './lib/keyword-any.js';
 import { TENDER_CATEGORIES, normalizeCategory } from './lib/tender-categories.js';
 import { billionInput } from './lib/workspace.js';
 import { parseMoney } from './lib/core.js';
@@ -172,7 +173,7 @@ function render() {
   show($('tools'), PROJECTS.length > 0); show($('stages'), PROJECTS.length > 0);
   show($('stage-note'), Object.values(COUNTS.stages).reduce((sum, count) => sum + count, 0) > COUNTS.projects);
   const text = VIEW.text.trim();
-  const list = sortProjects(filterProjects(PROJECTS, { stage: VIEW.stage, minPrice: VIEW.minPrice, matches: text ? compileQuery(text, { live: true }) : null }), VIEW.sort);
+  const list = sortProjects(filterProjects(PROJECTS, { stage: VIEW.stage, minPrice: VIEW.minPrice, matches: text ? compileKeyword(text, { live: true }) : null }), VIEW.sort);
   LIST.set(list, JSON.stringify([JOB.id, VIEW]));
   const dropped = DATA?.dropped || [], total = Math.max(Number(JOB.droppedCount) || 0, dropped.length);
   show($('dropped'), !running && dropped.length > 0);
