@@ -105,6 +105,11 @@ test('giao diện tối của bản Safari: chữ của cả mười gam vẫn �
       assert.ok(got >= 4.5, `${gam}: ${ink} trên ${ground} trong giao diện tối chỉ ${got.toFixed(2)}:1`);
     }
   }
+  // Chữ khớp từ khoá: nền tô phải thấy được trên thẻ (từ 1,6:1) mà chữ trên đó vẫn đọc rõ.
+  const mark = /main mark\{background:(#[0-9a-f]{6})\}/.exec(assets)[1], ink = /--ink:(#[0-9a-f]{6})/i.exec(theme)[1];
+  assert.ok(contrast(dark(rgb(ink)), dark(rgb(mark))) >= 4.5, 'chữ trên nền tô'); assert.ok(contrast(dark(rgb(mark)), dark(rgb(tokens.surface))) >= 1.6, 'nền tô so với thẻ');
+  // Thẻ nào còn viết cứng nền trắng thì phải có trong danh sách bề mặt, không thì đảo ra đen kịt.
+  const surfaces = /SAFARI_DARK_SURFACES = \[([\s\S]*?)\];/.exec(assets)[1]; for (const sel of ['.card', '.ws-result', '.pkg', '.plan', '.cand', '.pick']) assert.ok(surfaces.includes(`'${sel}'`), sel);
   // Băng màu, tiêu đề, ô số liệu, ô biểu tượng được đảo lại để giữ màu thật.
   const keep = /SAFARI_KEEP = \[([\s\S]*?)\];/.exec(assets)[1];
   for (const sel of ['.keep-colors', 'body.workspace>header', '.label-icon', '.metrics>*', '.kpis>*', '.popup-launch']) assert.ok(keep.includes(`'${sel}'`), sel);

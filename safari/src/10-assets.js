@@ -95,7 +95,8 @@ const SAFARI_KEEP = ['img', 'video', 'canvas', 'svg image', '.hero', '.keep-colo
    (đo 11/11/2026 trên ảnh chụp WebKit). Ô nhập cố ý giữ đen: ô lõm xuống so với thẻ, dễ thấy chỗ gõ. */
 const SAFARI_DARK_SURFACES = ['.workspace .card', '.card', '.ws-result', '.run-strip', '.ws-metric', '.saved-search', '.warehouse-health', '.investor-directory-list', '.workflow-strip a',
   'table', 'tbody tr>td', '.pipeline-button', '.pkg-footer', '.qf-panel', 'main .btn.light', '.workspace main .btn.light',
-  '.quick button', '.chips button', '.chip', '.result-links button', '.result-links a', '.brief-pick'];
+  '.quick button', '.chips button', '.chip', '.result-links button', '.result-links a', '.brief-pick',
+  '.pkg', '.plan', '.cand', '.pick'];
 const SAFARI_HIDE = ['.ws-sidebar a[href="phone.html"]', '#station', 'section[aria-labelledby="native-title"]', '#native-check', '#native-guide', '#native-status', '[data-download]', '#canary-config', 'a[href="options.html#canary-config"]'];
 const SAFARI_TOUCH_CSS = '<style data-gscb-safari>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}'
   + '@media (max-width:540px){.ws-metric .value.money{white-space:normal;overflow-wrap:anywhere}.history-label{flex-wrap:wrap;overflow:hidden}.history-label select{flex:1 1 100%;min-width:0;max-width:100%}'
@@ -107,6 +108,8 @@ const SAFARI_TOUCH_CSS = '<style data-gscb-safari>html{-webkit-text-size-adjust:
   // 4.24.0: logo công ty nằm trên một ô nền trắng (lớp keep-colors đã đảo lại nên trắng vẫn là trắng) — logo thường vẽ cho nền sáng.
   + 'html[data-gscb-dark] .ws-brand-logo,html[data-gscb-dark] .home-logo{background:#fff;border-radius:8px;padding:4px 6px}'
   + 'html[data-gscb-dark] ::selection{background:#a5d0ca}'
+  // Chữ khớp từ khoá: vàng nhạt đảo ra gần như đen, không thấy. Màu này đảo ra thành hổ phách đậm, chữ trên đó vẫn sáng.
+  + 'html[data-gscb-dark] main mark{background:#c4b27a}html[data-gscb-dark] .sg-title mark{background:transparent}'
   + `${SAFARI_DARK_SURFACES.map((sel) => `html[data-gscb-dark] ${sel}`).join(',')}{background-color:var(--surface)}`
   // Thẻ đã chọn / thẻ ưu tiên / hàng bảng khi rê: giữ nền nhấn của chúng, chỉ đổi sang tông tối.
   + 'html[data-gscb-dark] .ws-result.selected,html[data-gscb-dark] tbody tr:hover>td{background-color:var(--surface-2)}'

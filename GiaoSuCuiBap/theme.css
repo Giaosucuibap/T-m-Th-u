@@ -1604,6 +1604,8 @@ body.workspace main .home-kpi-value{font-size:34px}
   .ws-band .home-id-text{max-width:none}
   .ws-band #home-title{font-size:25px}
 }
+/* Màn hình rộng: phóng cảnh theo cả bề ngang thì mặt trời trôi lên dưới thanh tiêu đề. Giữ cảnh ở bên phải, phần trời bên trái là màu nền. */
+@media (min-width:1520px){.ws-band.scene{background-color:#0b3d90;background-image:linear-gradient(90deg,#0b3d90,#0b3d90 calc(100% - 1270px),rgba(11,61,144,.55) calc(100% - 960px),transparent calc(100% - 640px)),url(icons/ho-dap.svg);background-repeat:no-repeat;background-position:0 0,right bottom;background-size:100% 100%,1270px auto}}
 @media print{.ws-band{display:none!important}body.workspace>main{margin-top:0}}
 /* ---- Kho gói: hàng nút nằm trên băng màu nên nút chính nền trắng, nút phụ trong suốt ---- */
 body.workspace main .dash-actions .btn{border-color:transparent;background-color:var(--tren);background-image:none;color:var(--m-800)}
