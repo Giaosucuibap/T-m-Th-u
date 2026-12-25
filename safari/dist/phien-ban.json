@@ -1,17 +1,17 @@
 {
-  "version": "4.25.6",
-  "build": "5a2601bbbdd6",
-  "bytes": 4555445,
-  "sha256": "066ae03905dac633a6964add0d67c9a7b17898e31e11d01fe7a486feffdcb7d8",
+  "version": "4.26.0",
+  "build": "4934a264b33c",
+  "bytes": 4787397,
+  "sha256": "0729f234e6bc1b17460f8ba99650075554871bd5948008fc8e2b6a3471251ea6",
   "ghiChu": [
-    "Vào Kế hoạch, Mở thầu, Trúng thầu không còn treo máy: chỉ dựng phần đang xem, có nút sang trang và ô lọc nhanh.",
-    "Chưa chọn gì thì không tự chạy: trang e-GP chỉ tải khi anh bấm tra cứu; quét tự động lúc mở phần mềm nay tắt sẵn.",
-    "Phím Xong ở ô tỉnh chỉ chọn tỉnh, không còn tự khởi động lượt tra cả tỉnh.",
-    "Kế hoạch: có danh sách ngay, tự đọc giá 10 kế hoạch mới nhất. Kế hoạch ghi \"Chưa đọc giá\" chưa cộng vào tổng; bấm \"Đọc hết\" để đọc nốt.",
-    "Đang chạm, đang cuộn thì phần chạy ngầm chờ; sang trang khác thì phần đọc giá dừng hẳn.",
-    "Lượt tra đầu tiên sau khi mở phần mềm lâu hơn trước một chút, vì lúc đó trang e-GP mới tải.",
-    "Muốn quét tự động mỗi ngày như trước thì bật ở Cấu hình › Lịch chạy. Bộ săn anh tự đặt giờ vẫn chạy như cũ.",
-    "Dấu trang đang dùng vẫn chạy; muốn mở nhanh hơn thì đổi sang dấu trang đời 2 ở Tuỳ chọn. Quay về bản trước ở Tuỳ chọn › Phiên bản."
+    "Trang mới \"Tìm theo từ gợi ý\": gõ hồ chứa, kè, kênh mương… và tỉnh là ra dự án, kế hoạch, gói thầu nối liền nhau.",
+    "Gõ \"kênh mương\" là tìm luôn kênh và mương, \"hồ chứa\" là tìm luôn hồ. Quên dấu phẩy, gõ lẫn tên tỉnh, dán mã IB đều hiểu.",
+    "Từ khoá nay tìm cả trong tên dự án, đúng dấu; thấy được gói bị loại vì chữ nào.",
+    "Kế hoạch: có ngay tổng giá và gói lớn nhất, thêm ô \"Có gói từ … tỷ\".",
+    "Điểm phù hợp chấm theo nghề thủy lợi, nên số gói đạt ngưỡng sẽ khác trước.",
+    "Ô \"Không chứa từ\": cách các cụm bằng dấu phẩy (nội thất, phần mềm). Tiêu chí cũ viết liền thì thêm dấu phẩy.",
+    "Trang chủ: nút Tìm dự án mở trang mới; nút Gói đang mời kèm từ gợi ý thì chỉ hiện gói đang mời thầu.",
+    "Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản."
   ],
   "nap": "2.0.0",
   "tep": {

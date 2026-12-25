@@ -84,6 +84,13 @@ mềm đối chiếu lại; lệch một lần là thôi dùng để loại kế
 - Bài đầu-cuối Safari trên CI tách làm hai phần chạy song song (`--phan 1/2`): cả việc từ 48 còn 21 phút.
 - Trong lúc viết, một bài kiểm lỡ gọi e-GP thật vài lần để lấy danh sách tỉnh công khai (không kèm thông tin nào của người dùng). Đã chặn: khung kiểm thử nay báo hỏng nếu có bài nào gọi mạng.
 
+**Kênh ổn định của bản Safari:** 4.26.0 · bản dựng `4934a264b33c`.
+- Tệp phát hành: 4.787.397 byte, SHA-256 `0729f234…51ea6`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên trưa 25/12/2026 (giờ Việt Nam), sau khi CI đạt hết trên `453417e`: Linux, Windows, Chromium, Safari, app di động mỗi loại hai lượt, máy mô phỏng iPad một
+  lượt (lượt kia GitHub không có máy Mac nhận việc, chưa chạy bước nào); bài đầu-cuối Safari 236/236 bước ở cả hai lượt, có nâng cấp từ đúng tệp 4.25.6 đã phát hành.
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.25.6 có sẵn dữ liệu, chép đè 4.26.0 rồi bấm nạp lại ở `chrome://extensions`. So từng trường của 38 gói trong kho:
+  chỉ các trường do cách chấm điểm mới sinh ra là đổi; bộ săn, tiêu chí, cấu hình, gói đang theo dõi giữ nguyên; 26 trang mở không lỗi.
+
 ## [4.25.6] — 2026-12-24
 
 **Vào trang Kế hoạch là treo máy, phần mềm tự chạy ngầm khi chưa chọn gì** (người dùng báo tối 23/12/2026: "khi mình bấm vô 1 lựa
