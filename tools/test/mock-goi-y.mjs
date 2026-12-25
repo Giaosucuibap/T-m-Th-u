@@ -16,6 +16,8 @@
  *  Từ 4.28.0 giống e-GP thật thêm ba điều: bản ghi ĐÃ CÓ KẾT QUẢ không ghi địa bàn; lọc được theo mã chủ đầu tư (`investorCode`, đã chạy thật ở bước kết quả)
  *  và theo ngày đăng bằng số mili giây; mỗi đơn vị một mã. `history: true` thêm các gói đã trúng từ những năm trước, ở nhiều tỉnh.
  *    owners=1  lọc đúng theo mã chủ đầu tư     owners=2  lặng lẽ bỏ qua bộ lọc đó, trả mọi thứ
+ *  Tìm theo chữ trong tên gói ở bước đã có kết quả thì chưa có bằng chứng thật:
+ *    awards=1  tìm được như các bước khác      awards=2  không hiểu, trả rỗng
  * ========================================================================== */
 const DAY = 86400000, NOW = Date.now();
 /** Dựng một bộ dữ liệu. `fillers`: số kế hoạch nền không liên quan (nhiều thì mô phỏng được tỉnh lớn, từ ngắn bị lẫn). */
@@ -108,7 +110,7 @@ const tokens = (value) => fold(value).match(/[a-z0-9]+/g) || [];
 const marked = (value) => String(value ?? '').normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 const listOf = (value) => (Array.isArray(value) ? value : value === null || value === undefined ? [] : [value]);
 /** Lọc như chỉ mục của e-GP: từ khoá so theo TỪ, KHÔNG phân biệt dấu ("hồ" trúng cả "hộ", "hỗ"). */
-function search(query = {}, { codes = 1, accents = 1, owners = 1 } = {}) {
+function search(query = {}, { codes = 1, accents = 1, owners = 1, awards = 1 } = {}) {
   const filters = listOf(query.filters), values = (name) => listOf(filters.find((f) => f.fieldName === name && f.searchType === 'in')?.fieldValues).map(String), types = values('type');
   let rows = types.includes('es-plan-project-p') ? plans : tenders;
   const steps = values('stepCode'), provinces = values('locations.provCode'), fields = values('investField'), units = values('investorCode');
@@ -124,7 +126,8 @@ function search(query = {}, { codes = 1, accents = 1, owners = 1 } = {}) {
   if (typed) {
     const text = (row) => names.flatMap((name) => listOf(row[name])).join(' '), mode = String(query.matchType || 'all-0'), sharp = mode.endsWith('-1') && accents === 1, split = sharp ? marked : tokens, want = split(typed);
     const byCode = names.length === 1 && names[0] === 'planNo' && mode.startsWith('any');
-    if (byCode && codes === 2 || mode.endsWith('-1') && accents === 2) rows = [];
+    const awardsOnly = steps.length === 1 && /step-4/.test(steps[0]) && names.includes('bidName') && mode !== 'exact';
+    if (byCode && codes === 2 || mode.endsWith('-1') && accents === 2 || awardsOnly && awards === 2) rows = [];
     else if (byCode && codes === 3) rows = rows.slice();
     else rows = rows.filter((row) => { if (mode === 'exact') return names.some((name) => listOf(row[name]).some((value) => fold(value) === fold(typed))); const have = new Set(split(text(row))); return mode.startsWith('any') ? want.some((word) => have.has(word)) : want.every((word) => have.has(word)); });
   }

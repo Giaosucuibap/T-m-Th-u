@@ -84,6 +84,7 @@ e-GP không ghi đủ nên phần mềm ghi rõ trên thẻ, không đoán:
 
 - **Chưa rõ tỉnh.** Bản ghi kết quả trên e-GP không ghi địa bàn. Phần mềm nhận ra tỉnh nhờ mã chủ đầu tư đã gặp; đơn vị chưa gặp bao giờ thì gắn nhãn này và xếp sau. Càng dùng thì danh bạ càng đủ.
 - **Gói lớn nhất trong kế hoạch.** Kế hoạch ghi đủ các giá nhưng không nói giá nào của gói nào. Với gói xây lắp duy nhất trong kế hoạch, phần mềm lấy giá lớn nhất và ghi như vậy.
+- **Đã có kết quả: 0 gói.** Máy chưa từng tìm được gói nào ở nhóm này thì phần mềm tự hỏi thử e-GP một câu để biết số 0 là thật. e-GP không trả lời được thì phần mềm đọc danh sách kết quả mới nhất của các chủ đầu tư trong tỉnh rồi tự lọc, và báo bằng khung vàng.
 - **Sắp mời thầu.** e-GP chỉ ghi kế hoạch còn gói chưa mời, không nói gói nào. Kế hoạch còn đúng một gói thì chắc chắn; còn nhiều gói thì thẻ ghi rõ là chưa biết.
 
 ---

@@ -19,7 +19,7 @@ const AREA_LIST = '/o/egp-portal-contractor-selection-v2/services/get/area-api-l
    tên cũ, máy chủ lọc thật theo mã tỉnh). Xem mock-real.mjs. Chế độ mặc định không đổi. */
 import { realAreaList, realDataset, realBidders, REAL_TENDERS } from './mock-real.mjs';
 const REAL = /(?:^|,)real(?:,|$)/.test(String(process.env.MOCK_CHAOS || ''));
-/* MOCK_CHAOS=goiy — e-GP giả BIẾT LỌC cho trang "Tìm theo từ gợi ý" (4.26.0): xem mock-goi-y.mjs. Kèm codes=1|2|3, accents=1|2|3, owners=1|2, fillers=N,
+/* MOCK_CHAOS=goiy — e-GP giả BIẾT LỌC cho trang "Tìm theo từ gợi ý" (4.26.0): xem mock-goi-y.mjs. Kèm codes=1|2|3, accents=1|2|3, owners=1|2, awards=1|2, fillers=N,
    history=1 (4.28.0: có thêm các gói đã trúng từ những năm trước). */
 import { createGoiY } from './mock-goi-y.mjs';
 const chaosNumber = (name, fallback) => Number((String(process.env.MOCK_CHAOS || '').match(new RegExp(`(?:^|,)${name}=(\\d+)`)) || [])[1]) || fallback;
@@ -189,7 +189,7 @@ function planDetail(id) {
  *  thời gian. Nhờ vậy phép thử chứng minh được rằng thứ bảo đảm kết quả là
  *  lớp lọc lại TẠI CHỖ, chứ không phải bộ lọc gửi lên máy chủ. */
 function datasetFor(env) {
-  if (GOIY) return GOIY.search(env?.query?.[0], { codes: chaosNumber('codes', 1), accents: chaosNumber('accents', 1), owners: chaosNumber('owners', 1) });
+  if (GOIY) return GOIY.search(env?.query?.[0], { codes: chaosNumber('codes', 1), accents: chaosNumber('accents', 1), owners: chaosNumber('owners', 1), awards: chaosNumber('awards', 1) });
   if (REAL) return realDataset(env);
   const filters = env?.query?.[0]?.filters || [];
   const type = filters.find((f) => f.fieldName === 'type');

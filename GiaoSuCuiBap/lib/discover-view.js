@@ -119,7 +119,7 @@ export function runStages(job, data) {
   };
   const linked = (data?.tenders || []).filter((row) => row.how === 'linked').length;
   return [group(['plans'], 'Kế hoạch và dự án', `${vn((data?.plans || []).filter((row) => row.how === 'words').length)} kế hoạch khớp`), group(['tenders'], 'Thông báo mời thầu', `${vn((data?.tenders || []).filter((row) => row.how === 'words').length)} gói khớp`),
-    ...(job?.results ? [group(['results'], 'Gói đã có kết quả', `${vn((data?.tenders || []).filter((row) => row.step === 4).length)} gói đã có kết quả`)] : []),
+    ...(job?.results ? [group(['results', 'probe', 'awards'], 'Gói đã có kết quả', `${vn((data?.tenders || []).filter((row) => row.step === 4).length)} gói đã có kết quả`)] : []),
     group(['projects', 'links', 'owners', 'area'], 'Nối gói với dự án', `${vn(linked)} gói nối thêm được`)];
 }
 
@@ -149,6 +149,7 @@ export function notesFor(job, projects, packs = null) {
     const total = row.total ? `${vn(row.total)} ` : '';
     if (row.step === 'codes') out.push({ tone: 'warn', html: `Có ${vn(row.total)} kế hoạch khớp, phần mềm mới hỏi gói mời thầu của ${vn(row.read)} kế hoạch liên quan nhất và mới nhất. Ở các kế hoạch còn lại, “Chưa thấy thông báo mời thầu” nghĩa là chưa hỏi tới. Gõ rõ hơn hoặc chọn khoảng thời gian ngắn hơn để lấy đủ.` });
     else if (row.step === 'results') { if (!row.wide) out.push({ tone: 'info', html: `Có ${row.total ? `${vn(row.total)} ` : 'rất nhiều '}gói đã có kết quả mang chữ “${esc(row.phrase)}”, phần mềm lấy ${vn(row.read)} gói mới nhất. Cần gói cũ hơn thì gõ rõ hơn, hoặc gõ kèm năm, ví dụ “${esc(row.phrase)} ${new Date().getFullYear() - 1}”.` }); }
+    else if (row.step === 'awards') out.push({ tone: 'warn', html: `e-GP chưa trả lời được câu tìm theo chữ trong nhóm gói đã có kết quả. ${row.read ? `Phần mềm đọc ${vn(row.read)} kết quả mới nhất của các chủ đầu tư trong tỉnh rồi tự lọc, nên gói cũ hơn có thể còn sót.` : 'Nhóm “Đã có kết quả” chỉ gồm gói nối được từ kế hoạch, nên có thể thiếu nhiều.'}` });
     else if (['links', 'owners', 'area'].includes(row.step)) out.push({ tone: 'warn', html: `Mới đối chiếu ${vn(row.read)}${row.total ? ` trong ${vn(row.total)}` : ''} thông báo mời thầu${row.step === 'area' ? ' của tỉnh' : ''}, mới nhất trước. Gói đăng đã lâu có thể chưa được nối vào dự án.` });
     else if (row.wide) out.push({ tone: row.backed ? 'info' : 'warn', html: `Phần mềm tìm kèm “${esc(row.phrase)}” cho “${esc(row.wide)}”, vì nhiều dự án không ghi đủ cụm. ${row.spread?.length ? `Riêng “${esc(row.phrase)}” không dấu trùng với nhiều chữ khác: e-GP trả về ${total}${what[row.step]}, phần mềm đã hỏi thêm ${quoted(row.spread)} nhưng vẫn có thể còn sót.` : `Mới đọc ${vn(row.read)}${row.total ? ` trong ${vn(row.total)}` : ''} ${what[row.step]} có “${esc(row.phrase)}”, mới nhất trước.`}${row.backed ? ` Phần ghi đúng “${esc(row.wide)}” thì đã đọc hết.` : ' Chọn khoảng thời gian ngắn hơn hoặc gõ rõ hơn để lấy đủ.'}` });
     else if (row.spread?.length) out.push({ tone: 'warn', html: `Từ “${esc(row.phrase)}” không dấu trùng với quá nhiều chữ khác nên e-GP trả về ${total}${what[row.step]}. Phần mềm đã hỏi thêm ${quoted(row.spread)}, nhưng vẫn có thể còn sót. Gõ rõ hơn một chút (thêm tên công trình, tên suối, tên hồ) thì chắc chắn hơn.` });

@@ -21,7 +21,9 @@
  *    results  gói đã có kết quả có từ đó trong tên. Bản ghi kết quả của e-GP KHÔNG ghi địa bàn (đã liệt kê đủ 43 trường của một bản ghi thật), nên khoanh
  *             tỉnh bằng MÃ CHỦ ĐẦU TƯ của tỉnh (lọc `investorCode` đã chạy thật, xem lib/profile360.js), và cụm có tên riêng thì hỏi thêm cả nước;
  *    more     ít kết quả: hỏi lại cả các năm trước, và hỏi riêng từng tên riêng trong cụm (lib/recall.js) phòng khi nhớ thừa, nhớ sai một chữ;
- *    owners   (thay cho area khi biết mã) mọi gói của các chủ đầu tư có kế hoạch vừa thấy, đối chiếu mã kế hoạch ngay trên máy.
+ *    owners   (thay cho area khi biết mã) mọi gói của các chủ đầu tư có kế hoạch vừa thấy, đối chiếu mã kế hoạch ngay trên máy;
+ *    probe    chưa câu nào ra gói đã có kết quả thì hỏi thử MỘT câu chắc chắn phải có: "không có gói nào" và "e-GP không tìm được kiểu này" nhìn y như nhau;
+ *    awards   câu thử cũng rỗng: đọc danh sách kết quả mới nhất của các chủ đầu tư trong tỉnh rồi tự lọc chữ (xem awardCheck).
  *
  *  TỪ NGẮN BỊ LẪN. e-GP so KHÔNG dấu: gõ "kè" là trúng chữ "Kế" trong mọi "Kế hoạch lựa chọn nhà thầu…", gõ "cống" là trúng mọi "Thi công".
  *  Đọc 10 trang mới nhất của đống đó thì chỉ được chừng một tháng, kè duyệt từ mấy tháng trước mất hút. Nên mỗi câu hỏi theo từ đi ba nấc:
@@ -50,7 +52,7 @@ import { categoryField } from './tender-categories.js';
 
 export const MAX_PHRASES = 4;
 /** Trần số trang mỗi bước (50 bản ghi một trang). Chạm trần thì giao diện nói rõ là chưa hết. */
-export const STEP_PAGES = Object.freeze({ quick: 2, plans: 10, tenders: 6, results: 6, projects: 2, links: 4, owners: 8, area: 12 });
+export const STEP_PAGES = Object.freeze({ quick: 2, plans: 10, tenders: 6, results: 6, projects: 2, links: 4, owners: 8, area: 12, awards: 12 });
 /** Mỗi lần hỏi theo mã: e-GP nhận một ô từ khoá tối đa 500 ký tự (page-hook.js), mỗi mã 13 ký tự kể cả dấu cách. */
 export const CODES_PER_QUERY = 30;
 /** Hỏi gói mời thầu của tối đa bấy nhiêu kế hoạch mỗi lượt (sáu câu hỏi). Từ rộng có thể ra vài trăm kế hoạch; phần chưa hỏi tới thì nói rõ. */
@@ -59,6 +61,7 @@ export const CODES_PER_RUN = CODES_PER_QUERY * 6;
 export const OWNERS_PER_QUERY = 200;
 export const STEP_LABEL = Object.freeze({
   plans: 'Kế hoạch, dự án có từ này', tenders: 'Gói mời thầu có từ này', results: 'Gói đã có kết quả có từ này', projects: 'Tên dự án của các gói vừa thấy', owners: 'Mọi gói của các chủ đầu tư vừa thấy',
+  probe: 'Hỏi thử một câu chắc chắn có kết quả', awards: 'Kết quả mới nhất của các chủ đầu tư trong tỉnh',
   links: 'Gói mời thầu của các dự án vừa thấy', follow: 'Các gói đang theo dõi', codes: 'Gói mời thầu của các kế hoạch xếp sau', area: 'Đối chiếu với gói mời thầu của cả tỉnh'
 });
 const STEPS_BEFORE_RESULT = ['notify-contractor-step-1-tbmt', 'notify-contractor-step-2-kqmt', 'notify-contractor-step-3-dsntdkt'];
@@ -237,6 +240,8 @@ export function resultQuery(phrase, scope, owners = []) {
   if (scope.since > 0) filters.push({ fieldName: 'publicDate', searchType: 'range', from: scope.since, to: scope.until || scope.since + 20 * 366 * 86_400_000 });
   return { index: INDEX, filters, keyWord: phrase, matchType: 'all-0', matchFields: ['bidName', 'notifyNo'] };
 }
+/** Mọi gói đã có kết quả của các chủ đầu tư này trong khoảng thời gian đang tìm, không kèm chữ nào: chỉ dùng các bộ lọc đã chạy thật. */
+export function awardQuery(owners, scope) { const { index, filters } = resultQuery('', scope, owners); return { index, filters }; }
 /** Mọi gói (kể cả đã có kết quả) của các chủ đầu tư này, mới nhất trước. Dùng khi e-GP không hiểu câu hỏi theo danh sách mã kế hoạch. */
 export function ownerQuery(owners, scope) {
   const filters = [{ fieldName: 'type', searchType: 'in', fieldValues: [NOTICE_TYPE] }, { fieldName: 'stepCode', searchType: 'in', fieldValues: [...ALL_STEPS] }, { fieldName: 'investorCode', searchType: 'in', fieldValues: owners.slice(0, OWNERS_PER_QUERY) }], field = categoryField(scope.category);
@@ -295,6 +300,22 @@ export function moreTasks(job) {
   return { tasks, relaxed: pieces, older };
 }
 
+/** Từ mà gói đã có kết quả của loại nào cũng có, dùng cho câu hỏi thử. */
+export const PROBE_WORDS = Object.freeze({ HH: 'mua sắm', '': 'thi công xây dựng' });
+export const probeTask = (scope) => { const phrase = PROBE_WORDS[categoryField(scope.category)] || PROBE_WORDS['']; return { step: 'probe', mode: 'tbmt', phrase, query: resultQuery(phrase, { category: scope.category }), maxPages: 1, purpose: 'results' }; };
+/** Tìm theo chữ trong nhóm gói đã có kết quả không dùng được trong lượt này: e-GP báo lỗi, hoặc câu hỏi thử cũng không ra gói nào. */
+export const awardsBlind = (job) => Boolean(job?.awardsFailed || (job?.steps || []).some((row) => row.step === 'probe' && (row.status === 'FAIL' || row.verdict === 'broken')));
+/**
+ * Tìm theo CHỮ ở nhóm đã có kết quả chưa có bằng chứng chạy thật (tìm theo chủ đầu tư, theo ngày thì đã có). Chưa câu nào ra gói đúng chữ mà máy cũng chưa từng thấy cách này
+ * chạy được thì hỏi thử một câu. Câu đó cũng không ra: đọc danh sách kết quả của các chủ đầu tư đã biết trong tỉnh rồi lọc chữ tại máy.
+ */
+export function awardCheck(job) {
+  const steps = job.steps || [], asked = steps.filter((row) => row.step === 'results'), c = job.criteria;
+  if (!asked.length || steps.some((row) => row.step === 'awards')) return [];
+  if (awardsBlind(job)) { const owners = (job.owners || []).slice(0, OWNERS_PER_QUERY); return c.provinces?.length && owners.length ? [{ step: 'awards', mode: 'tbmt', owners: owners.length, query: awardQuery(owners, c.older ? { ...c, since: 0 } : c), maxPages: STEP_PAGES.awards, purpose: 'results' }] : []; }
+  return job.awardsProven || asked.some((row) => row.hits) || steps.some((row) => row.step === 'probe') ? [] : [probeTask(c)];
+}
+
 const typedAccents = (phrase) => wordsOf(phrase).some((word) => word.a !== word.p);
 /** Các nấc đã hỏi của từng cặp (bước, cụm từ). */
 function ladders(job) {
@@ -346,6 +367,7 @@ export function uncovered(job) {
     out.push({ step, phrase, relaxed: Boolean(relaxed), ...(wide ? { wide, backed: all.some((row) => row.step === step && row.place === place && row.phrase === wide && whole(row)) } : {}), total: (full || quick).total, read: Math.max(quick.got || 0, sharp?.got || 0, full?.got || 0), spread: spread.map((row) => row.phrase) });
   }
   for (const row of job.steps || []) if (['links', 'owners', 'area'].includes(row.step) && row.capped) out.push({ step: row.step, phrase: '', relaxed: false, total: row.total, read: row.got, spread: [] });
+  if (awardsBlind(job)) { const list = (job.steps || []).find((row) => row.step === 'awards' && row.got); out.push({ step: 'awards', phrase: '', relaxed: false, total: list?.total ?? null, read: list?.got || 0, spread: [] }); }
   if (job.linked?.total > job.linked?.asked && !job.codesFailed) out.push({ step: 'codes', phrase: '', relaxed: false, total: job.linked.total, read: job.linked.asked, spread: [] });
   return out;
 }
@@ -656,6 +678,7 @@ export function nextTasks(job, data, now = Date.now()) {
     const tasks = [...firstTasks(works, { ...c, locals: [] }), ...(job.results ? works.slice(0, 2).flatMap((word) => resultsFor(word, job, { ...c, since: 0 }, 'older')) : [])].filter((task) => !had.has(nameKey(task.phrase))).map(({ wide, ...task }) => ({ ...task, relaxed: true }));
     if (tasks.length) return { phase: 'relaxed', relaxed: [...new Set([...works, ...wideOf(works)])].filter((word) => !c.phrases.includes(word)), tasks };
   }
+  if (asking && job.results) { const check = awardCheck(job); if (check.length) return { phase, tasks: check }; }
   const owners = job.results ? ownersToRead(projects) : [], fallback = () => (!codesToLink(projects, { main: true }).length ? null : owners.length ? { phase: 'owners', task: ownerTask(owners, c) } : c.provinces?.length ? { phase: 'area', task: areaTask(c) } : null);
   if (asking) {
     const names = codesToName(projects), known = [...new Set((data.tenders || []).map((tender) => tender.planNo).filter(isPlanCode))];

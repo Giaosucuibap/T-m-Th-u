@@ -13,13 +13,14 @@ import { background } from './nen-gia-426.mjs';
 import { createGoiY } from '../tools/test/mock-goi-y.mjs';
 import * as d from '../GiaoSuCuiBap/lib/discover.js';
 import * as p from '../GiaoSuCuiBap/lib/packages.js';
+import * as view from '../GiaoSuCuiBap/lib/discover-view.js';
 import { safeFollows, followTasks, followRest } from '../GiaoSuCuiBap/lib/follow.js';
 
 const past = createGoiY({ history: true });
 /** Danh mục xã của Lâm Đồng, để sẵn trong máy (khỏi hỏi mạng). */
 const WARDS = { wardCatalog: Object.fromEntries(['68', '703', '720', '721'].map((code) => [code, { fetchedAt: new Date().toISOString(), rows: code === '68' ? [{ code: '24900', name: 'Xã Đạ Tẻh 2', fold: 'xa da teh 2', status: 1 }] : [] }])) };
-const run = async (words, { data = past, codes = 1, accents = 1, owners = 1, start = {}, initial = WARDS, ...rest } = {}) => {
-  const h = await background({ search: (query) => data.search(query, { codes, accents, owners }), initial, ...rest });
+const run = async (words, { data = past, codes = 1, accents = 1, owners = 1, awards = 1, start = {}, initial = WARDS, ...rest } = {}) => {
+  const h = await background({ search: (query) => data.search(query, { codes, accents, owners, awards }), initial, ...rest });
   const started = await h.send('DISCOVER_START', { words, province: 'Lâm Đồng', category: 'XL', days: 365, results: true, ...start });
   assert.equal(started.ok, true, started.message);
   const job = await h.settled(), projects = d.buildProjects(h.data, job.criteria);
@@ -98,6 +99,39 @@ test('e-GP không hiểu câu hỏi theo mã kế hoạch: đối chiếu qua c�
   const both = await run('hồ chứa', { codes: 2, owners: 2 }); assert.equal(both.job.steps.find((step) => step.step === 'owners').verdict, 'ok', 'trả mọi thứ thì vẫn có gói của đúng các đơn vị đó'); assert.ok(both.packs.every((pack) => pack.relevance.tier > 0));
 });
 
+test('không thấy gói nào đã có kết quả: hỏi thử một câu để biết "không có" là thật; máy nhớ nên lần sau khỏi hỏi', async () => {
+  const none = await run('Krông Pắk Hạ'), probe = none.job.steps.filter((step) => step.step === 'probe');
+  assert.deepEqual(probe.map((step) => [step.phrase, step.verdict, step.kept]), [['thi công xây dựng', 'ok', 0]]); assert.equal(none.job.steps.some((step) => step.step === 'awards'), false); assert.equal(d.awardsBlind(none.job), false);
+  assert.equal((none.job.uncovered || []).some((row) => row.step === 'awards'), false); assert.equal(none.packs.some((pack) => /^Gói thầu số \d: Thi công xây dựng$/.test(pack.name) && pack.stage === 'DONE' && !pack.project), false, 'gói về từ câu hỏi thử không lẫn vào danh sách');
+  const ask = none.h.calls.dispatched.find((call) => call.query.keyWord === 'thi công xây dựng').query; assert.deepEqual(ask.filters.map((f) => f.fieldName), ['type', 'stepCode', 'investField'], 'hỏi cả nước, mọi năm: chắc chắn phải có');
+  assert.ok(Date.now() - none.h.state.discoverMemo.awardAt < 60_000); const again = await run('Krông Pắk Hạ', { initial: { ...WARDS, discoverMemo: none.h.state.discoverMemo } }); assert.equal(steps(again.job).includes('probe'), false);
+  for (const words of ['hồ chứa', 'hồ chứa Krông Pắk Hạ']) assert.equal(steps((await run(words)).job).includes('probe'), false, 'đã ra gói đúng chữ, kể cả ở lượt tìm nới, thì khỏi hỏi thử');
+  assert.equal(d.probeTask({ category: 'HH' }).phrase, 'mua sắm'); assert.equal(d.probeTask({ category: '' }).phrase, 'thi công xây dựng');
+});
+
+test('e-GP không tìm được theo chữ ở nhóm đã có kết quả: đọc danh sách kết quả của các chủ đầu tư trong tỉnh rồi tự lọc, và nói rõ', async () => {
+  const { job, packs, h } = await run('hồ chứa', { awards: 2 }), kinds = steps(job), good = await run('hồ chứa');
+  assert.equal(kinds.filter((step) => step === 'probe').length, 1); assert.equal(job.steps.find((step) => step.step === 'probe').verdict, 'broken'); assert.equal(kinds.filter((step) => step === 'awards').length, 1);
+  const done = (list) => list.filter((pack) => pack.stage === 'DONE').map((pack) => pack.notifyNo).sort(); assert.ok(done(packs).length >= 4); assert.deepEqual(done(packs), done(good.packs), 'đủ như khi e-GP tìm được theo chữ');
+  const ask = h.calls.dispatched.find((call) => call.queryIndex === job.steps.findIndex((step) => step.step === 'awards')).query; assert.equal('keyWord' in ask, false); assert.deepEqual(ask.filters.map((f) => f.fieldName), ['type', 'stepCode', 'investorCode', 'investField', 'publicDate']);
+  assert.equal(job.status, 'PARTIAL'); assert.equal(h.state.discoverMemo?.awardAt, undefined, 'chưa có bằng chứng thì không nhớ là dùng được');
+  const notes = view.notesFor(job, [], packs).map((note) => note.html); assert.ok(notes.some((html) => /^e-GP chưa trả lời được câu tìm theo chữ trong nhóm gói đã có kết quả\. Phần mềm đọc \d+ kết quả mới nhất/.test(html)), notes.join(' | '));
+  assert.match(view.stepTable(job), /Hỏi thử một câu chắc chắn có kết quả: “thi công xây dựng”.*e-GP không hiểu cách hỏi này/);
+  // Cả nước thì không khoanh được theo chủ đầu tư: không đọc mò, nói là có thể thiếu nhiều.
+  const wide = await run('hồ chứa', { awards: 2, start: { province: '' } }); assert.equal(steps(wide.job).includes('awards'), false); assert.ok(view.notesFor(wide.job, [], wide.packs).some((note) => /chỉ gồm gói nối được từ kế hoạch, nên có thể thiếu nhiều/.test(note.html)));
+});
+
+test('e-GP báo lỗi với câu tìm theo chữ ở nhóm đã có kết quả: không đứt lượt, vẫn nối theo mã kế hoạch và đọc danh sách thay thế', async () => {
+  const words = (payload) => { const only = payload.query.filters.find((f) => f.fieldName === 'stepCode')?.fieldValues || []; return only.length === 1 && /step-4/.test(only[0]) && Boolean(payload.query.keyWord); };
+  const { job, packs } = await run('hồ chứa', { fail: (payload) => (words(payload) ? 'e-GP trả lỗi 400.' : '') }), kinds = steps(job);
+  assert.equal(job.problem || '', '', 'không phải "lượt tìm dừng giữa chừng"'); assert.equal(job.status, 'PARTIAL'); assert.equal(job.awardsFailed, true); assert.ok(kinds.includes('awards') && kinds.includes('links')); assert.equal(job.steps.filter((step) => step.step === 'results').length, 2, 'hai câu liền bị lỗi thì thôi không hỏi kiểu đó nữa');
+  assert.ok(packs.filter((pack) => pack.stage === 'DONE').length >= 4);
+  // Lỗi một câu rồi câu sau chạy được: không coi là e-GP không hiểu.
+  let first = true; const blip = await run('hồ chứa', { fail: (payload) => { if (words(payload) && first) { first = false; return 'Mạng chập chờn.'; } return ''; } }); assert.equal(blip.job.awardsFailed, undefined); assert.equal(blip.job.problem || '', ''); assert.equal(steps(blip.job).includes('awards'), false);
+  // Mạng hỏng thật (mọi câu đều lỗi) thì vẫn dừng và báo.
+  const dead = await run('hồ chứa', { fail: (payload, index) => (index >= 3 ? 'Mất mạng.' : '') }); assert.match(dead.job.problem, /Mất mạng/);
+});
+
 test('danh bạ đơn vị học dần: lượt sau biết sẵn chủ đầu tư của tỉnh, gói của Ban làm nhiều tỉnh thì để là chưa rõ', async () => {
   const first = await run('hồ chứa'); const saved = first.h.state.organizationDirectoryObservations.entries;
   assert.ok(saved.some((row) => row.eGpCode === past.codeOf('Ban Quản lý dự án thủy lợi An Bình') && row.provinceName === 'Tỉnh Lâm Đồng')); assert.ok(saved.length >= 4);
@@ -143,7 +177,7 @@ test('"Có phải anh tìm…": nhớ sai một chữ mà máy từng gặp tên
 test('mọi câu hỏi của bản này đều qua được cổng kiểm ở trang e-GP: cổng đó từ chối thì e-GP không bao giờ nhận được câu hỏi', async () => {
   const hook = fs.readFileSync(new URL('../GiaoSuCuiBap/page-hook.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n'), from = hook.indexOf('const PLAN_KEYS = new Set('), to = hook.indexOf('function validatedPlan('); assert.ok(from > 0 && to > from);
   const valid = new Function(`${hook.slice(from, to)}\nreturn validQuery;`)(), seen = new Set(), take = (h) => { for (const { query } of h.calls.dispatched) { seen.add(`${query.matchType || 'không từ khoá'} ${query.matchFields || ''}`); assert.equal(valid(query), true, JSON.stringify(query)); } };
-  for (const [words, more] of [['hồ chứa', {}], ['suối đạ hàm', {}], ['kè, đập, cống, trạm bơm', { codes: 2 }], ['hồ chứa', { codes: 2, owners: 2, accents: 2 }], ['IB2600810001', {}], [past.plans[0].planNo, {}], ['hồ chứa', { start: { province: '' } }]]) take((await run(words, more)).h);
+  for (const [words, more] of [['hồ chứa', {}], ['suối đạ hàm', {}], ['kè, đập, cống, trạm bơm', { codes: 2 }], ['hồ chứa', { codes: 2, owners: 2, accents: 2 }], ['hồ chứa', { awards: 2 }], ['Krông Pắk Hạ', {}], ['IB2600810001', {}], [past.plans[0].planNo, {}], ['hồ chứa', { start: { province: '' } }]]) take((await run(words, more)).h);
   // Danh sách theo dõi đủ loại, kể cả 60 mục: một câu theo chủ đầu tư, hoặc từng mã, hoặc theo mã kế hoạch.
   const many = Array.from({ length: 60 }, (_, i) => ({ ids: [i % 2 ? `TB:IB26${String(i).padStart(8, '0')}` : `KH:PL26${String(i).padStart(8, '0')}:0`], notifyNo: i % 2 ? `IB26${String(i).padStart(8, '0')}` : '', planNo: `PL26${String(i).padStart(8, '0')}`, name: 'Thi công kè', stage: i % 2 ? 'OPEN' : 'SOON', owner: `vnz${String(i).padStart(9, '0')}` }));
   for (const list of [safeFollows(many), safeFollows(many.map((row) => ({ ...row, owner: '' })))]) for (const { query } of [...followTasks(list), ...followRest(list, []).tasks]) assert.equal(valid(query), true, JSON.stringify(query).slice(0, 300));

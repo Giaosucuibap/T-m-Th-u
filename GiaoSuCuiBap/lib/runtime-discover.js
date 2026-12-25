@@ -66,6 +66,8 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     if (task.kind === 'older') return `Ít kết quả, đang tìm thêm ${what} có “${task.phrase}” trong mọi năm${where}…`;
     if (task.kind === 'extra') return `Đang tìm thêm gói đã có kết quả có “${task.phrase}” trên cả nước…`;
     if (task.step === 'owners') return `Đang đối chiếu với mọi gói của ${task.owners} chủ đầu tư vừa thấy…`;
+    if (task.step === 'probe') return 'Chưa thấy gói nào đã có kết quả, đang hỏi thử e-GP một câu để biết chắc…';
+    if (task.step === 'awards') return `Đang đọc danh sách kết quả của ${task.owners} chủ đầu tư${where}…`;
     return ['plans', 'tenders', 'results'].includes(task.step) ? (task.kind === 'sharp' ? `Nhiều ${what} trùng chữ không dấu, đang hỏi lại e-GP đúng dấu “${task.phrase}”${where}…` : task.kind === 'full' ? `Đang đọc thêm ${what} có “${task.phrase}”${where}…` : task.kind === 'spread' ? `Từ “${task.of}” trùng quá nhiều chữ khác, đang hỏi thêm ${what} có “${task.phrase}”${where}…` : `Đang hỏi e-GP các ${what} có “${task.phrase}”${where}…`)
       : task.step === 'projects' ? 'Đang tìm tên dự án của các gói vừa thấy…' : task.step === 'links' ? `Đang tìm gói mời thầu của ${task.codes.length} kế hoạch vừa thấy…` : `Đang đối chiếu với danh sách gói mời thầu${where}…`; };
 
@@ -146,7 +148,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     const owners = results && provinces.length ? (await ownersIn([...splitProvinceNames(province), ...former]).catch(() => [])).map(ownerCode).filter(Boolean).slice(0, OWNERS_PER_QUERY) : [];
     const at = new Date(now()).toISOString();
     const job = { id: newId(), status: 'RUNNING', criteria, phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false,
-      results, owners, codesBroken: Boolean(memo?.broken && now() - Number(memo.at) < CODES_MEMO_MS), sharpProven: now() - Number(memo?.sharpAt || 0) < SHARP_MEMO_MS, sharpBroken: now() - Number(memo?.sharpBadAt || 0) < CODES_MEMO_MS, controlCode: '', counts: null,
+      results, owners, codesBroken: Boolean(memo?.broken && now() - Number(memo.at) < CODES_MEMO_MS), sharpProven: now() - Number(memo?.sharpAt || 0) < SHARP_MEMO_MS, sharpBroken: now() - Number(memo?.sharpBadAt || 0) < CODES_MEMO_MS, awardsProven: now() - Number(memo?.awardAt || 0) < SHARP_MEMO_MS, controlCode: '', counts: null,
       label: [code || notice || phrasesText(criteria), criteria.province, category && categoryLabel(category)].filter(Boolean).join(' · ') };
     return launch(job, payload);
   }
@@ -196,10 +198,12 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     if (plan.tasks.length) { patch.queryBatch = [...patch.queryBatch, ...plan.tasks]; patch.steps = [...patch.steps, ...plan.tasks.map(stepRow)]; }
   }
   /** Việc PHỤ hỏng (hỏi đúng dấu, nối theo mã) thì ghi lại rồi làm việc kế tiếp; hỏng hai việc liền là mạng hoặc e-GP có vấn đề, dừng. */
-  const optional = (task) => ['sharp', 'older', 'extra'].includes(task.kind) || ['results', 'projects', 'links', 'owners', 'area', 'follow'].includes(task.step);
-  /* Hai KIỂU hỏi chưa có bằng chứng chạy thật: đúng dấu, và theo danh sách mã. e-GP báo lỗi với một câu thì các câu cùng kiểu đang chờ cũng sẽ
-     lỗi: bỏ luôn, chuyển sang cách khác. Câu kế tiếp chạy được thì biết lỗi không do mạng; hai LƯỢT liền như vậy mới nhớ là e-GP không nhận. */
-  const styleOf = (task) => (task.kind === 'sharp' ? 'sharp' : task.codes?.length && task.kind !== 'one' ? 'codes' : '');
+  const optional = (task) => ['sharp', 'older', 'extra'].includes(task.kind) || ['results', 'probe', 'awards', 'projects', 'links', 'owners', 'area', 'follow'].includes(task.step);
+  /* Ba KIỂU hỏi chưa có bằng chứng chạy thật: đúng dấu, theo danh sách mã, và theo chữ ở nhóm đã có kết quả. e-GP báo lỗi với một câu thì các câu cùng kiểu
+     đang chờ cũng sẽ lỗi: bỏ luôn, chuyển sang cách khác. Câu kế tiếp chạy được thì biết lỗi không do mạng; hai LƯỢT liền như vậy mới nhớ là e-GP không nhận.
+     Riêng kiểu thứ ba là một nửa của kết quả nên thử đủ hai câu mới bỏ, và không nhớ sang lượt sau. */
+  const STYLE_FLAG = { sharp: 'sharpBroken', codes: 'codesFailed', awards: 'awardsFailed' };
+  const styleOf = (task) => (task.kind === 'sharp' ? 'sharp' : ['results', 'probe'].includes(task.step) ? 'awards' : task.codes?.length && task.kind !== 'one' ? 'codes' : '');
   /** Sổ nhớ của máy về e-GP. `failed`: kiểu hỏi vừa bị e-GP báo lỗi (đã loại trừ do mạng). */
   function remember(memo, { failed = '', ...learnt }) {
     const next = { ...memo, ...learnt };
@@ -213,10 +217,13 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     if (follows && followed.id !== id) { const { [KEY]: current } = await store.get({ [KEY]: null }); if (current?.id === id && current.criteria?.follow) followed = { id, list: await follows.read().catch(() => []) }; }
     return withLock(async () => {
       const { job, data } = await read(), qi = Number(job?.qi) || 0, task = job?.queryBatch?.[qi];
-      if (!live(job, id) || !data || !task || job.criteria.code || job.criteria.notice || !optional(task) || Number(job.failures) > 0) return false;
+      if (!live(job, id) || !data || !task || job.criteria.code || job.criteria.notice || !optional(task)) return false;
+      const style = styleOf(task), again = Number(job.failures) > 0;
+      if (again && !(style === 'awards' && job.failedStyle === style)) return false;
       const patch = { ...job, failures: 1, partial: Boolean(job.partial || task.kind !== 'sharp'), steps: job.steps.map((row, i) => (i === qi ? { ...row, status: 'FAIL', verdict: task.kind === 'sharp' ? 'weak' : task.step === 'links' ? 'doubt' : '', why: cleanText(message).slice(0, 300) } : row)), lastProgressAt: new Date(now()).toISOString() };
-      const style = styleOf(task), stays = (i) => i <= qi || styleOf(job.queryBatch[i]) !== style;
-      if (style) { patch.failedStyle = style; patch[style === 'sharp' ? 'sharpBroken' : 'codesFailed'] = true; patch.queryBatch = job.queryBatch.filter((_, i) => stays(i)); patch.steps = patch.steps.filter((_, i) => stays(i)); }
+      const stays = (i) => i <= qi || styleOf(job.queryBatch[i]) !== style;
+      if (style) patch.failedStyle = style;
+      if (style && (style !== 'awards' || again)) { patch[STYLE_FLAG[style]] = true; patch.queryBatch = job.queryBatch.filter((_, i) => stays(i)); patch.steps = patch.steps.filter((_, i) => stays(i)); }
       extend(patch, data);
       await save({ [KEY]: patch });
       return true;
@@ -273,10 +280,12 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       } else {
         const known = new Set([...next.plans, ...next.tenders].map((row) => row.planNo).filter(isPlanCode)), field = categoryField(c.category);
         const wanted = [...splitProvinceNames(c.province), ...(c.former || [])], ours = new Set(next.plans.map((plan) => plan.planNo)), asking = new Set(task.step === 'owners' ? task.query.filters.find((filter) => filter.fieldName === 'investorCode').fieldValues : []);
-        const seen = task.step === 'results' ? await provincesOf(rows.map((raw) => ownerCode(raw?.investorCode)).filter(Boolean)).catch(() => new Map()) : null;
+        const award = ['results', 'awards'].includes(task.step), named = task.step === 'awards' ? c.phrases.some(isNamed) : isNamed(task.phrase);
+        const seen = award ? await provincesOf(rows.map((raw) => ownerCode(raw?.investorCode)).filter(Boolean)).catch(() => new Map()) : null;
         for (const raw of rows) {
-          const row = compactTender(raw, ['tenders', 'results'].includes(task.step) ? 'words' : 'linked');
+          const row = compactTender(raw, award || task.step === 'tenders' ? 'words' : 'linked');
           if (!row) continue;
+          if (task.step === 'probe') { if (relevance({ packages: [row.name] }, [task.phrase]).tier > 0) step.hits++; continue; }
           if (job.results && c.provinces.length && inside(raw)) meet(row.owner, { ...raw, bidName: row.name, detailUrl: row.url });
           if (row.planNo && row.planNo === task.control) step.controlSeen = true;
           if (c.follow) { if (!followed.list.some((entry) => sameFollow(entry, row))) continue; step.hits++; }
@@ -286,13 +295,14 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
           else if (task.step === 'owners') { if (asking.has(row.owner)) step.controlSeen = true; if (!known.has(row.planNo)) continue; step.hits++; }
           else {
             if (says(row)) step.hits++;
-            if (!levelOf(tenderTexts(row))) { drop(row, `Không có “${task.phrase}” đúng dấu, đúng từ`, false); continue; }
-            if (task.step === 'results') {
+            if (!levelOf(tenderTexts(row))) { if (task.step !== 'awards') drop(row, `Không có “${task.phrase}” đúng dấu, đúng từ`, false); continue; }
+            if (task.step === 'awards') step.hits++;
+            if (award) {
               // Bản ghi kết quả không ghi địa bàn: gói của một kế hoạch đang có thì chắc chắn đúng tỉnh, còn lại xét theo mã và tên chủ đầu tư.
               const spot = ours.has(row.planNo) && row.planNo ? { place: 'in', where: '' } : placeOfResult(row, { wanted, seen: seen.get(row.owner) || (met.has(row.owner) || job.owners?.includes(row.owner) ? [c.province] : []), wards: wards.id === job.id ? wards.names : null });
               if (spot.place === 'out') { drop(row, `Gói ở ${spot.where}, khác tỉnh đã chọn`, 'far'); continue; }
               // Từ chung ("hồ chứa") hỏi cả nước thì gói không rõ tỉnh nhiều vô kể: bỏ. Cụm có tên riêng thì chỉ vài gói, giữ lại và ghi rõ là chưa rõ tỉnh.
-              if (!spot.place && !isNamed(task.phrase)) { drop(row, 'Chưa rõ ở tỉnh nào', 'far'); continue; }
+              if (!spot.place && !named) { drop(row, 'Chưa rõ ở tỉnh nào', 'far'); continue; }
               row.place = spot.place || 'unknown'; if (!row.location && spot.where) row.location = spot.where;
             }
             if (c.provinces.length && row.provinceCodes.length && !row.provinceCodes.some((value) => c.provinces.includes(String(value)))) { drop(row, 'Khác tỉnh đã chọn', true); continue; }
@@ -324,6 +334,9 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
         if (task.step === 'links' && !c.code) step.verdict = judgeCodeReply({ control: task.control, controlSeen: step.controlSeen, hits: step.hits, got: step.got, announced: next.plans.some((plan) => plan.unannounced === false && asked.has(plan.planNo)) });
         // Hỏi theo mã chủ đầu tư mà không bản ghi nào của các đơn vị đó: e-GP không lọc theo cách này.
         if (task.step === 'owners') step.verdict = step.got && !step.controlSeen ? 'broken' : 'ok';
+        // Câu hỏi thử không ra gói nào có đúng chữ: tìm theo chữ ở nhóm đã có kết quả không dùng được. Câu nào ra đúng chữ thì máy nhớ là dùng được.
+        if (task.step === 'probe') step.verdict = step.hits ? 'ok' : 'broken';
+        if (styleOf(task) === 'awards' && step.hits && !job.awardsProven) { patch.awardsProven = true; learnt = { ...learnt, awardAt: now() }; }
         patch.failures = lost ? Number(job.failures || 0) + 1 : 0;
         if (job.failedStyle && !lost) { patch.failedStyle = ''; learnt = { ...learnt, failed: job.failedStyle }; }
         if (!payload.cancelled) extend(patch, next);

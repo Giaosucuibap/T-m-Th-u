@@ -15,6 +15,9 @@ thật hay cho mình").
   4.26.0 nằm ở nút **Dự án, kế hoạch**; phần mềm nhớ cách xem đã chọn.
 - **Hỏi thêm các gói đã có kết quả.** Bản ghi kết quả của e-GP không ghi địa bàn nên không lọc theo tỉnh được. Phần mềm khoanh bằng mã chủ đầu tư: lấy từ danh bạ đơn vị có sẵn, cộng với các đơn vị vừa
   gặp trong chính lượt tìm, và ghi thêm vào danh bạ sau mỗi lượt. Đơn vị chưa gặp bao giờ thì xét theo tên tỉnh, tên xã trong tên đơn vị; vẫn không rõ thì gắn nhãn **Chưa rõ tỉnh**, không đoán.
+- **Con số 0 ở nhóm đã có kết quả thì kiểm lại.** Chưa câu nào ra gói đã có kết quả thì phần mềm hỏi thử e-GP một câu chắc chắn phải có ("thi công xây dựng"), vì "không có gói nào" và "e-GP không tìm
+  được kiểu này" nhìn y như nhau. Câu đó cũng rỗng, hoặc e-GP báo lỗi, thì chuyển sang đọc danh sách kết quả mới nhất của các chủ đầu tư đã biết trong tỉnh rồi tự lọc chữ, và báo rằng gói cũ hơn có
+  thể còn sót. Câu thử đã ra thì máy nhớ 30 ngày, khỏi hỏi lại.
 - **Nhớ mang máng vẫn ra** (`lib/recall.js`, `lib/typing-fix.js`): thiếu một chữ, sai dấu ("Đa Hàm" và "Đạ Hàm"), quên bật bộ gõ ("hoof chuwas", "ho62 chu71a"), gõ kèm giá, năm, tình trạng ("kè dưới 20
   tỷ", "hồ chứa 2024 đã có kết quả"), dán nguyên tên gói hoặc cả tin nhắn có mã. Trong khoảng thời gian đang chọn có quá ít thì tự tìm các năm trước và nói rõ.
 - **Gợi ý khi gõ** (`lib/word-suggest.js`): gõ hai chữ là hiện tên công trình máy đã gặp; chạm ô trống thì hiện các lượt vừa tìm. Lấy từ dữ liệu trên máy, không hỏi e-GP. Danh sách nằm trong dòng chảy
