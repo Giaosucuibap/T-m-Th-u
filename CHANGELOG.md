@@ -47,6 +47,19 @@ thiện siêu đẹp", "cho thêm màu sắc thật đẹp nữa đi … trình 
 
 Mới chạy trong phòng thử: nhân Safari cỡ iPad và iPhone, Chromium, e-GP giả lập. Hai cách hỏi của trang "Tìm theo từ gợi ý" vẫn chờ kết quả trên e-GP thật như ghi ở bản 4.26.0.
 
+### Kiểm thử
+
+- Đơn vị và tích hợp: 1.305 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); bốn múi giờ đạt; không bài nào gọi mạng.
+- Safari đầu-cuối: 250/250 bước (44 kịch bản) ở cả hai lượt CI, có nâng cấp từ đúng tệp 4.26.0 và 4.25.6 đã phát hành.
+- Chromium: 5.229 khối chữ trên 28 trang không còn khối nào dưới 4,5:1, không trang nào tràn ngang, không khung nào dính nhau.
+- Hai lỗi của công cụ thử làm CI đỏ (trình duyệt cắt ngang kết nối thì cả bài dừng; cầu mạng giả lập không đóng được khi xong bài) đã truy tới gốc và có bài kiểm: `tests/cau-mang-thu-427.test.mjs`.
+
+**Kênh ổn định của bản Safari:** 4.27.0 · bản dựng `b43c3040f890`.
+- Tệp phát hành: 4.917.093 byte, SHA-256 `73dbad69…d1918`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên chiều 25/12/2026 (giờ Việt Nam), sau khi CI đạt trên `b45ad17`: Linux, Windows, Chromium, Safari, app di động mỗi loại hai lượt. Máy mô phỏng iPad: lượt này GitHub không có máy Mac nhận
+  việc; cùng bản dựng đó đã chạy đạt đủ năm bước ở lượt của `2dfbe41` (lượt ấy ghi hỏng vì công cụ thử không dọn xong, không phải vì app).
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.26.0 có sẵn dữ liệu, chép đè 4.27.0 rồi bấm nạp lại ở `chrome://extensions`: 8/8 bước đạt, kho gói, bộ săn, tiêu chí, cấu hình giữ nguyên.
+
 ## [4.26.0] — 2026-12-25
 
 **Tìm theo từ gợi ý: từ vài chữ và một tỉnh ra trọn mạch dự án → kế hoạch → gói thầu** (người dùng yêu cầu ngày 25/12/2026: "khi mình
