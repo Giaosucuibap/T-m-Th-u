@@ -731,7 +731,7 @@ input.sg-input{padding-right:40px;scroll-margin-top:96px}
 .to-words{display:flex;align-items:flex-start;gap:9px;margin:14px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
 .to-words>.ico,.to-words>[data-icon]{flex:none;margin-top:3px;color:var(--warn)}
 .to-words a{color:var(--brand-700);font-weight:700;text-decoration:underline;text-underline-offset:3px}
-html[data-touch] .to-words a{display:inline-block;padding:9px 0;margin:-9px 0}
+html[data-touch] .to-words a{display:inline-block;padding:12px 0;margin:-12px 0}
 /* Gợi ý dưới ô tìm gói thầu (4.28.0): nằm trong dòng chảy của trang, không đè lên ô Tỉnh và nút tìm. Biểu tượng bên trái, tên, rồi chủ đầu tư hoặc ngày tìm. */
 .ws-pop{margin-top:10px;overflow:hidden;border:1px solid var(--line-strong);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-sm);text-align:left}
 .ws-pop[hidden]{display:none}
