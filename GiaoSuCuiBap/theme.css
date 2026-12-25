@@ -527,6 +527,10 @@ html[data-touch] .result-card:not(.open) .result-side,html[data-touch] .result-c
 /* Dòng nhắc dưới ô nhập (lib/exclude-note.js). */
 .field-note{display:block;margin-top:5px;font-size:13px;line-height:1.5}
 .field-note[hidden]{display:none}
+.search-field-main+.field-note{margin:-6px 4px 16px}
+/* Dòng số đúng từng đồng dưới bốn ô số liệu. */
+.sum-note{margin:10px 4px 14px;color:var(--muted);font-size:13.5px;line-height:1.55}
+.sum-note:empty{display:none}
 .field-note.bad{color:var(--bad);font-weight:600}
 /* Nút sửa giúp trong dòng nhắc: "Tách thành: nội thất, phần mềm", "Tìm cả tên có “kênh” hoặc “mương”" (4.27.0). */
 .note-fix{display:inline-block;margin:4px 0 0;padding:5px 12px;border:1px solid var(--brand-300);border-radius:999px;background:var(--surface);color:var(--brand-800);font:inherit;font-size:13.5px;font-weight:600;line-height:1.45;text-align:left;cursor:pointer}

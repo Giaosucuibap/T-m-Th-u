@@ -240,9 +240,12 @@ function renderPackages(lk) {
   const soloKnown = Number.isInteger(s.soloKnownPriceCount) ? s.soloKnownPriceCount : soloRows.filter(hasAwardPrice).length;
   const ventureKnown = Number.isInteger(s.ventureKnownPriceCount) ? s.ventureKnownPriceCount : ventureRows.filter(hasAwardPrice).length;
   $('m-value').textContent = !soloRows.length ? '—' : soloKnown ? moneyTile(s.soloValue) || formatMoney(s.soloValue || 0) : 'Chưa có giá';
-  $('m-basis').innerHTML = `${Number(s.soloValue) >= 1e6 ? `${esc(formatMoney(s.soloValue))}<br>` : ''}${soloKnown}/${soloRows.length} gói độc lập đã có giá.${soloKnown < soloRows.length ? ' Tổng chỉ gồm giá đã công bố.' : ''}`
-    + (ventureRows.length ? `<br>Liên danh: <b>${ventureKnown ? esc(formatMoney(s.ventureValue || 0)) : 'chưa có giá'}</b> · ${ventureKnown}/${ventureRows.length} gói đã có giá
-       <span title="e-GP không công bố tỷ lệ góp của từng thành viên">(giá trị của cả nhóm)</span>` : '');
+  $('m-basis').textContent = [soloRows.length && soloKnown < soloRows.length ? `mới có giá ${soloKnown}/${soloRows.length} gói` : soloRows.length ? `đủ giá ${soloRows.length} gói` : '',
+    ventureRows.length ? (ventureKnown ? `liên danh ${moneyTile(s.ventureValue) || '0 đ'}, tính riêng` : 'liên danh chưa có giá') : ''].filter(Boolean).join('; ');
+  // Số đúng từng đồng và cách tính: một dòng dưới bốn ô (4.27.0), để ô chỉ mang con số chính.
+  $('sum-note').textContent = [soloKnown ? `Trúng độc lập ${formatMoney(s.soloValue || 0)}${soloKnown < soloRows.length ? ', chỉ gồm giá đã công bố' : ''}.` : '',
+    ventureKnown ? `Liên danh ${formatMoney(s.ventureValue || 0)}${ventureKnown < ventureRows.length ? ` (${ventureKnown}/${ventureRows.length} gói có giá)` : ''}: giá trị của cả nhóm, e-GP không công bố tỷ lệ góp nên không cộng vào năng lực.` : '',
+    s.pricedCount ? `Chênh lệch so với giá gói thầu: ${formatMoney(Math.abs(s.savedTotal))}.` : ''].filter(Boolean).join(' ');
 
   const disc = $('m-disc');
   if (s.overallDiscountRate === null || s.overallDiscountRate === undefined) {
@@ -253,7 +256,7 @@ function renderPackages(lk) {
     disc.textContent = formatDiscount(s.overallDiscountRate);
     disc.className = `metric num ${s.overallDiscountRate > 0 ? 'disc-down' : s.overallDiscountRate < 0 ? 'disc-up' : 'disc-flat'}`;
     $('m-disc-sub').textContent =
-      `Tổng chênh lệch ${formatMoney(Math.abs(s.savedTotal))} · trung vị ${formatDiscount(s.medianDiscountRate)} · trên ${s.pricedCount}/${list.length} gói có đủ giá`;
+      `trung vị ${formatDiscount(s.medianDiscountRate)}, trên ${s.pricedCount}/${list.length} gói đủ giá`;
   }
 
   $('m-max').textContent = s.largest ? formatMoney(s.largest.winningPrice) : '—';

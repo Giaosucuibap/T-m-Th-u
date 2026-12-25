@@ -461,18 +461,21 @@ function render() {
   if (s) {
     show($('summary'), true);
     $('m-plan').textContent = shown.planCount;
-    $('m-plan-sub').textContent = [running && !readingPrices(LOOKUP) ? 'Đang cập nhật từng trang' : '', unread.length ? `${matched.length} đã đối chiếu giá, ${unread.length} chưa đọc giá` : '', matchedOnly ? categoryLabel(category) : '', LOOKUP.totalElements ? `e-GP báo ${LOOKUP.totalElements} kế hoạch${matchedOnly ? ' trước lọc loại' : ''}` : ''].filter(Boolean).join(' · ');
+    $('m-plan-sub').textContent = running && !readingPrices(LOOKUP) ? 'Đang cập nhật từng trang' : unread.length ? `${matched.length} đã đọc giá, ${unread.length} chưa đọc` : LOOKUP.totalElements ? `trong ${LOOKUP.totalElements} kế hoạch e-GP trả về` : '';
     $('m-pkg-title').textContent = matchedOnly ? 'Số gói khớp tiêu chí' : 'Tổng số gói thầu';
     // Chưa đọc hết từng gói thì lấy giá của danh sách e-GP: có ngay và đủ mọi kế hoạch, nhưng tính cả gói tư vấn, bảo hiểm… nên phải nói rõ.
     const byList = unread.length > 0 && shown.listPriced === shown.planCount && shown.listTotal > 0;
-    $('m-val-title').textContent = byList ? 'Tổng giá mọi gói trong các kế hoạch' : matchedOnly ? 'Tổng giá các gói khớp' : 'Tổng giá các gói';
+    $('m-val-title').textContent = byList ? 'Tổng giá mọi gói' : matchedOnly ? 'Tổng giá các gói khớp' : 'Tổng giá các gói';
     $('m-pkg').textContent = s.packageCount;
     $('m-pkg-sub').textContent = unread.length ? `trong ${matched.length} kế hoạch đã đọc giá` : matchedOnly
       ? `Trong ${plans.reduce((sum, p) => sum + Number(p.originalPackageCount ?? p.packageCount ?? 0), 0)} gói của các kế hoạch đang khớp`
       : (s.planCount ? `trung bình ${(s.packageCount / s.planCount).toFixed(1)} gói/kế hoạch` : '');
     const total = byList ? shown.listTotal : s.totalValue;
     $('m-val').textContent = moneyTile(total) || formatMoney(total);
-    $('m-invest').textContent = [moneyShort(total) ? formatMoney(total) : '', byList ? `Theo danh sách e-GP${matchedOnly ? ', gồm cả gói khác loại' : ''}; gói lớn nhất ${moneyShort(shown.listMax)}` : unread.length ? 'Chỉ gồm các kế hoạch đã đọc giá' : '', byList && matchedOnly && s.totalValue ? `Riêng gói khớp đã đọc: ${formatMoney(s.totalValue)}` : '', shown.investTotal ? `TMĐT toàn bộ dự án trong các kế hoạch này: ${formatMoney(shown.investTotal)}` : ''].filter(Boolean).join(' · ');
+    $('m-invest').textContent = byList ? `gói lớn nhất ${moneyShort(shown.listMax)}` : unread.length ? 'chỉ gồm các kế hoạch đã đọc giá' : shown.investTotal ? `tổng mức đầu tư ${moneyTile(shown.investTotal)}` : '';
+    // Số đúng từng đồng và cách tính nằm ở một dòng dưới bốn ô (4.27.0): nhồi vào ô thì ô cao gấp đôi mà vẫn khó đọc.
+    $('sum-note').textContent = [total ? `Tổng giá đủ từng đồng: ${formatMoney(total)}${byList ? `, lấy từ danh sách e-GP${matchedOnly ? ' nên gồm cả gói không khớp tiêu chí' : ''}` : ''}.` : '', byList && matchedOnly && s.totalValue ? `Riêng các gói khớp đã đọc giá: ${formatMoney(s.totalValue)}.` : '',
+      shown.investTotal ? `Tổng mức đầu tư của các dự án này: ${formatMoney(shown.investTotal)}.` : ''].filter(Boolean).join(' ');
     $('m-new').textContent = shown.withUnannounced; $('m-new').classList.toggle('good', shown.withUnannounced > 0);
 
     const chips = (items) => (items || []).map((x) => `<span class="pill">${esc(x.name)} (${x.count})</span>`).join('') || '<span class="muted small">—</span>';
