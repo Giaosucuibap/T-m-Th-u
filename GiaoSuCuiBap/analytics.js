@@ -66,7 +66,7 @@ async function loadStore() {
   if (!r || !r.ok) return;
   const box = $('store');
   if (!r.total) {
-    box.className = 'notice error';
+    box.className = 'notice';          // máy mới thì kho trống là chuyện thường, không phải lỗi
     box.innerHTML = `<b>Kho dữ liệu còn trống.</b> Phân tích cần dữ liệu tích luỹ trước:
       chạy <a class="link" href="winners.html">Tra cứu trúng thầu</a> theo mã số thuế,
       và <a class="link" href="bidopen.html">Soi biên bản mở thầu</a> — nguồn thứ hai quan trọng hơn
@@ -357,5 +357,9 @@ $('hStart').addEventListener('click', async () => {
 $('hPause').addEventListener('click', async () => { const r = await send('HISTORY_PAUSE', { paused: $('hPause').textContent === 'Tạm dừng' }); if (r?.ok) renderHistory(r); else hNotice(r?.message, 'error'); });
 $('hTick').addEventListener('click', async () => { renderHistory(await send('HISTORY_TICK')); });
 $('hClear').addEventListener('click', async () => { if (!confirm('Xoá kế hoạch nạp? Dữ liệu đã nạp vào kho vẫn giữ nguyên.')) return; const r = await send('HISTORY_CLEAR'); if (r?.ok) renderHistory(r); else hNotice(r?.message, 'error'); });
+
+// Trang khác dẫn thẳng tới một thẻ: analytics.html?the=history (trang Gói lặp lại dùng khi kho chưa có năm cũ).
+const wantedTab = new URL(location.href).searchParams.get('the');
+[...document.querySelectorAll('.tab')].find((t) => t.dataset.t === wantedTab)?.click();
 
 loadStore();

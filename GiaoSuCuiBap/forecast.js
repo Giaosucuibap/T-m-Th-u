@@ -45,16 +45,25 @@ function card(row) {
   </article>`;
 }
 
+/** Khung thay cho danh sách khi chưa có gì để hiện: nói vì sao, và chỉ chỗ bấm tiếp. */
+function emptyCard() {
+  const [title, text, link] = all.length
+    ? ['Không có nhóm nào khớp bộ lọc', 'Bỏ dấu “Chỉ gói sắp tới kỳ hoặc đã tới kỳ”, hoặc xoá bớt chữ ở ba ô phía trên để xem tất cả.', '']
+    : counts.years.length < 2
+      ? ['Chưa đủ dữ liệu để thấy gói lặp lại', `${counts.packages ? 'Kho mới có dữ liệu của một năm.' : 'Kho chưa có gói nào.'} Nạp thêm các năm trước ở trang Phân tích dữ liệu đấu thầu, thẻ Kho lịch sử; đọc biên bản mở thầu hoặc kết quả trúng thầu cũ cũng được.`, '<a class="btn light" href="analytics.html?the=history">Mở Kho lịch sử</a>']
+      : ['Chưa thấy gói nào lặp lại', 'Trong các năm đang có ở kho, chưa gói nào được cùng một chủ đầu tư mời lại với tên gần giống.', ''];
+  return `<div class="empty-state"><h3>${title}</h3><p>${text}</p>${link}</div>`;
+}
+
 async function run() {
   $('go').disabled = true; $('summary').textContent = 'Đang đọc kho…';
   try {
     if (!all) await load();
     const rows = filterRecurring(all, { province: $('province').value, investor: $('investor').value, keyword: $('keyword').value, upcomingOnly: $('upcoming').checked });
-    const span = counts.years.length ? `từ năm ${counts.years[0]} đến ${counts.years[counts.years.length - 1]}` : '';
-    $('summary').textContent = `Kho có ${counts.packages.toLocaleString('vi-VN')} gói ${span}. Tìm thấy ${all.length} nhóm gói lặp lại; đang hiện ${Math.min(rows.length, 80)}${rows.length > 80 ? ` trên ${rows.length}` : ''}.`;
-    $('list').innerHTML = rows.slice(0, 80).map(card).join('') || `<p class="muted">${all.length ? 'Không có nhóm nào khớp bộ lọc. Bỏ dấu “Chỉ hiện gói sắp tới kỳ” để xem tất cả.' : counts.years.length < 2
-      ? 'Kho mới có dữ liệu của một năm nên chưa thấy được gói lặp lại. Hãy nạp thêm lịch sử ở màn hình Bộ săn tự động (Kho lịch sử) hoặc đọc biên bản mở thầu / kết quả của các năm trước.'
-      : 'Chưa thấy gói nào lặp lại qua các năm trong kho hiện có.'}</p>`;
+    const first = counts.years[0], last = counts.years[counts.years.length - 1];
+    const span = !counts.years.length ? '' : first === last ? ` trong năm ${first}` : ` từ năm ${first} đến ${last}`;
+    $('summary').textContent = !counts.packages ? '' : `Kho có ${counts.packages.toLocaleString('vi-VN')} gói${span}. Tìm thấy ${all.length} nhóm gói lặp lại${all.length ? `; đang hiện ${Math.min(rows.length, 80)}${rows.length > 80 ? ` trên ${rows.length}` : ''}` : ''}.`;
+    $('list').innerHTML = rows.slice(0, 80).map(card).join('') || emptyCard();
   } catch (error) { $('summary').textContent = `Chưa đọc được kho: ${String(error?.message || error)}`; }
   finally { $('go').disabled = false; }
 }

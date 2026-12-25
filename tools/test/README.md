@@ -334,3 +334,5 @@ cuối cùng của `safari-app.mjs` ("TÌM THEO TỪ GỢI Ý…"), lượt iPho
 - **Dấu phẩy là "hoặc".** Một chỗ đọc duy nhất: `GiaoSuCuiBap/lib/keyword-any.js`. Bài đơn vị `tests/dau-phay-427.test.mjs`; trên nhân Safari là kịch bản cuối của `safari-app.mjs`
   ("DẤU PHẨY LÀ "HOẶC"…"). Nhật ký của `mock-egp.mjs` nay ghi thêm `keyWord=“…”` để kịch bản đếm đúng số câu đã hỏi.
 - **iPad báo bản mới.** Bài đơn vị `tests/cap-nhat-427.test.mjs` chạy chính `safari/src/80-phat-hanh.js` với đồng hồ và kho giả; phần bấm thật ở kịch bản "CÓ BẢN MỚI KHI PHẦN MỀM ĐANG MỞ SẴN".
+- **Khung không dính nhau.** `audit-khung.mjs` thử mọi cặp khung có thể đứng cạnh nhau (tạm ẩn các dòng tắt được ở giữa) và đòi hở ít nhất 6 px; `ui-shots.mjs` gọi nó ở mọi trang. Máy có sẵn dữ
+  liệu thì không thấy lỗi này, vì khoảng hở do chính dòng ở giữa tạo ra. Cặp nào chắc chắn không cùng hiện thì khai ở `NEVER_ADJACENT`, kèm lý do.

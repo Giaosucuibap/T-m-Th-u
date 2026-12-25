@@ -7,11 +7,12 @@
  *  MOCK_CHAOS=autoload node tools/test/ui-shots.mjs <thư-mục-tiện-ích> <thư-mục-ảnh> [rộng×cao,…]
  *  Mặc định chụp 1366×768 (máy văn phòng phổ biến) và 1920×1080.
  *  Kết quả: <thư-mục-ảnh>/<rộng>/<trang>.png và bao-cao.json (tràn ngang, lỗi trang,
- *  cỡ chữ, tương phản WCAG). Trả mã lỗi khi vượt ngưỡng — xem cuối tệp.
+ *  cỡ chữ, tương phản WCAG, hai khung dính nhau). Trả mã lỗi khi vượt ngưỡng — xem cuối tệp.
  * ========================================================================== */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
+import { gluedBoxes, describeGlued, MIN_GAP } from './audit-khung.mjs';
 
 const EXT = process.argv[2];
 const OUT = process.argv[3] || 'ui-shots';
@@ -132,7 +133,10 @@ for (const [w, h] of SIZES) {
     // Trang rất dài (kho hàng nghìn gói) chụp tới 6000px: ảnh cả trang hàng chục
     // nghìn px làm trình duyệt thử nghiệm sập ngẫu nhiên ("Target crashed").
     await pg.screenshot({ path: path.join(dir, `${ten}.png`), fullPage: true, clip: { x: 0, y: 0, width: w, height: Math.min(do_.cao, 6000) } });
-    bao.trang.push({ w, trang: p, ...do_, loi });
+    // Đo sau khi chụp: phép đo tạm hiện, tạm ẩn từng khối (rồi trả nguyên trạng), ảnh không được dính vào.
+    const dinh = describeGlued(p, await pg.evaluate(gluedBoxes, MIN_GAP));
+    bao.trang.push({ w, trang: p, ...do_, dinh, loi });
+    for (const d of dinh) bao.loi.push(`${w} khung dính nhau · ${d}`);
     if (do_.tran > 0 || do_.vuot || loi.length) bao.loi.push(`${w} ${p}: tràn ${do_.tran}px, vượt ${do_.vuot}, lỗi ${loi.length}${do_.thuPham.length ? ' — ' + do_.thuPham.join(', ') : ''}`);
     await pg.close();
   }
@@ -152,12 +156,13 @@ console.log(`Độ dễ đọc (${SIZES[0][0]}px, ${dau.length} trang, ${tongChu
 for (const t of dau) console.log(`  ${t.trang.padEnd(22)} cỡ giữa ${String(t.chu.trungVi).padStart(5)}px · <12px ${String(t.chu.nho12).padStart(3)}/${String(t.chu.tong).padEnd(4)} · tương phản kém ${t.chu.kem} · ${t.font}`);
 for (const t of dau) for (const o of t.chu.kemO || []) console.log(`    tương phản kém · ${t.trang}: ${o}`);
 for (const l of bao.loi) console.log('  ✗ ' + l);
-console.log(bao.loi.length ? `CÓ ${bao.loi.length} TRANG CẦN XEM` : 'ĐẠT — không tràn ngang, không vượt khung, không lỗi trang');
+console.log(bao.loi.length ? `CÓ ${bao.loi.length} TRANG CẦN XEM` : 'ĐẠT — không tràn ngang, không vượt khung, không khung nào dính nhau, không lỗi trang');
 /* Ngưỡng của bản thiết kế 4.18.0 (4.17.3 đo được: 57,9% chữ < 12px, 14,3% tương
    phản kém). Vượt ngưỡng thì kịch bản trả mã lỗi để CI chặn. */
 const tile = (k) => 100 * cong(k) / Math.max(1, tongChu);
-const vuotNguong = bao.loi.length > 0 || tile('nho12') > 1 || tile('kem') > 1;
-if (vuotNguong) console.log(`HỎNG ngưỡng: chữ < 12px ${tile('nho12').toFixed(1)}% (≤ 1%), tương phản kém ${tile('kem').toFixed(1)}% (≤ 1%), trang lỗi ${bao.loi.length}`);
+/* Từ 4.27.0 không cho sót khối chữ nào dưới chuẩn: ngưỡng 1% cũ đã để lọt hai nút chữ trắng trên nền nhạt ở popup (1,16:1). */
+const vuotNguong = bao.loi.length > 0 || tile('nho12') > 1 || cong('kem') > 0;
+if (vuotNguong) console.log(`HỎNG ngưỡng: chữ < 12px ${tile('nho12').toFixed(1)}% (≤ 1%), tương phản kém ${cong('kem')} khối (phải bằng 0), trang lỗi ${bao.loi.length}`);
 await ctx.close();
 fs.rmSync(UD, { recursive: true, force: true });
 process.exit(vuotNguong ? 1 : 0);

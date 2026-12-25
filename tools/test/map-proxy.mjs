@@ -23,6 +23,9 @@ export function startMapProxy(map) {
   });
   const sockets = new Set();
   server.on('connect', (req, client, head) => {
+    // Bắt lỗi TRƯỚC mọi nhánh: trình duyệt cắt ngang kết nối đang được trả 502 thì chỉ bỏ kết nối đó. Thiếu dòng này, cả bài
+    // thử dừng với "read ECONNRESET" (CI 25/12/2026, kịch bản "GitHub không vào được").
+    client.on('error', () => client.destroy());
     const [host, port = '443'] = String(req.url).split(':');
     const target = port === '443' ? map[host.toLowerCase()] : undefined;
     if (!target) {
@@ -36,7 +39,8 @@ export function startMapProxy(map) {
       if (head && head.length) upstream.write(head);
       upstream.pipe(client); client.pipe(upstream);
     });
-    for (const s of [client, upstream]) { s.gscbHost = host.toLowerCase(); sockets.add(s); s.on('close', () => sockets.delete(s)); s.on('error', () => s.destroy()); }
+    upstream.on('error', () => upstream.destroy());
+    for (const s of [client, upstream]) { s.gscbHost = host.toLowerCase(); sockets.add(s); s.on('close', () => sockets.delete(s)); }
   });
   /** Tên miền này "không vào được nữa": bỏ ánh xạ VÀ cắt các kết nối đang mở tới nó
    *  (trình duyệt hay giữ kết nối để dùng lại — không cắt thì yêu cầu sau vẫn lọt). */

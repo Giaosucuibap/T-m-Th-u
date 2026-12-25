@@ -73,7 +73,7 @@ function fillDatalist(id, names) {
 async function loadProvinces() {
   const res = await send('AREA_OPTIONS', {});
   if (!res || res.ok === false) {
-    $('ward-hint').textContent = (res && res.message) || 'Chưa lấy được danh sách địa bàn từ e-GP.';
+    $('ward-hint').textContent = 'Danh mục địa bàn chưa tải được; vẫn soi được theo chủ đầu tư.';   // không in lỗi gốc của trình duyệt ("Failed to fetch")
     return;
   }
   fillDatalist('province-list', res.provinces);

@@ -34,6 +34,9 @@ thiện siêu đẹp", "cho thêm màu sắc thật đẹp nữa đi … trình 
 - Trên iPhone, danh sách gợi ý Chủ đầu tư ở trang ngắn chỉ hiện hai dòng vì trang không cuộn thêm được. Nay ô nhập luôn lên được đầu màn hình.
 - Tiến độ tra Kế hoạch theo từ khoá ghi nhầm là "Tra chủ đầu tư". Nay ghi đúng đang hỏi từ nào, lượt mấy.
 - Chữ trắng ở góc phải thanh tiêu đề nằm trên phần sáng nhất của dải màu nên khó đọc; nay có nền riêng.
+- Máy còn ít dữ liệu thì mới thấy: ở Tìm gói và Hồ sơ chủ đầu tư, hai khung xếp trên dưới dính liền nhau; trang Kế hoạch và Soi địa bàn in câu lỗi tiếng Anh của trình duyệt khi chưa nối được
+  e-GP; trang Gói lặp lại chỉ nhầm chỗ của Kho lịch sử. Nay các khung luôn cách nhau, câu báo bằng tiếng Việt, khung trống có nút đi tiếp. `tools/test/audit-khung.mjs` đo khoảng hở giữa mọi cặp
+  khung có thể đứng cạnh nhau, kể cả khi các dòng ở giữa đang ẩn; chạy trên CI cùng bài chụp mọi trang.
 
 ### Thay đổi cách dùng — cần biết
 

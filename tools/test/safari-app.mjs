@@ -1202,11 +1202,14 @@ numbered('TÍNH NĂNG 4.22.0 — tìm bằng câu thường, sao lưu Telegram v
         await s.open('forecast.html');
         await s.until(() => s.ui('return /Kho có/.test(D.getElementById("summary").textContent);'), 15000, 'đọc kho');
         const f = await s.ui('return { summary: D.getElementById("summary").textContent, cards: D.querySelectorAll(".forecast-card").length, empty: D.getElementById("list").textContent, note: D.getElementById("note").textContent, plans: !!D.querySelector(\'a[href="plans.html"]\'), tran: D.documentElement.scrollWidth - W.innerWidth };');
-        assert.match(f.summary, /Kho có [\d.]+ gói từ năm 2026 đến 2026\. Tìm thấy 0 nhóm gói lặp lại/);
+        assert.match(f.summary, /Kho có [\d.]+ gói trong năm 2026\. Tìm thấy 0 nhóm gói lặp lại\./);
         assert.equal(f.cards, 0);
-        assert.match(f.empty, /Kho mới có dữ liệu của một năm/);
+        assert.match(f.empty, /Chưa đủ dữ liệu để thấy gói lặp lại.*Kho mới có dữ liệu của một năm.*Mở Kho lịch sử/s);
         assert.match(f.note, /không phải kế hoạch của chủ đầu tư/);
         assert.deepEqual([f.plans, f.tran <= 1], [true, true]);
+        // Khung trống chỉ chỗ bấm tiếp: vào thẳng thẻ Kho lịch sử, không phải tự tìm trong bốn thẻ.
+        await s.ui('D.querySelector(\'#list a[href^="analytics.html"]\').click(); return true;');
+        await s.until(() => s.ui('return W.location.pathname.endsWith("/analytics.html") && D.querySelector(".tab.on")?.dataset.t === "history" && D.getElementById("p-history").getClientRects().length > 0;'), 20000, 'thẻ Kho lịch sử');
       });
       await step(`${name} · hồ sơ quyết định: thông tin gói, cạnh tranh theo lịch sử (ít mẫu thì không đưa trung vị), dán câu trả lời của AI → bảng đối chiếu có câu trích`, async () => {
         await s.open(`brief.html?key=${encodeURIComponent(key)}`);

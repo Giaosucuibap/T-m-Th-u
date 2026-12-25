@@ -72,17 +72,26 @@ test('chữ trên nền trong giao diện sáng: mọi cặp của cả mười 
 test('dải màu đầu trang: phần có câu dẫn chỉ chạy tới --p2; chữ và nút bên phải (trên --p3) có nền riêng nên vẫn đủ 4,5:1', () => {
   assert.match(theme, /--dai:linear-gradient\(90deg,var\(--p1\),var\(--p2\) max\(46%,min\(100%,700px\)\),var\(--p3\)\)/);
   assert.match(theme, /\.ws-lead\{[^}]*max-width:78ch/);
-  const chip = /--chip:rgba\(var\(--m-glow\),(\.\d+)\);--chip-2:rgba\(var\(--m-glow\),(\.\d+)\)/.exec(theme); assert.ok(chip, 'thiếu nền của chữ bên phải');
-  const light = /html\[data-mau="vang"\]\{--chip:rgba\(255,255,255,(\.\d+)\);--chip-2:rgba\(255,255,255,(\.\d+)\)\}/.exec(theme); assert.ok(light, 'gam vàng chữ nâu cần nền sáng');
+  const chip = /--tren-nen:rgba\(var\(--m-glow\),(\.\d+)\);--tren-nen-2:rgba\(var\(--m-glow\),(\.\d+)\)/.exec(theme); assert.ok(chip, 'thiếu nền của chữ bên phải');
+  const light = /html\[data-mau="vang"\]\{--tren-nen:rgba\(255,255,255,(\.\d+)\);--tren-nen-2:rgba\(255,255,255,(\.\d+)\)\}/.exec(theme); assert.ok(light, 'gam vàng chữ nâu cần nền sáng');
   for (const [gam, value] of Object.entries(palettes)) for (const i of [1, 2]) {
     const glow = value['m-glow'].split(',').map(Number);
     const ground = gam === 'vang' ? over([255, 255, 255], Number(light[i]), rgb(value.p3)) : over(glow, Number(chip[i]), rgb(value.p3));
     const got = contrast(rgb(value['p-on']), ground);
     assert.ok(got >= 4.5, `${gam}: chữ bên phải tiêu đề chỉ ${got.toFixed(2)}:1`);
   }
-  for (const target of ['.source-link', '.density-toggle']) assert.match(theme, new RegExp(`body\\.workspace>header \\${target}[^{]*\\{[^}]*background:var\\(--chip\\)`), target);
+  for (const target of ['.source-link', '.density-toggle']) assert.match(theme, new RegExp(`body\\.workspace>header \\${target}[^{]*\\{[^}]*background:var\\(--tren-nen\\)`), target);
   // --p3 chỉ mang biểu tượng (ô màu 28–40 px) nên cần 3:1.
   for (const [gam, value] of Object.entries(palettes)) assert.ok(contrast(rgb(value['p-on']), rgb(value.p3)) >= 3, `${gam}: biểu tượng trên --p3`);
+});
+
+test('cửa sổ nhỏ (popup): hai nút góc phải đọc được, và màu nền của chúng không trùng tên với màu sẵn có của trang', () => {
+  // 25/12/2026: nền nút mượn tên --chip, mà popup.html và workspace.css đã có --chip riêng (xanh nhạt) → chữ trắng trên nền nhạt, 1,16:1.
+  for (const file of ['popup.html', 'workspace.css', 'app.css']) assert.doesNotMatch(read(`GiaoSuCuiBap/${file}`), /--tren(?:-nen)?(?:-2)?\s*:/, `${file} định nghĩa lại màu của băng tiêu đề`);
+  const head = /body:has\(\.popup-launch\)>header\{[^}]*linear-gradient\(90deg,(#[0-9a-f]{6}),(#[0-9a-f]{6}) 60%,(#[0-9a-f]{6})\)/i.exec(theme); assert.ok(head, 'băng đầu popup');
+  assert.match(theme, /body:has\(\.popup-launch\)>header \.btn\.ghost\{background:var\(--tren-nen\);color:var\(--tren\)\}/);
+  const gam = /<html[^>]*data-mau="([a-z]+)"/.exec(read('GiaoSuCuiBap/popup.html'))[1], alpha = Number(/--tren-nen:rgba\(var\(--m-glow\),(\.\d+)\)/.exec(theme)[1]);
+  for (const c of head.slice(2)) { const got = contrast([255, 255, 255], over(palettes[gam]['m-glow'].split(',').map(Number), alpha, rgb(c))); assert.ok(got >= 4.5, `nút trên ${c}: ${got.toFixed(2)}:1`); }
 });
 
 test('ô số liệu bốn màu và nút cảnh báo, nút xoá: chữ trắng đạt 4,5:1 ở cả hai đầu dải màu', () => {

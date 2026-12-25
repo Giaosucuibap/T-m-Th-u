@@ -116,7 +116,9 @@ async function run() {
     <div><b>${esc(r.name)}</b> ${r.taxCode ? `<span class="code">${esc(r.taxCode)}</span>` : ''}
     <p class="muted small">${r.bids} lượt · ${r.wins} lần ghi là trúng · ${r.winRate}%${r.medianBid ? ` · giá bỏ trung vị ${Number(r.medianBid).toLocaleString('vi-VN')} đ (${r.priceSamples} mẫu)` : ''}</p></div>
     ${action}
-  </article>`; }).join('') || '<p class="muted">Chưa có dữ liệu tham dự trong kho. Hãy đọc BBMT / KQLCNT trước.</p>';
+  </article>`; }).join('') || (s.participations?.length
+    ? '<div class="empty-state"><h3>Không có nhà thầu nào khớp bộ lọc</h3><p>Xoá bớt chữ ở ba ô phía trên để xem rộng hơn.</p></div>'
+    : '<div class="empty-state"><h3>Chưa có dữ liệu nhà thầu dự</h3><p>Phần này đọc từ biên bản mở thầu và kết quả trúng thầu đã tải về máy. Chạy một lượt ở trang Mở thầu hoặc Trúng thầu trước.</p><a class="btn light" href="bidopen.html">Mở trang Mở thầu</a></div>');
 }
 
 $('list').addEventListener('click', (e) => { const b = e.target.closest('[data-watch-tax]'); if (b) addWatch(b.dataset.watchTax, b.dataset.watchName); });
