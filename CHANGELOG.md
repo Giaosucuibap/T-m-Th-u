@@ -43,6 +43,21 @@ thật hay cho mình").
 Mới chạy trong phòng thử: nhân Safari cỡ iPad và iPhone, Chromium, e-GP giả lập. Bốn cách hỏi còn chờ kết quả thật: tìm chữ trong tên gói ở bước đã có kết quả; lọc theo mã chủ đầu tư ở các bước trước đó;
 hỏi theo danh sách mã kế hoạch; hỏi đúng dấu. Cách nào e-GP không nhận thì phần mềm tự chuyển sang cách khác và ghi trong mục "Phần mềm đã hỏi e-GP những gì".
 
+### Kiểm thử
+
+- Đơn vị và tích hợp: 1.351 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); bốn múi giờ đạt; không bài nào gọi mạng. Mọi câu hỏi của bản này đều được cho chạy qua đúng cổng kiểm ở trang e-GP
+  (`page-hook.js`).
+- Safari đầu-cuối: 261/261 bước (45 kịch bản) ở cả hai lượt CI, có nâng cấp từ đúng tệp 4.27.0 đã phát hành và mười ba bản trước đó.
+- Chromium: trang tìm gói 19/19 bước; 28 trang, 5.232 khối chữ không khối nào dưới 4,5:1, không trang nào tràn ngang, không khung nào dính nhau.
+- e-GP giả lập chậm 1,5 giây mỗi câu và rớt 35% số lần: vẫn ra đủ 13 gói như lúc bình thường, mất 21 giây.
+
+**Kênh ổn định của bản Safari:** 4.28.0 · bản dựng `74deaa3a9ddb`.
+- Tệp phát hành: 5.117.519 byte, SHA-256 `02759282…0bc6a`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên tối 25/12/2026 (giờ Việt Nam), sau khi CI đạt trên `f00a015`: Linux, Windows, Chromium, Safari, app di động mỗi loại hai lượt; máy mô phỏng iPad một lượt (lượt kia GitHub không có máy Mac
+  nhận việc).
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.27.0 có sẵn dữ liệu, chép đè 4.28.0 rồi bấm nạp lại ở `chrome://extensions`: 9/9 bước đạt, kho gói, bộ săn, tiêu chí, cấu hình giữ nguyên, kết quả tìm
+  bằng bản cũ hiện lại được.
+
 ## [4.27.0] — 2026-12-25
 
 **Giao diện nhiều màu, iPad báo ngay khi có bản mới, dấu phẩy ở ô Từ khoá nghĩa là "hoặc"** (người dùng yêu cầu ngày 25/12/2026: "để thành bản hoàn
