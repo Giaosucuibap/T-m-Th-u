@@ -115,13 +115,13 @@ try {
       await closeEgp();
       await tab.go(page);
       const longest = await tab.settled(), opened = await egpTabs();
-      const look = () => tab.run(() => ({ nodes: document.querySelectorAll('*').length, pager: [...document.querySelectorAll('.list-pages')].map((el) => el.textContent.trim()).filter(Boolean)[0] || '', cards: document.querySelectorAll('.pk-card').length, more: document.querySelector('.pk-group button')?.textContent.trim() || '' }));
+      const look = () => tab.run(() => ({ nodes: document.querySelectorAll('*').length, pager: [...document.querySelectorAll('.list-pages')].map((el) => el.textContent.trim()).filter(Boolean)[0] || '', cards: document.querySelectorAll('.pk-card').length, said: document.getElementById('notes')?.innerText || '', more: document.querySelector('.pk-group button')?.textContent.trim() || '' }));
       let seen = await look();
       assert.equal(opened, 0, `${opened} tab e-GP tự mở khi chưa chọn gì`);
       assert.ok(longest <= LONGEST, `màn hình đứng ${longest} ms (cho phép ${LONGEST})`);
       if (key === 'discover') {
         // Danh sách gói (4.28.0) mở ra ở hai nhóm, mỗi nhóm vài thẻ; bấm "Xem cả" thì ra đủ, có chia trang và cũng không được đứng lâu.
-        assert.match(seen.more, /^Xem cả [\d.]+ gói$/); assert.ok(seen.cards <= 33, `dựng ${seen.cards} thẻ`); await tab.run(() => { window.__dai = 0; document.querySelector('.pk-group button').click(); }); await sleep(900);
+        assert.match(seen.said, /Kết quả này tìm bằng bản trước, chưa hỏi các gói đã có kết quả\.\s+Tìm lại cho đủ/, 'kết quả của bản cũ phải nói rõ là chưa đủ'); assert.match(seen.more, /^Xem cả [\d.]+ gói$/); assert.ok(seen.cards <= 33, `dựng ${seen.cards} thẻ`); await tab.run(() => { window.__dai = 0; document.querySelector('.pk-group button').click(); }); await sleep(900);
         seen = await look(); const after = await tab.run(() => Math.round(window.__dai)); assert.ok(after <= LONGEST, `bấm Xem cả thì màn hình đứng ${after} ms`);
       }
       assert.match(seen.pager, /^← TrướcTrang 1\/\d/, 'danh sách dài phải chia trang');

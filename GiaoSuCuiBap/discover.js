@@ -281,7 +281,8 @@ function render() {
   const extra = [];
   if (!running && preset?.none) extra.push({ tone: 'info', html: `Không thấy gói nào ${esc(preset.none)} có từ này. Bên dưới là mọi gói tìm được.` });
   if (goi && !running && FRESH.ids.size) extra.push({ tone: 'ok', html: `So với lần tìm ${esc(STAMP.format(new Date(FRESH.since)))}, có ${vn(FRESH.ids.size)} gói mới hoặc vừa đổi tình trạng, đánh dấu <span class="pill pk-new">Mới</span>.` });
-  if (goi && !running && c.results === false && !c.code && !c.notice && c.days !== undefined) extra.push({ tone: 'info', html: 'Lượt này chỉ hỏi gói chưa mở thầu. <button type="button" class="btn light sm" data-everything>Tìm cả gói đã mở thầu</button>' });
+  // Kết quả do bản trước 4.28.0 tìm (chưa có `results`) hiện lại sau khi cập nhật: thiếu hẳn nhóm đã có kết quả, không nói thì tưởng là không có.
+  if (goi && !running && c.results !== true && !c.code && !c.notice && c.days !== undefined) extra.push({ tone: 'info', html: `${c.results === false ? 'Lượt này chỉ hỏi gói chưa mở thầu.' : 'Kết quả này tìm bằng bản trước, chưa hỏi các gói đã có kết quả.'} <button type="button" class="btn light sm" data-everything>${c.results === false ? 'Tìm cả gói đã mở thầu' : 'Tìm lại cho đủ'}</button>` });
   // Các câu cùng loại gom vào một khung, để kết quả không bị đẩy xuống tận cuối màn hình.
   const notes = [...extra, ...notesFor(JOB, PROJECTS, goi ? PACKS : null)];
   $('notes').innerHTML = ['error', 'warn', 'ok', 'info'].map((tone) => { const same = notes.filter((note) => note.tone === tone); return same.length ? `<div class="notice ${tone}">${same.map((note) => `<p>${note.html}</p>`).join('')}</div>` : ''; }).join('');
