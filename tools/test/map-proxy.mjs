@@ -21,7 +21,11 @@ export function startMapProxy(map) {
     res.writeHead(502, { 'content-type': 'text/plain' });
     res.end('map-proxy: chỉ phục vụ CONNECT tới máy chủ giả lập');
   });
-  const sockets = new Set();
+  /* Theo dõi MỌI kết nối, kể cả kết nối bị từ chối và kết nối chưa gửi gì: close() phải đóng được hết. Trước 4.27.0 chỉ nhớ kết nối
+     tới tên miền có ánh xạ; trình duyệt còn giữ một kết nối bị từ chối là close() không bao giờ xong, bài máy mô phỏng iPad đạt
+     đủ mà vẫn thoát mã 13 ("unsettled top-level await", CI 25/12/2026). */
+  const sockets = new Set(), track = (s) => { sockets.add(s); s.on('close', () => sockets.delete(s)); };
+  server.on('connection', track);
   server.on('connect', (req, client, head) => {
     // Bắt lỗi TRƯỚC mọi nhánh: trình duyệt cắt ngang kết nối đang được trả 502 thì chỉ bỏ kết nối đó. Thiếu dòng này, cả bài
     // thử dừng với "read ECONNRESET" (CI 25/12/2026, kịch bản "GitHub không vào được").
@@ -31,6 +35,7 @@ export function startMapProxy(map) {
     if (!target) {
       refused.add(host.toLowerCase());
       client.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+      client.resume();   // bỏ phần trình duyệt gửi thêm, để còn thấy lúc nó đóng
       return;
     }
     const upstream = net.connect(target, '127.0.0.1', () => {
@@ -40,7 +45,8 @@ export function startMapProxy(map) {
       upstream.pipe(client); client.pipe(upstream);
     });
     upstream.on('error', () => upstream.destroy());
-    for (const s of [client, upstream]) { s.gscbHost = host.toLowerCase(); sockets.add(s); s.on('close', () => sockets.delete(s)); }
+    track(upstream);
+    client.gscbHost = upstream.gscbHost = host.toLowerCase();
   });
   /** Tên miền này "không vào được nữa": bỏ ánh xạ VÀ cắt các kết nối đang mở tới nó
    *  (trình duyệt hay giữ kết nối để dùng lại — không cắt thì yêu cầu sau vẫn lọt). */

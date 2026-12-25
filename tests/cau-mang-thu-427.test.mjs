@@ -3,6 +3,7 @@
  *
  *  25/12/2026, CI: kịch bản 38 của safari-app.mjs đạt hết rồi cả tiến trình dừng với "read ECONNRESET". Tên miền bị từ chối
  *  được trả 502 trên một kết nối không ai bắt lỗi; trình duyệt cắt ngang kết nối ấy là Node dừng vì lỗi không ai nhận.
+ *  Cùng ngày: bài máy mô phỏng iPad đạt đủ năm bước rồi thoát mã 13, vì close() chờ mãi một kết nối bị từ chối không ai đóng.
  * ========================================================================== */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,4 +34,22 @@ test('tên miền bị từ chối, trình duyệt cắt ngang: cầu mạng v�
     assert.match(answer, /^HTTP\/1\.1 200/, 'cầu mạng phải còn phục vụ được');
     ok.destroy();
   } finally { await proxy.close(); upstream.close(); }
+});
+
+test('đóng cầu mạng: không chờ trình duyệt, dù còn kết nối bị từ chối, kết nối đang mở hay kết nối chưa gửi gì', async () => {
+  const upstream = net.createServer((s) => { s.on('error', () => {}); s.pipe(s); });
+  await new Promise((r) => upstream.listen(0, '127.0.0.1', r));
+  const proxy = await startMapProxy({ 'muasamcong.mof.gov.vn': upstream.address().port });
+  const kept = [];
+  for (const host of ['khong-cho-phep.example', 'muasamcong.mof.gov.vn']) {
+    const quiet = await dial(proxy.port, host), noisy = await dial(proxy.port, host);
+    noisy.write('x'.repeat(200000));                    // gửi tiếp sau câu trả lời, không đọc, không đóng
+    kept.push(quiet, noisy);
+  }
+  kept.push(await new Promise((r) => { const s = net.connect(proxy.port, '127.0.0.1', () => r(s)); s.on('error', () => {}); }));
+  await settle(80);
+  const t = Date.now(), done = await Promise.race([proxy.close().then(() => true), settle(3000).then(() => false)]);
+  assert.equal(done, true, 'close() phải tự xong, không chờ phía trình duyệt đóng');
+  assert.ok(Date.now() - t < 1000, `đóng mất ${Date.now() - t} ms`);
+  for (const s of kept) s.destroy(); upstream.close();
 });
