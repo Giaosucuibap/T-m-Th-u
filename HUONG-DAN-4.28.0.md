@@ -38,6 +38,7 @@ Mới chạy thử **trong phòng thử**: nhân Safari cỡ iPad và iPhone, Ch
 | `kè dưới 20 tỷ`, `hồ chứa khoảng 15 tỷ` | Tìm kè, hồ chứa rồi lọc sẵn theo giá |
 | `hồ chứa 2024 đã có kết quả` | Lọc sẵn năm 2024 và gói đã có kết quả |
 | Dán nguyên tên gói từ văn bản, dán tin Zalo có mã IB… | Lấy đúng tên công trình hoặc đúng mã |
+| `hồ chứa, suối Đạ Hàm` (nhiều tên một lúc) | Mỗi tên được tìm riêng. Tên nào không có gì thì tự tìm các năm trước; vẫn không có thì ghi rõ tên đó |
 | Tên con suối của công trình đấu hai, ba năm trước | Trong 1 năm gần đây có quá ít thì tự tìm cả các năm trước |
 
 Gói thiếu một chữ so với điều anh gõ vẫn hiện, nhưng xếp sau và ghi rõ thiếu chữ nào.

@@ -293,11 +293,26 @@ export function resultTasks(job) {
  * Ít kết quả quá: có thể công trình đã duyệt từ mấy năm trước, có thể nhớ thừa hay nhớ sai một chữ. Hỏi lại ở MỌI năm. Cụm có tên riêng thì chỉ cần hỏi từng tên riêng:
  * mọi tên có "kè suối Đạ Hàm" đều có "Đạ Hàm", nên câu đó đã gồm luôn câu gốc.
  */
-export function moreTasks(job) {
-  const c = job.criteria, always = { ...c, dateRange: null, days: 0, since: 0 }, tasks = [], pieces = [...new Set(c.phrases.flatMap((phrase) => namePieces(phrase)))].slice(0, 3), older = c.days > 0;
-  if (older) for (const phrase of c.phrases) if (!namePieces(phrase).length) tasks.push(wordTask('plans', phrase, always, 'older'), ...resultsFor(phrase, job, always, 'older'));
+export function moreTasks(job, phrases = job.criteria.phrases) {
+  const c = job.criteria, always = { ...c, dateRange: null, days: 0, since: 0 }, tasks = [], pieces = [...new Set(phrases.flatMap((phrase) => namePieces(phrase)))].slice(0, 3), older = c.days > 0;
+  if (older) for (const phrase of phrases) if (!namePieces(phrase).length) tasks.push(wordTask('plans', phrase, always, 'older'), ...resultsFor(phrase, job, always, 'older'));
   for (const piece of pieces) tasks.push(...[wordTask('plans', piece, always, 'older'), wordTask('tenders', piece, always, 'older'), ...resultsFor(piece, job, always, 'older')].map((task) => ({ ...task, relaxed: true })));
   return { tasks, relaxed: pieces, older };
+}
+
+/**
+ * Tìm nhiều cụm một lúc thì xét TỪNG cụm: "hồ chứa" ra mười mấy gói không có nghĩa là "suối Đạ Hàm" đã tìm kỹ. Trả các cụm chưa câu hỏi nào của nó giữ lại được bản ghi có đúng cụm đó
+ * (`own` của từng bước). Một cụm thì khỏi xét: đã có mức chung.
+ */
+export const emptyPhrases = (job) => { const { phrases = [] } = job?.criteria || {}; return phrases.length < 2 ? [] : phrases.filter((phrase) => !(job.steps || []).some((row) => row.own > 0 && [row.phrase, row.wide, row.of].includes(phrase))); };
+/** Tìm xong rồi, cụm nào vẫn không có dòng nào đúng (đã tính cả phần tìm nới và tìm mọi năm). `rows`: danh sách gói hoặc danh sách dự án; cùng một danh sách thì chỉ tính một lần. */
+const missingOf = new WeakMap();
+export function phrasesMissing(job, rows) {
+  const had = rows && missingOf.get(rows); if (had?.job === job) return had.out;
+  const textsOf = (row) => (row.plans ? { project: [row.name, ...row.plans.map((plan) => plan.topic)].filter(Boolean), packages: [...row.plans.flatMap((plan) => plan.items.map((item) => item.name)), ...row.tenders.map((tender) => tender.name)] } : { project: [row.project].filter(Boolean), packages: [row.name] });
+  const out = emptyPhrases(job).filter((phrase) => !(rows || []).some((row) => !row.aside && relevanceOf({ ...textsOf(row), around: [row.location, row.investor].filter(Boolean) }, [phrase], wideOf([phrase])).tier > 1));
+  if (rows) missingOf.set(rows, { job, out });
+  return out;
 }
 
 /** Từ mà gói đã có kết quả của loại nào cũng có, dùng cho câu hỏi thử. */
@@ -670,7 +685,11 @@ export function nextTasks(job, data, now = Date.now()) {
   if (asking) { const wider = widerTasks(job); if (wider.length) return { phase, tasks: wider }; }
   const exact = projects.filter((project) => project.relevance.tier > 1).length;
   if (phase === 'words' && job.results) { const tasks = resultTasks(job); if (tasks.length) return { phase: 'results', tasks }; }
-  if (['words', 'results'].includes(phase) && job.results && exact < ENOUGH_PROJECTS) { const more = moreTasks(job); if (more.tasks.length) return { phase: 'more', ...more }; }
+  if (['words', 'results'].includes(phase) && job.results) {
+    // Cả lượt ít kết quả thì hỏi lại mọi cụm ở mọi năm; đủ rồi mà có cụm chưa ra gì thì chỉ hỏi lại cụm đó.
+    const thinAll = exact < ENOUGH_PROJECTS, lost = thinAll ? c.phrases : emptyPhrases(job), more = lost.length ? moreTasks(job, lost) : { tasks: [] };
+    if (more.tasks.length) return { phase: 'more', ...more, ...(thinAll ? {} : { older: false, olderFor: more.older ? lost : [] }) };
+  }
   // Tìm nới theo loại công trình. Có tên riêng mà đã thấy công trình nhớ đúng phần lớn thì thôi, khỏi kéo mọi "kè" của tỉnh vào.
   const recalled = projects.filter((project) => project.relevance.tier > 1 || project.relevance.share >= 0.6).length, thin = job.results ? recalled < (c.phrases.every(isNamed) ? 1 : ENOUGH_PROJECTS) : projects.length < ENOUGH_PROJECTS;
   if (asking && phase !== 'relaxed') {

@@ -105,6 +105,7 @@
   html[data-touch] .pk-more>summary{display:flex;align-items:center;min-height:46px;padding:0 16px}
   .pk-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;padding:2px 16px 16px}
   .pk-filters>div{min-width:0}
+  .pk-filters:has(.only-goi[hidden])>div{max-width:320px}
   .pk-filters label{display:block;margin:0 0 5px}
   .pk-filters input,.pk-filters select{width:100%;height:46px;margin:0}
   html[data-room="xs"] .pk-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -315,7 +316,8 @@
   html[data-room="xs"] .dc-chain li:not(:last-child)::after{right:50%;top:auto;bottom:-13px;transform:rotate(135deg)}
   .dc-try{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .dc-log{margin-top:14px}
-  .dc-log>div{max-width:none}
+  /* theme.css giữ đoạn chữ trong .help-more ở 84 ký tự; khung này chứa bảng và danh sách nên trải hết bề ngang. */
+  body.workspace main .help-more.dc-log>div{max-width:none}
   .dc-log p{margin:0 0 8px;max-width:96ch}
   .dc-log table{margin-top:8px}
   @media (prefers-reduced-motion:reduce){.dc-spin,.dc-steps li::before{animation:none}}

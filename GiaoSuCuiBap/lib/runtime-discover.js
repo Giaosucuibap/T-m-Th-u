@@ -11,7 +11,7 @@
  *  Từ 4.28.0 lượt tìm có cả gói đã có kết quả. Bản ghi kết quả không ghi địa bàn, nên máy dùng BẢNG MÃ CHỦ ĐẦU TƯ của tỉnh: lấy từ danh bạ đơn vị đã có
  *  (lib/runtime-directory.js) cộng với các chủ đầu tư vừa thấy trong chính lượt này; xong lượt thì ghi thêm vào danh bạ, nên càng dùng càng đủ.
  * ========================================================================== */
-import { readWords, readAsk, wideOf, phrasesText, sameProvince, codeIn, codeAnywhere, placeOfResult, ownerCode, OWNERS_PER_QUERY, nameKey, firstTasks, codeTasks, noticeTasks, nextTasks, buildProjects, countProjects, compactPlan, compactTender, storedTender, relevance, relevanceOf, planTexts, tenderTexts, judgeCodeReply, judgeSharp, uncovered, closeSteps, isPlanCode, STEP_LABEL } from './discover.js';
+import { readWords, readAsk, wideOf, phrasesText, sameProvince, codeIn, codeAnywhere, placeOfResult, ownerCode, OWNERS_PER_QUERY, nameKey, firstTasks, codeTasks, noticeTasks, nextTasks, buildProjects, countProjects, compactPlan, compactTender, storedTender, relevance, relevanceOf, planTexts, tenderTexts, judgeCodeReply, judgeSharp, emptyPhrases, uncovered, closeSteps, isPlanCode, STEP_LABEL } from './discover.js';
 import { normalizeKhlcntPlan, classifyPlansByCriteria, khlcntDateRange } from './khlcnt.js';
 import { normalizeCategory, isUnknownCategory, categoryField, categoryLabel } from './tender-categories.js';
 import { cleanText } from './core.js';
@@ -59,7 +59,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   /* Danh sách theo dõi lúc bắt đầu một lượt "Kiểm tra ngay". */
   let followed = { id: '', list: [] };
   const live = (job, id) => Boolean(job && job.id === id && job.status === 'RUNNING' && !job.cancelled);
-  const stepRow = (task) => ({ step: task.step, kind: task.kind || '', phrase: task.phrase || '', ...(task.of ? { of: task.of } : {}), ...(task.wide ? { wide: task.wide } : {}), ...(task.place ? { place: task.place } : {}), relaxed: Boolean(task.relaxed), codes: task.codes?.length || task.owners || 0, status: 'WAIT', got: 0, total: null, kept: 0, hits: 0, controlSeen: false, verdict: '', capped: false });
+  const stepRow = (task) => ({ step: task.step, kind: task.kind || '', phrase: task.phrase || '', ...(task.of ? { of: task.of } : {}), ...(task.wide ? { wide: task.wide } : {}), ...(task.place ? { place: task.place } : {}), relaxed: Boolean(task.relaxed), codes: task.codes?.length || task.owners || 0, status: 'WAIT', got: 0, total: null, kept: 0, own: 0, hits: 0, controlSeen: false, verdict: '', capped: false });
   const say = (job, qi) => { const task = job.queryBatch[qi], where = job.criteria.province ? ` ở ${job.criteria.province}` : ' trên cả nước';
     const what = task.step === 'plans' ? 'kế hoạch' : task.step === 'results' ? 'gói đã có kết quả' : 'gói mời thầu';
     if (task.step === 'follow') return task.owners ? `Đang xem các gói mới của ${task.owners} chủ đầu tư đang theo dõi…` : task.codes ? `Đang hỏi e-GP theo mã kế hoạch của ${task.codes.length} gói sắp mời…` : `Đang hỏi e-GP gói ${task.phrase}…`;
@@ -194,6 +194,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     if (plan.code) patch.criteria = { ...patch.criteria, code: plan.code };
     if (plan.relaxed) patch.criteria = { ...patch.criteria, relaxed: [...new Set([...(patch.criteria.relaxed || []), ...plan.relaxed])] };
     if (plan.older) patch.criteria = { ...patch.criteria, older: true };
+    if (plan.olderFor?.length) patch.criteria = { ...patch.criteria, olderFor: plan.olderFor };
     if (plan.linked) patch.linked = plan.linked;
     if (plan.tasks.length) { patch.queryBatch = [...patch.queryBatch, ...plan.tasks]; patch.steps = [...patch.steps, ...plan.tasks.map(stepRow)]; }
   }
@@ -257,6 +258,8 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
         if (next.dropped.some((lost) => lost.key === row.key)) next.dropped = next.dropped.filter((lost) => lost.key !== row.key); };
       // Bản ghi có đúng từ đang hỏi ở chỗ e-GP tìm không: tên kế hoạch và tên gói; ở thông báo mời thầu chỉ có tên gói. Địa chỉ, chủ đầu tư thì e-GP không tìm.
       const says = (row) => task.kind && relevance(task.mode === 'khlcnt' ? { project: [row.topic].filter(Boolean), packages: row.packages } : { packages: [row.name] }, [task.phrase]).tier > 0;
+      // Giữ lại vì ĐÚNG cụm của câu đang hỏi (không phải nhờ cụm khác). Chỉ cần khi tìm nhiều cụm một lúc.
+      const several = Boolean(task.phrase) && c.phrases.length > 1, ownWide = several ? wideOf([task.phrase]) : [], mine = (texts) => several && relevanceOf(texts, [task.phrase], ownWide).tier > 0;
       let names = null, learnt = null;
 
       if (task.mode === 'khlcnt') {
@@ -274,7 +277,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
             if (!fits) { drop(row, `Không có “${task.phrase}” đúng dấu, đúng từ`, false); continue; }
             if (!kept.has(plan.key)) { drop(row, 'Khác tỉnh hoặc ngoài khoảng thời gian', true); continue; }
             if (field && plan.fieldCodes.length && !plan.fieldCodes.includes(field)) { drop(row, `Kế hoạch không có gói ${categoryLabel(c.category)}`, true); continue; }
-            step.kept++; keep(next.plans, row);
+            step.kept++; if (mine(planTexts(row))) step.own++; keep(next.plans, row);
           }
         }
       } else {
@@ -308,7 +311,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
             if (c.provinces.length && row.provinceCodes.length && !row.provinceCodes.some((value) => c.provinces.includes(String(value)))) { drop(row, 'Khác tỉnh đã chọn', true); continue; }
             if (field && row.field && row.field !== field) { drop(row, `Không phải gói ${categoryLabel(c.category)}`, true); continue; }
           }
-          step.kept++; next.tenders = next.tenders.filter((had) => !(had.notifyNo === row.notifyNo && had.source === 'kho')); keep(next.tenders, row);
+          step.kept++; if (mine(tenderTexts(row))) step.own++; next.tenders = next.tenders.filter((had) => !(had.notifyNo === row.notifyNo && had.source === 'kho')); keep(next.tenders, row);
           if (row.step === 1 && row.closeDate && Date.parse(row.closeDate) > now()) open.push(raw);
         }
       }
@@ -415,8 +418,8 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   const tally = (counts) => (counts?.packages ? `${counts.packages.all} gói thầu: ${counts.packages.chua} chưa mở, ${counts.packages.da} đã mở${counts.packages.stages?.KNOWN ? `, ${counts.packages.stages.KNOWN} chưa rõ` : ''} · ${counts.projects || 0} dự án.` : `${counts?.projects || 0} dự án · ${counts?.plans || 0} kế hoạch · ${counts?.tenders || 0} gói mời thầu.`);
   /** "Có phải anh tìm…": ít kết quả đúng mà cụm có tên riêng thì so với những tên máy đã gặp (tên dự án, tên gói, tên chủ đầu tư). Chỉ gợi ý, không tự đổi. */
   async function hintsFor(job, data, counts) {
-    const { phrases = [], code, notice } = job.criteria;
-    if (code || notice || !phrases.some(isNamed) || (counts?.packages?.sure ?? counts?.projects ?? 0) >= 3) return [];
+    const { code, notice } = job.criteria, phrases = (counts?.packages?.sure ?? counts?.projects ?? 0) >= 3 ? emptyPhrases(job) : job.criteria.phrases || [];
+    if (code || notice || !phrases.some(isNamed)) return [];
     const { planNames, tenders } = await store.get({ planNames: {}, tenders: [] });
     const vocabulary = gatherNames([...Object.values(planNames || {}), ...(tenders || []).flatMap((t) => [t.bidName, t.projectName, t.investorName]), ...data.plans.flatMap((plan) => [plan.name, plan.project, plan.investor, plan.location]), ...data.tenders.flatMap((t) => [t.name, t.investor]), ...data.dropped.flatMap((row) => [row.name, row.project, row.investor])].filter(Boolean));
     return [...new Set(phrases.flatMap((phrase) => nearNames(phrase, vocabulary)))].slice(0, 4);

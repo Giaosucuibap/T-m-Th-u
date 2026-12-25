@@ -54,6 +54,19 @@ test('chỉ nhớ tên con suối, công trình đã đấu hơn hai năm trư�
   assert.deepEqual(steps(job).slice(0, 7), ['plans/quick', 'tenders/quick', 'results/extra/nation', 'plans/older', 'tenders/older', 'results/older/nation', 'projects']);
 });
 
+test('tìm hai cụm một lúc: cụm này ra nhiều không che mất cụm kia không ra gì; tìm riêng cụm đó ở mọi năm, vẫn không có thì nói rõ', async () => {
+  const notes = ({ job, projects, packs }) => view.notesFor(job, projects, packs).map((note) => note.html.replace(/<[^>]+>/g, '')), only = await run('hồ chứa');
+  const two = await run('hồ chứa, suối đạ hàm'), older = two.job.steps.filter((step) => step.kind === 'older');
+  assert.deepEqual([...new Set(older.map((step) => step.phrase))], ['đạ hàm'], 'chỉ hỏi lại cụm chưa ra gì'); assert.deepEqual([two.job.criteria.olderFor, two.job.criteria.older], [['suối đạ hàm'], undefined]);
+  assert.equal(two.packs.filter((pack) => /Đạ Hàm/.test(pack.name) && pack.stage === 'DONE').length, 3); assert.equal(p.countPackages(two.packs).all, p.countPackages(only.packs).all + 3);
+  assert.ok(notes(two).includes('Trong 1 năm gần đây không có gì mang “suối đạ hàm”, nên phần mềm tìm riêng cụm này trong mọi năm.')); assert.equal(notes(two).some((text) => /^Không có gói nào đúng/.test(text)), false);
+  // Vẫn không có: nói rõ cụm nào, một câu là đủ. Nhớ sai tên thì gợi ý tên gần giống dù cụm kia ra nhiều.
+  const none = await run('hồ chứa, krông pắk hạ'); assert.deepEqual(d.phrasesMissing(none.job, none.packs), ['krông pắk hạ']); assert.deepEqual(notes(none).filter((text) => /krông pắk hạ/.test(text)), ['Không có gói nào đúng “krông pắk hạ”, kể cả các năm trước.']);
+  assert.deepEqual(d.phrasesMissing(none.job, none.projects), ['krông pắk hạ'], 'ở cách xem dự án cũng vậy'); assert.deepEqual((await run('hồ chứa, hồ tân hoàn')).job.hints, ['hồ Tân Hòa']);
+  // Cụm nào cũng ra thì không hỏi thêm câu nào; một cụm thì không xét kiểu này.
+  const both = await run('hồ chứa, kè'); assert.equal(both.job.steps.some((step) => step.kind === 'older'), false); assert.equal(notes(both).some((text) => /không có gì mang|Không có gói nào đúng/.test(text)), false); assert.deepEqual(d.emptyPhrases(only.job), []);
+});
+
 test('nhớ thừa tên xã, nhớ sai dấu: vẫn ra, và gói đúng xã đứng trước', async () => {
   const { job, packs } = await run('kè suối Đa Hàm xã Đạ Tẻh');
   assert.deepEqual([job.criteria.phrases, job.criteria.locals], [['kè suối Đa Hàm'], ['xã Đạ Tẻh']]);
@@ -177,7 +190,7 @@ test('"Có phải anh tìm…": nhớ sai một chữ mà máy từng gặp tên
 test('mọi câu hỏi của bản này đều qua được cổng kiểm ở trang e-GP: cổng đó từ chối thì e-GP không bao giờ nhận được câu hỏi', async () => {
   const hook = fs.readFileSync(new URL('../GiaoSuCuiBap/page-hook.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n'), from = hook.indexOf('const PLAN_KEYS = new Set('), to = hook.indexOf('function validatedPlan('); assert.ok(from > 0 && to > from);
   const valid = new Function(`${hook.slice(from, to)}\nreturn validQuery;`)(), seen = new Set(), take = (h) => { for (const { query } of h.calls.dispatched) { seen.add(`${query.matchType || 'không từ khoá'} ${query.matchFields || ''}`); assert.equal(valid(query), true, JSON.stringify(query)); } };
-  for (const [words, more] of [['hồ chứa', {}], ['suối đạ hàm', {}], ['kè, đập, cống, trạm bơm', { codes: 2 }], ['hồ chứa', { codes: 2, owners: 2, accents: 2 }], ['hồ chứa', { awards: 2 }], ['Krông Pắk Hạ', {}], ['IB2600810001', {}], [past.plans[0].planNo, {}], ['hồ chứa', { start: { province: '' } }]]) take((await run(words, more)).h);
+  for (const [words, more] of [['hồ chứa', {}], ['suối đạ hàm', {}], ['kè, đập, cống, trạm bơm', { codes: 2 }], ['hồ chứa', { codes: 2, owners: 2, accents: 2 }], ['hồ chứa', { awards: 2 }], ['Krông Pắk Hạ', {}], ['hồ chứa, suối đạ hàm', {}], ['IB2600810001', {}], [past.plans[0].planNo, {}], ['hồ chứa', { start: { province: '' } }]]) take((await run(words, more)).h);
   // Danh sách theo dõi đủ loại, kể cả 60 mục: một câu theo chủ đầu tư, hoặc từng mã, hoặc theo mã kế hoạch.
   const many = Array.from({ length: 60 }, (_, i) => ({ ids: [i % 2 ? `TB:IB26${String(i).padStart(8, '0')}` : `KH:PL26${String(i).padStart(8, '0')}:0`], notifyNo: i % 2 ? `IB26${String(i).padStart(8, '0')}` : '', planNo: `PL26${String(i).padStart(8, '0')}`, name: 'Thi công kè', stage: i % 2 ? 'OPEN' : 'SOON', owner: `vnz${String(i).padStart(9, '0')}` }));
   for (const list of [safeFollows(many), safeFollows(many.map((row) => ({ ...row, owner: '' })))]) for (const { query } of [...followTasks(list), ...followRest(list, []).tasks]) assert.equal(valid(query), true, JSON.stringify(query).slice(0, 300));

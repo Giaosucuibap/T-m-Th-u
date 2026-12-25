@@ -4,7 +4,7 @@
  *  Nhận dữ liệu đã gom ở lib/discover.js, trả chuỗi HTML an toàn. Không đụng trình duyệt nên kiểm thử được từng thẻ.
  *  Mỗi DỰ ÁN là một thẻ: tên dự án → mạch bốn mốc (kế hoạch · mời thầu · đóng thầu · kết quả) → từng kế hoạch và các gói trong đó.
  * ========================================================================== */
-import { STAGE_LABEL, STAGE_ORDER, STEP_LABEL, phrasesText } from './discover.js';
+import { STAGE_LABEL, STAGE_ORDER, STEP_LABEL, phrasesText, phrasesMissing } from './discover.js';
 import { markHtml } from './text-match.js';
 import { formatMoney } from './core.js';
 import { moneyShort } from './nl-query.js';
@@ -143,6 +143,12 @@ export function notesFor(job, projects, packs = null) {
   else if (c.skipped?.length) out.push({ tone: 'warn', html: `Mỗi lượt tìm tối đa bốn cụm. Chưa tìm ${quoted(c.skipped)}.${running ? '' : again(c.skipped.length > 1 ? 'Tìm tiếp các cụm này' : `Tìm tiếp “${c.skipped[0]}”`, { words: c.skipped.join(', ') })}` });
   const listed = packs ? packs.filter((pack) => !pack.aside) : projects, noun = packs ? 'gói' : 'dự án', exact = listed.filter((row) => row.relevance.tier > 1).length, near = listed.length - exact;
   if (c.older && !running && listed.length) out.push({ tone: 'info', html: `Trong ${spanText(c.days)} có quá ít kết quả nên phần mềm tìm luôn cả các năm trước.` });
+  // Tìm nhiều cụm: cụm nào phải tìm riêng ở các năm trước, cụm nào vẫn không có gì, đều nói ra. Im lặng thì người dùng tưởng cụm đó đã tìm kỹ.
+  if (!running && !job.problem && !job.cancelled && listed.length) {
+    const none = phrasesMissing(job, packs || projects), found = (c.olderFor || []).filter((phrase) => !none.includes(phrase));
+    if (found.length) out.push({ tone: 'info', html: `Trong ${spanText(c.days)} không có gì mang ${quoted(found)}, nên phần mềm tìm riêng ${found.length > 1 ? 'các cụm này' : 'cụm này'} trong mọi năm.` });
+    if (none.length) out.push({ tone: 'info', html: `Không có ${noun} nào đúng ${quoted(none)}${c.older || c.olderFor?.length || !c.days ? ', kể cả các năm trước' : ''}.` });
+  }
   if (packs && !running) { const lost = listed.filter((pack) => pack.unknownPlace).length; if (lost) out.push({ tone: 'info', html: `Có ${vn(lost)} gói chưa rõ ở tỉnh nào: bản ghi kết quả trên e-GP không ghi địa bàn, máy lại chưa gặp chủ đầu tư đó. Các gói này xếp sau và có nhãn “Chưa rõ tỉnh”.` }); }
   if (c.relaxed?.length && near && !running) out.push({ tone: 'info', html: exact ? `Có ${vn(exact)} ${noun} đúng ${quoted(c.phrases)}. Thêm ${vn(near)} ${noun} gần đúng, tìm theo ${quoted(c.relaxed)}, xếp phía sau.` : `Không có ${noun} nào đúng ${quoted(c.phrases)}. Bên dưới là ${vn(near)} ${noun} gần đúng, tìm theo ${quoted(c.relaxed)}.` });
   if (!running) for (const row of job.uncovered || []) {
