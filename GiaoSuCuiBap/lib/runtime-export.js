@@ -8,7 +8,7 @@ import { DECISION_STATE_LABEL, normalizeDecisionState, statusOf, filterAndSort }
 import { createResultView, verifyExportKeys } from './result-view.js';
 import { categoryLabel, normalizeCategory } from './tender-categories.js';
 import { dedupeKhlcnt, isUnreadKhlcntPlan, planPriceFacts, buildKhlcntDetailUrl } from './khlcnt.js';
-import { buildProjects, filterProjects, sortProjects, STAGE_LABEL, TIER_LABEL, STEP_LABEL } from './discover.js';
+import { buildProjects, filterProjects, sortProjects, STAGE_LABEL, TIER_LABEL, STEP_LABEL, phrasesText } from './discover.js';
 import { compileQuery } from './text-match.js';
 
 const countValue=value=>value!==null&&value!==undefined&&value!==''&&typeof value!=='boolean'&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
@@ -708,7 +708,7 @@ async function exportDiscoverXlsx(view={}){
   const projects=sortProjects(filterProjects(buildProjects(data,c,Date.now()),{stage:view.stage||'',minPrice:Number(view.minPrice)||0,matches:text?compileQuery(text,{live:true}):null}),view.sort||'relevance');
   if(!projects.length)throw new Error('Chưa có dự án nào để xuất.');
   const rows=[],summary=[];
-  const fit=project=>project.relevance.tier===1?`Gần đúng (theo “${project.relevance.phrase}”)`:TIER_LABEL[project.relevance.tier]||'';
+  const fit=project=>project.relevance.tier===1?`Gần đúng (theo “${project.relevance.phrase}”)`:project.relevance.aside?`Có nhắc tới “${project.relevance.phrase}” trong tên`:TIER_LABEL[project.relevance.tier]||'';
   for(const project of projects){
     const base={project:project.named?project.name:'Chưa rõ tên dự án',fit:fit(project),investorName:project.investor,location:project.location};
     const tenderCells=t=>({stage:STAGE_LABEL[t.stage]||'',notifyNo:t.notifyNo,packagePrice:numOrNull(t.price),publicDate:t.publicDate,closeDate:t.closeDate,winner:t.winner||'',winningPrice:numOrNull(t.winningPrice),
@@ -737,7 +737,7 @@ async function exportDiscoverXlsx(view={}){
       {header:'Dự án',key:'project',width:52,emphasis:'bold'},{header:'Mức liên quan',key:'fit',width:28},{header:'Giai đoạn',key:'stage',width:26},{header:'Chủ đầu tư',key:'investorName',width:40},{header:'Địa điểm',key:'location',width:30},
       {header:'Số kế hoạch',key:'plans',type:'number',width:13},{header:'Số gói mời thầu',key:'tenders',type:'number',width:16},{header:'Tổng giá các gói theo kế hoạch',key:'total',type:'money',width:24},{header:'Gói lớn nhất',key:'maxPrice',type:'money',width:20},
       {header:'Tổng mức đầu tư',key:'investTotal',type:'money',width:20},{header:'Hạn nộp gần nhất',key:'closing',type:'datetime',width:22},{header:'Ngày gần nhất',key:'date',type:'datetime',width:22}],rows:summary}],
-    exportInfo:{scope:`${projects.length} dự án, ${rows.length} dòng gói thầu tìm theo ${c.code?`mã ${c.code}`:(c.phrases||[]).map(phrase=>`“${phrase}”`).join(' hoặc ')}${c.province?` ở ${c.province}`:' trên cả nước'}.`,
+    exportInfo:{scope:`${projects.length} dự án, ${rows.length} dòng gói thầu tìm theo ${c.notice||c.code?`mã ${c.notice||c.code}`:phrasesText(c)}${c.province?` ở ${c.province}`:' trên cả nước'}.`,
       coverage:job.partial||steps.length?`Lượt tìm chưa lấy hết: ${steps.join('; ')||job.problem||'e-GP trả thiếu trang'}. Không dùng số dòng làm tổng số trên e-GP.`:'Đã đi hết các bước tìm.',
       notes:['Trong kế hoạch có nhiều gói, e-GP không ghi giá của đúng từng gói ở danh sách: cột Giá gói thầu để trống cho tới khi gói có thông báo mời thầu.',
         ...(unsure?['e-GP chưa trả lời chắc chắn câu hỏi theo mã kế hoạch: dòng ghi “Chưa thấy thông báo mời thầu” KHÔNG có nghĩa là gói chưa mời thầu.']:[]),

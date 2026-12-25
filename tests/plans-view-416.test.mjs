@@ -13,6 +13,7 @@ import { TENDER_CATEGORIES, normalizeCategory, categoryLabel } from '../GiaoSuCu
 import { icon } from '../GiaoSuCuiBap/lib/icons.js';
 import { pageSize } from '../GiaoSuCuiBap/lib/device.js';
 import { pagedList } from '../GiaoSuCuiBap/lib/paged-list.js';
+import { attachKeywordNote } from '../GiaoSuCuiBap/lib/exclude-note.js';
 import { enterToSearch } from '../GiaoSuCuiBap/lib/enter-search.js';
 
 test('Approval order defeats late publication and puts undated plans after every dated plan', () => {
@@ -74,7 +75,7 @@ function harness({ more = () => ({ ok: true, total: 1 }) } = {}) {
   const context = vm.createContext({ document: { getElementById: node }, console, URLSearchParams,
     Date, Intl, location: { search: '' }, initInvestorInput() {}, readInvestorInput: () => ({ ok: true }),
     coverageText, hardFilterReason, safeSource, formatDate, formatMoney, icon, TENDER_CATEGORIES, normalizeCategory, categoryLabel,
-    dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, isUnreadKhlcntPlan, planPriceFacts, buildKhlcntDetailUrl, billionInput, billionText, validateCriteria, markHtml, intended, splitPhrases, wordsOf, moneyShort, pageSize, pagedList, enterToSearch,
+    dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, isUnreadKhlcntPlan, planPriceFacts, buildKhlcntDetailUrl, billionInput, billionText, validateCriteria, markHtml, intended, splitPhrases, wordsOf, moneyShort, pageSize, pagedList, attachKeywordNote, enterToSearch,
     createWardPicker: () => ({ load: async () => {}, clear() {}, read: () => ({ ward: '' }), set() {} }),
     setInterval: fn => { const id = ++nextTimer; intervals.set(id, fn); return id; }, clearInterval: id => intervals.delete(id),
     chrome: { runtime: { async sendMessage(message) {

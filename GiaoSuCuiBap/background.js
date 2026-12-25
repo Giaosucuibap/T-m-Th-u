@@ -307,7 +307,9 @@ async function resolveProvinceCodes(provinceText){
     if(found.length)codes.push(...found);
     else unknown.push(name);
   }
-  return {ok:unknown.length===0,names,codes:[...new Set(codes)],unknown};
+  // Tên hiện hành trên e-GP của từng tỉnh đã gõ ("lam dong" → "Tỉnh Lâm Đồng"), để màn hình ghi đúng tên.
+  const current=currentProvinceNames(areas),official=names.map(name=>current.find(value=>provinceCodesByName([{code:'1',name:value}],name).length)||name);
+  return {ok:unknown.length===0,names,codes:[...new Set(codes)],unknown,official};
 }
 
 function newRun(mode){return {foundKeys:[],id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,mode,status:'STARTING',startedAt:new Date().toISOString(),finishedAt:null,captured:0,newCount:0,updatedCount:0,matchedCount:0,message:'Đang mở Hệ thống mạng đấu thầu quốc gia...',tabId:null,queue:[],qi:0,pendingAlerts:[],pendingMatches:[]};}

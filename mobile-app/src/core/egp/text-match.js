@@ -38,7 +38,7 @@ export function plainKey(word) {
 
 /* Ranh giới giữa hai đoạn chữ khác nhau (tên gói | tên dự án): một cụm không được khớp vắt qua chỗ này. */
 const EDGE = Object.freeze({ a: '\u0000', p: '\u0000', at: -1, to: -1 });
-const WORD = /[\p{L}\p{M}]+|\p{N}+/gu;
+const WORD = /[\p{L}\p{M}]+|\p{N}+/gu, CAPITAL = /^\p{Lu}\p{M}*\p{Ll}/u;
 
 /* Tiếng Việt chỉ có vài nghìn âm tiết: mỗi âm tiết tính dạng so một lần rồi nhớ (lần gõ đầu trên kho 3.000 gói nhanh gấp nhiều lần). */
 const syllables = new Map();
@@ -55,7 +55,7 @@ export function wordsOf(text) {
   WORD.lastIndex = 0;
   for (let m = WORD.exec(source); m; m = WORD.exec(source)) {
     const raw = m[0], digits = raw.charCodeAt(0) < 58, [a, p] = digits ? [raw, raw] : keysOf(raw);
-    out.push({ a, p, at: m.index, to: m.index + raw.length });
+    out.push({ a, p, at: m.index, to: m.index + raw.length, cap: !digits && raw[0] !== raw[0].toLowerCase() && CAPITAL.test(raw) });
   }
   return out;
 }
@@ -73,6 +73,8 @@ function analysed(text) {
   seen.set(key, hit);
   return hit;
 }
+/** Các từ của một đoạn chữ, nhớ lại lần sau (wordsOf thì tính mới mỗi lần). Vị trí tính trên chuỗi NFC. */
+export const wordsIn = (text) => analysed(text).words;
 function sheetOf(text) {
   const parts = (Array.isArray(text) ? text : [text]).filter((part) => part !== null && part !== undefined && part !== '').map(analysed);
   if (parts.length === 1) return parts[0];
@@ -81,14 +83,24 @@ function sheetOf(text) {
 
 /* TỪ ĐỒNG ÂM KHÁC NGHĨA. Gõ ĐÚNG MỘT từ "hồ" là tìm hồ nước, không phải "hồ sơ" hay "Hồ Chí Minh". Muốn các cụm đó thì gõ cả cụm. */
 const NOT_THIS = new Map(Object.entries({
-  'hồ': ['hồ sơ', 'hồ chí minh'], 'cầu': ['yêu cầu', 'nhu cầu', 'toàn cầu', 'cầu thang', 'cầu lông', 'cầu truyền hình'],
+  'hồ': ['hồ sơ', 'hồ chí minh', 'hồ bơi', 'hồ cá'], 'đường': ['đường ống', 'đường dây', 'đường kính', 'đường điện', 'đường cáp', 'đường truyền'], 'cầu': ['yêu cầu', 'nhu cầu', 'toàn cầu', 'cầu thang', 'cầu lông', 'cầu truyền hình'],
   'kênh': ['kênh truyền hình', 'kênh thông tin', 'kênh phân phối'], 'đập': ['đập phá', 'đập bỏ', 'đập dỡ'], 'cống': ['cống hiến'], 'tràn': ['tràn dầu', 'tràn lan']
 }).map(([word, phrases]) => [plainKey(word), phrases.map((phrase) => {
   const words = wordsOf(phrase); return { words, back: words.findIndex((w) => w.a === accentKey(word)), word: accentKey(word) };
 })]));
+/* "HỒ" TRONG TÊN RIÊNG không phải hồ nước: xã Vân Hồ, xã Hồ Tràm, phường Tây Hồ, đường Hồ Xuân Hương, phố Hồ Tùng Mậu. Nhận ra nhờ chữ hoa và chữ đứng liền trước, nên tên
+   viết hoa toàn bộ hoặc không dấu thì không xét (thà hiện thừa). */
+const HO = accentKey('hồ'), AREA = new Set(['xã', 'phường', 'huyện', 'quận', 'thôn', 'trấn', 'ấp', 'bản', 'buôn', 'làng', 'phố'].map(accentKey)), STREET = new Set(['đường', 'phố'].map(accentKey)), LAKE_NEXT = new Set(['chứa', 'thủy', 'đập', 'điều', 'số'].map(accentKey));
+function properName(words, at) {
+  const word = words[at], before = words[at - 1], next = words[at + 1];
+  if (word.a !== HO || !word.cap || !before?.a || before.to + 1 !== word.at || /^\d/.test(before.p)) return false;
+  if (STREET.has(before.a) || AREA.has(before.a)) return Boolean(next?.cap) && !LAKE_NEXT.has(next.a);
+  return before.cap && AREA.has(words[at - 2]?.a);
+}
 /** `asked`: mọi từ người dùng đã gõ. Gõ đủ cả cụm ("hồ sơ") thì không còn là nhầm nghĩa. */
 function falseFriend(words, at, accented, asked) {
   const side = accented ? 'a' : 'p';
+  if (accented && asked.size < 2 && properName(words, at)) return true;
   return Boolean(NOT_THIS.get(words[at].p)?.some(({ words: phrase, back, word }) => (!accented || words[at].a === word) && at - back >= 0
     && !phrase.every((w) => asked.has(w.p))
     && phrase.every((w, i) => words[at - back + i]?.[side] === w[side])
@@ -117,6 +129,17 @@ function begins(have, want, exact) {
   const tone = TONE.test(want.a.slice(-1)) ? want.a.slice(-1) : '', base = tone ? want.a.slice(0, -1) : want.a;
   return have.a.startsWith(base) && (!tone || have.a.endsWith(tone));
 }
+/** Cụm có trong đoạn chữ không (không phải chữ đang gõ dở). Cùng luật với `places`, viết thẳng vì chạy nhiều nhất. */
+function found({ words, accented }, needle, exact, asked) {
+  const side = exact ? 'a' : 'p', n = needle.length, first = needle[0][side];
+  outer: for (let i = 0; i + n <= words.length; i++) {
+    if (words[i][side] !== first) continue;
+    for (let j = 1; j < n; j++) if (words[i + j][side] !== needle[j][side]) continue outer;
+    if (n === 1 && falseFriend(words, i, accented, asked)) continue;
+    return true;
+  }
+  return false;
+}
 function* places(sheet, needle, { exact, live, asked = NONE }) {
   const { words } = sheet, side = exact ? 'a' : 'p', n = needle.length;
   outer: for (let i = 0; i + n <= words.length; i++) {
@@ -132,6 +155,19 @@ function* places(sheet, needle, { exact, live, asked = NONE }) {
 
 const NONE = Object.freeze(new Set());
 const askedOf = (words) => new Set(words.map((w) => w.p));
+/* Một lượt gom dự án hỏi cùng vài cụm từ hàng chục nghìn lần: phần đọc cụm chỉ làm một lần. */
+const phrasesSeen = new Map();
+/** Cụm từ đã hiểu ("ke" → "kè") và tách từ. `exact`: có gõ dấu. */
+export function phraseOf(phrase) {
+  const key = String(phrase ?? ''); let hit = phrasesSeen.get(key);
+  if (!hit) {
+    const words = wordsOf(intended(key));
+    hit = Object.freeze({ words, exact: words.some((w) => w.a !== w.p), asked: askedOf(words) });
+    if (phrasesSeen.size >= 2000) phrasesSeen.clear();
+    phrasesSeen.set(key, hit);
+  }
+  return hit;
+}
 const QUOTES = /[“”„‟«»″]/g;
 /** Cắt một ô nhập thành các mẩu: "cụm trong ngoặc", -loại, và từng từ. Ngoặc kép cong của iPad cũng là ngoặc kép. */
 function pieces(query) {
@@ -174,10 +210,10 @@ const accentPhrase = (phrase) => wordsOf(phrase).map((w) => w.a).join(' ');
 
 /** Cụm từ (liền nhau, đúng thứ tự) có trong đoạn chữ không. */
 export function hasPhrase(text, phrase) {
-  const words = wordsOf(intended(phrase));
+  const { words, exact } = phraseOf(phrase);
   if (!words.length) return false;
   const sheet = sheetOf(text);
-  return !places(sheet, words, { exact: words.some((w) => w.a !== w.p) && sheet.accented, live: false }).next().done;
+  return found(sheet, words, exact && sheet.accented, NONE);
 }
 /** Cụm ĐẦU TIÊN trong danh sách loại trừ có mặt trong đoạn chữ; không có thì trả chuỗi rỗng. */
 export function excludedBy(text, exclude) {
@@ -199,13 +235,13 @@ export function missingWords(text, query) {
  * `share`: tỷ lệ từ tìm thấy (0…1).
  */
 export function matchLevel(text, phrase) {
-  const words = wordsOf(intended(phrase));
+  const { words, exact: typed, asked } = phraseOf(phrase);
   if (!words.length) return { level: 0, share: 0 };
-  const sheet = sheetOf(text), mode = { exact: words.some((w) => w.a !== w.p) && sheet.accented, live: false, asked: askedOf(words) };
-  if (!places(sheet, words, mode).next().done) return { level: 3, share: 1 };
+  const sheet = sheetOf(text), exact = typed && sheet.accented;
+  if (found(sheet, words, exact, asked)) return { level: 3, share: 1 };
   if (words.length === 1) return { level: 0, share: 0 };
-  const found = words.filter((word) => !places(sheet, [word], mode).next().done).length;
-  return { level: found === words.length ? 2 : found ? 1 : 0, share: found / words.length };
+  const seen = words.filter((word) => found(sheet, [word], exact, asked)).length;
+  return { level: seen === words.length ? 2 : seen ? 1 : 0, share: seen / words.length };
 }
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -213,9 +249,9 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ 
 export function markHtml(text, phrases) {
   const source = String(text ?? '').normalize('NFC'), sheet = analysed(source), spans = [];
   for (const phrase of [].concat(phrases || [])) {
-    const words = wordsOf(intended(phrase));
+    const { words, exact, asked } = phraseOf(phrase);
     if (!words.length) continue;
-    const mode = { exact: words.some((w) => w.a !== w.p) && sheet.accented, live: false, asked: askedOf(words) };
+    const mode = { exact: exact && sheet.accented, live: false, asked };
     let whole = false;
     for (const i of places(sheet, words, mode)) { whole = true; spans.push([sheet.words[i].at, sheet.words[i + words.length - 1].to]); }
     if (!whole && words.length > 1) for (const word of words) for (const i of places(sheet, [word], mode)) spans.push([sheet.words[i].at, sheet.words[i].to]);

@@ -7,10 +7,10 @@
  *  Tệp này chỉ lo ô nhập, nút bấm và nhịp cập nhật. Tìm ở nền (lib/runtime-discover.js), gom và xếp ở lib/discover.js, dựng thẻ ở
  *  lib/discover-view.js. Mở trang thì KHÔNG hỏi e-GP: chỉ hiện lại kết quả lượt trước, chờ người dùng bấm.
  * ========================================================================== */
-import { buildProjects, countProjects, filterProjects, sortProjects, MAX_PHRASES } from './lib/discover.js';
+import { buildProjects, countProjects, filterProjects, sortProjects, readWords, codeIn, MAX_PHRASES } from './lib/discover.js';
 import { projectCard, stageTiles, runStages, notesFor, scopeText, stepTable, droppedHtml } from './lib/discover-view.js';
 import { nearWords } from './lib/trade-words.js';
-import { splitPhrases, intended, wordsOf, compileQuery } from './lib/text-match.js';
+import { intended, wordsOf, compileQuery } from './lib/text-match.js';
 import { TENDER_CATEGORIES, normalizeCategory } from './lib/tender-categories.js';
 import { billionInput } from './lib/workspace.js';
 import { parseMoney } from './lib/core.js';
@@ -28,8 +28,8 @@ const show = (el, on) => { el.hidden = !on; el.classList.toggle('hidden', !on); 
 const SCOPE = 'gscb_discover_scope';
 /** Trang chủ trao từ gợi ý sang (dùng một lần, hết hạn sau 2 phút). */
 const HANDOFF = 'gscb_discover_handoff';
-/** Mã kế hoạch thì không cần chọn tỉnh. */
-const PLAN_CODE = /^PL\d{10}(-\d{2})?$/i;
+/** Mã kế hoạch, mã thông báo mời thầu thì không cần chọn tỉnh. */
+const isCode = (words) => { const { plan, notice } = codeIn(words); return Boolean(plan || notice); };
 const PRESETS = ['hồ chứa', 'đập', 'kè', 'kênh mương', 'trạm bơm', 'khoan phụt chống thấm', 'cống', 'đường giao thông'];
 const VIEW = { stage: '', sort: 'relevance', minPrice: 0, text: '' };
 
@@ -37,11 +37,14 @@ let JOB = null, DATA = null, PROJECTS = [], COUNTS = null;
 /** Dự án người dùng đã bấm xem mọi kế hoạch. */
 const EXPANDED = new Set();
 let revision = null, timer = 0, waits = 0, starting = false, refreshing = false, touched = false, restored = true;
+/** Người dùng bấm "Gói đang mời" ở trang chủ: lọc sẵn ô Đang mời thầu. */
+let onlyOpen = false;
 
 /* ------------------------------------------------------------------ ô nhập --- */
 $('category').innerHTML = TENDER_CATEGORIES.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
 const keyOf = (word) => wordsOf(intended(word)).map((w) => w.a).join(' ');
-const typed = () => splitPhrases($('words').value);
+/** Các cụm trong ô, đọc đúng như lúc tìm: quên dấu phẩy, có lời dẫn thì các nút từ mẫu vẫn sáng đúng. */
+const typed = () => { const { phrases, skipped } = readWords($('words').value); return [...phrases, ...skipped]; };
 function paintPicks() {
   const have = new Set(typed().map(keyOf));
   const chip = (word, on) => `<button type="button" class="chip" data-word="${esc(word)}" aria-pressed="${on}">${esc(word)}</button>`;
@@ -76,9 +79,9 @@ function say(text, tone = '') {
 }
 
 /* ------------------------------------------------------------------ bắt đầu, dừng --- */
-async function start(extra = {}) {
+async function start({ open = false } = {}) {
   if (starting || JOB?.status === 'RUNNING') return;
-  const payload = { words: $('words').value.trim(), province: $('province').value.trim(), category: normalizeCategory($('category').value), days: Number($('days').value) || 0, focusTab: false, ...extra };
+  const payload = { words: $('words').value.trim(), province: $('province').value.trim(), category: normalizeCategory($('category').value), days: Number($('days').value) || 0, focusTab: false };
   if (!payload.words) { say('Gõ ít nhất một từ gợi ý, hoặc bấm một từ mẫu ở trên.', 'warn'); $('words').focus(); return; }
   starting = true; $('go').disabled = true; say('');
   store.set(SCOPE, { province: payload.province, category: payload.category, days: payload.days });
@@ -90,8 +93,15 @@ async function start(extra = {}) {
     if (reply?.field && $(reply.field)) $(reply.field).focus();
     return;
   }
-  restored = false; revision = null; EXPANDED.clear(); Object.assign(VIEW, { stage: '', text: '' }); $('quick').value = '';
+  restored = false; revision = null; EXPANDED.clear(); onlyOpen = open; Object.assign(VIEW, { stage: open ? 'OPEN' : '', text: '' }); $('quick').value = '';
   await refresh();
+  // Hiểu ô nhập thế nào thì viết lại đúng như thế ("hồ chứa kè lâm đồng" → "hồ chứa, kè" ở Tỉnh Lâm Đồng). Người dùng đã kịp gõ tiếp thì để yên.
+  const asked = JOB?.id === reply.id ? JOB.criteria : null;
+  if (asked && $('words').value.trim() === payload.words && $('province').value.trim() === payload.province) {
+    $('words').value = asked.words;
+    if (asked.province && asked.province !== payload.province) { $('province').value = asked.province; store.set(SCOPE, { province: asked.province, category: payload.category, days: payload.days }); }
+    paintPicks();
+  }
   // Điện thoại, iPad: đưa phần tiến trình lên đầu màn hình để kết quả hiện ra ngay bên dưới, khỏi phải cuộn tìm.
   $('run').scrollIntoView?.({ block: TOUCH ? 'start' : 'nearest', behavior: 'instant' });
 }
@@ -111,7 +121,8 @@ async function refresh() {
       const first = revision === null;
       revision = state.revision; JOB = state.job; DATA = state.data;
       // Mở lại trang: điền lại đúng điều đã tìm, trừ khi người dùng đã kịp gõ gì đó.
-      if (first && restored && !touched && JOB) fill(JOB.criteria);
+      // Lượt trước tìm theo mã thì không có tỉnh: giữ tỉnh, loại gói đang nhớ.
+      if (first && restored && !touched && JOB) fill(isCode(JOB.criteria?.words) ? { words: JOB.criteria.words } : JOB.criteria);
       regroup();
     }
   } finally {
@@ -128,7 +139,7 @@ const minute = setInterval(() => { if (!document.hidden && PROJECTS.length && JO
 window.addEventListener('pagehide', () => { clearTimeout(timer); clearInterval(minute); });
 
 /* ------------------------------------------------------------------ hiện kết quả --- */
-const context = () => ({ words: JOB?.criteria?.code ? [] : [...(JOB?.criteria?.phrases || []), ...(JOB?.criteria?.relaxed || [])], kept: Boolean(JOB?.kept), now: Date.now() });
+const context = () => ({ words: [...(JOB?.criteria?.phrases || []), ...(JOB?.criteria?.wide || []), ...(JOB?.criteria?.relaxed || [])], kept: Boolean(JOB?.kept), now: Date.now() });
 const LIST = pagedList({ host: $('list'), nav: $('pages'), size: pageSize(20, 10), noun: 'dự án', row: (project) => projectCard(project, { ...context(), all: EXPANDED.has(project.id) }), empty: emptyHtml });
 
 function regroup() {
@@ -153,8 +164,10 @@ function render() {
   const at = JOB.finishedAt || JOB.startedAt, when = at ? new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(at)) : '';
   $('result-title').textContent = running ? `Đã thấy ${COUNTS.projects} dự án, đang tìm tiếp` : COUNTS.projects ? `${COUNTS.projects} dự án, ${COUNTS.plans} kế hoạch, ${COUNTS.tenders} gói mời thầu` : 'Không thấy dự án nào';
   $('result-sub').textContent = `${scopeText(JOB.criteria)}${JOB.criteria.former?.length ? ` (gồm cả hồ sơ cũ của ${JOB.criteria.former.join(', ')})` : ''}${running || !when ? '' : ` · ${restored ? 'kết quả lượt trước, ' : ''}${when}`}`;
-  $('notes').innerHTML = notesFor(JOB, PROJECTS).map((note) => `<div class="notice ${note.tone}">${note.html}</div>`).join('');
-  if (VIEW.stage && !COUNTS.stages[VIEW.stage]) VIEW.stage = '';
+  // Đang tìm thì giữ ô lọc dù chưa có dự án nào; xong mà vẫn không có thì bỏ lọc và nói rõ, không để màn hình trống.
+  const none = onlyOpen && !running && !COUNTS.stages.OPEN && PROJECTS.length > 0;
+  $('notes').innerHTML = [...(none ? [{ tone: 'info', html: 'Không thấy gói nào đang mời thầu có từ này. Bên dưới là mọi dự án tìm được, kể cả đã đóng thầu.' }] : []), ...notesFor(JOB, PROJECTS)].map((note) => `<div class="notice ${note.tone}">${note.html}</div>`).join('');
+  if (VIEW.stage && !COUNTS.stages[VIEW.stage] && !(running && onlyOpen)) VIEW.stage = '';
   $('stages').innerHTML = stageTiles(COUNTS, VIEW.stage);
   show($('tools'), PROJECTS.length > 0); show($('stages'), PROJECTS.length > 0);
   show($('stage-note'), Object.values(COUNTS.stages).reduce((sum, count) => sum + count, 0) > COUNTS.projects);
@@ -170,12 +183,12 @@ function render() {
 function emptyHtml() {
   if (!JOB || JOB.status === 'RUNNING') return '<div class="notice info">Đang chờ e-GP trả lời…</div>';
   if (PROJECTS.length) return `<div class="notice info">Không có dự án nào khớp bộ lọc đang chọn. <button type="button" class="btn light sm" data-clear>Bỏ lọc</button></div>`;
-  const c = JOB.criteria, tries = [];
-  if (!c.code && c.days) tries.push(['days', '0', 'Tìm mọi thời gian']);
-  if (!c.code && c.category) tries.push(['category', '', 'Tìm mọi loại gói']);
-  if (!c.code && c.province) tries.push(['province', '', 'Tìm cả nước']);
-  const near = c.code ? [] : nearWords(c.words, 4);
-  return `<div class="notice info"><b>e-GP không trả về gì khớp với ${esc(scopeText({ phrases: c.phrases, code: c.code, province: c.province, category: c.category, days: c.days }))}.</b> ${c.code ? 'Kiểm tra lại mã kế hoạch.' : 'Thử nới một chút:'}`
+  const c = JOB.criteria, code = c.code || c.notice, tries = [];
+  if (!code && c.days) tries.push(['days', '0', 'Tìm mọi thời gian']);
+  if (!code && c.category) tries.push(['category', '', 'Tìm mọi loại gói']);
+  if (!code && c.province) tries.push(['province', '', 'Tìm cả nước']);
+  const near = code ? [] : nearWords(c.words, 4);
+  return `<div class="notice info"><b>e-GP không trả về gì khớp với ${esc(scopeText(c))}.</b> ${code ? 'Kiểm tra lại mã đã gõ.' : 'Thử nới một chút:'}`
     + `<div class="dc-try">${tries.map(([field, value, label]) => `<button type="button" class="btn light sm" data-try="${field}" data-value="${value}">${label}</button>`).join('')}${near.map((word) => `<button type="button" class="btn light sm" data-try="words" data-value="${esc(word)}">Tìm “${esc(word)}”</button>`).join('')}</div></div>`;
 }
 $('list').addEventListener('click', (event) => {
@@ -190,7 +203,14 @@ $('list').addEventListener('click', (event) => {
   const again = event.target.closest?.('[data-try]');
   if (again) { $(again.dataset.try).value = again.dataset.value; paintPicks(); void start(); }
 });
-$('stages').addEventListener('click', (event) => { const tile = event.target.closest?.('[data-stage]'); if (!tile || tile.disabled) return; VIEW.stage = tile.dataset.stage; render(); $('stages').querySelector(`[data-stage="${VIEW.stage}"]`)?.focus({ preventScroll: true }); });
+/* Nút nằm trong các câu báo: đổi đúng những ô ghi trong nút rồi tìm lại. */
+$('notes').addEventListener('click', (event) => {
+  const button = event.target.closest?.('[data-set-words]');
+  if (!button || JOB?.status === 'RUNNING') return;
+  $('words').value = button.dataset.setWords; if (button.dataset.setProvince) $('province').value = button.dataset.setProvince;
+  paintPicks(); void start();
+});
+$('stages').addEventListener('click', (event) => { const tile = event.target.closest?.('[data-stage]'); if (!tile || tile.disabled) return; onlyOpen = false; VIEW.stage = tile.dataset.stage; render(); $('stages').querySelector(`[data-stage="${VIEW.stage}"]`)?.focus({ preventScroll: true }); });
 $('sort').addEventListener('change', () => { VIEW.sort = $('sort').value; render(); });
 let filterTimer = 0;
 $('quick').addEventListener('input', () => { clearTimeout(filterTimer); filterTimer = setTimeout(() => { VIEW.text = $('quick').value; render(); }, 180); });
@@ -213,6 +233,6 @@ else if (query) { touched = true; fill({ words: query.slice(0, 300) }); try { hi
 void send('RECONCILE_LOOKUPS').then(refresh).then(() => {
   if (!touched || JOB?.status === 'RUNNING') return;
   // Chưa biết tỉnh thì dừng lại cho người dùng chọn, không tự tìm cả nước.
-  if (handed?.run || (query && ($('province').value.trim() || PLAN_CODE.test(query.trim())))) void start();
+  if (handed?.run || (query && ($('province').value.trim() || isCode(query) || readWords(query, { places: true }).province))) void start({ open: Boolean(handed?.open) });
   else if (query) { say('Chọn tỉnh (hoặc để trống để tìm cả nước) rồi bấm Tìm dự án.', ''); $('province').focus(); }
 });

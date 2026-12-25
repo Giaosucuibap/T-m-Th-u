@@ -63,6 +63,7 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > **Cập nhật 25/12/2026 — bản 4.26.0.** Bản đang phát hành là **4.26.0**: thêm trang **Tìm theo từ gợi ý**.
 > - Gõ vài chữ như *hồ chứa, kè* và chọn tỉnh là ra từng **dự án**, kèm **kế hoạch lựa chọn nhà thầu** và **các gói thầu** của nó: gói nào đang mời,
 >   hạn nộp, giá, ai đã trúng. Vào từ ô đầu tiên của trang **Hôm nay** hoặc ô **Gợi ý** ở dải bên trái.
+> - Gõ "kênh mương" là tìm luôn "kênh" và "mương", "hồ chứa" là tìm luôn "hồ". Quên dấu phẩy, gõ lẫn tên tỉnh, dán mã IB… đều hiểu.
 > - Từ khoá tìm cả trong tên dự án và so đúng dấu; thấy được gói bị loại vì chữ nào. Trang Kế hoạch có ngay tổng giá, gói lớn nhất và ô **"Có gói từ … tỷ"**.
 > - Điểm phù hợp chấm theo nghề thủy lợi nên số gói đạt ngưỡng sẽ khác trước.
 > - **Cần sửa một chỗ:** ô "Không chứa từ" trong bộ săn, tiêu chí đã lưu mà viết liền nhiều cụm thì thêm dấu phẩy giữa các cụm.

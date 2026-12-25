@@ -14,7 +14,14 @@ ngay từ danh sách kế hoạch, chấm điểm theo nghề thủy lợi.
 - **Trang "Tìm theo từ gợi ý"** (`discover.html`, `lib/discover.js`, `lib/runtime-discover.js`, `lib/discover-view.js`). Tên công trình nằm ở
   kế hoạch, còn thông báo mời thầu hay chỉ ghi "Gói thầu số 4: Thi công xây dựng"; tìm "hồ chứa" trong thông báo mời thầu thì không bao giờ
   ra gói đó. Trang này hỏi cả hai nơi rồi nối bằng mã kế hoạch.
-  - Gõ vài từ hoặc bấm từ mẫu, chọn tỉnh. Dấu phẩy là "hoặc", tối đa bốn cụm; gõ không dấu cũng được; gõ thẳng mã PL… thì ra trọn kế hoạch đó.
+  - Gõ vài từ hoặc bấm từ mẫu, chọn tỉnh. Dấu phẩy là "hoặc", tối đa bốn cụm (gõ hơn thì nói rõ cụm nào chưa tìm); gõ không dấu cũng được; dán mã PL… hoặc IB… thì ra trọn dự án đó.
+  - **Cụm chỉ cả một loại công trình thì tìm luôn từ rộng hơn**: "kênh mương" gồm mọi kênh, mọi mương; "hồ chứa" gồm mọi hồ. Đo trên 3.958 tên dự án khác nhau rút từ các bài
+    của Báo Đấu thầu: 126 tên có kênh hoặc mương, chỉ 9 tên có đúng cụm "kênh mương"; 78 tên có hồ, chỉ 12 tên có "hồ chứa". Tìm đúng cụm là bỏ qua phần lớn. Màn hình ghi rõ
+    đã tìm kèm từ nào: “kênh mương” (cả “kênh”, “mương”). Cùng giai đoạn thì tên ghi đúng cụm đứng trước.
+  - **Công trình chính đứng trước, chỗ chỉ nhắc tới đứng sau.** Trong các tên thật có chữ "kênh", gần một nửa là "Đường dọc kênh…", "Cầu bắc qua kênh…". Những dự án đó vẫn có trong kết
+    quả nhưng xếp sau và ghi rõ *Có nhắc tới “kênh” trong tên*.
+  - **Gõ như nói cũng hiểu**: quên dấu phẩy ("hồ chứa kè"), có lời dẫn ("công trình kè"), gõ luôn tên tỉnh ("hồ chứa lâm đồng"), gõ tên tỉnh cũ (Đắk Nông thì tìm cả Lâm Đồng và nói rõ). Hiểu
+    thế nào thì ô nhập viết lại đúng như thế. Ô Tỉnh đang ghi tỉnh khác thì không tự đổi mà hỏi lại bằng một nút. "Kè sông Đồng Nai", "hồ Hòa Bình" là tên sông, tên hồ, không bị coi là tỉnh.
   - Mỗi dự án một thẻ: tên, chủ đầu tư, địa điểm, bốn mốc (kế hoạch, mời thầu, đóng thầu, kết quả), rồi từng kế hoạch với từng gói, giá, hạn
     nộp, ai trúng và giảm bao nhiêu.
   - Xếp theo mức liên quan: nguyên cụm trong tên dự án, trong tên gói, đủ chữ rải rác, gần đúng. Cùng mức thì gói đang mời, sát hạn đứng trước.
@@ -41,6 +48,10 @@ ngay từ danh sách kế hoạch, chấm điểm theo nghề thủy lợi.
 - **Điểm phù hợp xếp ngược.** Gói đèn chiếu sáng 70 điểm, gói tràn xả lũ hồ chứa 61, vì "công" trong "thi công" bị tính là "cống" và mọi từ nặng như nhau. Nay chấm theo
   từ nghề (`lib/trade-words.js`), biết tên dự án thì chấm cả tên dự án. Trên 15 gói thủy lợi thật, số gói đạt 70 điểm: 4 → 9, biết tên dự án thì 14. Bảng từ
   được viết sau khi đã nhìn các gói này nên con số chỉ để tham khảo.
+- **Ô từ khoá trang Kế hoạch lấy ví dụ "hồ chứa, kênh mương", mà gõ đúng như vậy thì ra 0 kế hoạch**, vì ô này đòi tên có đủ mọi chữ. Đã đổi ví dụ. Ở Kế hoạch, Tìm gói và Bộ săn, gõ nhiều cụm hoặc
+  gõ "kênh mương", "hồ chứa" thì có lời nhắc ngay dưới ô: đang đòi những chữ gì, muốn lấy cả thì làm thế nào, kèm đường sang trang mới.
+- "Hồ" không còn nhận "xã Vân Hồ", "xã Hồ Tràm", "đường Hồ Xuân Hương", "hồ bơi"; "đường" không nhận "đường ống", "đường dây".
+- Khung gập đang mở không tự đóng khi thẻ đổi chữ đếm ngược ("Còn 59 phút" sang "Còn 58 phút").
 - Trang chủ với kho 2.000 gói tổng hợp nhanh hơn khoảng 8 lần (113 → 15 ms): hàm đọc ngày nhớ các mốc đã đọc.
 - Vệt xám ở góc trên bên trái mọi trang.
 
@@ -49,7 +60,8 @@ ngay từ danh sách kế hoạch, chấm điểm theo nghề thủy lợi.
 - **Ô "Không chứa từ" cách nhau bằng dấu phẩy**: `nội thất, phần mềm`. Viết liền là một cụm. Tiêu chí và bộ săn lưu từ bản cũ mà viết liền nhiều cụm
   thì cần thêm dấu phẩy; phần mềm nhắc ngay dưới ô đó.
 - Từ khoá gõ có dấu thì so đúng dấu; gõ không dấu vẫn nhận mọi kiểu dấu. Riêng vài chục từ nghề gõ nhanh không dấu ("ke", "ho chua") được hiểu là từ nghề.
-- Trang chủ: nút chính là **Tìm dự án** (trang mới); nút **Gói đang mời** mở trang Tìm gói như trước. Loại gói mặc định là Xây lắp.
+- Trang chủ: nút chính là **Tìm dự án** (trang mới). Nút **Gói đang mời**: có gõ từ thì cũng sang trang mới, lọc sẵn gói đang mời; để trống thì mở trang Tìm gói với tỉnh và loại đã chọn.
+  Trước đó trong lúc viết bản này, gõ "hồ chứa, kè" rồi bấm nút đó là ra 0 gói. Loại gói mặc định là Xây lắp.
 - Cửa sổ bật lên: "Tìm theo từ gợi ý" là mục 1, các mục cũ lùi một số.
 - Điểm phù hợp của các gói đã lưu được chấm lại, nên số gói "đạt ngưỡng" sẽ khác hôm qua. Việc chấm lại không bắn thông báo nào.
 - Bộ săn: lượt chạy đầu tiên sau khi cập nhật có thể báo nhiều hơn mọi ngày, vì các kế hoạch, gói trước đây bị bỏ sót nay mới hiện ra.
@@ -63,11 +75,11 @@ mềm đối chiếu lại; lệch một lần là thôi dùng để loại kế
 
 ### Kiểm thử
 
-- 1.266 bài đơn vị và tích hợp; bảy tệp mới: `so-tu-khoa-426`, `cham-diem-426`, `tim-goi-y-426`, `giao-dien-goi-y-426`, `gia-danh-sach-426`, `doc-ngay-426` và khung
-  `nen-gia-426` chạy nguyên tầng nền với một e-GP giả biết lọc (`tools/test/mock-goi-y.mjs`). Phá mã có chủ ý 33 chỗ ở phần mới: bài kiểm
-  bắt được cả 33 (một chỗ lọt lúc đầu, đã viết thêm bài).
+- 1.283 bài đơn vị và tích hợp; tám tệp mới: `so-tu-khoa-426`, `cham-diem-426`, `tim-goi-y-426`, `go-tu-nhien-426`, `giao-dien-goi-y-426`, `gia-danh-sach-426`, `doc-ngay-426` và khung
+  `nen-gia-426` chạy nguyên tầng nền với một e-GP giả biết lọc (`tools/test/mock-goi-y.mjs`). Phá mã có chủ ý 67 chỗ ở phần mới: bài kiểm
+  bắt được cả 67 (sáu chỗ lọt lúc đầu, đã viết thêm bài).
 - `tools/test/tim-goi-y.mjs` (Chromium, chạy trên CI) và kịch bản Safari "TÌM THEO TỪ GỢI Ý" (iPad, iPhone, giao diện tối, mất mạng, bấm Dừng).
-- `tools/test/khong-treo.mjs` thêm trang mới với 1.500 kế hoạch cũ: đứng dài nhất 0,41 giây. Bài này bắt được một lỗi thật: dự án có hàng chục kế hoạch cùng
+- `tools/test/khong-treo.mjs` thêm trang mới với 1.500 kế hoạch cũ: đứng dài nhất 0,30 giây. Gom lại 2.000 kế hoạch trong lúc đang tìm (mỗi giây một lần): khoảng 0,3 giây xuống 0,03. Bài này bắt được một lỗi thật: dự án có hàng chục kế hoạch cùng
   tên thì thẻ dựng hơn 10.000 phần tử; nay mỗi thẻ hiện ba kế hoạch đáng xem nhất, bấm mới hiện phần còn lại.
 - Bài đầu-cuối Safari trên CI tách làm hai phần chạy song song (`--phan 1/2`): cả việc từ 48 còn 21 phút.
 - Trong lúc viết, một bài kiểm lỡ gọi e-GP thật vài lần để lấy danh sách tỉnh công khai (không kèm thông tin nào của người dùng). Đã chặn: khung kiểm thử nay báo hỏng nếu có bài nào gọi mạng.

@@ -23,17 +23,19 @@ const run = async (words, { data = small, codes = 1, accents = 1, start = {}, ..
   const job = await h.settled();
   return { h, job, projects: d.buildProjects(h.data, job.criteria) };
 };
+/** Một từ KHÔNG có từ rộng hơn, cho đúng bốn câu hỏi và sáu dự án: các bài về thứ tự bước, về lỗi giữa chừng dễ đếm. */
+const PLAIN = 'chứa';
 const names = (projects) => projects.map((project) => project.name);
 const asked = (h) => h.calls.dispatched.map((p) => `${p.mode} ${p.query.matchType || '-'} ${p.query.keyWord || '-'}`);
 
-test('gõ "hồ chứa" ở Lâm Đồng: ra đúng 6 dự án, gói tên chung chung vẫn nằm đúng kế hoạch của nó', async () => {
+test('gõ "hồ chứa" ở Lâm Đồng: ra mọi dự án hồ, kể cả tên chỉ ghi "hồ Cây Dầu"; gói tên chung chung vẫn nằm đúng kế hoạch của nó', async () => {
   const { h, job, projects } = await run('hồ chứa');
   assert.equal(job.status, 'SUCCESS', job.message);
-  assert.deepEqual(names(projects), ['Sửa chữa, nâng cấp hồ chứa nước Tân Hòa', 'Cải tạo hồ chứa nước Tân Rai và khu tưới', 'Sửa chữa hồ chứa nước Lộc Thắng',
-    'Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa', 'Sửa chữa, nâng cấp hồ chứa nước Tân Lệ', 'Sửa chữa hồ chứa nước Đắk Re và Đắk Toa']);
-  // Gói đang mời thầu đứng trước; hồ ở Đồng Nai, Quảng Ngãi không lọt vào; Bình Thuận cũ (mã tỉnh 721) có mặt.
-  assert.deepEqual(projects.map((p) => p.stage), ['OPEN', 'OPEN', 'SOON', 'SOON', 'WAIT', 'DONE']);
-  assert.ok(projects.every((p) => p.relevance.tier === 5));
+  assert.deepEqual(names(projects), ['Sửa chữa, nâng cấp hồ chứa nước Tân Hòa', 'Cải tạo hồ chứa nước Tân Rai và khu tưới', 'Thay thế cống lấy nước hồ Cây Dầu', 'Sửa chữa hồ chứa nước Lộc Thắng',
+    'Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa', 'Khoan phụt chống thấm đập hồ Phước Lợi', 'Sửa chữa, nâng cấp hồ chứa nước Tân Lệ', 'Sửa chữa hồ chứa nước Đắk Re và Đắk Toa']);
+  // Gói đang mời thầu đứng trước, cùng giai đoạn thì tên ghi đúng "hồ chứa" đứng trước; hồ ở Đồng Nai, Quảng Ngãi không lọt vào; Bình Thuận cũ (mã tỉnh 721) có mặt.
+  assert.deepEqual(projects.map((p) => p.stage), ['OPEN', 'OPEN', 'OPEN', 'SOON', 'SOON', 'SOON', 'WAIT', 'DONE']);
+  assert.ok(projects.every((p) => p.relevance.tier === 5)); assert.deepEqual(projects.map((p) => p.relevance.wide ? p.relevance.phrase : ''), ['', '', 'hồ', '', '', 'hồ', '', '']);
   // "Gói thầu số 04: Thi công xây dựng" không có chữ "hồ chứa" nào: chỉ nối được nhờ mã kế hoạch.
   const tanHoa = projects[0].plans[0];
   assert.deepEqual(tanHoa.items.map((item) => [item.name, item.tender?.notifyNo || '', item.work]), [['Gói thầu số 04: Thi công xây dựng', small.tenders[0].notifyNo, true],
@@ -43,7 +45,8 @@ test('gõ "hồ chứa" ở Lâm Đồng: ra đúng 6 dự án, gói tên chung 
   // Duyệt từ 700 ngày trước, ngoài 12 tháng: thấy qua tên gói, tên dự án hỏi thêm theo mã.
   assert.equal(projects[1].plans[0].how, 'linked');
   assert.equal(projects.at(-1).tenders[0].winner, 'Liên danh Xây lắp An Bình – Thủy lợi Miền Cao');
-  assert.deepEqual(asked(h).map((q) => q.split(' ').slice(0, 2).join(' ')), ['khlcnt all-0', 'tbmt all-0', 'khlcnt any-0', 'tbmt any-0'], 'bốn lượt hỏi là đủ');
+  assert.deepEqual(asked(h).slice(0, 4), ['khlcnt all-0 hồ chứa', 'khlcnt all-0 hồ', 'tbmt all-0 hồ chứa', 'tbmt all-0 hồ'], 'cụm rõ hỏi trước, từ rộng hỏi kèm');
+  assert.deepEqual(asked(h).slice(4).map((q) => q.split(' ').slice(0, 2).join(' ')), ['khlcnt any-0', 'tbmt any-0'], 'rồi hai câu theo mã kế hoạch, hết sáu lượt hỏi');
   const tinh = h.calls.dispatched[0].query.filters.find((f) => f.fieldName === 'locations.provCode').fieldValues;
   assert.deepEqual([...tinh].sort(), ['68', '703', '720', '721'], 'kèm mã cũ của Lâm Đồng, Đắk Nông, Bình Thuận');
 });
@@ -61,13 +64,13 @@ function withSiblings({ ageDays = 60 } = {}) {
 const siblings = (projects) => projects.find((project) => project.name === 'Hồ chứa nước Thử Nghiệm').plans[0].items.map((item) => item.tender?.notifyNo || '');
 
 test('thấy một gói rồi vẫn hỏi tiếp các gói cùng kế hoạch: gói anh em tên chung chung không bị ghi nhầm là "chưa thấy thông báo"', async () => {
-  const data = withSiblings(), { h, projects } = await run('hồ chứa', { data });
+  const data = withSiblings(), { h, projects } = await run(PLAIN, { data });
   assert.deepEqual(siblings(projects), ['IB2600777001', 'IB2600777002', ''], 'gói số 02 ghép được theo số hiệu gói dù tên thông báo viết hơi khác');
   assert.equal(h.calls.dispatched.length, 4, 'vẫn bốn lượt hỏi: thêm mã vào câu hỏi có sẵn, không thêm câu');
   // Kế hoạch duyệt đã lâu, chỉ thấy qua tên gói: các gói cùng mã kế hoạch cũng phải ra.
-  assert.deepEqual(siblings((await run('hồ chứa', { data: withSiblings({ ageDays: 900 }) })).projects), ['IB2600777001', 'IB2600777002', '']);
+  assert.deepEqual(siblings((await run(PLAIN, { data: withSiblings({ ageDays: 900 }) })).projects), ['IB2600777001', 'IB2600777002', '']);
   // e-GP không hiểu câu hỏi theo mã: đối chiếu qua danh sách gói của cả tỉnh, cũng phải ra.
-  assert.deepEqual(siblings((await run('hồ chứa', { data, codes: 2 })).projects), ['IB2600777001', 'IB2600777002', '']);
+  assert.deepEqual(siblings((await run(PLAIN, { data, codes: 2 })).projects), ['IB2600777001', 'IB2600777002', '']);
 });
 
 test('gói lấy tạm từ kho trên máy được hỏi lại e-GP: hết lượt không còn dòng nào là bản cũ', async () => {
@@ -90,7 +93,7 @@ test('số hiệu gói: chỉ lấy số đứng đầu tên, giữ cả chữ X
 });
 
 test('gói đang mời thầu vào kho kèm tên dự án, chấm điểm được; không tạo lượt quét, không báo động, không nhắn Telegram', async () => {
-  const { h } = await run('hồ chứa'), kho = h.state.tenders;
+  const { h } = await run(PLAIN), kho = h.state.tenders;
   assert.equal(kho.length, 3, 'chỉ gói còn hạn nộp');
   const goi = kho.find((t) => t.notifyNo === small.tenders[0].notifyNo);
   assert.equal(goi.projectName, 'Sửa chữa, nâng cấp hồ chứa nước Tân Hòa');
@@ -128,7 +131,7 @@ test('tìm hai từ một lúc: câu "kè" giữ cả hồ chứa cũng không b
   const { job, projects } = await run('hồ chứa, kè', { data: large });
   assert.equal(job.steps.find((step) => step.kind === 'sharp').verdict, 'ok');
   assert.equal(job.steps.some((step) => step.kind === 'spread'), false); assert.equal(job.status, 'SUCCESS');
-  assert.equal(projects.length, 8);
+  assert.equal(projects.length, 10, 'sáu dự án "hồ chứa", hai dự án chỉ ghi "hồ", hai dự án kè');
 });
 
 test('e-GP không hiểu câu hỏi có dấu: hỏi thêm các cụm hay gặp, nói rõ là chưa đọc hết, lần sau khỏi hỏi lại cách đó', async () => {
@@ -180,7 +183,7 @@ test('e-GP không hiểu câu hỏi theo danh sách mã: tự phát hiện, đ�
 });
 
 test('e-GP lặng lẽ bỏ qua bộ lọc mã, trả mọi thứ: chỉ nhận bản ghi mang đúng mã đã hỏi', async () => {
-  const { h, projects } = await run('hồ chứa', { codes: 3 });
+  const { h, projects } = await run(PLAIN, { codes: 3 });
   assert.equal(projects.length, 6);
   const codes = new Set(projects.flatMap((p) => p.plans.map((plan) => plan.planNo)));
   assert.ok(h.data.tenders.every((t) => codes.has(t.planNo)));
@@ -234,7 +237,7 @@ test('thiếu từ, sai tỉnh, sai loại gói: từ chối bằng lời, khôn
 
 test('bấm Dừng giữa chừng: giữ phần đã có, không hỏi thêm e-GP, bấm tìm lại được ngay', async () => {
   const h = await background({ search: (query) => small.search(query), hold: (payload, index) => index === 2 });
-  await h.send('DISCOVER_START', { words: 'hồ chứa', province: 'Lâm Đồng', category: 'XL', days: 365 });
+  await h.send('DISCOVER_START', { words: PLAIN, province: 'Lâm Đồng', category: 'XL', days: 365 });
   await h.wait(() => h.calls.dispatched.length === 3, 'tới bước ba');
   const stopped = await h.send('CANCEL_DISCOVER');
   assert.match(stopped.message, /Đã dừng: tìm theo từ gợi ý/);
@@ -250,16 +253,16 @@ test('bấm Dừng giữa chừng: giữ phần đã có, không hỏi thêm e-G
 });
 
 test('việc phụ hỏng thì bỏ qua và làm tiếp; việc chính hỏng thì giữ phần đã có và nói lý do', async () => {
-  const links = await run('hồ chứa', { fail: (payload) => (payload.query.matchType === 'any-0' && payload.mode === 'tbmt' ? 'e-GP trả mã 400.' : '') });
+  const links = await run(PLAIN, { fail: (payload) => (payload.query.matchType === 'any-0' && payload.mode === 'tbmt' ? 'e-GP trả mã 400.' : '') });
   assert.equal(links.job.status, 'PARTIAL');
   assert.deepEqual(links.job.steps.map((step) => [step.step, step.status, step.verdict]), [['plans', 'OK', ''], ['tenders', 'OK', ''], ['projects', 'OK', ''], ['links', 'FAIL', 'doubt'], ['area', 'OK', '']]);
   assert.equal(links.projects.length, 6); assert.equal(links.h.state.discoverMemo?.broken, undefined, 'một lần hỏng chưa đủ để kết luận e-GP không hiểu');
   const sharp = await run('kè', { data: large, fail: (payload) => (payload.query.matchType === 'all-1' ? 'e-GP trả mã 500.' : '') });
   assert.equal(sharp.projects.length, 2, 'hỏi có dấu bị lỗi thì vẫn còn các cụm hay gặp');
-  const main = await run('hồ chứa', { fail: (payload, index) => (index === 1 ? 'Mất kết nối tới e-GP.' : '') });
+  const main = await run(PLAIN, { fail: (payload, index) => (index === 1 ? 'Mất kết nối tới e-GP.' : '') });
   assert.equal(main.job.status, 'PARTIAL'); assert.equal(main.job.problem, 'Mất kết nối tới e-GP.'); assert.equal(main.projects.length, 5);
   assert.deepEqual(main.job.steps.map((step) => step.status), ['OK', 'FAIL']);
-  const first = await run('hồ chứa', { fail: () => 'Trang e-GP không mở được.' });
+  const first = await run(PLAIN, { fail: () => 'Trang e-GP không mở được.' });
   assert.equal(first.job.status, 'ERROR'); assert.equal(first.job.message, 'Trang e-GP không mở được.', 'chưa có gì thì là lỗi, không phải "không có kết quả"');
   assert.equal(first.h.calls.dispatched.length, 1);
 });
@@ -276,35 +279,35 @@ test('e-GP báo LỖI với câu hỏi có dấu: bỏ mọi câu cùng kiểu, 
 
 test('e-GP báo LỖI với câu hỏi theo danh sách mã: chuyển ngay sang đối chiếu cả tỉnh, hỏi đích danh từng mã; hai lượt liền như vậy thì đi thẳng cách đó', async () => {
   const fail = (payload) => (payload.query.matchType === 'any-0' ? 'e-GP trả mã lỗi 500.' : '');
-  const { h, job, projects } = await run('hồ chứa', { fail });
+  const { h, job, projects } = await run(PLAIN, { fail });
   assert.equal(job.problem, ''); assert.equal(h.calls.dispatched.filter((p) => p.query.matchType === 'any-0').length, 1, 'câu tên dự án lỗi thì không hỏi câu nối gói cùng kiểu nữa');
   assert.deepEqual(names(projects), ['Sửa chữa, nâng cấp hồ chứa nước Tân Hòa', 'Cải tạo hồ chứa nước Tân Rai và khu tưới', 'Sửa chữa hồ chứa nước Lộc Thắng', 'Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa', 'Sửa chữa, nâng cấp hồ chứa nước Tân Lệ', 'Sửa chữa hồ chứa nước Đắk Re và Đắk Toa']);
   assert.ok(projects[0].plans[0].items[0].tender, 'gói tên chung chung vẫn nối được qua danh sách gói của cả tỉnh'); assert.equal(h.state.discoverMemo.broken, undefined);
   for (const [turn, count] of [['lượt hai: thử lại một câu, lại lỗi', 1], ['lượt ba: đã nhớ, không hỏi kiểu đó nữa', 0]]) {
-    const asked = h.calls.dispatched.length; await h.send('DISCOVER_START', { words: 'hồ chứa', province: 'Lâm Đồng', category: 'XL', days: 365 }); const again = await h.settled();
+    const asked = h.calls.dispatched.length; await h.send('DISCOVER_START', { words: PLAIN, province: 'Lâm Đồng', category: 'XL', days: 365 }); const again = await h.settled();
     assert.equal(h.calls.dispatched.slice(asked).filter((p) => p.query.matchType === 'any-0').length, count, turn); assert.equal(h.state.discoverMemo.broken, true); assert.deepEqual(names(d.buildProjects(h.data, again.criteria)), names(projects), `${turn}: vẫn đủ tên dự án`);
   }
 });
 
 test('e-GP báo lỗi MỌI câu phụ: hai lỗi liền thì dừng, giữ phần đã có và không ghi nhớ nhầm', async () => {
-  const { h, job, projects } = await run('hồ chứa', { fail: (payload, index) => (index >= 2 ? 'Mất mạng.' : '') });
+  const { h, job, projects } = await run(PLAIN, { fail: (payload, index) => (index >= 2 ? 'Mất mạng.' : '') });
   assert.equal(job.status, 'PARTIAL'); assert.match(job.problem, /Mất mạng/); assert.ok(projects.length >= 5); assert.equal(h.calls.dispatched.length, 4);
   assert.equal(h.state.discoverMemo?.broken || false, false, 'mất mạng không phải bằng chứng là e-GP không nhận kiểu hỏi');
 });
 
 test('một câu e-GP trả chưa trọn: vẫn làm tiếp các câu sau nhưng ghi rõ là thiếu; hai câu liền chưa trọn thì dừng', async () => {
-  const once = await run('hồ chứa', { lose: (payload, index) => index === 0 });
+  const once = await run(PLAIN, { lose: (payload, index) => index === 0 });
   assert.equal(once.job.status, 'PARTIAL'); assert.deepEqual([once.job.steps[0].status, once.job.steps[0].why], ['PART', 'e-GP chưa cung cấp đủ tổng số trang/bản ghi để xác nhận hoàn tất.']);
   assert.equal(once.h.calls.dispatched.length, 4, 'các câu sau vẫn được hỏi'); assert.equal(once.projects.length, 6); assert.equal(once.job.problem, '');
   assert.match(notesFor(once.job, once.projects).map((note) => note.html).join(' '), /e-GP trả lời thiếu nên danh sách có thể chưa đủ/);
-  const odd = await run('hồ chứa', { lose: (payload, index) => index === 1 && 'schema' }); assert.deepEqual([odd.job.status, odd.job.steps[1].status, odd.job.steps[1].why], ['PARTIAL', 'PART', 'Có bản ghi e-GP sai cấu trúc.']);
-  const twice = await run('hồ chứa', { lose: () => true });
+  const odd = await run(PLAIN, { lose: (payload, index) => index === 1 && 'schema' }); assert.deepEqual([odd.job.status, odd.job.steps[1].status, odd.job.steps[1].why], ['PARTIAL', 'PART', 'Có bản ghi e-GP sai cấu trúc.']);
+  const twice = await run(PLAIN, { lose: () => true });
   assert.equal(twice.job.status, 'PARTIAL'); assert.equal(twice.h.calls.dispatched.length, 2, 'hai câu liền chưa trọn là mạng hoặc e-GP có vấn đề'); assert.match(twice.job.problem, /Tổng số trên e-GP đổi/); assert.ok(twice.projects.length >= 5, 'phần đã nhận vẫn dùng được');
 });
 
 test('e-GP im lặng quá hạn: hẹn giờ canh lượt tự chốt, giữ phần đã nhận', async () => {
   const h = await background({ search: (query) => small.search(query), hold: (payload, index) => index === 1 });
-  await h.send('DISCOVER_START', { words: 'hồ chứa', province: 'Lâm Đồng', category: 'XL', days: 365 });
+  await h.send('DISCOVER_START', { words: PLAIN, province: 'Lâm Đồng', category: 'XL', days: 365 });
   await h.wait(() => h.calls.dispatched.length === 2);
   const alarm = [...h.alarms.keys()].find((name) => name === `gscb-timeout:${h.job.id}`);
   assert.ok(alarm, 'lượt đang chạy luôn có hẹn giờ canh');
@@ -314,7 +317,7 @@ test('e-GP im lặng quá hạn: hẹn giờ canh lượt tự chốt, giữ ph�
 
 test('e-GP không trả lời, tự chạy lại một lần mà tab đã mất: lượt vẫn được chốt đúng sổ, giữ phần đã có, nói rõ vì sao', async () => {
   const h = await background({ search: (query) => small.search(query, { codes: 1, accents: 1 }), hold: (payload, index) => index === 1 });
-  await h.send('DISCOVER_START', { words: 'hồ chứa', province: 'Lâm Đồng', category: 'XL', days: 365 });
+  await h.send('DISCOVER_START', { words: PLAIN, province: 'Lâm Đồng', category: 'XL', days: 365 });
   await h.wait(() => h.calls.dispatched.length === 2 && h.job.qi === 1, 'bước hai đang chờ e-GP'); const { id } = h.job; h.tabs.clear();
   const url = 'https://muasamcong.mpi.gov.vn/web/guest/contractor-selection', reply = await h.send('KQLCNT_DONE', { planId: id, mode: 'tbmt', queryIndex: 1, ok: false, message: 'e-GP không trả lời.', trace: { stage: 'response', attempt: 1, pages: 0 } }, 77, url);
   assert.equal(reply.retrying, true, JSON.stringify(reply)); const job = await h.settled();
@@ -323,7 +326,7 @@ test('e-GP không trả lời, tự chạy lại một lần mà tab đã mất:
 
 test('phần nền bị trình duyệt tắt giữa hai bước: tín hiệu "xong" tới sau vẫn đi tiếp, không đếm trùng', async () => {
   const h = await background({ search: (query) => small.search(query), hold: (payload, index) => index === 1 });
-  await h.send('DISCOVER_START', { words: 'hồ chứa', province: 'Lâm Đồng', category: 'XL', days: 365 });
+  await h.send('DISCOVER_START', { words: PLAIN, province: 'Lâm Đồng', category: 'XL', days: 365 });
   await h.wait(() => h.calls.dispatched.length === 2);
   const p = h.calls.dispatched[1], base = { planId: p.id, mode: p.mode, queryIndex: p.queryIndex, totalElements: 1, totalPages: 1 }, records = small.search(p.query);
   await h.send('KQLCNT_RESULTS', { ...base, pageIndex: 0, records }, 77);
@@ -372,17 +375,17 @@ async function exported(state, view = {}) {
   return output[0];
 }
 test('xuất Excel: đúng những gì đang hiện, giá chưa biết thì để trống và nói rõ', async () => {
-  const { h, job } = await run('hồ chứa'), { filename, spec } = await exported(h.state, { stage: 'OPEN' }), [detail, total] = spec.sheets;
+  const { h, job } = await run(PLAIN), { filename, spec } = await exported(h.state, { stage: 'OPEN' }), [detail, total] = spec.sheets;
   assert.match(filename, /^GiaoSuCuiBap\/Tim-theo-tu-/);
   assert.equal(total.rows.length, 2, 'chỉ hai dự án đang mời thầu như bộ lọc trên màn hình');
   assert.deepEqual(detail.rows.slice(0, 3).map((row) => [row.packageName, row.packagePrice, row.stage]), [['Gói thầu số 04: Thi công xây dựng', 38_400_000_000, 'Đang mời thầu'], ['Gói thầu số 05: Tư vấn giám sát thi công xây dựng', 920_000_000, 'Đang mời thầu'], ['Gói thầu số 06: Bảo hiểm công trình', null, 'Chưa thấy thông báo mời thầu']]);
-  assert.match(spec.exportInfo.scope, /2 dự án, 4 dòng gói thầu tìm theo “hồ chứa” ở Lâm Đồng/); assert.match(spec.exportInfo.coverage, /Đã đi hết/);
+  assert.match(spec.exportInfo.scope, /2 dự án, 4 dòng gói thầu tìm theo “chứa” ở Tỉnh Lâm Đồng/); assert.match(spec.exportInfo.coverage, /Đã đi hết/);
   await assert.rejects(exported(h.state, { text: 'không có dự án này' }), /Chưa có dự án nào/);
   assert.equal(job.status, 'SUCCESS');
   // Câu không dấu đọc dở (700 kế hoạch lẫn) nhưng câu đúng dấu đã lấy đủ: không được ghi là thiếu. e-GP không hiểu dấu thì phải ghi.
   const full = await run('kè', { data: large }); assert.ok(full.job.steps.some((step) => step.capped)); assert.equal((await exported(full.h.state)).spec.exportInfo.coverage, 'Đã đi hết các bước tìm.');
   const short = await run('kè', { data: large, accents: 2 }); assert.match((await exported(short.h.state)).spec.exportInfo.coverage, /^Lượt tìm chưa lấy hết: Kế hoạch, dự án có từ này “kè”/);
-  const lost = await run('hồ chứa', { start: { province: '' }, fail: (payload) => (payload.query.matchType === 'any-0' ? 'e-GP trả mã 500.' : '') }); assert.ok((await exported(lost.h.state)).spec.exportInfo.notes.some((note) => /KHÔNG có nghĩa là gói chưa mời thầu/.test(note)), 'tìm cả nước, e-GP không nhận câu hỏi theo mã');
+  const lost = await run(PLAIN, { start: { province: '' }, fail: (payload) => (payload.query.matchType === 'any-0' ? 'e-GP trả mã 500.' : '') }); assert.ok((await exported(lost.h.state)).spec.exportInfo.notes.some((note) => /KHÔNG có nghĩa là gói chưa mời thầu/.test(note)), 'tìm cả nước, e-GP không nhận câu hỏi theo mã');
 });
 
 /* ------------------------------------------------------------------ phần tính toán thuần --- */
@@ -425,7 +428,7 @@ test('lọc và xếp ngay trên màn hình: dự án chưa rõ giá không bị
 test('ô từ gợi ý: dấu phẩy là "hoặc", gõ nhanh không dấu vẫn hiểu, tối đa bốn cụm', () => {
   assert.deepEqual(d.phrasesOf('hồ chứa, ke; trạm bơm'), ['hồ chứa', 'kè', 'trạm bơm']);
   assert.deepEqual(d.phrasesOf('a, b, , 12'), ['12']); assert.equal(d.phrasesOf('một, hai, ba, bốn, năm').length, d.MAX_PHRASES);
-  assert.equal(d.relaxPhrase('kè suối Đạ Tẻh'), 'kè'); assert.equal(d.relaxPhrase('kè'), '');
+  assert.deepEqual(d.relaxPhrases('kè suối Đạ Tẻh'), ['kè']); assert.deepEqual(d.relaxPhrases('kè'), []); assert.deepEqual(d.relaxPhrases('cống kênh mương'), ['cống', 'kênh mương']);
 });
 
 test('sổ tên dự án: chỉ ghi khi có gì mới, đầy thì bỏ mã cũ nhất', () => {

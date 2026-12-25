@@ -127,9 +127,9 @@ function handOff(criteria, run = true) {
   return true;
 }
 
-/** Từ gợi ý → trang tìm dự án, kế hoạch, gói thầu; sang đó là chạy luôn vì người dùng vừa bấm tìm. */
-function handWords({ words, province, category }) {
-  const stamp = { criteria: { words, province: province.trim(), category }, run: true, at: Date.now() };
+/** Từ gợi ý → trang tìm dự án, kế hoạch, gói thầu; sang đó là chạy luôn vì người dùng vừa bấm tìm. `open`: chỉ cần gói đang mời thầu. */
+function handWords({ words, province, category, open = false }) {
+  const stamp = { criteria: { words, province: province.trim(), category }, run: true, ...(open ? { open: true } : {}), at: Date.now() };
   try { localStorage.setItem(HANDOFF_WORDS, JSON.stringify(stamp)); } catch { /* localStorage bị khoá: truyền qua địa chỉ */ location.href = `discover.html?q=${encodeURIComponent(words)}`; return; }
   location.href = 'discover.html';
 }
@@ -145,9 +145,11 @@ watchBrand(paintBrand);
 $('home-search').addEventListener('submit', (event) => {
   event.preventDefault();
   const province = $('province').value, category = $('category').value, words = $('keyword').value.trim();
-  // Hai nút: "Tìm dự án" (cũng là phím Enter) và "Gói đang mời". Chưa gõ từ nào thì "Tìm dự án" nhắc, không tự đổi thành việc khác.
-  if (event.submitter?.id === 'home-go') { handOff({ province, category, keyword: words }); return; }
-  if (words) { handWords({ words, province, category }); return; }
+  /* Hai nút: "Tìm dự án" (cũng là phím Enter) và "Gói đang mời". Có gõ từ thì cả hai sang trang tìm theo từ, nút sau lọc sẵn gói đang mời: trang Tìm gói đòi tên gói
+     có ĐỦ mọi chữ, gõ "hồ chứa, kè" là ra 0 gói. Không gõ từ thì "Gói đang mời" mở trang Tìm gói với tỉnh và loại đã chọn; "Tìm dự án" thì nhắc. */
+  const open = event.submitter?.id === 'home-go';
+  if (words) { handWords({ words, province, category, open }); return; }
+  if (open) { handOff({ province, category, keyword: '' }); return; }
   const alertBox = $('home-alert');
   alertBox.className = 'notice warn'; alertBox.textContent = 'Gõ ít nhất một từ gợi ý, ví dụ hồ chứa hoặc kè. Muốn xem mọi gói đang mời thầu của tỉnh thì bấm “Gói đang mời”.';
   $('keyword').focus();

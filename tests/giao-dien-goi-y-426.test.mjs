@@ -101,8 +101,9 @@ test('mở trang thì không tự chạy: chỉ chạy khi người dùng vừa 
   assert.equal((page.match(/send\('DISCOVER_START'/g) || []).length, 1, 'một chỗ duy nhất gửi lệnh tìm');
   assert.match(page, /const handed = store\.get\(HANDOFF\); store\.drop\(HANDOFF\);/, 'tiêu chí trao tay dùng một lần');
   assert.match(page, /if \(!touched \|\| JOB\?\.status === 'RUNNING'\) return;/);
-  assert.match(page, /if \(handed\?\.run \|\| \(query && \(\$\('province'\)\.value\.trim\(\) \|\| PLAN_CODE\.test\(query\.trim\(\)\)\)\)\) void start\(\);/, 'chưa chọn tỉnh thì dừng cho người dùng chọn; riêng mã kế hoạch không cần tỉnh');
+  assert.match(page, /if \(handed\?\.run \|\| \(query && \(\$\('province'\)\.value\.trim\(\) \|\| isCode\(query\) \|\| readWords\(query, \{ places: true \}\)\.province\)\)\) void start\(\{ open/, 'chưa chọn tỉnh thì dừng cho người dùng chọn; riêng mã kế hoạch, mã thông báo và câu có sẵn tên tỉnh thì không cần');
   assert.match(read('brief.js'), /href="discover\.html\?q=\$\{plan\}"/, 'từ hồ sơ một gói sang trọn kế hoạch của nó');
+  assert.match(page, /const asked = JOB\?\.id === reply\.id \? JOB\.criteria : null;/, 'chỉ viết lại ô nhập theo đúng lượt vừa chạy, không theo lượt cũ');
   assert.match(page, /focusTab: false/, 'không giật người dùng sang tab e-GP: kết quả hiện dần ngay tại đây');
   assert.match(page, /enterToSearch\(\$\('words'\), \(\) => start\(\), \{ main: true \}\);/);
   assert.doesNotMatch(html, /<form/, 'không có biểu mẫu: Enter ở ô tỉnh chỉ chọn gợi ý, không vô tình chạy');
@@ -114,7 +115,9 @@ test('lối vào: trang chủ, Tìm nhanh, cửa sổ bật lên, trang bắt đ
   const home = read('home.html'), js = read('home.js');
   assert.ok(home.indexOf('id="home-discover"') < home.indexOf('id="home-go"'), 'phím Enter bấm nút đầu tiên: Tìm dự án');
   assert.match(js, /const HANDOFF_WORDS = 'gscb_discover_handoff', SCOPE = 'gscb_discover_scope';/); assert.match(read('discover.js'), /const HANDOFF = 'gscb_discover_handoff';/); assert.match(read('discover.js'), /const SCOPE = 'gscb_discover_scope';/);
-  assert.match(js, /if \(event\.submitter\?\.id === 'home-go'\) \{ handOff\(\{ province, category, keyword: words \}\); return; \}/);
+  // Có gõ từ thì nút "Gói đang mời" cũng sang trang tìm theo từ (lọc sẵn): trang Tìm gói đòi tên gói có đủ mọi chữ, "hồ chứa, kè" là ra 0 gói.
+  assert.match(js, /const open = event\.submitter\?\.id === 'home-go';\s+if \(words\) \{ handWords\(\{ words, province, category, open \}\); return; \}\s+if \(open\) \{ handOff\(\{ province, category, keyword: '' \}\); return; \}/);
+  assert.match(read('discover.js'), /void start\(\{ open: Boolean\(handed\?\.open\) \}\);/);
   assert.deepEqual(wordLookupAction(classifyQuery('hồ chứa')), { href: 'discover.html?q=h%E1%BB%93%20ch%E1%BB%A9a', label: 'Tìm dự án, kế hoạch, gói thầu có “hồ chứa”', glyph: 'bulb' });
   assert.equal(wordLookupAction(classifyQuery('IB2600455130')), null); assert.equal(wordLookupAction(classifyQuery('')), null); assert.equal(wordLookupAction(classifyQuery('a')), null);
   assert.equal(PAGE_COMMANDS.OPEN_DISCOVER, 'discover.html'); assert.match(read('popup.js'), /\$\('discover'\)\.addEventListener\('click', \(\) => send\('OPEN_DISCOVER'\)\);/);

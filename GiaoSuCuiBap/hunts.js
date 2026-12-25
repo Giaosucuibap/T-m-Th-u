@@ -4,7 +4,7 @@ import { escapeHtml } from './lib/html.js';
 import { huntLabel } from './lib/hunts.js';
 import { slotLabel, durationLabel } from './lib/station.js';
 import { createWardPicker } from './ward-picker.js';
-import { attachExcludeNote } from './lib/exclude-note.js';
+import { attachExcludeNote, attachKeywordNote } from './lib/exclude-note.js';
 
 const $ = (id) => document.getElementById(id);
 initInvestorInput($('investor'));
@@ -20,7 +20,7 @@ export function deltaLine(h) {
   return `<p class="muted small">Quét nhanh: ${st.proven ? 'bộ lọc ngày đăng đã được kiểm chứng trên máy này' : 'chưa kiểm chứng — lượt nhanh trả 0 gói sẽ được quét đầy đủ lại ngay'} · quét đầy đủ gần nhất: ${esc(t(st.lastFullAt))} · ${st.fullRuns || 0} lượt đầy đủ, ${st.deltaRuns || 0} lượt nhanh</p>`;
 }
 const wardPicker=createWardPicker({send,province:$('province'),ward:$('ward'),list:$('ward-list'),hint:$('ward-hint'),investor:$('investor')});
-const noteExclude=attachExcludeNote($('excludeKeywords'));
+const noteExclude=attachExcludeNote($('excludeKeywords')),noteWords=['keyword','mustKeywords'].map(id=>attachKeywordNote($(id),{hunt:true}));
 $('province').addEventListener('change',()=>{wardPicker.clear();wardPicker.load();});
 
 $('category').innerHTML = TENDER_CATEGORIES.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
@@ -60,7 +60,7 @@ function fillHunt(h) {
   for (const key of ['investor', 'province', 'ward', 'keyword', 'mustKeywords', 'excludeKeywords', 'minPrice', 'maxPrice', 'category']) {
     if ($(key)) $(key).value = c[key] ?? '';
   }
-  noteExclude();
+  noteExclude();noteWords.forEach(paint=>paint());
   wardPicker.load();
 }
 

@@ -10,6 +10,7 @@ import { coverageText } from './lib/match-gate.js';
 import { hardFilterReason } from './lib/hard-filter.js';
 import { safeSource, billionInput, billionText, validateCriteria } from './lib/workspace.js';
 import { markHtml, intended, splitPhrases, wordsOf } from './lib/text-match.js';
+import { attachKeywordNote } from './lib/exclude-note.js';
 import { moneyShort } from './lib/nl-query.js';
 import { formatMoney, formatDate } from './lib/core.js';
 import { icon } from './lib/icons.js';
@@ -23,6 +24,8 @@ import { enterToSearch } from './lib/enter-search.js';
 const $ = (id) => document.getElementById(id);
 initInvestorInput($('investor'));
 const send = async (type, payload = {}) => { try { return await chrome.runtime.sendMessage({ type, payload }); } catch(e) { return {ok:false,message:'Không kết nối được tiện ích: '+e.message}; } };
+/** Nhắc ngay dưới ô từ khoá khi chữ đang gõ sẽ bỏ sót ("hồ chứa, kênh mương", "kênh mương"). */
+const noteKeyword = attachKeywordNote($('keyword'));
 const wardPicker=createWardPicker({send,province:$('province'),ward:$('ward'),list:$('ward-list'),hint:$('ward-hint'),investor:$('investor')});
 
 let POLL = null;
@@ -205,6 +208,7 @@ async function refresh() {
     for (const key of ['investor', 'province', 'ward', 'keyword', 'category']) {
       if (!dirtyCriteria.has(key)) $(key).value = key === 'category' ? normalizeCategory(c[key]) : (c[key] || '');
     }
+    noteKeyword();
     if (!dirtyCriteria.has('minPrice')) $('minPrice').value = billionText(c.minPrice);
     if (!['period', 'fromDate', 'toDate'].some((key) => dirtyCriteria.has(key))) {
       $('period').value = c.fromDate || c.toDate ? 'custom' : String(c.days || '');
@@ -497,7 +501,7 @@ $('stop').addEventListener('click', async () => {
 });
 $('reset').addEventListener('click', async () => {
   criteriaRestored = true;
-  ['investor', 'province', 'ward', 'keyword', 'category', 'minPrice', 'fromDate', 'toDate'].forEach((id) => { $(id).value = ''; dirtyCriteria.add(id); });
+  ['investor', 'province', 'ward', 'keyword', 'category', 'minPrice', 'fromDate', 'toDate'].forEach((id) => { $(id).value = ''; dirtyCriteria.add(id); }); noteKeyword();
   $('period').value='';dirtyCriteria.add('period');syncDateRange();
   wardPicker.clear();
   $('ward-hint').textContent = 'Chọn tỉnh trước để hiện danh sách xã/phường.';
@@ -525,7 +529,7 @@ function openFromQuery(){
   if(!/^PL\d{6,}(?:-\d{2})?$/i.test(raw))return false;
   criteriaRestored=true;
   for(const key of ['investor','province','ward','category','minPrice','fromDate','toDate']){$(key).value='';dirtyCriteria.add(key);}
-  $('keyword').value=raw.toUpperCase();$('period').value='';dirtyCriteria.add('keyword');dirtyCriteria.add('period');syncDateRange();
+  $('keyword').value=raw.toUpperCase();noteKeyword();$('period').value='';dirtyCriteria.add('keyword');dirtyCriteria.add('period');syncDateRange();
   void start();return true;
 }
 send('RECONCILE_LOOKUPS').then(()=>{if(!openFromQuery())refresh();}).catch(()=>{if(!openFromQuery())refresh();});

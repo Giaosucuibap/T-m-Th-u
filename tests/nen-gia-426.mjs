@@ -21,7 +21,7 @@ const executable = source.replace(/^import\s*\{[^}]+\}\s*from\s*['"][^'"]+['"];?
 const clone = (value) => (value === undefined ? undefined : structuredClone(value));
 const event = () => { const listeners = []; return { listeners, addListener(fn) { listeners.push(fn); }, removeListener(fn) { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); } }; };
 const foldName = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
-const province = (code, name, status = 1) => ({ code, name, fold: foldName(name), status });
+const province = (code, name, status = 1) => ({ code, name, fold: foldName(name), status, current: status === 1 });
 export const PROVINCES = [province('68', 'Tỉnh Lâm Đồng'), province('75', 'Thành phố Đồng Nai'), province('51', 'Tỉnh Quảng Ngãi'), province('703', 'Tỉnh Lâm Đồng', 0), province('720', 'Tỉnh Đắk Nông', 0), province('721', 'Tỉnh Bình Thuận', 0)];
 
 /**

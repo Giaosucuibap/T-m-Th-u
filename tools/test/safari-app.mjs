@@ -2257,25 +2257,25 @@ numbered('TÌM THEO TỪ GỢI Ý — từ dự án tới gói thầu, bấm th�
   const press = (s, selector) => s.ui('const el = D.querySelector(arguments[0]); el.click(); return true;', [selector]);
   const asked = (s) => (s.mockLog().match(/\[mock\] SEARCH page=\d+ size=50/g) || []).length;
   await session({ chaos: 'autoload,goiy,cpu=600', label: 'goi-y-ipad', opts: { touch: true } }, async (s) => {
-    await step('Từ trang chủ: gõ "hồ chứa", chọn Lâm Đồng, bấm Tìm dự án — sang trang mới, tự chạy, ra đúng 6 dự án của tỉnh, gói đang mời thầu đứng đầu', async () => {
+    await step('Từ trang chủ: gõ "hồ chứa", chọn Lâm Đồng, bấm Tìm dự án — sang trang mới, tự chạy, ra đúng 8 dự án hồ của tỉnh (cả hồ không ghi "chứa"), gói đang mời thầu đứng đầu', async () => {
       await s.open('home.html'); await type(s, 'keyword', 'hồ chứa'); await type(s, 'province', 'Tỉnh Lâm Đồng');
       const before = asked(s); await press(s, '#home-discover');
       await s.until(() => s.ui('return W.location.pathname.endsWith("/discover.html") && !!D.getElementById("words").value;'), 15000, 'sang trang Tìm theo từ gợi ý');
-      const title = await done(s); assert.match(title, /^6 dự án, 6 kế hoạch, 6 gói mời thầu$/);
+      const title = await done(s); assert.match(title, /^8 dự án, 8 kế hoạch, 7 gói mời thầu$/);
       assert.deepEqual((await names(s)).slice(0, 2), ['Sửa chữa, nâng cấp hồ chứa nước Tân Hòa', 'Cải tạo hồ chứa nước Tân Rai và khu tưới']);
       const first = await s.ui('return D.querySelector("#list .dc-card").innerText.replace(/\\s+/g, " ");');
       assert.match(first, /Đang mời thầu Còn \d+ ngày/); assert.match(first, /Kế hoạch \d\d\/\d\d\/\d{4} Mời thầu \d\d\/\d\d\/\d{4} Đóng thầu \d\d\/\d\d\/\d{4} Kết quả/); assert.match(first, /Gói thầu số 04: Thi công xây dựng Đang mời thầu, nộp trước/); assert.match(first, /38,4 tỷ/);
-      assert.equal(asked(s) - before, 4, 'bốn câu hỏi là đủ: kế hoạch, mời thầu, tên dự án, nối gói');
-      assert.match(await s.ui('return D.getElementById("result-sub").textContent;'), /“hồ chứa” · Tỉnh Lâm Đồng · Xây lắp · kế hoạch 1 năm gần đây \(gồm cả hồ sơ cũ của Đắk Nông, Bình Thuận\)/);
+      assert.equal(asked(s) - before, 6, 'sáu câu hỏi là đủ: kế hoạch và gói mời thầu có "hồ chứa", có "hồ", rồi tên dự án, nối gói');
+      assert.match(await s.ui('return D.getElementById("result-sub").textContent;'), /“hồ chứa” \(cả “hồ”\) · Tỉnh Lâm Đồng · Xây lắp · kế hoạch 1 năm gần đây \(gồm cả hồ sơ cũ của Đắk Nông, Bình Thuận\)/);
       await sleep(900); await s.wk.screenshot(path.join(OUT, 'goi-y-ipad.png'));
     });
-    await step('Bấm từ mẫu "kè" để thêm, tìm lại: 8 dự án; lọc theo giai đoạn, giá, chữ; bỏ lọc là trở lại đủ', async () => {
+    await step('Bấm từ mẫu "kè" để thêm, tìm lại: 10 dự án; lọc theo giai đoạn, giá, chữ; bỏ lọc là trở lại đủ', async () => {
       await press(s, '#presets [data-word="kè"]'); assert.equal(await s.ui('return D.getElementById("words").value;'), 'hồ chứa, kè');
-      await press(s, '#go'); await s.until(() => s.ui('return !D.getElementById("run").hidden;'), 8000, 'đang tìm'); assert.match(await done(s), /^8 dự án/);
-      await press(s, '#stages [data-stage="OPEN"]'); assert.equal((await names(s)).length, 3); await press(s, '#stages [data-stage=""]');
+      await press(s, '#go'); await s.until(() => s.ui('return !D.getElementById("run").hidden;'), 8000, 'đang tìm'); assert.match(await done(s), /^10 dự án/);
+      await press(s, '#stages [data-stage="OPEN"]'); assert.equal((await names(s)).length, 4); await press(s, '#stages [data-stage=""]');
       await type(s, 'from', '40'); await sleep(700); assert.deepEqual((await names(s)).sort(), ['Kè bờ tả sông La Ngà đoạn qua trung tâm xã', 'Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa', 'Sửa chữa, nâng cấp hồ chứa nước Tân Lệ']);
       await type(s, 'from', ''); await type(s, 'quick', 'la nga'); await sleep(700); assert.deepEqual(await names(s), ['Kè bờ tả sông La Ngà đoạn qua trung tâm xã']);
-      await type(s, 'quick', 'không có dự án này'); await sleep(700); await press(s, '#list [data-clear]'); await sleep(300); assert.equal((await names(s)).length, 8);
+      await type(s, 'quick', 'không có dự án này'); await sleep(700); await press(s, '#list [data-clear]'); await sleep(300); assert.equal((await names(s)).length, 10);
     });
     await step('Gói đang mời thầu đã vào kho: bấm "Hồ sơ" ở thẻ là mở đúng Hồ sơ quyết định; quay lại trang thấy kết quả cũ, không hỏi e-GP lần nữa', async () => {
       const href = await s.until(() => s.ui('const a = D.querySelector("#list .dc-acts a[href^=\\"brief.html\\"]"); return a && a.getAttribute("href");'), 10000, 'nút Hồ sơ');
@@ -2289,7 +2289,9 @@ numbered('TÌM THEO TỪ GỢI Ý — từ dự án tới gói thầu, bấm th�
       await sleep(1500); assert.equal(asked(s), settled, 'mở trang mà đã hỏi e-GP'); assert.equal(await s.ui('return D.getElementById("run").hidden;'), true);
     });
     await step('Chỗ bấm đủ 44 px, không tràn ngang, kể cả khi mở mọi khung gập; giao diện tối đọc được', async () => {
-      await type(s, 'words', 'hồ chứa, kè'); await type(s, 'province', 'Tỉnh Lâm Đồng'); await press(s, '#go'); await s.until(() => s.ui('return !D.getElementById("run").hidden;'), 8000, 'đang tìm'); assert.match(await done(s), /^8 dự án/);
+      // Gõ như nói: quên dấu phẩy, tên tỉnh nằm chung một ô. Ô nhập phải viết lại đúng như đã hiểu.
+      await type(s, 'words', 'công trình hồ chứa kè lâm đồng'); await type(s, 'province', ''); await press(s, '#go'); await s.until(() => s.ui('return !D.getElementById("run").hidden;'), 8000, 'đang tìm'); assert.match(await done(s), /^10 dự án/);
+      assert.deepEqual(await s.ui('return [D.getElementById("words").value, D.getElementById("province").value];'), ['hồ chứa, kè', 'Tỉnh Lâm Đồng']);
       await s.ui('for (const d of D.querySelectorAll("main details:not([open])")) d.open = true; return true;'); await sleep(400);
       const small = await s.ui(`return ${SMALL_TARGETS};`); assert.deepEqual(small.small, []); assert.ok(await s.ui('return D.documentElement.scrollWidth - W.innerWidth <= 1'));
       await s.ui('for (const d of D.querySelectorAll("main details[open]")) d.open = false; D.getElementById("result").scrollIntoView({ block: "start", behavior: "instant" }); return true;'); await s.shell('R.querySelector(\'[data-theme="dark"]\').click(); return true;'); await sleep(400); await s.wk.screenshot(path.join(OUT, 'goi-y-ipad-toi.png')); await s.shell('R.querySelector(\'[data-theme="light"]\').click(); return true;');

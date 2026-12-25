@@ -25,18 +25,30 @@ Mọi thứ mới chạy thử **trong phòng thử với e-GP giả lập**. M�
 
 **Cách tìm.**
 
-1. Gõ công trình anh quan tâm, ví dụ `hồ chứa, kè`. Dấu phẩy nghĩa là "hoặc", tối đa bốn cụm. Gõ không dấu cũng được. Bấm các từ mẫu bên dưới cũng là thêm vào ô.
+1. Gõ công trình anh quan tâm, ví dụ `hồ chứa, kè`. Dấu phẩy nghĩa là "hoặc", tối đa bốn cụm. Gõ không dấu cũng được. Bấm các từ mẫu bên dưới cũng là thêm vào ô. Có mã `PL…` hoặc `IB…` thì dán thẳng mã đó.
 2. Chọn tỉnh. Tỉnh nào mới sáp nhập thì phần mềm tự tìm cả hồ sơ mang tên tỉnh cũ, ví dụ Lâm Đồng gồm cả Đắk Nông và Bình Thuận.
 3. Bấm **Tìm dự án**. Kết quả hiện dần, bấm **Dừng** lúc nào cũng được mà vẫn giữ phần đã có.
 
 Phần mềm nhớ tỉnh, loại gói và khoảng thời gian anh chọn lần trước. Mở trang ra thì không tự chạy.
+
+**Gõ như nói cũng hiểu.**
+
+| Anh gõ | Phần mềm hiểu |
+|---|---|
+| `kênh mương` | Mọi dự án có "kênh" hoặc "mương", kể cả tên chỉ ghi "Nạo vét kênh N2" |
+| `hồ chứa` | Mọi hồ, kể cả "Nạo vét hồ Đa Quý" |
+| `hồ chứa kè` (quên dấu phẩy) | hồ chứa, kè |
+| `hồ chứa lâm đồng` | hồ chứa, ở Tỉnh Lâm Đồng |
+| Ô tỉnh ghi `Đắk Nông` | Cả Tỉnh Lâm Đồng, vì hồ sơ mới không còn ghi tên cũ |
+
+Hiểu thế nào thì ô nhập viết lại đúng như thế, anh nhìn là biết. Tên thật hiếm khi ghi đủ cụm: em đo trên 3.958 tên dự án lấy từ Báo Đấu thầu, 126 tên có kênh hoặc mương mà chỉ 9 tên có đúng cụm "kênh mương".
 
 **Đọc một thẻ dự án.**
 
 | Trên thẻ | Nghĩa |
 |---|---|
 | Nhãn góc trái, ví dụ **Đang mời thầu · Còn 6 ngày** | Giai đoạn của gói chính. Chọn loại Xây lắp thì gói chính là gói xây lắp, không tính gói tư vấn, bảo hiểm |
-| Góc phải, ví dụ *Có "hồ chứa" trong tên dự án* | Vì sao dự án này có mặt |
+| Góc phải, ví dụ *Có "hồ chứa" trong tên dự án* | Vì sao dự án này có mặt. Ghi *Có nhắc tới “kênh” trong tên* nghĩa là việc chính là đường, cầu… chạy dọc kênh; các dự án này xếp phía sau |
 | Bốn mốc **Kế hoạch → Mời thầu → Đóng thầu → Kết quả** | Dự án đang ở đâu, kèm ngày. Mốc chưa có dữ liệu thì ghi "chưa thấy", phần mềm không đoán |
 | Khung **Kế hoạch PL…** | Các gói trong kế hoạch: gói nào đang mời, hạn nộp, giá, ai đã trúng và giảm bao nhiêu |
 | **Hồ sơ** | Mở Hồ sơ quyết định của gói. Gói đang mời tự vào kho |
@@ -61,6 +73,7 @@ Cuối trang có hai mục gập: **Đã bỏ … dòng e-GP trả về mà khô
 - Từ khoá nay tìm **cả trong tên dự án**. Trước đây gõ "hồ chứa" thì mất các gói tên "Gói thầu số 4: Thi công xây dựng" dù dự án là hồ chứa.
 - Gõ có dấu thì so đúng dấu: "cống" không còn trúng "thi công". Gõ không dấu vẫn nhận mọi kiểu dấu.
 - **"Không chứa từ" cách nhau bằng dấu phẩy:** `nội thất, phần mềm`. Viết liền là một cụm.
+- Ô từ khoá ở ba trang này đòi tên có **đủ mọi chữ** đã gõ, dấu phẩy không có nghĩa là "hoặc". Gõ `hồ chứa, kè` hay `kênh mương` ở đó thì có lời nhắc ngay dưới ô, kèm đường sang trang mới. Bộ săn muốn săn cả hồ lẫn kè thì lập hai bộ.
 - Trang Tìm gói có dòng *"Từ khóa đang loại N gói e-GP trả về"*, ghi rõ từng chữ và nút xem. Trang Kế hoạch có khung **Kế hoạch bị loại**.
 
 > **Anh kiểm giúp một chỗ:** bộ săn hoặc tiêu chí đã lưu mà ô "Không chứa từ" viết liền nhiều cụm thì thêm dấu phẩy giữa các cụm. Phần mềm có nhắc ngay dưới ô đó.
@@ -87,7 +100,7 @@ Bộ săn chạy lượt đầu tiên sau khi cập nhật có thể báo nhiề
 
 ## F. Những chỗ đổi vị trí
 
-- Trang **Hôm nay**: nút chính là **Tìm dự án**. Nút **Gói đang mời** mở trang Tìm gói như trước.
+- Trang **Hôm nay**: nút chính là **Tìm dự án**. Nút **Gói đang mời**: có gõ từ thì sang trang mới, chỉ hiện gói đang mời; để trống thì mở trang Tìm gói như trước.
 - Cửa sổ nhỏ khi bấm biểu tượng trên Chrome: mục 1 là **Tìm theo từ gợi ý**, các mục cũ lùi xuống một số.
 - **Kho gói** và **Hồ sơ quyết định** ghi thêm gói thuộc dự án nào. Hồ sơ có nút **Kế hoạch và các gói cùng dự án**.
 

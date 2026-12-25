@@ -4,7 +4,7 @@
  *  Nhận dữ liệu đã gom ở lib/discover.js, trả chuỗi HTML an toàn. Không đụng trình duyệt nên kiểm thử được từng thẻ.
  *  Mỗi DỰ ÁN là một thẻ: tên dự án → mạch bốn mốc (kế hoạch · mời thầu · đóng thầu · kết quả) → từng kế hoạch và các gói trong đó.
  * ========================================================================== */
-import { STAGE_LABEL, STAGE_ORDER, STEP_LABEL } from './discover.js';
+import { STAGE_LABEL, STAGE_ORDER, STEP_LABEL, phrasesText } from './discover.js';
 import { markHtml } from './text-match.js';
 import { formatMoney } from './core.js';
 import { moneyShort } from './nl-query.js';
@@ -27,7 +27,8 @@ export const STAGE_TONE = Object.freeze({ OPEN: 'open', SOON: 'soon', WAIT: 'wai
 /** Vì sao dự án này được coi là phù hợp, nói bằng chính từ người dùng gõ. */
 export function fitText(relevance = {}) {
   const word = `“${esc(relevance.phrase || '')}”`;
-  if (relevance.code) return 'Đúng mã kế hoạch';
+  if (relevance.code) return /^IB/.test(relevance.phrase) ? 'Đúng mã thông báo mời thầu' : 'Đúng mã kế hoạch';
+  if (relevance.aside) return `Có nhắc tới ${word} trong tên`;
   return { 5: `Có ${word} trong tên dự án`, 4: `Có ${word} trong tên gói thầu`, 3: `Đủ chữ ${word} trong tên dự án`, 2: `Đủ chữ ${word}, tính cả địa điểm và chủ đầu tư`, 1: `Gần đúng, theo ${word}` }[relevance.tier] || '';
 }
 
@@ -129,12 +130,18 @@ export function notesFor(job, projects) {
   if (job.problem) out.push({ tone: 'warn', html: `<b>Lượt tìm dừng giữa chừng.</b> ${esc(job.problem)} Bên dưới là phần đã lấy được, chưa phải tất cả.` });
   else if (job.cancelled) out.push({ tone: 'warn', html: 'Lượt tìm đã dừng. Bên dưới là phần đã lấy được, chưa phải tất cả.' });
   if (!running && !job.problem && (job.steps || []).some((step) => step.status === 'PART' || (step.status === 'FAIL' && step.kind !== 'sharp'))) out.push({ tone: 'warn', html: 'Có câu hỏi e-GP trả lời thiếu nên danh sách có thể chưa đủ. Xem mục “Phần mềm đã hỏi e-GP những gì” ở cuối trang, hoặc bấm Tìm dự án lần nữa.' });
+  // Hiểu ô nhập thế nào thì nói ra: tỉnh đã nhập, tên tỉnh gõ lẫn mà khác ô Tỉnh, cụm vượt quá bốn.
+  const again = (label, fields) => ` <button type="button" class="btn light sm"${Object.entries(fields).map(([field, value]) => ` data-set-${field}="${esc(value)}"`).join('')}>${esc(label)}</button>`;
+  for (const { old, into } of c.joined || []) out.push({ tone: 'info', html: `${esc(old)} đã nhập vào ${esc(into)} từ 1/7/2025, hồ sơ mới không ghi tên cũ nữa. Phần mềm tìm trong cả ${esc(into)}.` });
+  if (c.hint) out.push({ tone: 'info', html: `Đang tìm trong ${esc(c.province)} theo ô Tỉnh / thành phố. Nếu cần tìm ở ${esc(c.hint.province)}:${again(`Tìm “${c.hint.words}” ở ${c.hint.province}`, { words: c.hint.words, province: c.hint.province })}` });
+  if (c.skipped?.length) out.push({ tone: 'warn', html: `Mỗi lượt tìm tối đa bốn cụm. Chưa tìm ${quoted(c.skipped)}.${running ? '' : again(c.skipped.length > 1 ? 'Tìm tiếp các cụm này' : `Tìm tiếp “${c.skipped[0]}”`, { words: c.skipped.join(', ') })}` });
   const exact = projects.filter((project) => project.relevance.tier > 1).length, near = projects.length - exact;
   if (c.relaxed?.length && near && !running) out.push({ tone: 'info', html: exact ? `Có ${vn(exact)} dự án đúng ${quoted(c.phrases)}. Thêm ${vn(near)} dự án gần đúng, tìm theo ${quoted(c.relaxed)}, xếp phía sau.` : `Không có dự án nào đúng ${quoted(c.phrases)}. Bên dưới là ${vn(near)} dự án gần đúng, tìm theo ${quoted(c.relaxed)}.` });
   if (!running) for (const row of job.uncovered || []) {
     const total = row.total ? `${vn(row.total)} ` : '';
     if (row.step === 'codes') out.push({ tone: 'warn', html: `Có ${vn(row.total)} kế hoạch khớp, phần mềm mới hỏi gói mời thầu của ${vn(row.read)} kế hoạch liên quan nhất và mới nhất. Ở các kế hoạch còn lại, “Chưa thấy thông báo mời thầu” nghĩa là chưa hỏi tới. Gõ rõ hơn hoặc chọn khoảng thời gian ngắn hơn để lấy đủ.` });
     else if (row.step === 'links' || row.step === 'area') out.push({ tone: 'warn', html: `Mới đối chiếu ${vn(row.read)}${row.total ? ` trong ${vn(row.total)}` : ''} thông báo mời thầu${row.step === 'area' ? ' của tỉnh' : ''}, mới nhất trước. Gói đăng đã lâu có thể chưa được nối vào dự án.` });
+    else if (row.wide) out.push({ tone: row.backed ? 'info' : 'warn', html: `Phần mềm tìm kèm “${esc(row.phrase)}” cho “${esc(row.wide)}”, vì nhiều dự án không ghi đủ cụm. ${row.spread?.length ? `Riêng “${esc(row.phrase)}” không dấu trùng với nhiều chữ khác: e-GP trả về ${total}${what[row.step]}, phần mềm đã hỏi thêm ${quoted(row.spread)} nhưng vẫn có thể còn sót.` : `Mới đọc ${vn(row.read)}${row.total ? ` trong ${vn(row.total)}` : ''} ${what[row.step]} có “${esc(row.phrase)}”, mới nhất trước.`}${row.backed ? ` Phần ghi đúng “${esc(row.wide)}” thì đã đọc hết.` : ' Chọn khoảng thời gian ngắn hơn hoặc gõ rõ hơn để lấy đủ.'}` });
     else if (row.spread?.length) out.push({ tone: 'warn', html: `Từ “${esc(row.phrase)}” không dấu trùng với quá nhiều chữ khác nên e-GP trả về ${total}${what[row.step]}. Phần mềm đã hỏi thêm ${quoted(row.spread)}, nhưng vẫn có thể còn sót. Gõ rõ hơn một chút (thêm tên công trình, tên suối, tên hồ) thì chắc chắn hơn.` });
     else out.push({ tone: 'warn', html: `Mới đọc ${vn(row.read)}${row.total ? ` trong ${vn(row.total)}` : ''} ${what[row.step]} có “${esc(row.phrase)}”, mới nhất trước. Chọn khoảng thời gian ngắn hơn hoặc gõ rõ hơn để lấy đủ.` });
   }
@@ -146,14 +153,17 @@ export function notesFor(job, projects) {
 /** Tóm tắt điều đang tìm, một dòng: “hồ chứa” · Tỉnh Lâm Đồng · Xây lắp · kế hoạch 12 tháng gần đây. */
 export function scopeText(criteria = {}) {
   const span = { 0: 'mọi thời gian', 90: 'kế hoạch 3 tháng gần đây', 180: 'kế hoạch 6 tháng gần đây', 365: 'kế hoạch 1 năm gần đây', 730: 'kế hoạch 2 năm gần đây' }[criteria.days] || `kế hoạch ${vn(criteria.days)} ngày gần đây`;
-  return [criteria.code || (criteria.phrases || []).map((word) => `“${word}”`).join(' hoặc '), criteria.code ? '' : criteria.province || 'cả nước', criteria.category && categoryLabel(criteria.category), criteria.code ? '' : span].filter(Boolean).join(' · ');
+  const code = criteria.notice || criteria.code;
+  return [code || phrasesText(criteria), code ? '' : criteria.province || 'cả nước', !code && criteria.category && categoryLabel(criteria.category), code ? '' : span].filter(Boolean).join(' · ');
 }
 
 /** Bảng các câu đã hỏi e-GP: để người dùng (và người hỗ trợ) thấy đúng việc đã làm. */
 export function stepTable(job) {
   const kind = { sharp: 'hỏi đúng dấu', spread: 'cụm hay gặp', full: 'đọc tiếp' }, state = { OK: 'Xong', FAIL: 'Lỗi', PART: 'Nhận thiếu', STOP: 'Đã dừng', SKIP: 'Chưa làm', RUN: 'Đang hỏi', WAIT: 'Chờ' };
   const verdict = { ok: 'Tin được', broken: 'e-GP không hiểu cách hỏi này', doubt: 'Chưa chắc', unproven: 'Chưa chắc', weak: 'e-GP không phân biệt dấu ở câu này', same: 'e-GP không phân biệt dấu ở câu này' };
-  return `<table><thead><tr><th>Câu hỏi gửi e-GP</th><th>e-GP báo có</th><th>Đã đọc</th><th>Giữ lại</th><th>Tình trạng</th></tr></thead><tbody>${(job?.steps || []).map((row) => `<tr><td>${esc(STEP_LABEL[row.step] || row.step)}${row.phrase ? `: “${esc(row.phrase)}”` : row.codes ? ` (${vn(row.codes)} mã kế hoạch)` : ''}${kind[row.kind] ? ` <span class="muted">· ${kind[row.kind]}</span>` : ''}</td><td class="num">${row.total === null || row.total === undefined ? '—' : vn(row.total)}</td><td class="num">${vn(row.got)}</td><td class="num">${vn(row.kept)}</td><td>${esc([state[row.status] || row.status, verdict[row.verdict], row.capped && row.kind !== 'quick' ? 'còn chưa đọc hết' : '', row.why].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>`;
+  // Chữ người dùng gõ khác với cách hiểu ("công trình hồ chứa kè lâm đồng" → hồ chứa, kè): ghi cả hai để thấy phần mềm hiểu đúng chưa.
+  const c = job?.criteria || {}, read = c.typed && c.typed !== c.words ? `<p class="small">Đã gõ “${esc(c.typed)}”, hiểu là ${esc(phrasesText(c) || c.words)}${c.province ? ` ở ${esc(c.province)}` : ''}.</p>` : '';
+  return `${read}<table><thead><tr><th>Câu hỏi gửi e-GP</th><th>e-GP báo có</th><th>Đã đọc</th><th>Giữ lại</th><th>Tình trạng</th></tr></thead><tbody>${(job?.steps || []).map((row) => `<tr><td>${esc(STEP_LABEL[row.step] || row.step)}${row.phrase ? `: “${esc(row.phrase)}”` : row.codes ? ` (${vn(row.codes)} mã kế hoạch)` : ''}${kind[row.kind] ? ` <span class="muted">· ${kind[row.kind]}</span>` : ''}${row.wide && row.kind === 'quick' ? ` <span class="muted">· tìm kèm “${esc(row.wide)}”</span>` : ''}</td><td class="num">${row.total === null || row.total === undefined ? '—' : vn(row.total)}</td><td class="num">${vn(row.got)}</td><td class="num">${vn(row.kept)}</td><td>${esc([state[row.status] || row.status, verdict[row.verdict], row.capped && row.kind !== 'quick' ? 'còn chưa đọc hết' : '', row.why].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>`;
 }
 
 /** Bản ghi e-GP trả về mà không khớp, gom theo lý do. Đúng từ mà khác tỉnh, thời gian, loại gói đứng trước; trùng chữ không dấu đứng sau. */

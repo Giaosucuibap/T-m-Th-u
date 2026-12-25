@@ -320,5 +320,8 @@ hoạch, thông báo mời thầu chỉ ghi "Gói thầu số 04: Thi công xây
 | `accents=1` / `2` / `3` | câu hỏi có dấu: hiểu đúng / trả rỗng / trả như không dấu |
 | `codes=1` / `2` / `3` | câu hỏi theo danh sách mã kế hoạch: hiểu đúng / trả rỗng / bỏ qua bộ lọc, trả mọi thứ |
 
+Cách đọc ô "từ gợi ý" (quên dấu phẩy, gõ lẫn tên tỉnh, tỉnh cũ, mã IB, "kênh mương" gồm kênh và mương) kiểm ở `tests/go-tu-nhien-426.test.mjs`. Thêm từ gọi rộng hơn thì thêm ở `WIDER`
+trong `GiaoSuCuiBap/lib/trade-words.js`, rồi thêm một dòng vào bảng của bài "cụm nào tìm kèm từ rộng".
+
 Hai câu hỏi đó **chưa có bằng chứng trên e-GP thật**, nên bài đơn vị (`tests/tim-goi-y-426.test.mjs`) thử đủ cả lúc e-GP hiểu lẫn lúc không. Trên nhân Safari: kịch bản
 cuối cùng của `safari-app.mjs` ("TÌM THEO TỪ GỢI Ý…"), lượt iPhone chạy với `accents=2,codes=2`.

@@ -38,13 +38,21 @@ export function pageOf(total, page, size) {
   return { page: at, pages, from, to: Math.min(total, from + size) };
 }
 
+/** Thay MỘT mục. Khung gập người dùng đang mở thì mở lại: thẻ của gói sắp đóng thầu đổi chữ "Còn … phút" mỗi phút, không giữ là cứ mỗi phút khung tự gập. */
+function swap(host, index, html) {
+  const folds = () => Array.from(host.children[index]?.querySelectorAll?.('details') || []), open = folds().map((fold) => fold.open);
+  host.children[index].outerHTML = html;
+  const now = folds();
+  if (now.length === open.length) now.forEach((fold, i) => { if (open[i]) fold.open = true; });
+}
+
 /** Thay nội dung `host` bằng các mục `next`; trang vẽ trước đó là `last` thì chỉ đổi mục nào khác chữ. Trả về số mục đã đổi. */
 export function patchItems(host, last, next, empty = '') {
   if (last && next.length && last.length === next.length && last.every((html, i) => html === next[i])) return 0;
   if (last && last.length === next.length && next.length && host.children && host.children.length === next.length) {
     const changed = next.flatMap((html, i) => (last[i] === html ? [] : [i]));
     // Đổi quá nửa (sang trang khác) thì dựng lại một lượt cho nhanh; đổi vài mục thì chỉ thay đúng các mục đó.
-    if (changed.length * 2 <= next.length) { for (const i of changed) host.children[i].outerHTML = next[i]; return changed.length; }
+    if (changed.length * 2 <= next.length || changed.length === 1) { for (const i of changed) swap(host, i, next[i]); return changed.length; }
   }
   if (last && !last.length && !next.length && host.dataset?.empty === empty) return 0;
   host.innerHTML = next.length ? next.join('') : empty;

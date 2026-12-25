@@ -527,6 +527,7 @@ html[data-touch] .result-card:not(.open) .result-side,html[data-touch] .result-c
 /* Dòng nhắc dưới ô nhập (lib/exclude-note.js). */
 .field-note{display:block;margin-top:5px;font-size:13px;line-height:1.5}
 .field-note[hidden]{display:none}
+html[data-touch] .field-note a{display:inline-block;padding:12px 0;margin:-12px 0}
 /* Tên dự án dưới tên gói ở Kho gói (4.26.0): tối đa hai dòng, thẻ gọn thì một dòng. */
 .result-project{display:-webkit-box;margin:2px 0;overflow:hidden;color:var(--text-2);font-size:14px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 html[data-density="compact"] .result-card:not(.open) .result-project{-webkit-line-clamp:1}

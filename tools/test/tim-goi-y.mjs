@@ -6,7 +6,7 @@
  *
  *  Tỉnh giả có 700 kế hoạch không liên quan (tools/test/mock-goi-y.mjs); tên công trình chỉ nằm ở kế hoạch, thông báo mời thầu chỉ
  *  ghi "Gói thầu số 04: Thi công xây dựng". Bấm chuột, gõ phím trên giao diện thật:
- *    - trang chủ → Tìm dự án: ra đúng 6 dự án của tỉnh trong vài giây, tab đang xem không bị giật sang e-GP;
+ *    - trang chủ → Tìm dự án: ra đúng 8 dự án hồ của tỉnh trong vài giây, tab đang xem không bị giật sang e-GP;
  *    - từ ngắn "kè" (bỏ dấu thì trùng "Kế hoạch"): ra cả kè duyệt từ gần một năm trước, không phải đọc hết 700 kế hoạch;
  *    - lọc giai đoạn, giá, chữ; xếp; xuất Excel; mở lại trang không hỏi e-GP; Tìm nhanh Ctrl K; hồ sơ gói → cả kế hoạch;
  *    - không có gì khớp thì nói thẳng và đưa nút nới; bốn cỡ cửa sổ không tràn ngang; không lỗi console.
@@ -72,15 +72,16 @@ for (const tab of ctx.pages()) if (tab !== page && /onboarding\.html/.test(tab.u
 await page.bringToFront();
 
 console.log('■ Tìm theo từ gợi ý: dự án → kế hoạch → gói thầu (Chromium)');
-await step('Trang chủ: gõ "hồ chứa" và tỉnh rồi bấm Tìm dự án — đúng 6 dự án của tỉnh, gói đang mời thầu đứng đầu, vẫn ở nguyên trang đang xem', async () => {
+await step('Trang chủ: gõ "hồ chứa" và tỉnh rồi bấm Tìm dự án — đúng 8 dự án hồ của tỉnh (cả hồ không ghi "chứa"), gói đang mời thầu đứng đầu, vẫn ở nguyên trang đang xem', async () => {
   await page.goto(`chrome-extension://${ID}/home.html`); await until(() => document.getElementById('home-discover'), 'trang chủ');
   await page.fill('#keyword', 'hồ chứa'); await page.fill('#province', 'Tỉnh Lâm Đồng'); await page.keyboard.press('Escape');
   const before = asked(), t = Date.now(); await page.click('#home-discover');
   await until(() => location.pathname === '/discover.html', 'sang trang Tìm theo từ gợi ý', 8000);
   await until(() => document.querySelectorAll('#list .dc-card').length > 0, 'dự án đầu tiên'); const first = Date.now() - t;
-  assert.match(await finished(), /^6 dự án, 6 kế hoạch, 6 gói mời thầu$/); const total = Date.now() - t;
-  assert.deepEqual(await names(), ['Sửa chữa, nâng cấp hồ chứa nước Tân Hòa', 'Cải tạo hồ chứa nước Tân Rai và khu tưới', 'Sửa chữa hồ chứa nước Lộc Thắng',
-    'Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa', 'Sửa chữa, nâng cấp hồ chứa nước Tân Lệ', 'Sửa chữa hồ chứa nước Đắk Re và Đắk Toa']);
+  assert.match(await finished(), /^8 dự án, 8 kế hoạch, 7 gói mời thầu$/); const total = Date.now() - t;
+  assert.deepEqual(await names(), ['Sửa chữa, nâng cấp hồ chứa nước Tân Hòa', 'Cải tạo hồ chứa nước Tân Rai và khu tưới', 'Thay thế cống lấy nước hồ Cây Dầu', 'Sửa chữa hồ chứa nước Lộc Thắng',
+    'Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa', 'Khoan phụt chống thấm đập hồ Phước Lợi', 'Sửa chữa, nâng cấp hồ chứa nước Tân Lệ', 'Sửa chữa hồ chứa nước Đắk Re và Đắk Toa']);
+  assert.match(await text('#result-sub'), /^“hồ chứa” \(cả “hồ”\) · Tỉnh Lâm Đồng · /);
   assert.match(await text('#list .dc-card'), /Đang mời thầu Còn \d+ ngày.*Gói thầu số 04: Thi công xây dựng Đang mời thầu, nộp trước/);
   assert.match(await text('#list .dc-card:last-child'), /Trúng thầu: Liên danh Xây lắp An Bình – Thủy lợi Miền Cao, 9,21 tỷ \(giảm 4,1%\)/);
   await shot('1-ho-chua');
@@ -95,11 +96,11 @@ await step('Từ ngắn "kè" trong tỉnh có hơn 700 kế hoạch: ra cả k�
   await page.click('#log summary'); await until(() => document.querySelector('#log-body table'), 'bảng câu hỏi'); assert.match(await text('#log-body'), /“kè” · hỏi đúng dấu/); await page.click('#log summary');
 });
 await step('Gõ không dấu "ho chua, ke": vẫn hiểu; bấm ô giai đoạn, ô giá, ô chữ, ô xếp là đổi ngay', async () => {
-  await setWords('ho chua, ke'); assert.match(await search(), /^8 dự án/);
-  await page.click('#stages [data-stage="OPEN"]'); assert.equal((await names()).length, 3); assert.equal(await page.$eval('#stages [data-stage="OPEN"]', (el) => el.getAttribute('aria-pressed')), 'true'); await page.click('#stages [data-stage=""]');
-  await page.fill('#from', '40'); await page.waitForTimeout(500); assert.equal((await names()).length, 3); await page.fill('#from', '0,5'); await page.waitForTimeout(500); assert.equal((await names()).length, 8); await page.fill('#from', '');
+  await setWords('ho chua, ke'); assert.match(await search(), /^10 dự án/); assert.equal(await page.inputValue('#words'), 'hồ chứa, kè', 'ô nhập viết lại đúng như đã hiểu');
+  await page.click('#stages [data-stage="OPEN"]'); assert.equal((await names()).length, 4); assert.equal(await page.$eval('#stages [data-stage="OPEN"]', (el) => el.getAttribute('aria-pressed')), 'true'); await page.click('#stages [data-stage=""]');
+  await page.fill('#from', '40'); await page.waitForTimeout(500); assert.equal((await names()).length, 3); await page.fill('#from', '0,5'); await page.waitForTimeout(500); assert.equal((await names()).length, 10); await page.fill('#from', '');
   await page.selectOption('#sort', 'price'); assert.equal((await names())[0], 'Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa', 'gói lớn nhất 61,7 tỷ'); await page.selectOption('#sort', 'closing'); assert.equal((await names())[0], 'Kè chống sạt lở suối Đạ Lây', 'sát hạn nhất: còn 3 ngày'); await page.selectOption('#sort', 'relevance');
-  await page.fill('#quick', 'la nga'); await page.waitForTimeout(400); assert.deepEqual(await names(), ['Kè bờ tả sông La Ngà đoạn qua trung tâm xã']); await page.fill('#quick', ''); await page.waitForTimeout(400); assert.equal((await names()).length, 8);
+  await page.fill('#quick', 'la nga'); await page.waitForTimeout(400); assert.deepEqual(await names(), ['Kè bờ tả sông La Ngà đoạn qua trung tâm xã']); await page.fill('#quick', ''); await page.waitForTimeout(400); assert.equal((await names()).length, 10);
 });
 /** Chữ trong tệp Excel (tệp zip): đọc danh mục cuối tệp rồi giải nén từng phần. */
 function workbookText(file) {
@@ -111,7 +112,7 @@ function workbookText(file) {
   }
   return out;
 }
-await step('Xuất Excel: đủ tám dự án đang xem, không báo lỗi', async () => {
+await step('Xuất Excel: đủ mười dự án đang xem, không báo lỗi', async () => {
   await page.click('#excel');
   const file = await until(async () => { const [last] = await chrome.downloads.search({ orderBy: ['-startTime'], limit: 1 }); return last?.state === 'complete' && /spreadsheetml/.test(last.mime) ? { name: last.filename, size: last.fileSize } : null; }, 'tệp Excel', 20000);
   // Playwright đổi tên tệp tải về thành một mã, nên chỉ kiểm phần ruột; tên tệp kiểm ở tests/tim-goi-y-426.test.mjs.
@@ -120,7 +121,7 @@ await step('Xuất Excel: đủ tám dự án đang xem, không báo lỗi', asy
   return `${Math.round(file.size / 1024)} KB`;
 });
 await step('Mở lại trang: thấy ngay kết quả lượt trước, không hỏi e-GP; hồ sơ một gói có tên dự án và lối sang cả kế hoạch', async () => {
-  const before = asked(); await page.reload(); await until(() => document.querySelectorAll('#list .dc-card').length === 8, 'kết quả lượt trước', 8000);
+  const before = asked(); await page.reload(); await until(() => document.querySelectorAll('#list .dc-card').length === 10, 'kết quả lượt trước', 8000);
   assert.match(await text('#result-sub'), /kết quả lượt trước/); await page.waitForTimeout(1500); assert.equal(asked(), before, 'mở trang mà đã hỏi e-GP');
   const href = await page.$eval('#list .dc-card:nth-child(2) .dc-acts a[href^="brief.html"]', (el) => el.getAttribute('href'));
   await page.goto(`chrome-extension://${ID}/${href}`); await until(() => document.querySelector('.brief-title'), 'hồ sơ quyết định');
@@ -134,6 +135,20 @@ await step('Tìm nhanh Ctrl K: gõ từ gợi ý rồi Enter là sang trang này
   await page.keyboard.press('Enter'); await until(() => location.pathname === '/discover.html', 'sang trang Tìm theo từ gợi ý', 8000);
   assert.match(await finished(), /^Không thấy dự án nào$/); assert.match(await text('#list'), /e-GP không trả về gì khớp với “nhà máy điện gió” · Tỉnh Lâm Đồng/); assert.ok(await page.$('#list [data-try="days"]')); await shot('3-khong-co');
   await page.click('#list [data-try="days"]'); await until(() => document.getElementById('days').value === '0' && !document.getElementById('run').hidden, 'nới thời gian rồi tìm lại', 8000); await finished();
+});
+await step('Trang chủ, nút "Gói đang mời" kèm "hồ chứa, kè": ra ngay các gói đang mời của cả hai, không phải 0 gói; không có gói nào đang mời thì nói rõ và hiện phần còn lại', async () => {
+  const go = async (words) => { await page.goto(`chrome-extension://${ID}/home.html`); await until(() => document.getElementById('home-go'), 'trang chủ'); await page.fill('#keyword', words); await page.fill('#province', 'Tỉnh Lâm Đồng'); await page.keyboard.press('Escape'); await page.click('#home-go'); await until(() => location.pathname === '/discover.html', 'sang trang Tìm theo từ gợi ý', 8000); await until(() => document.querySelectorAll('#list .dc-card').length > 0, 'dự án đầu tiên'); return finished(); };
+  assert.match(await go('hồ chứa, kè'), /^10 dự án/); assert.equal(await page.$eval('#stages [data-stage="OPEN"]', (el) => el.getAttribute('aria-pressed')), 'true'); assert.equal((await names()).length, 4); assert.equal(await text('#notes'), '');
+  await page.click('#stages [data-stage=""]'); assert.equal((await names()).length, 10);
+  assert.match(await go('khoan phụt'), /^1 dự án/); assert.match(await text('#notes'), /Không thấy gói nào đang mời thầu có từ này\. Bên dưới là mọi dự án tìm được/); assert.deepEqual(await names(), ['Khoan phụt chống thấm đập hồ Phước Lợi']);
+});
+await step('Gõ tự nhiên: quên dấu phẩy, gõ lẫn tên tỉnh, quá bốn cụm, dán mã IB — đều hiểu đúng và ghi lại đúng như đã hiểu', async () => {
+  await page.fill('#province', ''); await page.keyboard.press('Escape'); await page.selectOption('#days', '365'); await setWords('công trình hồ chứa kè lâm đồng'); assert.match(await search(), /^10 dự án/);
+  assert.deepEqual([await page.inputValue('#words'), await page.inputValue('#province')], ['hồ chứa, kè', 'Tỉnh Lâm Đồng']); assert.equal(await page.$eval('#presets [data-word="kè"]', (el) => el.getAttribute('aria-pressed')), 'true');
+  await setWords('kè, đập, cống, trạm bơm, hồ chứa'); await search(); assert.match(await text('#notes'), /Mỗi lượt tìm tối đa bốn cụm\. Chưa tìm “hồ chứa”\./); await shot('5-qua-bon-cum');
+  await page.click('#notes [data-set-words]'); await until(() => !document.getElementById('run').hidden, 'tìm tiếp cụm còn lại', 8000); assert.match(await finished(), /^8 dự án/); assert.equal(await page.inputValue('#words'), 'hồ chứa');
+  await setWords('IB2600810001'); assert.match(await search(), /^1 dự án, 1 kế hoạch, 2 gói mời thầu$/); assert.deepEqual(await names(), ['Sửa chữa, nâng cấp hồ chứa nước Tân Hòa']); assert.match(await text('#list .dc-fit'), /Đúng mã thông báo mời thầu/); assert.equal(await page.inputValue('#province'), 'Tỉnh Lâm Đồng', 'tìm theo mã thì ô tỉnh giữ nguyên');
+  await page.reload(); await until(() => document.querySelectorAll('#list .dc-card').length === 1, 'kết quả lượt trước', 8000); assert.deepEqual([await page.inputValue('#words'), await page.inputValue('#province')], ['IB2600810001', 'Tỉnh Lâm Đồng'], 'mở lại trang vẫn nhớ tỉnh');
 });
 await step('Bốn cỡ cửa sổ (1920, 1366, 1024, 760 px): không tràn ngang, không chữ dưới 12 px, nút không bị cắt', async () => {
   await setWords('hồ chứa, kè'); await page.selectOption('#days', '365'); await search();

@@ -4,7 +4,7 @@ import { createWardPicker } from './ward-picker.js';
 import { hardFilterReason } from './lib/hard-filter.js';
 import { createResultView, resultRows, wordDrops } from './lib/result-view.js';
 import { markHtml, intended } from './lib/text-match.js';
-import { attachExcludeNote } from './lib/exclude-note.js';
+import { attachExcludeNote, attachKeywordNote } from './lib/exclude-note.js';
 import { createSearchIndex } from './lib/search-index.js';
 import { GATE_LABEL, coverageText } from './lib/match-gate.js';
 import { formatMoney, formatDate, BID_STATUS_LABEL } from './lib/core.js';
@@ -52,8 +52,8 @@ function validatedFormCriteria(){
   return {...out,investor:$('investor').value};
 }
 $('category').innerHTML=TENDER_CATEGORIES.map(c=>`<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
-const noteExclude=attachExcludeNote($('excludeKeywords'));
-function fillCriteria(c){wardPicker.clear();wardPicker.set(c?.wardIdentities);for(const k of CRITERIA_FIELDS)$(k).value=k==='category'?normalizeCategory(c?.[k]):(c?.[k]??'');noteExclude();writeLocal(LAST,criteria());loadWards();}
+const noteExclude=attachExcludeNote($('excludeKeywords')),noteKeyword=attachKeywordNote($('keyword'),{after:$('keyword').closest('label')});
+function fillCriteria(c){wardPicker.clear();wardPicker.set(c?.wardIdentities);for(const k of CRITERIA_FIELDS)$(k).value=k==='category'?normalizeCategory(c?.[k]):(c?.[k]??'');noteExclude();noteKeyword();writeLocal(LAST,criteria());loadWards();}
 async function send(type,payload={}){
   try {const r=await chrome.runtime.sendMessage({type,payload});return r||{ok:false,message:'Tiện ích chưa trả lời. Thử tải lại trang.'};}
   catch(e){return {ok:false,message:'Không kết nối được tiện ích. Tải lại trang sau khi cập nhật. '+String(e.message||'').slice(0,160)};}
