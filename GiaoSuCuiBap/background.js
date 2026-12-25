@@ -2849,6 +2849,8 @@ async function bindLookupTab(key,id,tabId){
 
 /** Chỉ chốt lỗi nếu id vẫn là job hiện tại của đúng loại. */
 async function failLookupJob(key,id,message,status='ERROR'){
+  // Lượt tìm theo từ gợi ý có sổ nhiều bước: phải tự chốt để ghi đúng bước nào hỏng, giữ phần đã có và nói lý do.
+  if(key==='discover'){await discoverRuntime.finish(id,message);return true;}
   if(key==='planLookup')planDetailReader.cancel(id);
   const kind=lookupKind(key);
   if(!kind)return false;
@@ -2871,6 +2873,7 @@ async function failLookupJob(key,id,message,status='ERROR'){
 
 /** DONE lỗi đến sau RESULTS(done): vẫn phải sửa đúng bản ghi đã chốt SUCCESS. */
 async function markLookupDoneFailure(key,id,message,partial=false){
+  if(key==='discover')return failLookupJob(key,id,message);
   const outcome=await withLock(async()=>{
     const s=await readJobState(key);
     const cur=s[key];

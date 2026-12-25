@@ -369,7 +369,7 @@ jobs:
           : > "$MOCK_LOG"
           MOCK_CHAOS=autoload,goiy,fillers=700 node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
           for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
-          xvfb-run -a node tools/test/tim-goi-y.mjs "$PWD/GiaoSuCuiBap" "${{ runner.temp }}/ui-shots"
+          xvfb-run -a node tools/test/tim-goi-y.mjs "$PWD/GiaoSuCuiBap"
       - name: Kết quả tức thì từ kho + Tìm nhanh (Ctrl K) dưới e-GP chậm
         env:
           MOCK_PORT: '9443'

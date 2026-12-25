@@ -19,6 +19,7 @@ ngay từ danh sách kế hoạch, chấm điểm theo nghề thủy lợi.
     nộp, ai trúng và giảm bao nhiêu.
   - Xếp theo mức liên quan: nguyên cụm trong tên dự án, trong tên gói, đủ chữ rải rác, gần đúng. Cùng mức thì gói đang mời, sát hạn đứng trước.
   - Tỉnh đã sáp nhập thì hỏi kèm mã tỉnh cũ: Lâm Đồng gồm cả hồ sơ cũ của Đắk Nông, Bình Thuận.
+  - Từ rộng ra vài trăm kế hoạch thì hỏi gói mời thầu của 180 kế hoạch liên quan nhất, mới nhất, và nói rõ phần chưa hỏi tới.
   - Không có dự án nào đúng thì tìm nới theo từ gọi công trình ("kè suối Đạ Tẻh" → "kè") và ghi rõ là gần đúng.
   - Ô giai đoạn vừa là số liệu vừa là bộ lọc; thêm lọc chữ, "Có gói từ … tỷ", bốn cách xếp, tệp Excel ba bảng.
   - Gói đang mời thầu tự vào kho kèm tên dự án, mở được Hồ sơ quyết định ngay. Không báo động, không nhắn Telegram.
@@ -62,13 +63,13 @@ mềm đối chiếu lại; lệch một lần là thôi dùng để loại kế
 
 ### Kiểm thử
 
-- 1.264 bài đơn vị và tích hợp; bảy tệp mới: `so-tu-khoa-426`, `cham-diem-426`, `tim-goi-y-426`, `giao-dien-goi-y-426`, `gia-danh-sach-426`, `doc-ngay-426` và khung
+- 1.266 bài đơn vị và tích hợp; bảy tệp mới: `so-tu-khoa-426`, `cham-diem-426`, `tim-goi-y-426`, `giao-dien-goi-y-426`, `gia-danh-sach-426`, `doc-ngay-426` và khung
   `nen-gia-426` chạy nguyên tầng nền với một e-GP giả biết lọc (`tools/test/mock-goi-y.mjs`). Phá mã có chủ ý 33 chỗ ở phần mới: bài kiểm
   bắt được cả 33 (một chỗ lọt lúc đầu, đã viết thêm bài).
 - `tools/test/tim-goi-y.mjs` (Chromium, chạy trên CI) và kịch bản Safari "TÌM THEO TỪ GỢI Ý" (iPad, iPhone, giao diện tối, mất mạng, bấm Dừng).
 - `tools/test/khong-treo.mjs` thêm trang mới với 1.500 kế hoạch cũ: đứng dài nhất 0,41 giây. Bài này bắt được một lỗi thật: dự án có hàng chục kế hoạch cùng
   tên thì thẻ dựng hơn 10.000 phần tử; nay mỗi thẻ hiện ba kế hoạch đáng xem nhất, bấm mới hiện phần còn lại.
-- Bài đầu-cuối Safari trên CI tách làm hai phần chạy song song (`--phan 1/2`), mỗi lượt kiểm thử nhanh hơn khoảng 20 phút.
+- Bài đầu-cuối Safari trên CI tách làm hai phần chạy song song (`--phan 1/2`): cả việc từ 48 còn 21 phút.
 - Trong lúc viết, một bài kiểm lỡ gọi e-GP thật vài lần để lấy danh sách tỉnh công khai (không kèm thông tin nào của người dùng). Đã chặn: khung kiểm thử nay báo hỏng nếu có bài nào gọi mạng.
 
 ## [4.25.6] — 2026-12-24

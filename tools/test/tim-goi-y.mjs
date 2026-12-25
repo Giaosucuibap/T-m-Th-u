@@ -47,16 +47,29 @@ let passed = 0; const failures = [];
 async function step(name, fn) {
   const t = Date.now();
   try { const note = await fn(); passed++; console.log(`  ĐẠT  ${name}${note ? ` — ${note}` : ''} (${((Date.now() - t) / 1000).toFixed(1)}s)`); }
-  catch (error) { failures.push(name); console.log(`  HỎNG ${name}\n       ${String(error?.message || error).split('\n').slice(0, 14).join('\n       ')}`); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `hong-${failures.length}.png`) }).catch(() => {}); }
+  catch (error) { failures.push(name); console.log(`  HỎNG ${name}\n       ${String(error?.message || error).split('\n').slice(0, 14).join('\n       ')}`); await shot(`hong-${failures.length}`); }
 }
-const shot = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`) }); };
+/* Ảnh chỉ để người xem, không phải phép kiểm. */
+const shot = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`), timeout: 8000 }).catch(() => console.log(`       (không chụp được ảnh ${name})`)); };
 /** Số lượt phần mềm hỏi e-GP (trang của ta xin 50 bản ghi; trang e-GP tự tải danh sách thì xin 10). */
 const asked = () => (LOG && fs.existsSync(LOG) ? (fs.readFileSync(LOG, 'utf8').match(/\[mock\] SEARCH page=\d+ size=50/g) || []).length : null);
 const names = () => page.$$eval('#list .dc-card h3', (list) => list.map((el) => el.textContent.trim()));
 const text = (selector) => page.$eval(selector, (el) => el.innerText.replace(/\s+/g, ' ').trim());
-const finished = () => until(() => { const title = document.getElementById('result-title').textContent; return document.getElementById('run').hidden && !document.getElementById('go').disabled && /^(\d+ dự án|Không thấy)/.test(title) ? title : ''; }, 'lượt tìm xong', 60000);
+/** Chờ lượt tìm xong, trả tiêu đề kết quả. Lượt nào cũng kiểm: tab người dùng đang xem không bị giật sang e-GP. */
+async function finished() {
+  const title = await until(() => { const text = document.getElementById('result-title').textContent; return document.getElementById('run').hidden && !document.getElementById('go').disabled && /^(\d+ dự án|Không thấy)/.test(text) ? text : ''; }, 'lượt tìm xong', 60000);
+  const front = await page.evaluate(async () => ({ seen: document.visibilityState, active: (await chrome.tabs.query({ active: true, currentWindow: true })).map((tab) => tab.id), mine: (await chrome.tabs.getCurrent()).id }));
+  assert.deepEqual([front.seen, front.active], ['visible', [front.mine]], 'tab đang xem bị giật sang chỗ khác');
+  return title;
+}
 const search = async () => { await page.click('#go'); await until(() => !document.getElementById('run').hidden, 'bắt đầu tìm', 8000); return finished(); };
 const setWords = async (words) => { await page.fill('#words', words); await page.waitForTimeout(220); };
+
+/* Lần cài đầu, tiện ích tự mở trang "Bắt đầu sử dụng" và trang đó đứng trước. Đóng nó lại rồi đưa tab của ta lên, như người dùng đang ngồi ở tab
+   này. Bỏ bước này thì tab của ta nằm nền mà Playwright vẫn báo "visible": phép kiểm "không bị giật tab" vô nghĩa, và lệnh chụp ảnh treo. */
+for (let i = 0; i < 40 && !ctx.pages().some((tab) => /onboarding\.html/.test(tab.url())); i++) await page.waitForTimeout(250);
+for (const tab of ctx.pages()) if (tab !== page && /onboarding\.html/.test(tab.url())) await tab.close();
+await page.bringToFront();
 
 console.log('■ Tìm theo từ gợi ý: dự án → kế hoạch → gói thầu (Chromium)');
 await step('Trang chủ: gõ "hồ chứa" và tỉnh rồi bấm Tìm dự án — đúng 6 dự án của tỉnh, gói đang mời thầu đứng đầu, vẫn ở nguyên trang đang xem', async () => {
@@ -70,7 +83,6 @@ await step('Trang chủ: gõ "hồ chứa" và tỉnh rồi bấm Tìm dự án 
     'Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa', 'Sửa chữa, nâng cấp hồ chứa nước Tân Lệ', 'Sửa chữa hồ chứa nước Đắk Re và Đắk Toa']);
   assert.match(await text('#list .dc-card'), /Đang mời thầu Còn \d+ ngày.*Gói thầu số 04: Thi công xây dựng Đang mời thầu, nộp trước/);
   assert.match(await text('#list .dc-card:last-child'), /Trúng thầu: Liên danh Xây lắp An Bình – Thủy lợi Miền Cao, 9,21 tỷ \(giảm 4,1%\)/);
-  assert.equal(await page.evaluate(() => document.visibilityState), 'visible', 'tab đang xem bị giật sang e-GP');
   await shot('1-ho-chua');
   const count = before === null ? '' : `, ${asked() - before} câu hỏi`; if (before !== null) assert.ok(asked() - before <= 8, `hỏi e-GP quá nhiều: ${asked() - before}`);
   return `dự án đầu tiên sau ${(first / 1000).toFixed(1)} giây, xong sau ${(total / 1000).toFixed(1)} giây${count}`;

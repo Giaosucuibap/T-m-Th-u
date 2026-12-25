@@ -2280,11 +2280,16 @@ numbered('TÌM THEO TỪ GỢI Ý — từ dự án tới gói thầu, bấm th�
     await step('Gói đang mời thầu đã vào kho: bấm "Hồ sơ" ở thẻ là mở đúng Hồ sơ quyết định; quay lại trang thấy kết quả cũ, không hỏi e-GP lần nữa', async () => {
       const href = await s.until(() => s.ui('const a = D.querySelector("#list .dc-acts a[href^=\\"brief.html\\"]"); return a && a.getAttribute("href");'), 10000, 'nút Hồ sơ');
       const before = asked(s); assert.match(href, /^brief\.html\?key=/); await s.open(href); await s.until(() => s.ui('const of = (q) => D.querySelector(q)?.textContent.trim(); return of(".brief-title") === "Gói thầu số 03: Thi công xây dựng kè và đường dẫn" && of(".brief-project") === "Dự án: Kè chống sạt lở suối Đạ Lây";'), 10000, 'hồ sơ ghi cả tên gói lẫn tên dự án');
+      // Từ hồ sơ một gói sang trọn kế hoạch của nó: địa chỉ kèm mã (?q=PL…), không cần chọn tỉnh, tự chạy vì người dùng vừa bấm.
+      await press(s, '#head a[href^="discover.html?q=PL"]'); await s.until(() => s.ui('return W.location.pathname.endsWith("/discover.html") && /^PL\\d{10}$/.test(D.getElementById("words").value);'), 15000, 'sang trang theo mã kế hoạch');
+      assert.match(await done(s, 'lượt tìm theo mã kế hoạch'), /^1 dự án, 1 kế hoạch, 1 gói mời thầu$/); assert.deepEqual(await names(s), ['Kè chống sạt lở suối Đạ Lây']);
       await s.open('dashboard.html'); await s.until(() => s.ui('return [...D.querySelectorAll(".result-project")].some((el) => el.textContent.trim() === "Dự án: Sửa chữa, nâng cấp hồ chứa nước Tân Hòa");'), 10000, 'Kho gói ghi tên dự án dưới tên gói');
-      await s.open('discover.html'); await s.until(async () => (await names(s)).length === 8, 8000, 'kết quả cũ hiện lại'); assert.match(await s.ui('return D.getElementById("result-sub").textContent;'), /kết quả lượt trước/); assert.equal(await s.ui('return D.getElementById("words").value;'), 'hồ chứa, kè');
-      await sleep(1500); assert.equal(asked(s), before, 'mở trang mà đã hỏi e-GP'); assert.equal(await s.ui('return D.getElementById("run").hidden;'), true);
+      const settled = asked(s); assert.ok(settled > before, 'tìm theo mã có hỏi e-GP');
+      await s.open('discover.html'); await s.until(async () => (await names(s)).length === 1, 8000, 'kết quả cũ hiện lại'); assert.match(await s.ui('return D.getElementById("result-sub").textContent;'), /kết quả lượt trước/); assert.match(await s.ui('return D.getElementById("words").value;'), /^PL\d{10}$/);
+      await sleep(1500); assert.equal(asked(s), settled, 'mở trang mà đã hỏi e-GP'); assert.equal(await s.ui('return D.getElementById("run").hidden;'), true);
     });
     await step('Chỗ bấm đủ 44 px, không tràn ngang, kể cả khi mở mọi khung gập; giao diện tối đọc được', async () => {
+      await type(s, 'words', 'hồ chứa, kè'); await type(s, 'province', 'Tỉnh Lâm Đồng'); await press(s, '#go'); await s.until(() => s.ui('return !D.getElementById("run").hidden;'), 8000, 'đang tìm'); assert.match(await done(s), /^8 dự án/);
       await s.ui('for (const d of D.querySelectorAll("main details:not([open])")) d.open = true; return true;'); await sleep(400);
       const small = await s.ui(`return ${SMALL_TARGETS};`); assert.deepEqual(small.small, []); assert.ok(await s.ui('return D.documentElement.scrollWidth - W.innerWidth <= 1'));
       await s.ui('for (const d of D.querySelectorAll("main details[open]")) d.open = false; D.getElementById("result").scrollIntoView({ block: "start", behavior: "instant" }); return true;'); await s.shell('R.querySelector(\'[data-theme="dark"]\').click(); return true;'); await sleep(400); await s.wk.screenshot(path.join(OUT, 'goi-y-ipad-toi.png')); await s.shell('R.querySelector(\'[data-theme="light"]\').click(); return true;');

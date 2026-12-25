@@ -723,8 +723,10 @@ async function exportDiscoverXlsx(view={}){
     for(const tender of project.loose||[])rows.push({...base,planNo:tender.planNo||'',planName:'',packageName:tender.name,...tenderCells(tender)});
     summary.push({...base,stage:STAGE_LABEL[project.stage]||'',plans:project.plans.length,tenders:project.tenders.length,total:numOrNull(project.total),maxPrice:numOrNull(project.maxPrice),investTotal:numOrNull(project.investTotal),closing:project.closing,date:project.date});
   }
-  const steps=(job.steps||[]).filter(step=>step.capped||['FAIL','PART','STOP','SKIP'].includes(step.status)).map(step=>`${STEP_LABEL[step.step]||step.step}${step.phrase?` “${step.phrase}”`:''}`);
-  const links=(job.steps||[]).filter(step=>step.step==='links'),unsure=links.some(step=>step.verdict&&step.verdict!=='ok')&&!(job.steps||[]).some(step=>step.step==='area'&&step.status==='OK'&&!step.capped);
+  // Cùng căn cứ với các câu báo trên màn hình: câu không dấu đọc dở mà câu đúng dấu đã lấy đủ thì KHÔNG phải là thiếu.
+  const named=step=>`${STEP_LABEL[step.step]||step.step}${step.phrase?` “${step.phrase}”`:''}`;
+  const steps=[...new Set([...(job.uncovered||[]).map(named),...(job.steps||[]).filter(step=>['FAIL','PART','STOP','SKIP'].includes(step.status)&&step.kind!=='sharp').map(named)])];
+  const links=(job.steps||[]).filter(step=>step.step==='links'),unsure=(job.codesFailed||job.codesBroken||links.some(step=>step.verdict&&step.verdict!=='ok'))&&!(job.steps||[]).some(step=>step.step==='area'&&step.status==='OK'&&!step.capped);
   return exportWorkbook(`GiaoSuCuiBap/Tim-theo-tu-${safeFilename((c.words||'').slice(0,60)||'goi-y')}-${stamp()}.xlsx`,{
     sheets:[{sheetName:'Dự án và gói thầu',columns:[
       {header:'Dự án',key:'project',width:48,emphasis:'bold'},{header:'Mức liên quan',key:'fit',width:26},{header:'Giai đoạn',key:'stage',width:24},{header:'Tên gói thầu',key:'packageName',width:48},

@@ -122,6 +122,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     const plan = nextTasks(patch, data, now());
     patch.phase = plan.phase;
     if (plan.relaxed) patch.criteria = { ...patch.criteria, relaxed: plan.relaxed };
+    if (plan.linked) patch.linked = plan.linked;
     if (plan.tasks.length) { patch.queryBatch = [...patch.queryBatch, ...plan.tasks]; patch.steps = [...patch.steps, ...plan.tasks.map(stepRow)]; }
   }
   /** Việc PHỤ hỏng (hỏi đúng dấu, nối theo mã) thì ghi lại rồi làm việc kế tiếp; hỏng hai việc liền là mạng hoặc e-GP có vấn đề, dừng. */

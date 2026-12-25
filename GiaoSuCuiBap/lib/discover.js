@@ -39,9 +39,11 @@ export const MAX_PHRASES = 4;
 export const STEP_PAGES = Object.freeze({ quick: 2, plans: 10, tenders: 6, projects: 2, links: 4, area: 12 });
 /** Mỗi lần hỏi theo mã: e-GP nhận một ô từ khoá tối đa 500 ký tự (page-hook.js), mỗi mã 13 ký tự kể cả dấu cách. */
 export const CODES_PER_QUERY = 30;
+/** Hỏi gói mời thầu của tối đa bấy nhiêu kế hoạch mỗi lượt (sáu câu hỏi). Từ rộng có thể ra vài trăm kế hoạch; phần chưa hỏi tới thì nói rõ. */
+export const CODES_PER_RUN = CODES_PER_QUERY * 6;
 export const STEP_LABEL = Object.freeze({
   plans: 'Kế hoạch, dự án có từ này', tenders: 'Gói mời thầu có từ này', projects: 'Tên dự án của các gói vừa thấy',
-  links: 'Gói mời thầu của các dự án vừa thấy', area: 'Đối chiếu với gói mời thầu của cả tỉnh'
+  links: 'Gói mời thầu của các dự án vừa thấy', codes: 'Gói mời thầu của các kế hoạch xếp sau', area: 'Đối chiếu với gói mời thầu của cả tỉnh'
 });
 const STEPS_BEFORE_RESULT = ['notify-contractor-step-1-tbmt', 'notify-contractor-step-2-kqmt', 'notify-contractor-step-3-dsntdkt'];
 const ALL_STEPS = [...STEPS_BEFORE_RESULT, 'notify-contractor-step-4-kqlcnt'];
@@ -118,6 +120,7 @@ export function uncovered(job) {
     out.push({ step, phrase, relaxed: Boolean(relaxed), total: (full || quick).total, read: Math.max(quick.got || 0, sharp?.got || 0, full?.got || 0), spread: spread.map((row) => row.phrase) });
   }
   for (const row of job.steps || []) if (['links', 'area'].includes(row.step) && row.capped) out.push({ step: row.step, phrase: '', relaxed: false, total: row.total, read: row.got, spread: [] });
+  if (job.linked?.total > job.linked?.asked && !job.codesFailed) out.push({ step: 'codes', phrase: '', relaxed: false, total: job.linked.total, read: job.linked.asked, spread: [] });
   return out;
 }
 
@@ -324,9 +327,9 @@ function unsettled(plan, main) {
   return items.length ? items.some((item) => !fresh(item.tender)) : !(plan.extra || []).some(fresh);
 }
 /** Các mã kế hoạch cần hỏi gói mời thầu, liên quan nhất và mới nhất trước. */
-export function codesToLink(projects, { limit = CODES_PER_QUERY * 3, main = false } = {}) {
+export function codesToLink(projects, { main = false } = {}) {
   return projects.flatMap((project) => project.plans.filter((plan) => plan.relevance.tier > 0 && isPlanCode(plan.planNo) && unsettled(plan, main)))
-    .sort((a, b) => b.relevance.tier - a.relevance.tier || newest(a.decisionDate, b.decisionDate)).map((plan) => plan.planNo).slice(0, limit);
+    .sort((a, b) => b.relevance.tier - a.relevance.tier || newest(a.decisionDate, b.decisionDate)).map((plan) => plan.planNo);
 }
 /** Các mã kế hoạch của gói đã thấy mà chưa biết tên dự án. */
 export function codesToName(projects, limit = CODES_PER_QUERY) {
@@ -371,11 +374,11 @@ export function nextTasks(job, data, now = Date.now()) {
     const names = codesToName(projects), known = [...new Set((data.tenders || []).map((tender) => tender.planNo).filter(isPlanCode))];
     if (job.codesBroken) return { phase: 'codes', tasks: [...oneByOne(projects), ...(codesToLink(projects, { main: true }).length && c.provinces?.length ? [areaTask(c)] : [])] };
     // Gói thấy qua tên mà chưa biết kế hoạch: hỏi luôn các gói cùng mã kế hoạch với nó.
-    const links = [...new Set([...codesToLink(projects), ...names])].slice(0, CODES_PER_QUERY * 3);
+    const all = [...new Set([...names, ...codesToLink(projects)])], links = all.slice(0, CODES_PER_RUN);
     const control = known[0] || (isPlanCode(job.controlCode) ? job.controlCode : ''), tasks = [];
     if (names.length) tasks.push({ step: 'projects', mode: 'khlcnt', codes: names, control: '', query: projectQuery(names), maxPages: STEP_PAGES.projects, purpose: 'results' });
     for (const codes of chunk(links, CODES_PER_QUERY)) tasks.push({ step: 'links', mode: 'tbmt', codes, control, query: linkQuery(control ? [...codes, control] : codes), maxPages: STEP_PAGES.links, purpose: 'results' });
-    return { phase: 'codes', tasks };
+    return { phase: 'codes', tasks, linked: { asked: links.length, total: all.length } };
   }
   if (phase === 'codes') {
     const steps = job.steps || [], broken = job.codesFailed || steps.some((step) => step.step === 'links' && ['broken', 'doubt'].includes(step.verdict)), silent = job.codesFailed || steps.some((step) => step.step === 'projects' && step.kind !== 'one' && !step.hits);
