@@ -17,6 +17,7 @@ export const NAV_GROUPS = [
   { id: 'tong-quan', label: 'Tổng quan', items: [
     ['home.html', 'home', 'Hôm nay']] },
   { id: 'tra-cuu', label: 'Tra cứu e-GP', items: [
+    ['discover.html', 'bulb', 'Tìm theo từ gợi ý'],
     ['search.html', 'search', 'Tìm gói thầu'],
     ['plans.html', 'plan', 'Kế hoạch lựa chọn NT'],
     ['bidopen.html', 'clock', 'Mở thầu · Chờ kết quả'],
@@ -50,6 +51,7 @@ export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items.map((item) => [...ite
    trang dùng hằng ngày; nút "Tất cả" mở toàn bộ danh mục dạng ngăn kéo. Nhãn ngắn để vừa một dòng dưới biểu tượng. */
 export const RAIL_ITEMS = [
   ['home.html', 'home', 'Hôm nay'],
+  ['discover.html', 'bulb', 'Gợi ý'],
   ['search.html', 'search', 'Tìm gói'],
   ['plans.html', 'plan', 'Kế hoạch'],
   ['bidopen.html', 'clock', 'Mở thầu'],
@@ -65,7 +67,7 @@ if (file) document.documentElement.dataset.page = file.replace(/\.html$/, '');
 // Màn hình sẽ hỏi e-GP: MỞ RA THÌ KHÔNG MỞ TRANG e-GP NÀO. Người dùng tự tay chọn một tiêu chí rồi mới mở sẵn trang tra cứu
 // e-GP ở tab nền (4.25.6 — xem lib/warm-egp.js; bản Safari không bao giờ mở sẵn). Tắt được ở Cấu hình. Hỏng thì bỏ
 // qua — lượt tra cứu vẫn tự mở tab như cũ.
-export const PREWARM_PAGES = ['search.html', 'bidopen.html', 'plans.html', 'winners.html', 'market.html', 'investor.html'];
+export const PREWARM_PAGES = ['discover.html', 'search.html', 'bidopen.html', 'plans.html', 'winners.html', 'market.html', 'investor.html'];
 if (PREWARM_PAGES.includes(file)) warmWhenChosen(document.querySelector('main'), () => { Promise.resolve().then(() => chrome.runtime.sendMessage({ type: 'EGP_PREWARM' })).catch(() => {}); });
 
 /* Cửa sổ bật lên 420px có bố cục riêng: không dựng thanh trái, không chèn gì. */
@@ -332,7 +334,7 @@ document.querySelectorAll('[data-version]').forEach((el) => { el.textContent = c
 /* SỨC KHOẺ e-GP (4.19.0) — báo ngay trên các trang tra cứu/theo dõi khi tiện ích đã
    tự dừng vì e-GP đổi cấu trúc, hoặc khi bộ săn đang lỗi. Trước đây người dùng chỉ
    biết khi bấm tìm và gặp lỗi; bộ săn lỗi thì không ai biết. Chỉ đọc trạng thái. */
-const HEALTH_PAGES = new Set(['search.html', 'plans.html', 'bidopen.html', 'winners.html', 'dashboard.html', 'hunts.html', 'checklist.html']);
+const HEALTH_PAGES = new Set(['discover.html', 'search.html', 'plans.html', 'bidopen.html', 'winners.html', 'dashboard.html', 'hunts.html', 'checklist.html']);
 export function healthBannerHtml(h, escape = (v) => String(v ?? '')) {
   if (!h?.ok) return '';
   if (h.red) return `<b>e-GP vừa đổi cấu trúc dữ liệu.</b> Tiện ích đã tự dừng tra cứu tự động để không lưu dữ liệu sai${h.canaryReason ? ` (${escape(h.canaryReason)})` : ''}. <a href="diagnostics.html">Mở Chẩn đoán</a> để xem chi tiết; tra cứu chạy lại khi kiểm tra cấu trúc xanh trở lại.`;

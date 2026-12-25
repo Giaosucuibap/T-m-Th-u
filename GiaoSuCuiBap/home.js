@@ -14,6 +14,8 @@ import { warmWhenChosen } from './lib/warm-egp.js';
 
 /** Khoá trao tiêu chí cho search.js (dùng một lần, hết hạn sau 2 phút). */
 export const HANDOFF = 'gscb_search_handoff';
+/** Như trên, cho trang "Tìm theo từ gợi ý" (discover.js); và phạm vi người dùng chọn lần trước ở đó. */
+const HANDOFF_WORDS = 'gscb_discover_handoff', SCOPE = 'gscb_discover_scope';
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const send = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
@@ -125,15 +127,30 @@ function handOff(criteria, run = true) {
   return true;
 }
 
+/** Từ gợi ý → trang tìm dự án, kế hoạch, gói thầu; sang đó là chạy luôn vì người dùng vừa bấm tìm. */
+function handWords({ words, province, category }) {
+  const stamp = { criteria: { words, province: province.trim(), category }, run: true, at: Date.now() };
+  try { localStorage.setItem(HANDOFF_WORDS, JSON.stringify(stamp)); } catch { /* localStorage bị khoá: truyền qua địa chỉ */ location.href = `discover.html?q=${encodeURIComponent(words)}`; return; }
+  location.href = 'discover.html';
+}
+
 /* -------------------------------------------------------------------- khởi động --- */
 $('home-date').textContent = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
 $('category').innerHTML = TENDER_CATEGORIES.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
+// Điền sẵn tỉnh và loại gói đã chọn lần trước; chỉ điền, không chạy gì.
+try { const last = JSON.parse(localStorage.getItem(SCOPE) || 'null') || {}; $('province').value = String(last.province || ''); $('category').value = last.category ?? 'XL'; } catch { $('category').value = 'XL'; }
 paintBrand(readMirror());
 loadBrand().then(paintBrand);
 watchBrand(paintBrand);
 $('home-search').addEventListener('submit', (event) => {
   event.preventDefault();
-  handOff({ province: $('province').value, category: $('category').value, keyword: $('keyword').value });
+  const province = $('province').value, category = $('category').value, words = $('keyword').value.trim();
+  // Hai nút: "Tìm dự án" (cũng là phím Enter) và "Gói đang mời". Chưa gõ từ nào thì "Tìm dự án" nhắc, không tự đổi thành việc khác.
+  if (event.submitter?.id === 'home-go') { handOff({ province, category, keyword: words }); return; }
+  if (words) { handWords({ words, province, category }); return; }
+  const alertBox = $('home-alert');
+  alertBox.className = 'notice warn'; alertBox.textContent = 'Gõ ít nhất một từ gợi ý, ví dụ hồ chứa hoặc kè. Muốn xem mọi gói đang mời thầu của tỉnh thì bấm “Gói đang mời”.';
+  $('keyword').focus();
 });
 $('home-saved-list').addEventListener('click', (event) => {
   const id = event.target.closest?.('[data-saved]')?.dataset.saved;

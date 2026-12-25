@@ -140,7 +140,7 @@ export function safeRunForBackup(run = {}, { terminalize = false } = {}) {
     out.resultStates = Object.fromEntries(Object.entries(run.resultStates).filter(([key])=>found.has(key)).slice(0,10000).map(([key,row])=>{
       const value = row && typeof row === 'object' ? row : {};
       const state = ['MATCH','INSUFFICIENT','OUT_OF_RANGE'].includes(value.filterState) ? value.filterState : 'INSUFFICIENT';
-      const clean = {filterState:state,filterReason:bounded(value.filterReason,220),
+      const clean = {filterState:state,filterReason:bounded(value.filterReason,220),...(value.filterWord?{filterWord:bounded(value.filterWord,120)}:{}),
         score:Math.max(0,Math.min(100,Number(value.score)||0)),matched:state==='MATCH'&&value.matched===true,checkedAt:iso(value.checkedAt)};
       Object.assign(clean,safeInvestorMetadata(value));
       for (const field of ['bidName','publicDate','closeDate','investorName','location','fieldRaw','detailUrl'])

@@ -8,12 +8,14 @@ import { initInvestorInput, readInvestorInput } from './investor-input.js';
 
 import { coverageText } from './lib/match-gate.js';
 import { hardFilterReason } from './lib/hard-filter.js';
-import { safeSource } from './lib/workspace.js';
+import { safeSource, billionInput, billionText, validateCriteria } from './lib/workspace.js';
+import { markHtml, intended, splitPhrases, wordsOf } from './lib/text-match.js';
+import { moneyShort } from './lib/nl-query.js';
 import { formatMoney, formatDate } from './lib/core.js';
 import { icon } from './lib/icons.js';
 import { TENDER_CATEGORIES, normalizeCategory, categoryLabel } from './lib/tender-categories.js';
 import { createWardPicker } from './ward-picker.js';
-import { dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, isUnreadKhlcntPlan } from './lib/khlcnt.js';
+import { dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, isUnreadKhlcntPlan, planPriceFacts, buildKhlcntDetailUrl } from './lib/khlcnt.js';
 import { pageSize } from './lib/device.js';
 import { pagedList } from './lib/paged-list.js';
 import { enterToSearch } from './lib/enter-search.js';
@@ -31,9 +33,9 @@ let stateRevision = null, renderedView = null;
    Cũng là số kế hoạch phần mềm tự đọc giá sau một lượt tra — đúng phần người dùng đang nhìn thấy (bản Safari tối đa 10). */
 const PAGE_SIZE = pageSize(20, 10);
 let restored = true;                       // kết quả đang hiện là của lượt trước, chưa bấm gì từ lúc mở trang
-let unreadKeys = [];                       // các kế hoạch khớp nhưng chưa đọc giá từng gói, mới nhất trước
+let unreadKeys = [], unreadPriced = false;                       // các kế hoạch khớp nhưng chưa đọc giá từng gói, mới nhất trước
 const dirtyCriteria = new Set();
-const planCriteriaFields = ['investor', 'province', 'ward', 'keyword', 'category', 'period', 'fromDate', 'toDate'];
+const planCriteriaFields = ['investor', 'province', 'ward', 'keyword', 'category', 'minPrice', 'period', 'fromDate', 'toDate'];
 
 function esc(x) {
   return String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,6 +57,9 @@ function isCapped(lookup) {
   const total = Number(lookup && lookup.totalElements) || 0;
   return Boolean(lookup && (lookup.capped || (total > 0 && seen > 0 && seen < total)));
 }
+
+/** Từ khoá chỉ có một chữ (kè, cống, hồ…): e-GP so không dấu nên trả về rất nhiều thứ lẫn. */
+const loneWord = (criteria) => splitPhrases(criteria?.keyword).find((phrase) => wordsOf(phrase).length === 1) || '';
 
 function isIncomplete(lookup) {
   return Boolean(lookup && (lookup.status === 'PARTIAL' || lookup.partial || lookup.cancelled || isCapped(lookup)));
@@ -147,13 +152,15 @@ async function start() {
   const areaCriteria=wardPicker.read();
   if(!$('ward').checkValidity()){$('ward').reportValidity();return;}
   if(!readInvestorInput($('investor')))return;
+  const minPrice=billionInput($('minPrice').value),price=validateCriteria({keyword:'giá',minPrice});
+  if(!price.ok){alertBox(esc(price.message),'error');$('minPrice').focus();return;}
   starting=true;$('go').disabled=true;
   const payload = {
     investor: $('investor').value.trim(),
     province: $('province').value.trim(),
     ...areaCriteria,
     keyword: $('keyword').value.trim(),
-    category: normalizeCategory($('category').value),
+    category: normalizeCategory($('category').value), minPrice,
     ...dateCriteria(),
     detailLimit: PAGE_SIZE, detailWhileOpen: true
   };
@@ -198,6 +205,7 @@ async function refresh() {
     for (const key of ['investor', 'province', 'ward', 'keyword', 'category']) {
       if (!dirtyCriteria.has(key)) $(key).value = key === 'category' ? normalizeCategory(c[key]) : (c[key] || '');
     }
+    if (!dirtyCriteria.has('minPrice')) $('minPrice').value = billionText(c.minPrice);
     if (!['period', 'fromDate', 'toDate'].some((key) => dirtyCriteria.has(key))) {
       $('period').value = c.fromDate || c.toDate ? 'custom' : String(c.days || '');
       $('fromDate').value = c.fromDate || '';
@@ -237,12 +245,27 @@ function showLastRun(running) {
   const at = LOOKUP && (LOOKUP.finishedAt || LOOKUP.startedAt), on = Boolean(restored && !running && at);
   show($('last-run'), on);
   if (!on) return;
-  const c = LOOKUP.criteria || {}, scope = [c.category && categoryLabel(c.category), c.investor, c.ward || c.province, c.keyword && `“${c.keyword}”`].filter(Boolean).join(' · ');
+  const c = LOOKUP.criteria || {}, scope = [c.category && categoryLabel(c.category), c.investor, c.ward || c.province, c.keyword && `“${c.keyword}”`, Number(c.minPrice) > 0 && `có gói từ ${moneyShort(c.minPrice)}`].filter(Boolean).join(' · ');
   const when = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(at));
   $('last-run').textContent = `Kết quả ${LOOKUP.huntId ? 'của bộ săn tự động' : 'lượt tra trước'}${scope ? ` · ${scope}` : ''} · ${when}. Không có gì đang chạy; bấm Tra cứu để lấy mới.`;
 }
 
 /* ------------------------------------------------------------------ */
+
+/** Các chữ cần tô đậm trong tên kế hoạch, dự án, gói thầu: đúng những gì người dùng gõ ở ô Từ khoá. */
+let markedFor = null, marked = [];
+function searchWords() {
+  const typed = String(LOOKUP?.criteria?.keyword || '');
+  if (typed !== markedFor) { markedFor = typed; marked = /^(?:IB|PL|BP)\d{6,}/i.test(typed) ? [] : [intended(typed)].filter(Boolean); }
+  return marked;
+}
+/** Danh sách e-GP ghi đủ các mức giá nhưng không nói mức nào của gói nào: nói thẳng như vậy, không đoán. */
+function listedPrices(p) {
+  const values = p.listPrice?.values || [];
+  if (values.length < 2) return '';
+  const shown = values.slice(0, 12).map((value) => esc(moneyShort(value) || '0 đ')).join(' · ');
+  return `<div class="muted small plan-prices">Các mức giá e-GP ghi cho kế hoạch này: ${shown}${values.length > 12 ? ` và ${values.length - 12} mức nữa` : ''}. Muốn biết mức nào của gói nào thì bấm “Đọc giá từng gói”.</div>`;
+}
 
 function planCard(p) {
   const pkgs = p.packages || [];
@@ -253,8 +276,9 @@ function planCard(p) {
   const totalPackages = Number(p.originalPackageCount ?? p.packageCount ?? pkgs.length);
   const knownPrices = pkgs.length > 0 && pkgs.every(pkg => pkg.price !== null && pkg.price !== undefined && Number.isFinite(Number(pkg.price)) && !pkg.priceBindingPending);
   const priceSummary = knownPrices ? esc(formatMoney(p.totalPackagePrice)) : 'chưa đủ dữ liệu giá';
+  const money = planPriceFacts(p), words = searchWords();
   const packageSummary = unread
-    ? `${totalPackages || pkgs.length} gói · chưa đọc giá từng gói`
+    ? `${totalPackages || pkgs.length} gói`
     : insufficient
     ? `${pkgs.length}/${totalPackages} gói cần đối chiếu · giá ${priceSummary}`
     : matchedOnly
@@ -264,24 +288,25 @@ function planCard(p) {
     ? `<table>
         <thead><tr><th style="width:44px">STT</th><th>${unread ? 'Gói thầu trong kế hoạch' : insufficient ? 'Gói thầu chưa đủ dữ liệu đối chiếu' : matchedOnly ? 'Gói thầu khớp tiêu chí đã chọn' : 'Gói thầu trong kế hoạch'}</th><th style="width:170px">Giá gói thầu</th></tr></thead>
         <tbody>${pkgs.map((g, i) => `
-          <tr><td class="num">${i + 1}</td><td>${esc(g.name)}</td>
+          <tr><td class="num">${i + 1}</td><td>${markHtml(g.name, words)}</td>
           <td class="num">${unread && (g.price == null || g.priceBindingPending) ? '<span class="muted">chưa đọc</span>' : esc(formatMoney(g.price))}</td></tr>`).join('')}</tbody>
-       </table>`
+       </table>${unread ? listedPrices(p) : ''}`
     : '<div class="muted small" style="padding:10px 13px">Kế hoạch này chưa liệt kê gói thầu trong dữ liệu công khai.</div>';
 
   return `
     <div class="plan">
       <header>
-        <h3>${source?`<a class="link" href="${esc(source)}" target="_blank" rel="noopener">${esc(p.name)} ↗</a>`:esc(p.name)}</h3>
+        <h3>${source?`<a class="link" href="${esc(source)}" target="_blank" rel="noopener">${markHtml(p.name, words)} ↗</a>`:markHtml(p.name, words)}</h3>
         <div class="muted small">
-          <span class="code">${esc(p.planNoStand)}</span>${unread?` · <span class="tag tag-unread">Chưa đọc giá từng gói</span>`:p.filterState==='INSUFFICIENT'?` · <span class="tag tag-wait">Chưa đủ dữ liệu: ${esc(hardFilterReason({reason:p.filterReason,state:p.filterState}))}</span>`:''}
+          <span class="code">${esc(p.planNoStand)}</span>${unread?` · <span class="tag tag-unread">${money.source === 'list' ? 'Có tổng giá, chưa đọc từng gói' : 'Chưa đọc giá từng gói'}</span>`:p.filterState==='INSUFFICIENT'?` · <span class="tag tag-wait">Chưa đủ dữ liệu: ${esc(hardFilterReason({reason:p.filterReason,state:p.filterState}))}</span>`:''}
           ${p.hasUnannounced ? ' · <span class="tag tag-new">Còn gói chưa mời thầu</span>' : ''}
           ${p.planTypeLabel ? ` · ${esc(p.planTypeLabel)}` : ''}
           ${p.fields?.length ? ` · ${esc(p.fields.join(', '))}` : ''}
         </div>
         <div class="muted small plan-line" style="margin-top:3px">${icon('building', 14)}<span>${esc(p.investorName || '—')}${p.investorCode ? ` (${esc(p.investorCode)})` : ''}</span></div>
         <div class="muted small plan-line">${icon('pin', 14)}<span>${esc(p.location || '—')}</span></div>
-        ${p.projectName ? `<div class="muted small plan-line">${icon('archive', 14)}<span>Dự án: ${esc(p.projectName)}</span></div>` : ''}
+        ${p.projectName ? `<div class="muted small plan-line">${icon('archive', 14)}<span>Dự án: ${markHtml(p.projectName, words)}</span></div>` : ''}
+        ${unread && money.source === 'list' ? `<div class="plan-money"><span>Tổng giá các gói <b title="${esc(formatMoney(money.total))}">${esc(moneyShort(money.total) || '0 đ')}</b></span><span>Gói lớn nhất <b title="${esc(formatMoney(money.max))}">${esc(moneyShort(money.max) || '0 đ')}</b></span><span class="muted small">giá lấy từ danh sách e-GP</span></div>` : ''}
         <div class="muted small" style="margin-top:3px">
           ${packageSummary}
           ${p.investTotal ? ` · TMĐT ${esc(formatMoney(p.investTotal))}` : ''}
@@ -307,9 +332,10 @@ $('insufficient-wrap').addEventListener('toggle', drawLacking);
 /* --------------------------------------------------------------------------
  *  GIÁ TỪNG GÓI — đọc theo yêu cầu (4.25.6)
  *
- *  Danh sách của e-GP chỉ ghi tên các gói; giá nằm ở trang chi tiết của từng kế hoạch, mỗi trang mất vài giây. Trước đây
- *  phần mềm tự mở tới 200 trang như vậy sau mỗi lượt tra, trên iPad là màn hình đứng nhiều phút. Nay chỉ tự đọc các kế hoạch
- *  mới nhất; phần còn lại người dùng bấm: một kế hoạch, cả trang đang xem, hoặc đọc hết.
+ *  Danh sách của e-GP ghi đủ các mức giá nhưng không nói mức nào của gói nào (4.26.0: tổng giá và gói lớn nhất lấy ngay từ đó).
+ *  Giá của đúng từng gói nằm ở trang chi tiết của từng kế hoạch, mỗi trang mất vài giây. Trước đây phần mềm tự mở tới 200 trang
+ *  như vậy sau mỗi lượt tra, trên iPad là màn hình đứng nhiều phút. Nay chỉ tự đọc các kế hoạch mới nhất; phần còn lại người dùng
+ *  bấm: một kế hoạch, cả trang đang xem, hoặc đọc hết.
  * ------------------------------------------------------------------------ */
 const READ_MOST = 200;
 function minutes(count, pace) {
@@ -330,7 +356,8 @@ function detailBar() {
     return;
   }
   const known = new Set(unreadKeys), here = plansList.visible.filter((p) => known.has(p.key)).length, most = Math.min(left, READ_MOST), pace = Number(LOOKUP?.detailPace) || 0;
-  $('detail-text').textContent = `Còn ${left} kế hoạch chưa đọc giá từng gói (e-GP để giá ở trang chi tiết). Chưa cộng vào tổng giá.`;
+  $('detail-text').textContent = unreadPriced ? `Đã có tổng giá và gói lớn nhất ngay từ danh sách. Còn ${left} kế hoạch chưa đọc giá của đúng từng gói (e-GP để ở trang chi tiết).`
+    : `Còn ${left} kế hoạch chưa đọc giá từng gói (e-GP để giá ở trang chi tiết). Chưa cộng vào tổng giá.`;
   show($('read-page'), here > 0 && here < left);
   $('read-page').textContent = `Đọc giá trang này (${here}${minutes(here, pace)})`;
   show($('read-all'), left > 0);
@@ -360,6 +387,22 @@ for (const id of ['list', 'insufficient-list']) $(id).addEventListener('click', 
   if (!(await readPrices([button.dataset.read]))) { button.disabled = false; button.textContent = label; }
 });
 
+/* KẾ HOẠCH BỊ LOẠI (4.26.0): e-GP trả về mà phần mềm xếp ngoài tiêu chí. Cho xem từng cái kèm lý do; mở khung ra mới dựng. */
+function drawDropped() {
+  const rows = LOOKUP?.droppedPlans || [], total = Number(LOOKUP?.outOfRangeCount) || rows.length, box = $('dropped-wrap');
+  show(box, rows.length > 0);
+  if (!rows.length) return;
+  $('dropped-title').textContent = `${total} kế hoạch e-GP trả về nhưng không khớp tiêu chí: xem vì sao`;
+  if (box.open === false) return;
+  const groups = new Map();
+  for (const row of rows) { const why = hardFilterReason({ reason: row.filterReason, state: 'OUT_OF_RANGE', word: row.filterWord }); groups.set(why, (groups.get(why) || 0) + 1); }
+  $('dropped-note').textContent = `Thấy kế hoạch cần tìm nằm ở đây thì bỏ bớt tiêu chí tương ứng rồi tra lại.${total > rows.length ? ` Đang hiện ${rows.length} kế hoạch đầu.` : ''}`;
+  $('dropped-reasons').innerHTML = [...groups].sort((a, b) => b[1] - a[1]).map(([why, count]) => `<span class="pill">${esc(why)}: ${count}</span>`).join('');
+  $('dropped-list').innerHTML = rows.map((row) => { const url = row.sourceId ? safeSource(buildKhlcntDetailUrl({ id: row.sourceId, planNo: row.planNo })) : '';
+    return `<div class="drop-row"><div class="grow">${url ? `<a class="link" href="${esc(url)}" target="_blank" rel="noopener">${esc(row.name)} ↗</a>` : `<b>${esc(row.name)}</b>`}<small class="muted">${esc([row.planNoStand, row.investorName, row.decisionDate && `phê duyệt ${formatDate(row.decisionDate)}`].filter(Boolean).join(' · '))}</small></div><span class="tag tag-drop">${esc(hardFilterReason({ reason: row.filterReason, state: 'OUT_OF_RANGE', word: row.filterWord }))}</span></div>`; }).join('');
+}
+$('dropped-wrap').addEventListener('toggle', drawDropped);
+
 function render() {
   const matched = dedupeKhlcnt(LOOKUP.plans || []);
   const running = LOOKUP.status === 'RUNNING';
@@ -368,7 +411,7 @@ function render() {
   const have = new Set(matched.map((p) => p.key)), rest = dedupeKhlcnt(LOOKUP.insufficientPlans || []);
   const unread = rest.filter((p) => !have.has(p.key) && isUnreadKhlcntPlan(p, LOOKUP.criteria)), unreadSet = new Set(unread);
   const plans = unread.length ? dedupeKhlcnt([...matched, ...unread]) : matched;
-  unreadKeys = unread.map((p) => p.key);
+  unreadKeys = unread.map((p) => p.key); unreadPriced = unread.length > 0 && unread.every((p) => p.listPrice);
   // Each acknowledged page is already gated. Show its matching rows and
   // totals immediately while retaining the explicit incomplete coverage.
   const s = LOOKUP.summary || (running || plans.length ? summarizeKhlcnt(matched) : null);
@@ -383,7 +426,7 @@ function render() {
   const insufficient=rest.filter((p)=>!unreadSet.has(p));
   show($('insufficient-wrap'),insufficient.length>0);
   $('insufficient-title').textContent=`${insufficient.length} kế hoạch chưa đủ dữ liệu đối chiếu`;
-  lacking=insufficient;drawLacking();
+  lacking=insufficient;drawLacking();drawDropped();
   $('csv').disabled=!plans.length;
 
   /* Bỏ hẳn cảnh báo "không đặt được tiêu chí". Cảnh báo đó có từ thời tiện ích
@@ -395,7 +438,7 @@ function render() {
   if(LOOKUP.coverage)warnings.push(esc(unread.length?coverageText({...LOOKUP.coverage,match:(Number(LOOKUP.coverage.match)||0)+unread.length,insufficient:Math.max(0,(Number(LOOKUP.coverage.insufficient)||0)-unread.length)}):LOOKUP.coverage.text||coverageText(LOOKUP.coverage)));
   if(LOOKUP.dateUnknown)warnings.push(`${LOOKUP.dateUnknown} kế hoạch thiếu ngày phê duyệt; chưa tính là khớp khoảng ngày.`);
   if(insufficient.length)warnings.push(`Có ${insufficient.length} kế hoạch chưa đủ dữ liệu trong nhóm riêng phía dưới.`);
-  if(!plans.length && LOOKUP.status!=='RUNNING')warnings.push('Không có kế hoạch khớp đầy đủ tiêu chí trong dữ liệu đã nhận. Kiểm tra phần đối soát và nhóm chưa đủ dữ liệu trước khi nới điều kiện.');
+  if(!plans.length && LOOKUP.status!=='RUNNING')warnings.push(`Không có kế hoạch khớp đầy đủ tiêu chí trong dữ liệu đã nhận.${(LOOKUP.droppedPlans||[]).length?' Mở khung “kế hoạch e-GP trả về nhưng không khớp” phía dưới để xem vì sao.':' Kiểm tra phần đối soát và nhóm chưa đủ dữ liệu trước khi nới điều kiện.'}`);
   if (unknownCategoryNote) warnings.push(esc(unknownCategoryNote));
   // Đã lấy đủ danh sách, chỉ còn kế hoạch chưa đọc giá: khung "chưa đọc giá" phía dưới nói rõ, không phải "dữ liệu chưa đầy đủ".
   const onlyUnread = unread.length > 0 && LOOKUP.listFinished && LOOKUP.listPartial === false && !Number(LOOKUP.detailFailed) && !insufficient.some((p) => p.detailReadError);
@@ -404,7 +447,7 @@ function render() {
       : LOOKUP.legacyPlanDataReviewRequired ? 'Bản lưu cũ cần tra lại để đối chiếu giá từng gói; các giá chưa xác minh không được tính vào kết quả.'
       : Number(LOOKUP.detailFailed) > 0 ? `Có ${LOOKUP.detailFailed} kế hoạch chưa đối chiếu được bảng gói thầu; xem lý do trong từng kế hoạch.`
       : LOOKUP.detailCapped && !isCapped(LOOKUP) ? 'Còn kế hoạch chưa đọc được trang chi tiết.'
-      : isCapped(LOOKUP) ? `Mới nhận ${LOOKUP.serverCount || plans.length}/${LOOKUP.totalElements || '?'} kế hoạch do đã chạm giới hạn trang.`
+      : isCapped(LOOKUP) ? `Mới nhận ${LOOKUP.serverCount || plans.length}/${LOOKUP.totalElements || '?'} kế hoạch do đã chạm giới hạn trang.${loneWord(LOOKUP.criteria) ? ` Bỏ dấu đi thì “${loneWord(LOOKUP.criteria)}” trùng với nhiều chữ khác; trang Tìm theo từ gợi ý hỏi e-GP kỹ hơn cho loại từ này.` : ''}`
       : 'e-GP ngừng trả dữ liệu trước khi lấy hết các trang.';
     warnings.push(`<b>Dữ liệu chưa đầy đủ.</b> ${esc(detail)} Không dùng tổng số và tổng giá trị như toàn bộ phạm vi.`);
   }
@@ -423,13 +466,15 @@ function render() {
     $('m-plan').textContent = shown.planCount;
     $('m-plan-sub').textContent = [running && !readingPrices(LOOKUP) ? 'Đang cập nhật từng trang' : '', unread.length ? `${matched.length} đã đối chiếu giá, ${unread.length} chưa đọc giá` : '', matchedOnly ? categoryLabel(category) : '', LOOKUP.totalElements ? `e-GP báo ${LOOKUP.totalElements} kế hoạch${matchedOnly ? ' trước lọc loại' : ''}` : ''].filter(Boolean).join(' · ');
     $('m-pkg-title').textContent = matchedOnly ? 'Số gói khớp tiêu chí' : 'Tổng số gói thầu';
-    $('m-val-title').textContent = matchedOnly ? 'Tổng giá các gói khớp' : 'Tổng giá các gói';
+    // Chưa đọc hết từng gói thì lấy giá của danh sách e-GP: có ngay và đủ mọi kế hoạch, nhưng tính cả gói tư vấn, bảo hiểm… nên phải nói rõ.
+    const byList = unread.length > 0 && shown.listPriced === shown.planCount && shown.listTotal > 0;
+    $('m-val-title').textContent = byList ? 'Tổng giá mọi gói trong các kế hoạch' : matchedOnly ? 'Tổng giá các gói khớp' : 'Tổng giá các gói';
     $('m-pkg').textContent = s.packageCount;
     $('m-pkg-sub').textContent = unread.length ? `trong ${matched.length} kế hoạch đã đọc giá` : matchedOnly
       ? `Trong ${plans.reduce((sum, p) => sum + Number(p.originalPackageCount ?? p.packageCount ?? 0), 0)} gói của các kế hoạch đang khớp`
       : (s.planCount ? `trung bình ${(s.packageCount / s.planCount).toFixed(1)} gói/kế hoạch` : '');
-    $('m-val').textContent = formatMoney(s.totalValue);
-    $('m-invest').textContent = [unread.length ? 'Chỉ gồm các kế hoạch đã đọc giá' : '', shown.investTotal ? `TMĐT toàn bộ dự án trong các kế hoạch này: ${formatMoney(shown.investTotal)}` : ''].filter(Boolean).join(' · ');
+    $('m-val').textContent = formatMoney(byList ? shown.listTotal : s.totalValue);
+    $('m-invest').textContent = [byList ? `Theo danh sách e-GP${matchedOnly ? ', gồm cả gói khác loại' : ''}; gói lớn nhất ${moneyShort(shown.listMax)}` : unread.length ? 'Chỉ gồm các kế hoạch đã đọc giá' : '', byList && matchedOnly && s.totalValue ? `Riêng gói khớp đã đọc: ${formatMoney(s.totalValue)}` : '', shown.investTotal ? `TMĐT toàn bộ dự án trong các kế hoạch này: ${formatMoney(shown.investTotal)}` : ''].filter(Boolean).join(' · ');
     $('m-new').textContent = shown.withUnannounced;
 
     const chips = (items) => (items || []).map((x) => `<span class="pill">${esc(x.name)} (${x.count})</span>`).join('') || '<span class="muted small">—</span>';
@@ -452,7 +497,7 @@ $('stop').addEventListener('click', async () => {
 });
 $('reset').addEventListener('click', async () => {
   criteriaRestored = true;
-  ['investor', 'province', 'ward', 'keyword', 'category', 'fromDate', 'toDate'].forEach((id) => { $(id).value = ''; dirtyCriteria.add(id); });
+  ['investor', 'province', 'ward', 'keyword', 'category', 'minPrice', 'fromDate', 'toDate'].forEach((id) => { $(id).value = ''; dirtyCriteria.add(id); });
   $('period').value='';dirtyCriteria.add('period');syncDateRange();
   wardPicker.clear();
   $('ward-hint').textContent = 'Chọn tỉnh trước để hiện danh sách xã/phường.';
@@ -462,7 +507,7 @@ $('reset').addEventListener('click', async () => {
   show($('progress'), false);
   show($('summary'), false);
   show($('only-wrap'), false);show($('last-run'), false);
-  LOOKUP=null;unreadKeys=[];plansList.set([],'xoa');stateRevision=null;renderedView=null;$('go').disabled=false;show($('insufficient-wrap'),false);
+  LOOKUP=null;unreadKeys=[];plansList.set([],'xoa');stateRevision=null;renderedView=null;$('go').disabled=false;show($('insufficient-wrap'),false);show($('dropped-wrap'),false);
   alertBox('', null);
 });
 $('csv').addEventListener('click', async () => {
@@ -470,7 +515,7 @@ $('csv').addEventListener('click', async () => {
   if (r && r.ok === false) alertBox(esc(r.message || 'Không xuất được CSV.'), 'error');
 });
 // Enter chỉ tra cứu ở hai ô gõ tự do; ở ô tỉnh, xã/phường, loại gói thì Enter là chọn gợi ý (lib/enter-search.js).
-for (const id of ['investor', 'keyword']) enterToSearch($(id), start);
+for (const id of ['investor', 'keyword', 'minPrice']) enterToSearch($(id), start);
 
 /* Dọn các lượt còn kẹt "đang chạy" từ phiên trước trước khi vẽ trạng thái.
    Không dọn thì trang hiện thanh tiến trình của một lượt đã chết —
@@ -479,7 +524,7 @@ function openFromQuery(){
   const raw=String(new URLSearchParams(location.search).get('planNo')||'').trim();
   if(!/^PL\d{6,}(?:-\d{2})?$/i.test(raw))return false;
   criteriaRestored=true;
-  for(const key of ['investor','province','ward','category','fromDate','toDate']){$(key).value='';dirtyCriteria.add(key);}
+  for(const key of ['investor','province','ward','category','minPrice','fromDate','toDate']){$(key).value='';dirtyCriteria.add(key);}
   $('keyword').value=raw.toUpperCase();$('period').value='';dirtyCriteria.add('keyword');dirtyCriteria.add('period');syncDateRange();
   void start();return true;
 }

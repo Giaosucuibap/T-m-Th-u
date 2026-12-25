@@ -25,7 +25,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { oldPlans, oldAwards, OLD_PAGES } from './ket-qua-cu.mjs';
+import { oldPlans, oldAwards, oldDiscover, oldState, OLD_PAGES } from './ket-qua-cu.mjs';
 
 const EXT = path.resolve(process.argv[2]), PORT = process.env.MOCK_PORT || 9443;
 const LONGEST = Number(process.env.GSCB_LONGEST_MS || 1500);      // quãng đứng dài nhất cho phép (máy CI chậm hơn máy thật vài lần)
@@ -107,11 +107,11 @@ try {
 
   /* ---------------------------------------------------------------- Phần 1 */
   console.log('\n■ Mở trang khi máy đã có kết quả lượt trước cỡ lớn — không bấm gì');
-  for (const [key, value] of Object.entries({ planLookup: oldPlans(2000), ...oldAwards(1500) })) {
+  for (const [key, value] of Object.entries({ planLookup: oldPlans(2000), ...oldAwards(1500), discover: oldDiscover(1500) })) {
     const page = OLD_PAGES[key];
     await step(`${page}: ${(value.plans || value.packages).length} mục cũ`, async () => {
       await tab.go('options.html');
-      await tab.run((k, v) => chrome.storage.local.set({ onboardingDone: true, [k]: v, [`${k}ViewRevision`]: `cu-${k}` }), key, value);
+      await tab.run((patch) => chrome.storage.local.set({ onboardingDone: true, ...patch }), oldState(key, value));
       await closeEgp();
       await tab.go(page);
       const longest = await tab.settled(), opened = await egpTabs();
@@ -122,7 +122,7 @@ try {
       assert.ok(seen.nodes < 6000, `${seen.nodes} phần tử trên trang`);
       return `đứng dài nhất ${longest} ms · ${seen.nodes} phần tử · 0 tab e-GP`;
     });
-    await tab.run((k) => chrome.storage.local.set({ [k]: null, [`${k}ViewRevision`]: `xoa-${k}` }), key);
+    await tab.run((patch) => chrome.storage.local.set(patch), oldState(key, null));
   }
 
   /* ---------------------------------------------------------------- Phần 2 */

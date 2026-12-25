@@ -4,10 +4,12 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {createExportRuntime} from '../GiaoSuCuiBap/lib/runtime-export.js';
 import {buildXlsx} from '../GiaoSuCuiBap/lib/xlsx.js';
-import {dedupeKhlcnt,summarizeKhlcnt,khlcntDateRange,normalizeKhlcntPlan,classifyPlansByCriteria,isUnreadKhlcntPlan} from '../GiaoSuCuiBap/lib/khlcnt.js';
+import {dedupeKhlcnt,summarizeKhlcnt,khlcntDateRange,normalizeKhlcntPlan,classifyPlansByCriteria,isUnreadKhlcntPlan,planPriceFacts,buildKhlcntDetailUrl} from '../GiaoSuCuiBap/lib/khlcnt.js';
 import {coverageText} from '../GiaoSuCuiBap/lib/match-gate.js';
 import {hardFilterReason} from '../GiaoSuCuiBap/lib/hard-filter.js';
-import {safeSource} from '../GiaoSuCuiBap/lib/workspace.js';
+import {safeSource,billionInput,billionText,validateCriteria} from '../GiaoSuCuiBap/lib/workspace.js';
+import {markHtml,intended,splitPhrases,wordsOf} from '../GiaoSuCuiBap/lib/text-match.js';
+import {moneyShort} from '../GiaoSuCuiBap/lib/nl-query.js';
 import {formatMoney,formatDate} from '../GiaoSuCuiBap/lib/core.js';
 import {TENDER_CATEGORIES,normalizeCategory,categoryLabel} from '../GiaoSuCuiBap/lib/tender-categories.js';
 import {icon} from '../GiaoSuCuiBap/lib/icons.js';
@@ -33,7 +35,7 @@ function ui(lookup){
     return nodes.get(id);
   };
   const context=vm.createContext({document:{getElementById:node},console,URLSearchParams,Date,Intl,location:{search:''},initInvestorInput(){},readInvestorInput:()=>({ok:true}),icon,
-    coverageText,hardFilterReason,safeSource,formatDate,formatMoney,TENDER_CATEGORIES,normalizeCategory,categoryLabel,dedupeKhlcnt,summarizeKhlcnt,khlcntDateRange,isUnreadKhlcntPlan,pageSize,pagedList,enterToSearch,
+    coverageText,hardFilterReason,safeSource,formatDate,formatMoney,TENDER_CATEGORIES,normalizeCategory,categoryLabel,dedupeKhlcnt,summarizeKhlcnt,khlcntDateRange,isUnreadKhlcntPlan,planPriceFacts,buildKhlcntDetailUrl,billionInput,billionText,validateCriteria,markHtml,intended,splitPhrases,wordsOf,moneyShort,pageSize,pagedList,enterToSearch,
     createWardPicker:()=>({load:async()=>{},clear(){},read:()=>({ward:''}),set(){}}),setInterval:()=>1,clearInterval(){},
     chrome:{runtime:{sendMessage:async message=>message.type==='GET_PLAN_STATE'?{ok:true,lookup:structuredClone(lookup),revision:'frozen-view'}:message.type==='AREA_OPTIONS'?{ok:true,provinces:[]}:{ok:true}}}});
   const source=fs.readFileSync(new URL('../GiaoSuCuiBap/plans.js',import.meta.url),'utf8').replace(/^import .*;\r?$/gm,'');

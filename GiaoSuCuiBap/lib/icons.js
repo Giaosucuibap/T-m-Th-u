@@ -35,6 +35,8 @@ const paths = {
   home:'<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v9.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V10"/>',
   menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
   bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  bulb:'<path d="M9.5 18h5m-4 3h3"/><path d="M12 3a6.5 6.5 0 0 0-3.9 11.7c.7.6 1.1 1.3 1.2 2.1h5.4c.1-.8.5-1.5 1.2-2.1A6.5 6.5 0 0 0 12 3Z"/>',
+  flow:'<circle cx="5" cy="6" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="m6.9 7.6 3.2 2.8m3.8 3.2 3.2 2.8"/>',
   star:'<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8L12 3.5Z"/>',
   wallet:'<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M16 13.5h.01"/>',
   more:'<circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/>'

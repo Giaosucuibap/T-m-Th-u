@@ -6,7 +6,7 @@
  *  (người dùng báo ngày 23/12/2026). Tệp này dựng kết quả cỡ đó, đi qua CHÍNH các hàm chuẩn hoá, phân loại và
  *  thống kê của phần mềm, nên khối dữ liệu đúng dạng phần mềm tự lưu.
  *
- *  oldResults(n) → { planLookup, winnerLookup, bidOpenScan, areaScan, investorScan }
+ *  oldPlans(n), oldAwards(n), oldDiscover(n) → các mẩu lưu trữ của từng trang; oldState(khoá, giá trị) → phần đem ghi vào kho của tiện ích.
  *  Dùng bởi khong-treo.mjs (Chromium) và safari-app.mjs (nhân Safari). Mọi tên công ty, cơ quan là tên giả.
  * ========================================================================== */
 import { normalizeKhlcntPlan, classifyPlansByCriteria, dedupeKhlcnt, summarizeKhlcnt } from '../../GiaoSuCuiBap/lib/khlcnt.js';
@@ -15,9 +15,12 @@ import { summarizeArea, AREA_DISCLAIMER, AREA_SCOPE_NOTE } from '../../GiaoSuCui
 import { summarizePricing } from '../../GiaoSuCuiBap/lib/pricing.js';
 import { summarizeInvestor } from '../../GiaoSuCuiBap/lib/investor.js';
 import { normalizeBbmtPackage, normalizeBidderTable } from '../../GiaoSuCuiBap/lib/bbmt.js';
+import { compactPlan, compactTender, buildProjects, countProjects } from '../../GiaoSuCuiBap/lib/discover.js';
 
 /** Trang nào hiện lại khối dữ liệu nào. */
-export const OLD_PAGES = { planLookup: 'plans.html', winnerLookup: 'winners.html', bidOpenScan: 'bidopen.html', areaScan: 'market.html', investorScan: 'investor.html' };
+export const OLD_PAGES = { planLookup: 'plans.html', winnerLookup: 'winners.html', bidOpenScan: 'bidopen.html', areaScan: 'market.html', investorScan: 'investor.html', discover: 'discover.html' };
+/** Phần đem ghi vào chrome.storage.local. Trang "Tìm theo từ gợi ý" lưu hai mẩu: sổ điều khiển và dữ liệu. */
+export const oldState = (key, value) => (key === 'discover' ? { discover: value?.job ?? null, discoverData: value?.data ?? null } : { [key]: value ?? null, [`${key}ViewRevision`]: `${value ? 'cu' : 'xoa'}-${key}` });
 
 const DAY = 86_400_000;
 const XA = ['Đức Trọng', 'Đơn Dương', 'Bảo Lâm 1', 'Di Linh', 'Tuy Phong', 'Hàm Thuận', 'Bắc Bình', 'Cư Jút', 'Đắk Mil', 'Đạ Tẻh', 'Lạc Dương', 'Phan Rí Cửa', 'Hàm Thạnh', 'Tà Hine', 'Tân Hội', 'Hiệp Thạnh'];
@@ -35,16 +38,21 @@ function dice(seed) {
 }
 const iso = (ms) => new Date(ms).toISOString();
 
-/** Một lượt tra kế hoạch đã xong: `n` kế hoạch của cả tỉnh trong 90 ngày, mỗi kế hoạch 3–8 gói đã có giá. */
-export function oldPlans(n, now = Date.now()) {
+/** `n` bản ghi kế hoạch thô của cả tỉnh trong 90 ngày, mỗi kế hoạch 3–8 gói. */
+function rawPlans(n, now) {
   const { upTo, pick } = dice(7);
-  const raw = Array.from({ length: n }, (_, i) => {
+  return Array.from({ length: n }, (_, i) => {
     const place = pick(XA), work = pick(VIEC), at = iso(now - upTo(88) * DAY);
     return { id: `id-${100000 + i}`, planNo: `PL26${10000000 + i}`, planVersion: '00', name: `Kế hoạch lựa chọn nhà thầu dự án ${work}, xã ${place} (đợt ${1 + upTo(4)})`, pname: `${work}, xã ${place}`,
       procuringEntityName: pick(['Ban Quản lý dự án đầu tư xây dựng khu vực ', 'Ủy ban nhân dân xã ', 'Phòng Kinh tế xã ']) + place, procuringEntityCode: `vn${5_800_000_000 + upTo(400)}`, investField: ['TV', 'XL'], planType: 'DTPT',
       investTotal: (2 + upTo(60)) * 1e9, decisionDate: at, publicDate: at, locations: [{ provCode: '68', provName: 'Tỉnh Lâm Đồng', districtCode: String(24000 + XA.indexOf(place)), districtName: `Xã ${place}` }],
       bidNamePlanNew: Array.from({ length: 3 + upTo(6) }, (__, j) => ({ name: `Gói thầu số ${String(j + 1).padStart(2, '0')}: ${GOI[j % GOI.length]} - ${work}, xã ${place}`, bidPrice: (20 + upTo(9000)) * 1e6, investField: j === 2 ? 'XL' : 'TV' })), bidPrice: [], bidName: [] };
   });
+}
+
+/** Một lượt tra kế hoạch đã xong, mọi gói đã có giá. */
+export function oldPlans(n, now = Date.now()) {
+  const raw = rawPlans(n, now);
   const criteria = { investor: '', province: 'Tỉnh Lâm Đồng', ward: '', keyword: '', category: '', provinces: ['68', '703'], wards: [], fromDate: '', toDate: '', days: 90 };
   const sorted = classifyPlansByCriteria(raw.map(normalizeKhlcntPlan).filter(Boolean), criteria, null), plans = dedupeKhlcnt(sorted.match), summary = summarizeKhlcnt(plans);
   return { id: `ke-hoach-cu-${n}`, huntId: '', criteria, queryBatch: [], qi: 0, label: 'Tỉnh Lâm Đồng', planDataVersion: 2, status: 'SUCCESS', message: `${plans.length} kế hoạch khớp.`, startedAt: iso(now - 2 * 3_600_000), finishedAt: iso(now - 2 * 3_600_000 + 120_000),
@@ -75,4 +83,15 @@ export function oldAwards(n, now = Date.now()) {
     investorScan: { ...shared, id: `chu-dau-tu-cu-${n}`, mode: 'profile', label: owner.name, criteria: { codes: [owner.code], name: owner.name, investor: owner.name, province: '' }, packages: ofOwner, summary: summarizeInvestor(ofOwner, { codes: [owner.code], name: owner.name }) },
     bidOpenScan: { id: `mo-thau-cu-${n}`, status: 'SUCCESS', scope: { province: 'Tỉnh Lâm Đồng', days: 90, field: 'XL' }, maxPackages: 600, packages: openings, insufficientPackages: [], totalCandidates: n, startedAt: shared.startedAt, finishedAt: shared.finishedAt, message: 'Đã đọc xong.', coverage }
   };
+}
+
+/** Một lượt "Tìm theo từ gợi ý" cỡ lớn: `n` kế hoạch khớp, cứ hai kế hoạch thì một có thông báo mời thầu (đủ các giai đoạn). */
+export function oldDiscover(n, now = Date.now()) {
+  const raw = rawPlans(n, now), plans = raw.map((record) => compactPlan(normalizeKhlcntPlan(record)));
+  const tenders = raw.filter((_, i) => i % 2 === 0).map((record, i) => { const close = now + ((i % 40) - 20) * DAY, name = record.bidNamePlanNew[2].name;
+    return compactTender({ id: `tb-${i}`, notifyId: `tb-${i}`, type: 'es-notify-contractor', stepCode: 'notify-contractor-step-1-tbmt', notifyNo: `IB${2610000000 + i}`, notifyVersion: '00', planNo: record.planNo, bidName: [name], bidPrice: [record.bidNamePlanNew[2].bidPrice], investField: ['XL'],
+      investorName: record.procuringEntityName, locations: record.locations, publicDate: iso(close - 20 * DAY), bidCloseDate: iso(close) }); });
+  const data = { id: `goi-y-cu-${n}`, plans, tenders, dropped: [] }, criteria = { words: 'kênh, hồ chứa, trạm bơm, đường', phrases: ['kênh', 'hồ chứa', 'trạm bơm', 'đường'], relaxed: [], code: '', province: 'Tỉnh Lâm Đồng', provinces: ['68', '703'], former: [], category: 'XL', days: 365 };
+  const counts = countProjects(buildProjects(data, criteria, now));
+  return { data, plans, job: { id: data.id, status: 'SUCCESS', criteria, phase: 'end', queryBatch: [], qi: 0, steps: [], uncovered: [], counts, kept: true, cancelled: false, partial: false, startedAt: iso(now - 2 * 3_600_000), finishedAt: iso(now - 2 * 3_600_000 + 60_000), label: 'cũ', message: `${counts.projects} dự án.` } };
 }

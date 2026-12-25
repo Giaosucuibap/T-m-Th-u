@@ -19,6 +19,10 @@ const AREA_LIST = '/o/egp-portal-contractor-selection-v2/services/get/area-api-l
    tên cũ, máy chủ lọc thật theo mã tỉnh). Xem mock-real.mjs. Chế độ mặc định không đổi. */
 import { realAreaList, realDataset, realBidders, REAL_TENDERS } from './mock-real.mjs';
 const REAL = /(?:^|,)real(?:,|$)/.test(String(process.env.MOCK_CHAOS || ''));
+/* MOCK_CHAOS=goiy — e-GP giả BIẾT LỌC cho trang "Tìm theo từ gợi ý" (4.26.0): xem mock-goi-y.mjs. Kèm codes=1|2|3, accents=1|2|3, fillers=N. */
+import { createGoiY } from './mock-goi-y.mjs';
+const chaosNumber = (name, fallback) => Number((String(process.env.MOCK_CHAOS || '').match(new RegExp(`(?:^|,)${name}=(\\d+)`)) || [])[1]) || fallback;
+const GOIY = /(?:^|,)goiy(?:,|$)/.test(String(process.env.MOCK_CHAOS || '')) ? createGoiY({ fillers: chaosNumber('fillers', 90) }) : null;
 
 /* --------------------------------------------------------------------------
  *  DANH MỤC ĐỊA BÀN
@@ -65,7 +69,7 @@ const AREA_WARDS = {
 /** Trả đúng nhóm địa bàn mà tiện ích hỏi: areaType 1 = tỉnh, 2 = xã/phường. */
 function areaListFor(body) {
   const spec = (body && body.areas && body.areas[0]) || {};
-  if (REAL) return realAreaList(spec);
+  if (REAL || GOIY) return realAreaList(spec);
   if (String(spec.areaType) === '1') return AREA_PROVINCES;
   if (String(spec.areaType) === '2') {
     const parent = String(spec.parentCode || '').trim();
@@ -184,6 +188,7 @@ function planDetail(id) {
  *  thời gian. Nhờ vậy phép thử chứng minh được rằng thứ bảo đảm kết quả là
  *  lớp lọc lại TẠI CHỖ, chứ không phải bộ lọc gửi lên máy chủ. */
 function datasetFor(env) {
+  if (GOIY) return GOIY.search(env?.query?.[0], { codes: chaosNumber('codes', 1), accents: chaosNumber('accents', 1) });
   if (REAL) return realDataset(env);
   const filters = env?.query?.[0]?.filters || [];
   const type = filters.find((f) => f.fieldName === 'type');

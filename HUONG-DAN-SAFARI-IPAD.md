@@ -1,6 +1,6 @@
 # Cùi Bắp chạy thẳng trên Safari của iPad / iPhone — không cần máy tính
 
-**Điểm mới.** Toàn bộ phần mềm Giáo Sư Cùi Bắp (đủ 26 màn hình: Hôm nay, Tìm gói thầu, Kế hoạch LCNT, Mở thầu,
+**Điểm mới.** Toàn bộ phần mềm Giáo Sư Cùi Bắp (đủ 27 màn hình: Hôm nay, Tìm theo từ gợi ý, Tìm gói thầu, Kế hoạch LCNT, Mở thầu,
 Nhà thầu trúng thầu, Kho gói đã lưu, Hồ sơ quyết định, Bộ săn, Phân tích, Cấu hình…) chạy **ngay trong Safari** trên
 iPad và iPhone. Từ **4.22.0** giao diện được làm lại cho ngón tay và có thêm tám tính năng — xem
 `HUONG-DAN-4.22.0.md`. Bản **4.23.0** sửa hai lỗi anh thấy trên iPad (bảng bị bóp cột tên, ô Tỉnh/thành phố không
@@ -8,7 +8,8 @@ gợi ý được Đồng Nai) — xem `HUONG-DAN-4.23.0.md`. Bản **4.24.0** l
 khi cầm dọc, thẻ gói thầu gọn), thêm trang chủ **Hôm nay** và chỗ đặt **logo, tên công ty của anh** — xem
 `HUONG-DAN-4.24.0.md`; trong đó mục A chỉ cách để mở Cùi Bắp bằng **một chạm** thay vì ba. Bản **4.25.0** thêm ba
 cách mở nhanh hơn — **dấu trang đời 2** (mở từ bản lưu sẵn trong máy), **bản tự mở** (không phải chạm dấu trang) và
-**app** — xem mục J ở cuối tệp này và `HUONG-DAN-4.25.0.md`.
+**app** — xem mục J ở cuối tệp này và `HUONG-DAN-4.25.0.md`. Bản **4.26.0** thêm trang **Tìm theo từ gợi ý** — xem
+`HUONG-DAN-4.26.0.md`.
 
 - Không cần máy tính công ty đang bật. Không quét mã QR. Không cài thêm app nào.
 - Dữ liệu vẫn do **chính trang muasamcong** trả về cho máy của anh, đúng cơ chế của tiện ích trên Chrome —
@@ -59,7 +60,16 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật 24/12/2026 — bản 4.25.6.** Bản đang phát hành là **4.25.6**: sửa việc **vào trang Kế hoạch là treo máy** và phần mềm
+> **Cập nhật 25/12/2026 — bản 4.26.0.** Bản đang phát hành là **4.26.0**: thêm trang **Tìm theo từ gợi ý**.
+> - Gõ vài chữ như *hồ chứa, kè* và chọn tỉnh là ra từng **dự án**, kèm **kế hoạch lựa chọn nhà thầu** và **các gói thầu** của nó: gói nào đang mời,
+>   hạn nộp, giá, ai đã trúng. Vào từ ô đầu tiên của trang **Hôm nay** hoặc ô **Gợi ý** ở dải bên trái.
+> - Từ khoá tìm cả trong tên dự án và so đúng dấu; thấy được gói bị loại vì chữ nào. Trang Kế hoạch có ngay tổng giá, gói lớn nhất và ô **"Có gói từ … tỷ"**.
+> - Điểm phù hợp chấm theo nghề thủy lợi nên số gói đạt ngưỡng sẽ khác trước.
+> - **Cần sửa một chỗ:** ô "Không chứa từ" trong bộ săn, tiêu chí đã lưu mà viết liền nhiều cụm thì thêm dấu phẩy giữa các cụm.
+> - Mới thử **trong phòng thử** (nhân Safari cỡ iPad và iPhone, e-GP giả lập). Ba phép thử ngắn trên e-GP thật: `HUONG-DAN-4.26.0.md`, mục G.
+> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.26.0"** hiện ra, bấm **Cập nhật**.
+>
+> **Cập nhật 24/12/2026 — bản 4.25.6** (đã được 4.26.0 thay): sửa việc **vào trang Kế hoạch là treo máy** và phần mềm
 > **tự chạy ngầm khi chưa chọn gì**.
 > - **Vào trang là dùng được ngay.** Trước đây mở trang Kế hoạch là máy dựng lại hết kết quả lượt trước; có 2.000 kế hoạch thì màn hình
 >   đứng tới 3 phút 40 giây. Nay chỉ dựng phần đang xem (0,3 giây), có nút **← Trước / Tiếp →** và ô **Lọc nhanh** tìm trên cả danh sách.

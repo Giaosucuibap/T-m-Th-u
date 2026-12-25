@@ -26,7 +26,7 @@ import { EGP_ORIGIN } from './kqlcnt.js';
 import { matchesAreaCodes, matchesWardCodes, recordWardIdentities } from './area-match.js';
 import { passesHardFilter } from './hard-filter.js';
 import { categoryField, normalizeCategory, isUnknownCategory, matchesTenderCategory, tenderFieldOf } from './tender-categories.js';
-import { matchesQuery, matchesExcludeKeywords } from './workspace.js';
+import { matchesQuery, matchesExcludeKeywords, planTopic, projectTexts } from './text-match.js';
 import { parseInvestorFilter, matchesInvestorFilter } from './investor-filter.js';
 import { coverageOf } from './match-gate.js';
 
@@ -197,6 +197,47 @@ function listOf(value) {
   return value === null || value === undefined || value === '' ? [] : [value];
 }
 
+/* --------------------------------------------------------------------------
+ *  GIÁ NGAY TỪ DANH SÁCH (4.26.0)
+ *
+ *  Mỗi dòng kế hoạch trong danh sách e-GP đã mang ĐỦ giá mọi gói, chỉ không nói giá nào của gói nào: mảng `bidPrice` và mảng tên
+ *  gói xếp khác thứ tự. Tới 4.25.6 phần mềm bỏ qua mảng đó và mở từng trang chi tiết (khoảng 1,3 giây mỗi kế hoạch trên e-GP
+ *  thật, 05/10/2026). Nay dùng nó cho những điều KHÔNG cần biết giá nào của gói nào:
+ *      · tổng giá các gói, gói lớn nhất — có ngay khi danh sách về;
+ *      · "có gói từ 3 tỷ": không giá nào trong khoảng thì chắc chắn kế hoạch không có gói như vậy, khỏi mở trang.
+ *  Không bao giờ đoán giá của một gói cụ thể.
+ *
+ *  Chỉ dùng khi số giá bằng số gói và giá nào cũng đọc được. Bằng chứng lúc viết mới có MỘT kế hoạch thật (PL2600333000: 6 giá
+ *  trong danh sách trùng hết 6 giá ở trang chi tiết), nên mỗi lần mở trang chi tiết phần mềm đối chiếu lại (`listPriceCheck`);
+ *  thấy lệch thì phần nền thôi loại kế hoạch theo cách này (listPriceTrusted).
+ * ------------------------------------------------------------------------ */
+function listPriceOf(raw, packageCount) {
+  if (!raw.length || raw.length !== packageCount || raw.length > 500) return null;
+  const values = raw.map((value) => (typeof value === 'number' || typeof value === 'string' ? parseMoney(value) : null));
+  if (values.some((value) => value === null || !Number.isFinite(value) || value < 0)) return null;
+  values.sort((a, b) => b - a);
+  return { count: values.length, total: values.reduce((sum, value) => sum + value, 0), max: values[0], min: values[values.length - 1], values };
+}
+/** Theo tập giá trong danh sách, kế hoạch có gói nào trong khoảng không? '' = có (hoặc chưa biết); 'price-low' / 'price-high' = chắc chắn không. */
+export function listPriceGate(plan, criteria = {}) {
+  const min = Number(criteria.minPrice) || 0, max = Number(criteria.maxPrice) || 0, values = plan?.listPrice?.values;
+  if (!(min > 0 || max > 0) || !Array.isArray(values) || !values.length) return '';
+  if (values.some((value) => value >= min && (!max || value <= max))) return '';
+  return max && values.some((value) => value > max) ? 'price-high' : 'price-low';
+}
+/** Sổ đối chiếu giá danh sách với trang chi tiết: còn tin được không. Một lệch trong dưới 50 lần trùng là thôi tin. */
+export function listPriceTrusted(audit = {}) {
+  const different = Number(audit?.different) || 0;
+  return different === 0 || (Number(audit?.same) || 0) >= different * 50;
+}
+/** Số liệu giá để hiển thị của một kế hoạch: từ trang chi tiết nếu đã đọc, không thì từ danh sách. */
+export function planPriceFacts(plan = {}) {
+  const packages = plan.packages || [];
+  const bound = packages.length > 0 && packages.every((pkg) => !pkg.priceBindingPending && pkg.price !== null && pkg.price !== undefined && Number.isFinite(Number(pkg.price)));
+  if (bound) return { source: plan.packageDetail?.verified ? 'detail' : 'package', total: packages.reduce((sum, pkg) => sum + Number(pkg.price), 0), max: Math.max(...packages.map((pkg) => Number(pkg.price))), count: packages.length };
+  return plan.listPrice ? { source: 'list', total: plan.listPrice.total, max: plan.listPrice.max, count: plan.listPrice.count } : { source: '', total: null, max: null, count: packages.length };
+}
+
 /** Link sâu tới đúng trang chi tiết KHLCNT trên e-GP. */
 export function buildKhlcntDetailUrl(record) {
   const P = '_egpportalcontractorselectionv2_WAR_egpportalcontractorselectionv2_render';
@@ -280,6 +321,9 @@ export function normalizeKhlcntPlan(record) {
     planNoStand: standardCode(record.planNoStand, planNo, record.planVersion),
     name: cleanText(record.name) || planNo,
     projectName: cleanText(record.pname),
+    // Phần tên kế hoạch nói về công trình (đã bỏ "Kế hoạch lựa chọn nhà thầu…"): từ khoá so với cả chỗ này, xem lib/hard-filter.js.
+    planTopic: planTopic(record.name),
+    listPrice: listPriceOf(prices, sourceCount),
 
     // Bản ghi KHLCNT của e-GP KHÔNG có `investorName`/`investorCode` — đã kiểm
     // chứng bằng cách liệt kê toàn bộ khoá của bản ghi thật (PL2300148182):
@@ -324,6 +368,8 @@ export function normalizeKhlcntPlan(record) {
     // e-GP đánh dấu 1 khi kế hoạch còn gói thầu CHƯA đăng thông báo mời thầu —
     // tức là cơ hội còn ở phía trước.
     hasUnannounced: Number(record.haveBidNotNotify) === 1,
+    // Phân biệt "e-GP ghi rõ là đã đăng hết" (0) với "e-GP không ghi gì": chỗ không có dữ liệu thì không được kết luận.
+    allAnnounced: record.haveBidNotNotify !== null && record.haveBidNotNotify !== undefined && record.haveBidNotNotify !== '' && Number(record.haveBidNotNotify) === 0,
 
     detailUrl: buildKhlcntDetailUrl(record),
     capturedAt: new Date().toISOString()
@@ -339,13 +385,13 @@ export function needsKhlcntPackageDetails(plan) {
     pkg.priceBindingPending || pkg.price == null || !tenderFieldOf(pkg));
 }
 
-/** Kế hoạch CHƯA ĐỌC GIÁ (4.25.6): khớp mọi điều đối chiếu được từ danh sách e-GP — địa bàn, chủ đầu tư, ngày phê duyệt, từ khoá
- *  và lĩnh vực chung của kế hoạch — chỉ còn thiếu giá / lĩnh vực của TỪNG GÓI, là thứ e-GP chỉ ghi ở trang chi tiết. Khác với "chưa
- *  đủ dữ liệu": dữ liệu có trên e-GP, chỉ là phần mềm chưa mở trang đó. Vẫn không cộng vào tổng giá cho tới khi đọc xong.
- *  Có đặt khoảng giá thì chưa thể nói là khớp, nên không xếp vào nhóm này. */
+/** Kế hoạch CHƯA ĐỌC GIÁ TỪNG GÓI (4.25.6): khớp mọi điều đối chiếu được từ danh sách e-GP — địa bàn, chủ đầu tư, ngày phê duyệt, từ
+ *  khoá và lĩnh vực chung của kế hoạch — chỉ còn chưa biết giá / lĩnh vực nào của GÓI NÀO, là thứ e-GP chỉ ghi ở trang chi tiết. Khác
+ *  với "chưa đủ dữ liệu": dữ liệu có trên e-GP, chỉ là phần mềm chưa mở trang đó. Có đặt khoảng giá thì chỉ xếp vào nhóm này khi
+ *  danh sách đã cho thấy kế hoạch CÓ gói trong khoảng (4.26.0); không có bằng chứng đó thì vẫn là chưa đủ dữ liệu. */
 export function isUnreadKhlcntPlan(plan, criteria = {}) {
   if (!plan || plan.filterState !== 'INSUFFICIENT' || plan.detailReadError || !plan.sourceId || !needsKhlcntPackageDetails(plan)) return false;
-  if (Number(criteria?.minPrice) > 0 || Number(criteria?.maxPrice) > 0) return false;
+  if ((Number(criteria?.minPrice) > 0 || Number(criteria?.maxPrice) > 0) && (!plan.listPrice || listPriceGate(plan, criteria))) return false;
   const reasons = Array.isArray(plan.filterReasons) ? plan.filterReasons : [];
   const nameless = plan.filterReason === 'insufficient-packages';     // danh sách không ghi gói nào: trang chi tiết mới có
   if (!nameless && !reasons.length) return false;
@@ -437,8 +483,12 @@ export function applyKhlcntPackageDetail(plan, receipt) {
   }
   const fieldCodes = [...new Set(packages.map(pkg => pkg.fieldCode).filter(Boolean))];
   const totalPackagePrice = packages.reduce((sum, pkg) => sum + (pkg.price ?? 0), 0);
+  // Đối chiếu tập giá của danh sách với bảng chi tiết vừa đọc: 'same' / 'different'; gói nào thiếu giá thì không kết luận.
+  const read = packages.map(pkg => pkg.price).sort((a, b) => b - a);
+  const listPriceCheck = !plan.listPrice || packages.some(pkg => pkg.price === null) ? ''
+    : JSON.stringify(read) === JSON.stringify(plan.listPrice.values) ? 'same' : 'different';
   const enriched = { ...plan, packages, packageCount: packages.length,
-    originalPackageCount: packages.length, totalPackagePrice, originalTotalPackagePrice: totalPackagePrice,
+    originalPackageCount: packages.length, totalPackagePrice, originalTotalPackagePrice: totalPackagePrice, listPriceCheck,
     fieldCodes, fields: fieldCodes.map(field => FIELD_LABEL[field] || field),
     // These are PLAN approval/publication dates from the bound detail header.
     // The enclosing project's dates are deliberately absent from the receipt.
@@ -449,7 +499,7 @@ export function applyKhlcntPackageDetail(plan, receipt) {
       version: cleanText(header.planVersion), count: packages.length,
       unknownPrices: packages.filter(pkg => pkg.price === null).length,
       unknownFields: packages.filter(pkg => !pkg.fieldCode).length } };
-  return {ok: true, plan: enriched, message: 'Đã đối chiếu bảng gói thầu từ chi tiết e-GP.'};
+  return {ok: true, plan: enriched, listPriceCheck, message: 'Đã đối chiếu bảng gói thầu từ chi tiết e-GP.'};
 }
 
 /** Repair the VIEW of a pre-4.16 lookup without changing stored user work.
@@ -609,8 +659,9 @@ export function filterPlansByCategory(plans, value) {
   return { kept, dropped, unknownPackages };
 }
 
-/** Local hunt constraints describe a CHILD package. Never match a project
- * title, or compare an individual-price bound against the sum of a plan. */
+/** Local hunt constraints describe a CHILD package. Never compare an individual-price bound against the sum of a plan.
+ * Words are matched against the package AND the project it belongs to (4.26.0): real construction packages are often
+ * titled only "Gói thầu số 4 Thi công xây dựng". */
 export function filterPlansByLocalCriteria(plans, criteria = {}) {
   const minPrice = Number(criteria.minPrice) || 0;
   const maxPrice = Number(criteria.maxPrice) || 0;
@@ -623,7 +674,8 @@ export function filterPlansByLocalCriteria(plans, criteria = {}) {
   for (const plan of plans || []) {
     const packages = (plan.packages || []).filter(pkg => {
       const name = cleanText(pkg.name || pkg.bidName || pkg.packageName);
-      if (!matchesQuery(name, criteria.mustKeywords) || !matchesExcludeKeywords(name, criteria.excludeKeywords)) return false;
+      const texts = [name, ...projectTexts(plan)];
+      if (!matchesQuery(texts, criteria.mustKeywords) || !matchesExcludeKeywords(texts, criteria.excludeKeywords)) return false;
       if (!hasPrice) return true;
       if (pkg.price === null || pkg.price === undefined || pkg.price === '' || !Number.isFinite(Number(pkg.price))) {
         unknownPrices++;
@@ -646,7 +698,7 @@ export function filterPlansByLocalCriteria(plans, criteria = {}) {
 /** Gate each child package with its own price/name and the plan's area/date.
  * A mixed plan can occur in several groups, but every child occurs in exactly
  * one group. counts refers to child packages, not duplicated parent rows. */
-export function classifyPlansByCriteria(plans, criteria = {}, areas = null) {
+export function classifyPlansByCriteria(plans, criteria = {}, areas = null, { trustListPrice = true } = {}) {
   const match = [], insufficient = [], outOfRange = [];
   const counts = { packages: 0, match: 0, insufficient: 0, outOfRange: 0, missingPackageTables: 0 };
   const scoped = { ...criteria, dateFields: criteria.dateFields ?? ['decisionDate'] };
@@ -666,6 +718,7 @@ export function classifyPlansByCriteria(plans, criteria = {}, areas = null) {
       continue;
     }
     const groups = { MATCH: [], INSUFFICIENT: [], OUT_OF_RANGE: [] };
+    const priceOut = trustListPrice ? listPriceGate(plan, criteria) : '';
     for (const child of packages) {
       const name = cleanText(child.name || child.bidName || child.packageName);
       const record = { ...parent, ...child, name, bidName: name, price: child.price };
@@ -687,13 +740,18 @@ export function classifyPlansByCriteria(plans, criteria = {}, areas = null) {
       // evidence for a child. Source-specific child metadata wins above.
       delete record.packages;
       const result = passesHardFilter(record, scoped, areas);
-      if (child.priceBindingPending && result.state !== 'OUT_OF_RANGE') {
+      if (child.priceBindingPending && priceOut && result.state !== 'OUT_OF_RANGE') {
+        // Không giá nào trong danh sách nằm trong khoảng: gói này giá bao nhiêu thì cũng ngoài khoảng, khỏi mở trang chi tiết.
+        const issue = { field: 'price', reason: priceOut, state: 'OUT_OF_RANGE' };
+        result.ok = false; result.state = 'OUT_OF_RANGE'; result.reason = priceOut; result.field = 'price';
+        result.reasons = [...result.reasons.filter(r => r.reason !== 'insufficient-price'), issue];
+      } else if (child.priceBindingPending && result.state !== 'OUT_OF_RANGE') {
         const issue = { field: 'price', reason: 'insufficient-price', state: 'INSUFFICIENT' };
         result.ok = false; result.state = 'INSUFFICIENT';
         if (result.reason === 'match') result.reason = issue.reason;
         result.reasons = [...result.reasons, issue];
       }
-      groups[result.state].push({ ...child, filterState: result.state, filterReason: result.reason, filterReasons: result.reasons });
+      groups[result.state].push({ ...child, filterState: result.state, filterReason: result.reason, ...(result.word ? { filterWord: result.word } : {}), filterReasons: result.reasons });
       counts.packages++;
       counts[result.state === 'MATCH' ? 'match' : result.state === 'INSUFFICIENT' ? 'insufficient' : 'outOfRange']++;
     }
@@ -704,7 +762,7 @@ export function classifyPlansByCriteria(plans, criteria = {}, areas = null) {
         originalPackageCount: plan.originalPackageCount ?? plan.packageCount ?? packages.length,
         originalTotalPackagePrice: plan.originalTotalPackagePrice ?? plan.totalPackagePrice,
         categoryFiltered: Boolean(normalizeCategory(criteria.category)), localCriteriaFiltered: true,
-        filterState: state, filterReason: selected[0].filterReason,
+        filterState: state, filterReason: selected[0].filterReason, ...(selected[0].filterWord ? { filterWord: selected[0].filterWord } : {}),
         filterReasons: [...new Map(selected.flatMap(pkg => pkg.filterReasons).map(r => [`${r.field}:${r.reason}`,r])).values()] };
       (state === 'MATCH' ? match : state === 'INSUFFICIENT' ? insufficient : outOfRange).push(result);
     }
@@ -735,6 +793,9 @@ export function summarizeKhlcnt(plans) {
   const packageCount = list.reduce((s, p) => s + p.packageCount, 0);
   const totalValue = list.reduce((s, p) => s + (Number(p.totalPackagePrice) || 0), 0);
   const investTotal = list.reduce((s, p) => s + (Number(p.investTotal) || 0), 0);
+  // Giá theo danh sách e-GP: tính trên MỌI gói của kế hoạch (cả tư vấn, bảo hiểm…), có ngay khi danh sách về.
+  const priced = list.filter((p) => p.listPrice), listTotal = priced.reduce((s, p) => s + p.listPrice.total, 0);
+  const listMax = priced.reduce((most, p) => Math.max(most, p.listPrice.max), 0);
   const withUnannounced = list.filter((p) => p.hasUnannounced).length;
 
   const rank = (m) => [...m.entries()].sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count }));
@@ -753,6 +814,7 @@ export function summarizeKhlcnt(plans) {
     totalValue,
     totalValueText: formatMoney(totalValue),
     investTotal,
+    listTotal, listMax, listPriced: priced.length,
     withUnannounced,
     byInvestor: rank(byInvestor).slice(0, 12),
     byWard: rank(byWard).slice(0, 12),

@@ -8,7 +8,7 @@ import { sameThread } from './pace.js';
  * every historical scan snapshot or attachment data just to check a lock. */
 export async function readQueryControlState(storage) {
   const state=await storage.get({settings:DEFAULT_SETTINGS,schemaHealth:null,liveCanary:null,
-    activeRun:null,winnerLookup:null,planLookup:null,areaScan:null,investorScan:null,bidOpenScan:null});
+    activeRun:null,winnerLookup:null,planLookup:null,areaScan:null,investorScan:null,bidOpenScan:null,discover:null});
   return {...state,settings:{...DEFAULT_SETTINGS,...state.settings}};
 }
 
@@ -18,7 +18,7 @@ export function schemaIsRed(state={}){
   return canary.status==='RED'||canary.lastStructuralStatus==='RED'||state.schemaHealth?.status==='RED';
 }
 export function activeListJob(state={},exceptId=''){
-  return [state.activeRun,state.winnerLookup,state.planLookup,state.areaScan,state.investorScan,
+  return [state.activeRun,state.winnerLookup,state.planLookup,state.areaScan,state.investorScan,state.discover,
     state.bidOpenScan?.status==='LISTING'?state.bidOpenScan:null].find(job=>job&&job.id!==exceptId&&['STARTING','OPENING','RUNNING','LISTING'].includes(job.status));
 }
 
@@ -64,7 +64,7 @@ export function createQueryRuntime({getState,tabs,sendToTab,waitForTab,routeResu
       if(warming)await warming.catch(()=>{});
       if(warm?.loading)await warm.loading;
       const s=await getState();
-      const reserved=new Set([s.activeRun,s.winnerLookup,s.planLookup,s.areaScan,s.investorScan].filter(j=>j&&['STARTING','OPENING','RUNNING','LISTING'].includes(j.status)).map(j=>j.tabId).filter(Number.isInteger));
+      const reserved=new Set([s.activeRun,s.winnerLookup,s.planLookup,s.areaScan,s.investorScan,s.discover].filter(j=>j&&['STARTING','OPENING','RUNNING','LISTING'].includes(j.status)).map(j=>j.tabId).filter(Number.isInteger));
       if(s.bidOpenScan?.status==='LISTING'&&Number.isInteger(s.bidOpenScan.tabId))reserved.add(s.bidOpenScan.tabId);
       if(s.bidOpenScan?.status==='SCANNING')for(const id of s.bidOpenScan.detailTabIds||[])reserved.add(id);
       const known=await tabs.query({url:[...EGP_TAB_PATTERNS]});

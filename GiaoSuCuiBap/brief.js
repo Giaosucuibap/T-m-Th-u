@@ -16,6 +16,7 @@ import { deadlineInfo } from './lib/workspace.js';
 import { competitionBrief, competitionLines, COMPETITION_NOTE } from './lib/competition.js';
 import { buildHsmtPrompt, matchRequirements, HSMT_GROUPS, HSMT_TERM_LABEL, MATCH_STATUS, HSMT_AI_NOTE } from './lib/hsmt-ai.js';
 import { rivalTax } from './lib/rival-watch.js';
+import { projectOf } from './lib/text-match.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = escapeHtml;
@@ -48,9 +49,12 @@ function renderHead() {
   const dl = deadlineInfo(tender);
   const decision = normalizeDecisionState(tender.decisionState);
   const url = egpUrl(tender);
+  // Tên gói hay chỉ là "Gói thầu số 04: Thi công xây dựng": ghi thêm dự án, và lối sang trọn mạch dự án (4.26.0).
+  const project = projectOf(tender), plan = /^PL\d{10}$/.test(tender.planNo || '') ? tender.planNo : '';
   $('head').innerHTML = `
     <div class="brief-kicker">${esc(tender.displayCode || tender.notifyNo || '')} · ${esc(BID_STATUS_LABEL[status] || status)}</div>
     <h1 class="brief-title">${esc(tender.bidName || tender.notifyNo)}</h1>
+    ${project ? `<p class="brief-project">Dự án: <b>${esc(project)}</b></p>` : ''}
     <dl class="brief-facts">
       <div><dt>Chủ đầu tư</dt><dd>${esc(tender.investorName || tender.procuringEntityName || 'Chưa xác định')}</dd></div>
       <div><dt>Giá gói thầu</dt><dd>${esc(formatMoney(tender.price))}</dd></div>
@@ -62,6 +66,7 @@ function renderHead() {
     ${tender.decisionNote ? `<p class="brief-note"><b>Ghi chú nội bộ:</b> ${esc(tender.decisionNote)}</p>` : ''}
     <div class="brief-actions no-print">
       ${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Mở gói trên e-GP</a>` : ''}
+      ${plan ? `<a class="btn light" href="discover.html?q=${plan}">Kế hoạch và các gói cùng dự án</a>` : ''}
       <a class="btn light" href="checklist.html?key=${encodeURIComponent(tender.key)}">Checklist hồ sơ</a>
       <a class="btn light" href="dashboard.html">Đổi quyết định ở Kho gói</a>
     </div>`;

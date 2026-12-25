@@ -42,7 +42,7 @@ console.log('Extension ID:', extId);
 
 await new Promise(r=>setTimeout(r,2500));
 
-const pages = ['popup.html','dashboard.html','options.html','search.html','winners.html','bidopen.html','plans.html','market.html','investor.html','profile.html','contractors.html','analytics.html','diagnostics.html','onboarding.html','privacy.html','mobile/iphone.html'];
+const pages = ['popup.html','dashboard.html','options.html','discover.html','search.html','winners.html','bidopen.html','plans.html','market.html','investor.html','profile.html','contractors.html','analytics.html','diagnostics.html','onboarding.html','privacy.html','mobile/iphone.html'];
 
 for (const p of pages) {
   const page = await ctx.newPage();

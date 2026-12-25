@@ -301,3 +301,24 @@ Bài này **không** điều khiển bằng Playwright: Playwright gắn bộ g�
 giây, số đo thành sai. Ở đây chỉ nối vào trang của tiện ích qua cổng gỡ lỗi, tab e-GP chạy như trên máy người dùng.
 
 Trên nhân Safari: kịch bản cuối cùng của `safari-app.mjs` ("VÀO TRANG KHÔNG ĐƯỢC TREO…").
+
+## 13. Tìm theo từ gợi ý: dự án → kế hoạch → gói thầu (4.26.0)
+
+```bash
+# cửa sổ 1
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log MOCK_CHAOS=autoload,goiy,fillers=700 node tools/test/mock-egp.mjs >> /tmp/mock.log 2>&1
+# cửa sổ 2 (tham số thứ hai là thư mục ảnh, bỏ trống thì không chụp)
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/tim-goi-y.mjs "$PWD/GiaoSuCuiBap" /tmp/anh-goi-y
+```
+
+`mock-goi-y.mjs` là một e-GP giả **biết lọc thật**: tỉnh, ngày phê duyệt, loại gói, từ khoá không dấu, danh sách mã kế hoạch. Tên công trình chỉ nằm ở kế
+hoạch, thông báo mời thầu chỉ ghi "Gói thầu số 04: Thi công xây dựng", như e-GP thật. Các nút vặn của chế độ `goiy`:
+
+| Nút | Nghĩa |
+|---|---|
+| `fillers=N` | thêm N kế hoạch không liên quan vào tỉnh thử, để từ ngắn ("kè" trùng "Kế hoạch") bị chìm |
+| `accents=1` / `2` / `3` | câu hỏi có dấu: hiểu đúng / trả rỗng / trả như không dấu |
+| `codes=1` / `2` / `3` | câu hỏi theo danh sách mã kế hoạch: hiểu đúng / trả rỗng / bỏ qua bộ lọc, trả mọi thứ |
+
+Hai câu hỏi đó **chưa có bằng chứng trên e-GP thật**, nên bài đơn vị (`tests/tim-goi-y-426.test.mjs`) thử đủ cả lúc e-GP hiểu lẫn lúc không. Trên nhân Safari: kịch bản
+cuối cùng của `safari-app.mjs` ("TÌM THEO TỪ GỢI Ý…"), lượt iPhone chạy với `accents=2,codes=2`.

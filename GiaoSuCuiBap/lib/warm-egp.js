@@ -13,7 +13,7 @@
 import { PLATFORM } from './device.js';
 
 /** Các ô TIÊU CHÍ của mọi màn hình tra cứu. Ô lọc nhanh, sắp xếp trong kết quả không tính. */
-export const CRITERIA = '#investor, #province, #ward, #keyword, #category, #field, #q, #mustKeywords, #excludeKeywords, #minPrice, #maxPrice, #fromDate, #toDate, #fromYear, #toYear';
+export const CRITERIA = '#words, #investor, #province, #ward, #keyword, #category, #field, #q, #mustKeywords, #excludeKeywords, #minPrice, #maxPrice, #fromDate, #toDate, #fromYear, #toYear';
 
 /**
  * Gắn vào một khung có các ô tiêu chí. Trang tự điền lại tiêu chí của lượt trước không tính là người dùng chọn:

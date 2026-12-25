@@ -72,6 +72,12 @@ export function quickFindPages(navItems, raw, { limit = 6 } = {}) {
   return items.filter((item) => { const hay = foldText(`${item[2]} ${item[3] || ''}`); return tokens.every((tok) => hay.includes(tok)); }).slice(0, limit);
 }
 
+/** Gõ chữ thường: tìm dự án, kế hoạch, gói thầu có từ đó trên e-GP (trang "Tìm theo từ gợi ý", 4.26.0). */
+export function wordLookupAction(query) {
+  if (query?.kind !== 'text' || query.q.length < 2) return null;
+  return { href: `discover.html?q=${encodeURIComponent(query.q)}`, label: `Tìm dự án, kế hoạch, gói thầu có “${query.q}”`, glyph: 'bulb' };
+}
+
 /** Lệnh tra mã trên e-GP cho một mã đã nhận diện (null nếu không phải mã). */
 export function egpLookupAction(query) {
   // Mã gói (BP…) chỉ tra được trong kho: e-GP không tìm thông báo theo mã gói.

@@ -23,12 +23,12 @@ test('danh mục: "Hôm nay" đứng đầu; mọi trang trong danh mục và tr
   const groups = shell.slice(shell.indexOf('export const NAV_GROUPS = ['), shell.indexOf('export const NAV_ITEMS'));
   const navPages = [...groups.matchAll(/\['([a-z0-9-]+\.html)', '([a-z]+)', '([^']+)'\]/g)].map((m) => m[1]);
   assert.equal(navPages[0], 'home.html');
-  assert.equal(navPages.length, 23, 'mục trong thanh điều hướng');
+  assert.equal(navPages.length, 24, 'mục trong thanh điều hướng');
   assert.equal(new Set(navPages).size, navPages.length, 'không trang nào lặp');
   for (const page of navPages) assert.ok(exists('GiaoSuCuiBap', page), page);
   const rail = shell.slice(shell.indexOf('export const RAIL_ITEMS = ['), shell.indexOf('];', shell.indexOf('export const RAIL_ITEMS = [')));
   const railItems = [...rail.matchAll(/\['([a-z0-9-]+\.html)', '([a-z]+)', '([^']+)'\]/g)].map((m) => ({ page: m[1], glyph: m[2], label: m[3] }));
-  assert.deepEqual(railItems.map((r) => r.page), ['home.html', 'search.html', 'plans.html', 'bidopen.html', 'winners.html', 'dashboard.html', 'hunts.html']);
+  assert.deepEqual(railItems.map((r) => r.page), ['home.html', 'discover.html', 'search.html', 'plans.html', 'bidopen.html', 'winners.html', 'dashboard.html', 'hunts.html']);
   for (const item of railItems) {
     assert.ok(navPages.includes(item.page), `${item.page} cũng có trong danh mục đầy đủ`);
     assert.ok(item.label.length <= 10, `nhãn "${item.label}" phải vừa một dòng dưới biểu tượng trong dải 88 px`);
@@ -41,7 +41,7 @@ test('danh mục: "Hôm nay" đứng đầu; mọi trang trong danh mục và tr
 });
 
 test('mọi trang dùng chung khung: nạp theme.css và shell.js', () => {
-  assert.equal(pages.length, 26);
+  assert.equal(pages.length, 27);
   for (const page of pages) {
     const html = read('GiaoSuCuiBap', page);
     assert.match(html, /<link rel="stylesheet" href="theme\.css">/, `${page} nạp theme.css`);

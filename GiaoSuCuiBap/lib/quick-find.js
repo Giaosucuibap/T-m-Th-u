@@ -7,7 +7,7 @@
  *  trong kho đọc qua background (QUICK_FIND); tra e-GP chỉ khi người dùng chọn.
  * ========================================================================== */
 import { icon } from './icons.js';
-import { classifyQuery, quickFindPages, egpLookupAction } from './quick-find-core.js';
+import { classifyQuery, quickFindPages, egpLookupAction, wordLookupAction } from './quick-find-core.js';
 import { isEgpUrl, currentEgpUrl } from './egp-host.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -75,6 +75,9 @@ async function search(raw) {
     .filter((n) => n[0] !== opts.current)
     .map(([href, glyph, label, group]) => ({ glyph, title: label, sub: group, hint: 'Trang', href }));
   if (pages.length && (query.kind === 'text' || query.kind === 'empty')) groups.push(['Trang chức năng', pages]);
+  // Đứng sau gói trong kho và tên trang: gõ "cấu hình" rồi Enter thì vẫn mở Cấu hình; không khớp gì trong máy thì đây là mục đầu tiên.
+  const words = wordLookupAction(query);
+  if (words) groups.push(['Tìm trên e-GP theo từ gợi ý', [{ glyph: words.glyph, title: words.label, sub: 'Dùng tỉnh và loại gói đã chọn lần trước', hint: 'Hỏi e-GP', href: words.href }]]);
   render(groups, query);
 }
 

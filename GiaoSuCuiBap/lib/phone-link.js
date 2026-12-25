@@ -125,7 +125,7 @@ export function criteriaPrice(value) {
 export function phoneTender(t = {}, rs = {}, now = Date.now()) {
   const state = ['MATCH', 'INSUFFICIENT', 'OUT_OF_RANGE'].includes(rs.filterState) ? rs.filterState
     : ['MATCH', 'INSUFFICIENT', 'OUT_OF_RANGE'].includes(t.filterState) ? t.filterState : 'INSUFFICIENT';
-  const reason = text(rs.filterReason ?? t.filterReason ?? '', 220);
+  const reason = text(rs.filterReason ?? t.filterReason ?? '', 220), word = text(rs.filterState ? rs.filterWord : t.filterWord, 120);
   const status = bidStatus(t, now);
   const reasons = (Array.isArray(t.filterReasons) ? t.filterReasons : [])
     .filter((r) => r && r.state !== 'MATCH').slice(0, 10)
@@ -147,7 +147,7 @@ export function phoneTender(t = {}, rs = {}, now = Date.now()) {
     reasons: (Array.isArray(t.reasons) ? t.reasons : []).slice(0, 8).map((r) => text(r, 200)),
     bidState: status, bidStateLabel: BID_STATUS_LABEL[status] || '',
     matched: state === 'MATCH' && (rs.matched === true || t.matched === true),
-    filterState: state, filterReason: reason, filterReasonLabel: hardFilterReason({ state, reason }),
+    filterState: state, filterReason: reason, filterReasonLabel: hardFilterReason({ state, reason, word }),
     filterReasons: reasons
   };
 }

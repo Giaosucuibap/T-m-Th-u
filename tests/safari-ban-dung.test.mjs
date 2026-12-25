@@ -87,7 +87,7 @@ test('content.js và page-hook.js — phần đọc dữ liệu e-GP — đượ
 test('gói có đủ mọi trang và mọi tệp của tiện ích; không kèm tài liệu và bản bookmarklet cũ', () => {
   const all = walk(EXT);
   const pages = all.filter((f) => f.endsWith('.html') && !f.startsWith('mobile/'));
-  assert.equal(pages.length, 26);   // 4.22.0 thêm brief.html và forecast.html; 4.24.0 thêm home.html (trang chủ "Hôm nay")
+  assert.equal(pages.length, 27);   // 4.22.0 thêm brief.html và forecast.html; 4.24.0 thêm home.html (trang chủ "Hôm nay"); 4.26.0 thêm discover.html
   for (const page of pages) assert.ok(pack.files[page]?.s, `thiếu trang ${page}`);
   for (const file of all) {
     const skipped = file.endsWith('.md') || file.endsWith('.txt') || file.startsWith('mobile/');
@@ -354,4 +354,8 @@ test('kho và CI: safari/dist không bị .gitignore bỏ qua; job WebKit chạy
   assert.match(step, /xvfb-run -a node tools\/test\/safari-app\.mjs/);
   assert.ok(ci.indexOf('webkit2gtk-driver') < ci.indexOf('tools/test/safari-app.mjs'), 'cài WebKit trước khi chạy');
   assert.match(ci, /test-results\/safari-app\/\*\.png/);
+  // 4.26.0: bài này chia phần chạy song song. Thiếu một phần là có kịch bản không bao giờ chạy mà CI vẫn xanh.
+  const parts = [...(/^ +phan: \[([^\]]+)\]/m.exec(ci)?.[1] || '').matchAll(/'(\d+)\/(\d+)'/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.ok(parts.length > 1); assert.deepEqual(parts, Array.from({ length: parts.length }, (_, i) => [i + 1, parts.length]), 'đủ mọi phần, cùng một mẫu số');
+  assert.match(ci, /safari-app\.mjs --phan \$\{\{ matrix\.phan \}\}/); assert.match(read('tools', 'test', 'safari-app.mjs'), /scenarios\.filter\(\(_, i\) => i % PARTS === PART - 1\)/);
 });

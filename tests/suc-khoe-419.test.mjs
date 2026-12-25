@@ -61,7 +61,7 @@ test('dải cảnh báo: đỏ khi tiện ích đã tự dừng vì e-GP đổi 
   assert.match(healthBannerHtml({ ok: true, red: false, failingHunts: [{ name: '<b>x</b>' }] }, esc), /Bộ săn đang lỗi:<\/b> &lt;b>x&lt;\/b>/);
   assert.equal(healthBannerHtml({ ok: true, red: false, failingHunts: [] }, esc), '');
   assert.equal(healthBannerHtml(null, esc), '');
-  assert.match(src, /HEALTH_PAGES = new Set\(\['search\.html', 'plans\.html', 'bidopen\.html', 'winners\.html'/);
+  assert.match(src, /HEALTH_PAGES = new Set\(\['discover\.html', 'search\.html', 'plans\.html', 'bidopen\.html', 'winners\.html'/);
 });
 
 test('nền: EGP_HEALTH chỉ đọc, không mở cho content script', () => {

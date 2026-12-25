@@ -1,5 +1,5 @@
 /** One traceable decision for storage, counts, alerts, display and export. */
-import { matchesQuery, matchesExcludeKeywords } from './workspace.js';
+import { matchesQuery, excludedBy, missingWords, projectTexts } from './text-match.js';
 import { matchesAreaCodes, matchesWardCodes } from './area-match.js';
 import { cleanText, parseMoney, dateRangeFrom, firstStampMs, parseDayMs, isConstructionTender } from './core.js';
 import { normalizeCategory, matchesTenderCategory, tenderFieldOf } from './tender-categories.js';
@@ -21,7 +21,7 @@ export const HARD_FILTER_REASON_LABELS = Object.freeze({
   'invalid-investor-filter': 'Danh sách chủ đầu tư không hợp lệ',
   ward: 'Khác xã/phường đã chọn', 'insufficient-ward': 'Chưa đủ dữ liệu xã/phường', 'unresolved-ward': 'Chưa xác định mã xã/phường và tỉnh đã chọn',
   category: 'Khác loại gói thầu đã chọn', 'insufficient-category': 'Chưa xác định loại gói thầu', 'invalid-category': 'Loại gói thầu không hợp lệ',
-  keyword: 'Không khớp từ khóa tên gói', must: 'Thiếu từ khóa bắt buộc', exclude: 'Có từ khóa loại trừ',
+  keyword: 'Tên gói và tên dự án không có từ khóa', must: 'Thiếu từ khóa bắt buộc', exclude: 'Có từ khóa loại trừ',
   required: 'Không khớp nhóm từ khóa yêu cầu', 'insufficient-title': 'Chưa có tên gói thầu', 'not-construction': 'Không thuộc gói xây lắp',
   date: 'Ngoài khoảng thời gian đã chọn', 'insufficient-date': 'Chưa có ngày để đối chiếu', 'invalid-date-filter': 'Khoảng ngày không hợp lệ',
   'insufficient-packages': 'Chưa có danh sách gói thầu trong kế hoạch'
@@ -30,6 +30,11 @@ export const HARD_FILTER_REASON_LABELS = Object.freeze({
 export function hardFilterReason(result) {
   const raw = typeof result === 'string' ? result : result?.reason;
   const key = typeof raw === 'string' ? raw.trim() : '';
+  // Nói đúng chữ nào làm gói bị loại (4.26.0): "ngoài tiêu chí" mà không nói vì sao thì người dùng không biết mình đang mất gì.
+  const word = typeof result === 'object' && result ? cleanText(result.word ?? result.filterWord) : '';
+  if (word && key === 'exclude') return `Có từ loại trừ “${word}”`;
+  if (word && key === 'must') return `Thiếu từ bắt buộc “${word}”`;
+  if (word && key === 'keyword') return `Tên gói và tên dự án không có “${word}”`;
   if (Object.hasOwn(HARD_FILTER_REASON_LABELS, key)) return HARD_FILTER_REASON_LABELS[key];
   if (key) return key;
   // Older saved results can retain the gate without its detailed reason.
@@ -42,7 +47,7 @@ export function hardFilterReason(result) {
 
 export function passesHardFilter(record = {}, criteria = {}, areas = null) {
   const reasons = [];
-  const add = (field, reason, state = GATE_OUT) => reasons.push({ field, reason, state });
+  const add = (field, reason, state = GATE_OUT, word = '') => reasons.push({ field, reason, state, ...(word ? { word } : {}) });
   const area = matchesAreaCodes(record, criteria, areas);
   if (!area.ok) add('province', area.reason === 'unresolved-area' ? 'unresolved-area' : area.state === GATE_INSUFFICIENT ? 'insufficient-area' : 'area', area.state);
 
@@ -72,12 +77,15 @@ export function passesHardFilter(record = {}, criteria = {}, areas = null) {
   const codeMatches = codeQuery && ['notifyNo','planNo','bidNo','displayCode','notifyNoStand','planNoStand'].some(k => cleanText(record[k]).toUpperCase() === cleanText(criteria.keyword).toUpperCase());
   const hasTitleCriteria = ['mustKeywords','excludeKeywords'].some(k => present(criteria[k])) || (present(criteria.keyword) && !codeQuery) || list(criteria.requiredKeywords).length > 0;
   if (codeQuery && !codeMatches) add('keyword', 'keyword');
+  // Từ khóa so với TÊN GÓI lẫn TÊN DỰ ÁN (4.26.0). Trước đó chỉ so tên gói: gõ "hồ chứa" thì mất cả ba hồ Ka Pét, Tư Nghĩa, Đạ Lây vì
+  // gói xây lắp của chúng chỉ tên "Gói thầu số 4 Thi công xây dựng". Từ loại trừ cũng xét cả hai: loại "trụ sở" là bỏ luôn dự án trụ sở.
+  const texts = [title, ...projectTexts(record)], banned = present(criteria.excludeKeywords) ? excludedBy(texts, criteria.excludeKeywords) : '';
+  if (banned) add('excludeKeywords', 'exclude', GATE_OUT, banned);
   if (hasTitleCriteria && !title) add('title', 'insufficient-title', GATE_INSUFFICIENT);
   else {
-    if (present(criteria.keyword) && !codeQuery && !matchesQuery(title, criteria.keyword)) add('keyword', 'keyword');
-    if (present(criteria.mustKeywords) && !matchesQuery(title, criteria.mustKeywords)) add('mustKeywords', 'must');
-    if (present(criteria.excludeKeywords) && !matchesExcludeKeywords(title, criteria.excludeKeywords)) add('excludeKeywords', 'exclude');
-    if (list(criteria.requiredKeywords).length && !list(criteria.requiredKeywords).some(q => matchesQuery(title, q))) add('requiredKeywords', 'required');
+    if (present(criteria.keyword) && !codeQuery && !matchesQuery(texts, criteria.keyword)) add('keyword', 'keyword', GATE_OUT, missingWords(texts, criteria.keyword).join(' '));
+    if (present(criteria.mustKeywords) && !matchesQuery(texts, criteria.mustKeywords)) add('mustKeywords', 'must', GATE_OUT, missingWords(texts, criteria.mustKeywords).join(' '));
+    if (list(criteria.requiredKeywords).length && !list(criteria.requiredKeywords).some(q => matchesQuery(texts, q))) add('requiredKeywords', 'required');
   }
   if (criteria.requireConstruction && !tenderFieldOf(record)) add('construction', 'insufficient-category', GATE_INSUFFICIENT);
   else if (criteria.requireConstruction && !isConstructionTender(record)) add('construction', 'not-construction');
@@ -93,5 +101,5 @@ export function passesHardFilter(record = {}, criteria = {}, areas = null) {
   }
   const first = reasons.find(r => r.state === GATE_OUT) || reasons[0];
   const state = first?.state || GATE_MATCH;
-  return { ok: state === GATE_MATCH, state, reason: first?.reason || 'match', field: first?.field || null, reasons };
+  return { ok: state === GATE_MATCH, state, reason: first?.reason || 'match', field: first?.field || null, ...(first?.word ? { word: first.word } : {}), reasons };
 }

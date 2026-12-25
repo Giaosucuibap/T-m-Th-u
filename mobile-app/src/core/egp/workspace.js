@@ -3,10 +3,13 @@ import { isEgpHost, currentEgpUrl } from './egp-host.js';
 import { parseMoney, parseDate, bidStatus, formatDate } from './core.js';
 import { normalizeCategory, isUnknownCategory } from './tender-categories.js';
 import { parseInvestorFilter } from './investor-filter.js';
+import { compileQuery, matchesQuery, matchesExcludeKeywords, projectTexts } from './text-match.js';
+
+/* So chữ (đúng dấu, đúng từ, đúng cụm) nằm ở lib/text-match.js từ 4.26.0; vẫn xuất ở đây cho các trang đang dùng. */
+export { compileQuery, matchesQuery, matchesExcludeKeywords };
 
 export const CRITERIA_FIELDS = ['investor', 'province', 'ward', 'keyword', 'mustKeywords', 'excludeKeywords', 'minPrice', 'maxPrice', 'category'];
 const TEXT_FIELDS = ['province', 'ward', 'keyword', 'mustKeywords', 'excludeKeywords'];
-const fold = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 const identityText = value => typeof value === 'string' || (typeof value === 'number' && Number.isSafeInteger(value)) ? String(value).trim() : '';
 const provinceIdentity = value => /^\d{1,3}$/.test(identityText(value)) ? identityText(value).padStart(2, '0') : '';
 const wardIdentity = value => /^(?!null$|undefined$|nan$)[a-z0-9_-]{1,120}$/i.test(identityText(value)) ? identityText(value) : '';
@@ -87,23 +90,15 @@ export function validateCriteria(raw = {}) {
   return { ok: true, criteria };
 }
 
-// AND between terms, quoted phrases, and -exclusions. This is a LOCAL filter;
-// syntax is never forwarded as an undocumented e-GP query.
-export function compileQuery(query) {
-  const tokens = (String(query ?? '').match(/-?"[^"]+"|-?\S+/g) || []).map(token => {
-    const exclude = token.startsWith('-') && token.length > 1;
-    const word = fold((exclude ? token.slice(1) : token).replace(/^"|"$/g, ''));
-    return {exclude, word};
-  });
-  // Compile once per filter operation, never cache a record's changing text.
-  return text => {
-    const hay = fold(text);
-    return tokens.every(({exclude,word}) => !word || (exclude ? !hay.includes(word) : hay.includes(word)));
-  };
+/** Ô giá ghi "tỷ đồng": gõ số trần (3 hoặc 2,5) thì hiểu là tỷ; gõ kèm đơn vị ("500 triệu") thì giữ nguyên. Trả về chuỗi cho validateCriteria. */
+export function billionInput(value) {
+  const text = String(value ?? '').trim();
+  return /^\d{1,5}(?:[.,]\d{1,3})?$/.test(text) ? `${text.replace('.', ',')} tỷ` : text;
 }
-
-export function matchesQuery(text, query) {
-  return compileQuery(query)(text);
+/** Số tiền đã lưu → chữ để điền lại vào ô "tỷ đồng": 3000000000 → "3", 500000000 → "0,5". */
+export function billionText(amount) {
+  const n = Number(amount);
+  return Number.isFinite(n) && n > 0 ? String(Math.round(n / 1e6) / 1000).replace('.', ',') : '';
 }
 
 export function runTenders(tenders, run) {
@@ -116,26 +111,18 @@ export function recordTitle(record = {}) {
     .filter(Boolean).join(' ');
 }
 
+/** Mọi chữ nói về gói này: tên gói, mã TBMT, rồi tên dự án (4.26.0 — tên gói trên e-GP hay chỉ là "Gói thầu số 4 Thi công xây dựng"). */
+const recordTexts = record => [recordTitle(record), ...projectTexts(record)];
 export function matchesAdditionalKeyword(record, criteria = {}) {
   if (!criteria.investor || !criteria.keyword) return true;
-  return matchesQuery(recordTitle(record), criteria.keyword);
-}
-
-export function matchesExcludeKeywords(text, exclude) {
-  if (!String(exclude || '').trim()) return true;
-  const hay = fold(text);
-  const tokens = String(exclude).match(/-?"[^"]+"|-?\S+/g) || [];
-  return tokens.every((token) => {
-    const word = fold(token.replace(/^-+/, '').replace(/^"|"$/g, ''));
-    return !word || !hay.includes(word);
-  });
+  return matchesQuery(recordTexts(record), criteria.keyword);
 }
 
 export function matchesLocalFilters(record, criteria = {}) {
   if (!matchesAdditionalKeyword(record, criteria)) return false;
-  const title = recordTitle(record);
-  if (criteria.mustKeywords && !matchesQuery(title, criteria.mustKeywords)) return false;
-  if (criteria.excludeKeywords && !matchesExcludeKeywords(title, criteria.excludeKeywords)) return false;
+  const texts = recordTexts(record);
+  if (criteria.mustKeywords && !matchesQuery(texts, criteria.mustKeywords)) return false;
+  if (criteria.excludeKeywords && !matchesExcludeKeywords(texts, criteria.excludeKeywords)) return false;
   return true;
 }
 

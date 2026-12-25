@@ -33,7 +33,10 @@
   .tag{display:inline-block;padding:3px 8px;border-radius:999px;font-size:13.5px;font-weight:800;background:#e2e8f0;color:#0f172a}
   .tag-new{background:#dcfce7;color:#166534}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-  .tag-unread{background:#fef3c7;color:#92400e}
+  .tag-unread{background:#e0f2fe;color:#075985}
+  .plan .plan-money{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-top:6px;font-size:14px}
+  .plan .plan-money b{font-size:16px;font-variant-numeric:tabular-nums}
+  .plan .plan-prices{padding:8px 13px 11px;line-height:1.5}
   .plan .read-one{width:auto;margin-top:8px}
   #detail-bar{margin-top:12px}
   #detail-bar .row{gap:10px;flex-wrap:wrap}
@@ -74,12 +77,18 @@
         </div>
         <div>
           <label for="keyword">Từ khoá (tuỳ chọn)</label>
-          <input id="keyword" placeholder="VD: kênh mương">
+          <input id="keyword" placeholder="VD: hồ chứa, kênh mương" enterkeyhint="search">
+          <small class="muted">Tìm trong tên dự án lẫn tên gói. Gõ không dấu cũng được.</small>
         </div>
         <div>
           <label for="category">Loại gói thầu</label>
           <select id="category" aria-describedby="category-hint"></select>
           <small id="category-hint" class="muted">Chọn nhóm hoặc chuyên môn tư vấn cần tìm.</small>
+        </div>
+        <div>
+          <label for="minPrice">Có gói từ (tỷ đồng)</label>
+          <input id="minPrice" inputmode="decimal" placeholder="VD: 3" maxlength="20" autocomplete="off">
+          <small class="muted">Để trống là mọi mức giá. Ghi “500 triệu” cũng được.</small>
         </div>
         <div>
           <label for="period">Kế hoạch phê duyệt trong</label>
@@ -112,8 +121,9 @@
         Loại gói thầu đối chiếu từng gói trong kế hoạch; các nhóm tư vấn thiết kế, giám sát… nhận diện theo tên gói.
         Khi chọn loại, bảng và tổng giá chỉ tính <b>các gói khớp</b> trong những kế hoạch đã tải.
         Khoảng ngày được đối chiếu với <b>ngày phê duyệt</b> trong dữ liệu đã tải; kế hoạch thiếu ngày nằm ở nhóm riêng để xem lại.
-        Danh sách của e-GP chỉ ghi <b>tên</b> các gói; giá từng gói nằm ở trang chi tiết của từng kế hoạch. Phần mềm tự đọc các kế hoạch
-        mới nhất, phần còn lại đọc khi bạn bấm <b>Đọc giá</b>. Mở trang này mà chưa chọn gì thì phần mềm không mở trang e-GP nào.
+        Danh sách của e-GP ghi đủ <b>giá mọi gói</b> nhưng không nói giá nào của gói nào: tổng giá và gói lớn nhất có ngay, còn giá của
+        đúng từng gói nằm ở trang chi tiết. Phần mềm tự đọc các kế hoạch mới nhất, phần còn lại đọc khi bạn bấm <b>Đọc giá</b>.
+        Mở trang này mà chưa chọn gì thì phần mềm không mở trang e-GP nào.
         Danh mục xã/phường lấy từ e-GP và có thể gồm tên huyện/xã trước sáp nhập. Danh mục Ban QLDA lấy từ văn bản chính thức hoặc tin báo chí,
         không thay thế xác nhận pháp lý; mã e-GP của Ban chỉ ghi khi có hồ sơ đối chiếu.
         Tối đa 2.000 kế hoạch trong một lượt. Khi chưa tải hết, phần đối soát sẽ ghi rõ kết quả một phần;
@@ -170,6 +180,7 @@
     <div id="list-tools" class="list-tools hidden"></div>
     <div id="list"></div>
     <div id="list-pages" class="pagination list-pages hidden"></div>
+    <details id="dropped-wrap" class="notice drop-box hidden"><summary id="dropped-title">Kế hoạch bị loại</summary><p id="dropped-note" class="muted small"></p><div id="dropped-reasons" class="chips"></div><div id="dropped-list" class="drop-rows"></div></details>
     <details id="insufficient-wrap" class="notice hidden"><summary id="insufficient-title">Kế hoạch chưa đủ dữ liệu</summary><p>Nhóm này chưa được tính vào kết quả khớp và tổng giá. Mở hồ sơ e-GP để đối chiếu phần còn thiếu.</p><div id="insufficient-list"></div><div id="insufficient-pages" class="pagination list-pages hidden"></div></details>
   </main>
 

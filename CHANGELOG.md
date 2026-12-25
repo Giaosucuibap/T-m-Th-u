@@ -2,6 +2,75 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.26.0] — 2026-12-25
+
+**Tìm theo từ gợi ý: từ vài chữ và một tỉnh ra trọn mạch dự án → kế hoạch → gói thầu** (người dùng yêu cầu ngày 25/12/2026: "khi mình
+tìm theo 1 vài từ gợi ý thì bạn sẽ đưa ra từ kế hoạch lựa chọn nhà thầu cho đến gói thầu cũng như dự án có liên quan đến từ đó ở vị trí
+tỉnh đó cho phù hợp nhất"). Bản này làm luôn ba việc người dùng chọn trong bản đánh giá 4.25.6: lọc từ khoá theo cả tên dự án, lấy giá
+ngay từ danh sách kế hoạch, chấm điểm theo nghề thủy lợi.
+
+### Thêm
+
+- **Trang "Tìm theo từ gợi ý"** (`discover.html`, `lib/discover.js`, `lib/runtime-discover.js`, `lib/discover-view.js`). Tên công trình nằm ở
+  kế hoạch, còn thông báo mời thầu hay chỉ ghi "Gói thầu số 4: Thi công xây dựng"; tìm "hồ chứa" trong thông báo mời thầu thì không bao giờ
+  ra gói đó. Trang này hỏi cả hai nơi rồi nối bằng mã kế hoạch.
+  - Gõ vài từ hoặc bấm từ mẫu, chọn tỉnh. Dấu phẩy là "hoặc", tối đa bốn cụm; gõ không dấu cũng được; gõ thẳng mã PL… thì ra trọn kế hoạch đó.
+  - Mỗi dự án một thẻ: tên, chủ đầu tư, địa điểm, bốn mốc (kế hoạch, mời thầu, đóng thầu, kết quả), rồi từng kế hoạch với từng gói, giá, hạn
+    nộp, ai trúng và giảm bao nhiêu.
+  - Xếp theo mức liên quan: nguyên cụm trong tên dự án, trong tên gói, đủ chữ rải rác, gần đúng. Cùng mức thì gói đang mời, sát hạn đứng trước.
+  - Tỉnh đã sáp nhập thì hỏi kèm mã tỉnh cũ: Lâm Đồng gồm cả hồ sơ cũ của Đắk Nông, Bình Thuận.
+  - Không có dự án nào đúng thì tìm nới theo từ gọi công trình ("kè suối Đạ Tẻh" → "kè") và ghi rõ là gần đúng.
+  - Ô giai đoạn vừa là số liệu vừa là bộ lọc; thêm lọc chữ, "Có gói từ … tỷ", bốn cách xếp, tệp Excel ba bảng.
+  - Gói đang mời thầu tự vào kho kèm tên dự án, mở được Hồ sơ quyết định ngay. Không báo động, không nhắn Telegram.
+  - Lối vào: trang chủ, menu, dải biểu tượng (ô "Gợi ý"), Tìm nhanh Ctrl K, cửa sổ bật lên. Mở trang thì không tự chạy.
+- **Từ ngắn không còn bị chìm.** e-GP so chữ không dấu: "kè" trùng "Kế hoạch", "cống" trùng "Thi công". Trang mới đọc thử hai trang; còn nhiều
+  thì hỏi lại đúng dấu; e-GP không hiểu câu có dấu thì hỏi các cụm hay gặp trong nghề ("kè chống sạt lở", "kè suối"…). Phần nào chưa đọc hết thì nói thẳng.
+- **Giá ngay từ danh sách kế hoạch.** Tổng giá các gói và gói lớn nhất hiện khi danh sách vừa về, không chờ mở từng trang chi tiết. Ô mới **"Có gói
+  từ (tỷ đồng)"**: kế hoạch chắc chắn không có gói đủ lớn thì bỏ ngay, khỏi mở trang. *Đính chính:* ghi chú 4.25.6 nói danh sách e-GP chỉ có tên gói là
+  chưa đúng. Danh sách có đủ các mức giá, chỉ không nói mức nào của gói nào; giá của đúng từng gói vẫn phải đọc ở trang chi tiết.
+- **Thấy được kế hoạch, gói bị loại và loại vì chữ nào.** Trang Tìm gói: "Từ khóa đang loại N gói e-GP trả về", kèm từng chữ và nút xem. Trang Kế
+  hoạch: khung "Kế hoạch bị loại".
+- **Tên dự án dưới tên gói** ở Tìm gói, Kho gói và Hồ sơ quyết định. Hồ sơ có thêm nút "Kế hoạch và các gói cùng dự án".
+
+### Sửa
+
+- **Từ khoá chỉ so với tên gói nên mất dự án đúng.** Nay so với cả tên dự án và tên kế hoạch. Thử trên 32 gói thật: tìm kế hoạch bỏ sót 22/36 còn 0/36.
+- **"Không chứa từ" loại oan.** Trước đây mỗi chữ rời là một điều kiện và so không dấu: loại "trụ sở" mất 13/15 gói thủy lợi (vì "sở", "số"), loại "cổng" mất
+  14/15 (vì "công"). Nay loại đúng cụm, đúng dấu: 0/15 ở cả hai phép thử.
+- **Điểm phù hợp xếp ngược.** Gói đèn chiếu sáng 70 điểm, gói tràn xả lũ hồ chứa 61, vì "công" trong "thi công" bị tính là "cống" và mọi từ nặng như nhau. Nay chấm theo
+  từ nghề (`lib/trade-words.js`), biết tên dự án thì chấm cả tên dự án. Trên 15 gói thủy lợi thật, số gói đạt 70 điểm: 4 → 9, biết tên dự án thì 14. Bảng từ
+  được viết sau khi đã nhìn các gói này nên con số chỉ để tham khảo.
+- Trang chủ với kho 2.000 gói tổng hợp nhanh hơn khoảng 8 lần (113 → 15 ms): hàm đọc ngày nhớ các mốc đã đọc.
+- Vệt xám ở góc trên bên trái mọi trang.
+
+### Thay đổi cách dùng — cần biết
+
+- **Ô "Không chứa từ" cách nhau bằng dấu phẩy**: `nội thất, phần mềm`. Viết liền là một cụm. Tiêu chí và bộ săn lưu từ bản cũ mà viết liền nhiều cụm
+  thì cần thêm dấu phẩy; phần mềm nhắc ngay dưới ô đó.
+- Từ khoá gõ có dấu thì so đúng dấu; gõ không dấu vẫn nhận mọi kiểu dấu. Riêng vài chục từ nghề gõ nhanh không dấu ("ke", "ho chua") được hiểu là từ nghề.
+- Trang chủ: nút chính là **Tìm dự án** (trang mới); nút **Gói đang mời** mở trang Tìm gói như trước. Loại gói mặc định là Xây lắp.
+- Cửa sổ bật lên: "Tìm theo từ gợi ý" là mục 1, các mục cũ lùi một số.
+- Điểm phù hợp của các gói đã lưu được chấm lại, nên số gói "đạt ngưỡng" sẽ khác hôm qua. Việc chấm lại không bắn thông báo nào.
+- Bộ săn: lượt chạy đầu tiên sau khi cập nhật có thể báo nhiều hơn mọi ngày, vì các kế hoạch, gói trước đây bị bỏ sót nay mới hiện ra.
+
+### Chưa có bằng chứng trên e-GP thật
+
+Hai cách hỏi của trang mới chưa chạy thử được với e-GP thật: hỏi **đúng dấu** và hỏi theo **danh sách mã kế hoạch**. Vì vậy lần nào phần mềm cũng tự kiểm: kèm một
+mã đã biết chắc để đối chứng, so số lượng và so từng dòng với câu hỏi thường. Thấy e-GP không hiểu, hoặc báo lỗi, thì đổi sang cách khác (hỏi cụm hay gặp, đối chiếu danh sách gói của cả tỉnh) và
+nói ra trên màn hình; hai lượt liền như vậy thì máy nhớ để bảy ngày sau mới thử lại. Mục "Phần mềm đã hỏi e-GP những gì" cuối trang ghi đủ từng câu. Giá trong danh sách kế hoạch mới có một mẫu thật, nên mỗi lần mở trang chi tiết phần
+mềm đối chiếu lại; lệch một lần là thôi dùng để loại kế hoạch.
+
+### Kiểm thử
+
+- 1.264 bài đơn vị và tích hợp; bảy tệp mới: `so-tu-khoa-426`, `cham-diem-426`, `tim-goi-y-426`, `giao-dien-goi-y-426`, `gia-danh-sach-426`, `doc-ngay-426` và khung
+  `nen-gia-426` chạy nguyên tầng nền với một e-GP giả biết lọc (`tools/test/mock-goi-y.mjs`). Phá mã có chủ ý 33 chỗ ở phần mới: bài kiểm
+  bắt được cả 33 (một chỗ lọt lúc đầu, đã viết thêm bài).
+- `tools/test/tim-goi-y.mjs` (Chromium, chạy trên CI) và kịch bản Safari "TÌM THEO TỪ GỢI Ý" (iPad, iPhone, giao diện tối, mất mạng, bấm Dừng).
+- `tools/test/khong-treo.mjs` thêm trang mới với 1.500 kế hoạch cũ: đứng dài nhất 0,41 giây. Bài này bắt được một lỗi thật: dự án có hàng chục kế hoạch cùng
+  tên thì thẻ dựng hơn 10.000 phần tử; nay mỗi thẻ hiện ba kế hoạch đáng xem nhất, bấm mới hiện phần còn lại.
+- Bài đầu-cuối Safari trên CI tách làm hai phần chạy song song (`--phan 1/2`), mỗi lượt kiểm thử nhanh hơn khoảng 20 phút.
+- Trong lúc viết, một bài kiểm lỡ gọi e-GP thật vài lần để lấy danh sách tỉnh công khai (không kèm thông tin nào của người dùng). Đã chặn: khung kiểm thử nay báo hỏng nếu có bài nào gọi mạng.
+
 ## [4.25.6] — 2026-12-24
 
 **Vào trang Kế hoạch là treo máy, phần mềm tự chạy ngầm khi chưa chọn gì** (người dùng báo tối 23/12/2026: "khi mình bấm vô 1 lựa

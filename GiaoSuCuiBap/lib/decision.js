@@ -16,7 +16,7 @@ import { isEgpUrl } from './egp-host.js';
  * ========================================================================== */
 
 import { daysToClose, bidStatus, parseDate, cleanText, parseMoney } from './core.js';
-import { compileQuery } from './workspace.js';
+import { compileQuery } from './text-match.js';
 
 /** Pipeline ra quyết định dùng chung cho Dashboard và dữ liệu xuất Excel. */
 export const DECISION_STATES = Object.freeze([
@@ -267,7 +267,7 @@ export function searchableText(t) {
  * Không sửa mảng gốc — trang còn dùng lại mảng đó cho các bộ lọc khác.
  */
 export function filterAndSort(all, view) {
-  const v = view || {}, now=Date.now(), matchText=v.text?compileQuery(v.text):null;
+  const v = view || {}, now=Date.now(), matchText=v.text?compileQuery(v.text,{live:true}):null;
   const minimum=Number(v.minScore||0), selected=[];
   for (const row of all || []) {
     if ((v.onlyMatched&&!row.matched) || !(Number(row.score||0)>=minimum)) continue;

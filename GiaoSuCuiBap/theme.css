@@ -77,6 +77,8 @@ b,strong{font-weight:600}
 :focus-visible{outline:2px solid var(--brand-600);outline-offset:2px}
 .skip-link{position:fixed;top:10px;left:14px;z-index:300;transform:translateY(-200%);padding:10px 16px;border-radius:8px;background:#fff;color:var(--brand-700);box-shadow:var(--shadow-lg);font-weight:600;text-decoration:none}
 .skip-link:focus{transform:translateY(0)}
+/* Nút đang ẩn phía trên màn hình mà bóng đổ rộng 64 px vẫn hắt xuống thành vệt xám ở góc trái mọi trang (thấy khi chụp ảnh 25/12/2026). */
+.skip-link:not(:focus){box-shadow:none}
 
 /* --------------------------------------------------- KHUNG: THANH TRÁI --- */
 body.workspace{display:block;min-height:100vh;padding-left:var(--sidebar-w)}
@@ -522,6 +524,12 @@ html[data-touch] .result-card:not(.open) .result-side,html[data-touch] .result-c
 /* Biểu tượng nét trong bốn dòng thông tin của thẻ Kho gói (thay emoji). */
 .result-meta>div{display:flex;align-items:flex-start;gap:7px}
 .result-meta .ico{flex:none;margin-top:3px;color:var(--subtle)}
+/* Dòng nhắc dưới ô nhập (lib/exclude-note.js). */
+.field-note{display:block;margin-top:5px;font-size:13px;line-height:1.5}
+.field-note[hidden]{display:none}
+/* Tên dự án dưới tên gói ở Kho gói (4.26.0): tối đa hai dòng, thẻ gọn thì một dòng. */
+.result-project{display:-webkit-box;margin:2px 0;overflow:hidden;color:var(--text-2);font-size:14px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+html[data-density="compact"] .result-card:not(.open) .result-project{-webkit-line-clamp:1}
 /* Ba dòng chủ đầu tư / địa điểm / dự án của thẻ Kế hoạch: cùng bộ biểu tượng nét (trước là emoji 🏛 📍 📁). */
 .plan-line{display:flex;align-items:flex-start;gap:6px}
 .plan-line .ico{flex:none;margin-top:4px;color:var(--subtle)}
@@ -539,6 +547,8 @@ html[data-touch] main p,html[data-touch] main li,html[data-touch] main dd{overfl
 .brief-card h3{margin:18px 0 8px;font-size:var(--fs-md);color:var(--ink)}
 .brief-kicker{font-size:var(--fs-sm);font-weight:600;color:var(--brand-700);letter-spacing:.02em}
 .brief-title{margin:4px 0 12px;font-size:var(--fs-xl);line-height:1.3;color:var(--ink)}
+.brief-project{margin:-6px 0 14px;color:var(--muted);line-height:1.5}
+.brief-project b{color:var(--text);font-weight:600}
 .brief-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 22px;margin:0}
 .brief-facts dt{font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0}
 .brief-facts dd{margin:2px 0 0;font-weight:500;color:var(--text)}
@@ -854,7 +864,9 @@ body.workspace>main{padding-top:20px}
 .home-sub{margin:6px 0 0;max-width:72ch;color:var(--muted);font-size:var(--fs-sm);line-height:1.55}
 .home-logo{flex:none;display:flex;align-items:center;justify-content:center;max-width:230px}
 .home-logo img{display:block;width:auto;height:auto;max-width:230px;max-height:100px}
-.home-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) auto;gap:12px;align-items:end}
+.home-search{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.9fr) auto;gap:12px;align-items:end}
+.home-actions{display:flex;gap:8px}
+.home-actions .btn{flex:1 1 auto}
 .home-field{min-width:0}
 .home-field label{display:block;margin:0 0 6px}
 .home-field input,.home-field select{width:100%}
@@ -902,9 +914,10 @@ body.workspace>main{padding-top:20px}
 html[data-room="s"] .home-kpis,html[data-room="xs"] .home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 html[data-room="s"] .home-cols,html[data-room="xs"] .home-cols{grid-template-columns:minmax(0,1fr)}
 html[data-room="s"] .home-search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-html[data-room="s"] .home-search .btn{width:100%}
+html[data-room="s"] .home-search .home-field.grow,html[data-room="s"] .home-actions{grid-column:1/-1}
+html[data-room="m"] .home-search{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.9fr)}
+html[data-room="m"] .home-actions{grid-column:1/-1}
 html[data-room="xs"] .home-search{grid-template-columns:minmax(0,1fr)}
-html[data-room="xs"] .home-search .btn{width:100%}
 html[data-room="s"] .home-shortcuts,html[data-room="m"] .home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
 html[data-room="xs"] .home-shortcuts{grid-template-columns:minmax(0,1fr)}
 html[data-room="xs"] .home-id{flex-direction:column-reverse;align-items:flex-start}
@@ -1050,3 +1063,19 @@ html[data-density="compact"][data-room="xs"]:not([data-touch]) .result-card:not(
 body:has(.popup-launch) .group.g-open{color:#2f5a27}
 /* Tên gói một dòng vẫn là chỗ chạm ≥ 44 px (đo bằng tools/test/safari-app.mjs: 36 px khi chỉ đệm 6 px). */
 html[data-touch] .ws-result h3 a{display:flex;align-items:center;min-height:44px;padding:2px 0}
+
+/* --------------------------------------------------- 4.26.0: CHỖ KHỚP TỪ KHOÁ, VÌ SAO BỊ LOẠI --- */
+main mark{background:#fdf0a6;color:inherit;border-radius:3px;padding:0 1px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.tag-drop{background:var(--warn-bg);color:var(--warn);white-space:normal;text-align:left}
+.drop-box .chips{margin:4px 0 10px}
+.drop-rows{display:grid;gap:0;border-top:1px solid var(--line)}
+.drop-row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.drop-row>.grow{min-width:0;flex:1}
+.drop-row small{display:block;margin-top:2px;font-size:var(--fs-sm)}
+.drop-row .tag{flex:none;max-width:46%}
+@media(max-width:600px){.drop-row{display:block}.drop-row .tag{max-width:100%;margin-top:6px}}
+.drop-strip{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin:10px 0 0;padding:10px 14px;border:1px solid var(--warn-line);border-radius:var(--radius);background:#fffbeb;color:var(--text)}
+.drop-strip .grow{flex:1;min-width:240px}
+.drop-strip .btn{width:auto}
+.drop-why{margin:2px 0 0;padding:8px 12px;border-radius:var(--radius-sm);background:#fffbeb;color:var(--warn);font-size:var(--fs-sm);font-weight:600}
+.ws-project{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.45}

@@ -10,9 +10,11 @@ import {createQueryCache} from '../GiaoSuCuiBap/lib/query-cache.js';
 
 test('412 compiled local queries preserve Vietnamese, quoted AND terms, exclusions and numeric identifiers',()=>{
   const rows=['Xây dựng trường học Lâm Đồng IB2600534292','Tư vấn giám sát bệnh viện Lâm Đồng','Đường tỉnh 703 – Công ty 5801234567','Đức Trọng 7031'];
-  for(const [query,expected] of [['"truong hoc" lam -benh',[0]],['-"bệnh viện"',[0,2,3]],['GIÁM SÁT',[1]],['5801234567',[2]],['703',[2,3]],['"Đức Trọng" -7031',[]],['', [0,1,2,3]],['-',[]]]) {
-    const compiled=compileQuery(query);
+  // 4.26.0: so theo TỪ trọn vẹn nên số "703" không còn nhận "7031"; ô chỉ mới gõ dấu trừ thì chưa loại gì (trước đây loại sạch).
+  for(const [query,expected,live=expected] of [['"truong hoc" lam -benh',[0]],['-"bệnh viện"',[0,2,3]],['GIÁM SÁT',[1]],['5801234567',[2]],['703',[2],[2,3]],['"Đức Trọng" -7031',[]],['', [0,1,2,3]],['-',[0,1,2,3]]]) {
+    const compiled=compileQuery(query),typing=compileQuery(query,{live:true});
     assert.deepEqual(rows.flatMap((text,i)=>compiled(text)?[i]:[]),expected,query);
+    assert.deepEqual(rows.flatMap((text,i)=>typing(text)?[i]:[]),live,`lọc nhanh: ${query}`);
     rows.forEach(text=>assert.equal(compiled(text),matchesQuery(text,query)));
   }
 });
@@ -74,7 +76,7 @@ test('412 query control reads omit warehouse and attachments but read fresh RED/
   const storage={get:async defaults=>{calls.push(Object.keys(defaults));return Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,data[k]??v]));}};
   const state=await readQueryControlState(storage);
   assert.equal(state.tenders,undefined);assert.equal(state.attachments,undefined);
-  assert.deepEqual(calls[0].sort(),['settings','schemaHealth','liveCanary','activeRun','winnerLookup','planLookup','areaScan','investorScan','bidOpenScan'].sort());
+  assert.deepEqual(calls[0].sort(),['settings','schemaHealth','liveCanary','activeRun','winnerLookup','planLookup','areaScan','investorScan','bidOpenScan','discover'].sort());
   assert.equal(state.planLookup.tabId,7);assert.deepEqual(state.bidOpenScan.detailTabIds,[8,9]);
   const runtime=createQueryRuntime({getState:()=>readQueryControlState(storage),cryptoApi:webcrypto});
   await runtime.assertAllowed();data.liveCanary={status:'UNKNOWN',lastStructuralStatus:'RED'};

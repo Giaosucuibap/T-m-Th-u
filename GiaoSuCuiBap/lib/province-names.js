@@ -53,6 +53,11 @@ const OLD_SPELLINGS = Object.freeze({ 'Bà Rịa - Vũng Tàu': ['Vũng Tàu', '
 
 const MERGED_BY_CORE = new Map(Object.entries(MERGED_2025).map(([old, into]) => [foldName(old), { old, into, intoCore: foldName(into) }]));
 
+/** Các tỉnh cũ đã nhập vào đơn vị này: "Lâm Đồng" → Đắk Nông, Bình Thuận. Hồ sơ đăng trước 1/7/2025 ở đó còn mang mã tỉnh cũ. */
+export function mergedFrom(name) {
+  const core = provinceCore(name);
+  return Object.entries(MERGED_2025).filter(([, into]) => foldName(into) === core).map(([old]) => old);
+}
 /** Tên cũ này đã nhập vào đâu? Trả {old, into, intoCore} hoặc null. Nhận cả "Tỉnh Bình Thuận". */
 export function mergedInto(name) {
   return MERGED_BY_CORE.get(provinceCore(name)) || null;

@@ -13,9 +13,21 @@ export function resultRows(tenders, run) {
       : {state:'INSUFFICIENT', reason:'Bản lưu cũ chưa ghi tiêu chí để đối chiếu'};
     const state = saved?.filterState || gate.state;
     return {...t, ...(saved || {}), filterState:state,
-      filterReason:hardFilterReason(saved?.filterState ? {state, reason:saved.filterReason} : gate),
+      filterReason:hardFilterReason(saved?.filterState ? {state, reason:saved.filterReason, word:saved.filterWord} : gate),
+      filterWord:(saved?.filterState ? saved.filterWord : gate.word) || '',
       matched:Boolean(saved?.matched ?? t.matched) && state === 'MATCH'};
   });
+}
+
+/** Các chữ đang làm mất gói: gom gói NGOÀI TIÊU CHÍ vì từ khoá theo từng lý do, nhiều nhất trước (4.26.0).
+ * Chỉ tính lý do do người dùng gõ vào ô từ khoá; khác tỉnh, khác giá… đã có số riêng và không gây bất ngờ. */
+export function wordDrops(rows) {
+  const groups = new Map();
+  for (const row of rows || []) {
+    if (row.filterState !== 'OUT_OF_RANGE' || !row.filterWord) continue;
+    groups.set(row.filterReason, (groups.get(row.filterReason) || 0) + 1);
+  }
+  return [...groups].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason, 'vi'));
 }
 
 export function normalizeResultFilters(input = {}) {

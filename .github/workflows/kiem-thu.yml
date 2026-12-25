@@ -1,8 +1,8 @@
 # ============================================================================
 #  KIỂM THỬ TỰ ĐỘNG — chạy mỗi lần đẩy mã và mỗi PR
 #
-#  Bốn việc, chạy song song (việc thứ tư — app di động, Link điện thoại và BẢN CHẠY
-#  THẲNG TRÊN SAFARI cho iPad/iPhone — ở job app-di-dong):
+#  Năm việc, chạy song song (app di động và Link điện thoại ở job app-di-dong; BẢN CHẠY
+#  THẲNG TRÊN SAFARI cho iPad/iPhone ở job safari):
 #    1. Linux   : toàn bộ bộ kiểm thử + chạy lại các ca ngày/giá ở 4 múi giờ.
 #    2. Windows : toàn bộ bộ kiểm thử, GỒM 10 bài cầu nối E-HSMT và 7 bài cầu nối
 #                 Link điện thoại (4.20.0) chỉ chạy đúng nghĩa
@@ -132,17 +132,8 @@ jobs:
         env:
           GSCB_REQUIRE_WEBKIT: '1'
         run: xvfb-run -a node tools/test/phone-relay.mjs "$PWD/GiaoSuCuiBap" "$RUNNER_TEMP/app-web-remote"
-      # Bản chạy thẳng trên Safari: TOÀN BỘ tiện ích chạy ngay trong tab muasamcong của iPad/iPhone,
-      # không cần máy tính. Bài này chạy ĐÚNG MÃ DẤU TRANG người dùng cài (tải tệp từ
-      # "raw.githubusercontent.com" đã ánh xạ về máy chủ thử), trên WebKit cỡ iPad và iPhone, và
-      # đối chiếu từng mã TBMT với tiện ích Chrome thật chạy cùng dữ liệu. 14 kịch bản: e-GP cấm
-      # nhúng khung, e-GP tải lại trang, e-GP chống nhúng, e-GP cấm eval, mất mạng tới GitHub…
-      - name: Cùi Bắp chạy thẳng trên Safari — dấu trang thật, WebKit cỡ iPad 1024×1366 và iPhone 390×844, đối chứng tiện ích Chrome
-        working-directory: .
-        env:
-          GSCB_REQUIRE_WEBKIT: '1'
-        run: xvfb-run -a node tools/test/safari-app.mjs
-      # 4.23.0 — hai lỗi người dùng thấy trên iPad thật (ảnh 21/11/2026) mà 80 phép kiểm ở trên không bắt được vì dữ
+      # Bài đầu-cuối của bản Safari nằm ở việc `safari` bên dưới (4.26.0 tách ra, chạy hai phần song song).
+      # 4.23.0 — hai lỗi người dùng thấy trên iPad thật (ảnh 21/11/2026) mà bài đầu-cuối không bắt được vì dữ
       # liệu thử quá "sạch": cột tên nhà thầu bị bóp còn 59 px, và ô Tỉnh/thành phố không gợi ý được "Đồng Nai".
       # Bài này nạp dữ liệu GIỐNG THẬT (tên công ty 40–70 ký tự, số tiền 13 chữ số, 34 tỉnh thành theo danh mục e-GP)
       # rồi ĐO từng bảng trên từng màn hình bằng nhân Safari: không ô chữ nào dưới 10 ký tự mỗi dòng, không cột số
@@ -162,10 +153,54 @@ jobs:
             ${{ runner.temp }}/app-shots
             test-results/phone-link/*.png
             test-results/phone-relay/*.png
-            test-results/safari-app/*.png
-            test-results/safari-app/*.log
             test-results/bang-doc-duoc/bao-cao.json
             test-results/bang-doc-duoc/anh/*-bang.png
+          if-no-files-found: ignore
+
+  # Bản chạy thẳng trên Safari: TOÀN BỘ tiện ích chạy ngay trong tab muasamcong của iPad/iPhone,
+  # không cần máy tính. Bài này chạy ĐÚNG MÃ DẤU TRANG người dùng cài (tải tệp từ
+  # "raw.githubusercontent.com" đã ánh xạ về máy chủ thử), trên WebKit cỡ iPad và iPhone, và
+  # đối chiếu từng mã TBMT với tiện ích Chrome thật chạy cùng dữ liệu: e-GP cấm nhúng khung, e-GP tải
+  # lại trang, e-GP cấm eval, mất mạng tới GitHub, nâng cấp từ từng bản đã phát hành…
+  # 4.26.0: chạy một mạch mất 35 phút, sát giới hạn của việc cũ, nên chia đều làm hai phần chạy song song.
+  safari:
+    name: Bản Safari đầu-cuối trên WebKit cỡ iPad, iPhone (phần ${{ matrix.phan }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        phan: ['1/2', '2/2']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Cài Playwright + Chromium (để đối chứng với tiện ích Chrome)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - name: Chứng chỉ cho máy chủ giả lập
+        run: |
+          mkdir -p tools/test/certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 \
+            -keyout tools/test/certs/key.pem -out tools/test/certs/cert.pem \
+            -subj "/CN=muasamcong.mpi.gov.vn" \
+            -addext "subjectAltName=DNS:muasamcong.mpi.gov.vn,DNS:muasamcong.mof.gov.vn,IP:127.0.0.1"
+      - name: Cài WebKit (nhân của Safari) + trình quản lý cửa sổ cho khung nhìn đúng cỡ iPhone/iPad
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq webkit2gtk-driver matchbox-window-manager
+      - name: Cùi Bắp chạy thẳng trên Safari — dấu trang thật, WebKit cỡ iPad 1024×1366 và iPhone 390×844, đối chứng tiện ích Chrome
+        env:
+          GSCB_REQUIRE_WEBKIT: '1'
+        run: xvfb-run -a node tools/test/safari-app.mjs --phan ${{ matrix.phan }}
+      - name: Lưu ảnh và nhật ký
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-anh-phan-${{ strategy.job-index }}
+          path: |
+            test-results/safari-app/*.png
+            test-results/safari-app/*.log
           if-no-files-found: ignore
 
   windows:
@@ -323,6 +358,18 @@ jobs:
           MOCK_CHAOS=autoload,plandetail,plans=90 node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
           for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
           xvfb-run -a node tools/test/khong-treo.mjs "$PWD/GiaoSuCuiBap"
+      # 4.26.0 — yêu cầu ngày 25/12/2026: gõ vài từ gợi ý và một tỉnh, ra từ dự án, kế hoạch tới gói thầu.
+      - name: Tìm theo từ gợi ý — tỉnh có 700 kế hoạch lẫn, tên công trình chỉ nằm ở kế hoạch
+        timeout-minutes: 10
+        env:
+          MOCK_PORT: '9443'
+          MOCK_LOG: ${{ runner.temp }}/mock.log
+        run: |
+          pkill -f "node tools/test/mock-egp.mjs" || true; sleep 1
+          : > "$MOCK_LOG"
+          MOCK_CHAOS=autoload,goiy,fillers=700 node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
+          for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
+          xvfb-run -a node tools/test/tim-goi-y.mjs "$PWD/GiaoSuCuiBap" "${{ runner.temp }}/ui-shots"
       - name: Kết quả tức thì từ kho + Tìm nhanh (Ctrl K) dưới e-GP chậm
         env:
           MOCK_PORT: '9443'

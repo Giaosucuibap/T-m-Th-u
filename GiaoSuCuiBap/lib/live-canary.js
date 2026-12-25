@@ -189,7 +189,7 @@ export function createLiveCanaryRuntime({ getState, readStatus = getState, autom
     const state = await getState();
     if (running) return { ok: false, message: 'Một lượt canary đang chạy.' };
     if (state.settings?.readOnlyMode) return { ok: false, message: 'Đang khóa chỉnh sửa.' };
-    const jobs = [state.activeRun, state.winnerLookup, state.planLookup, state.areaScan, state.investorScan, state.bidOpenScan];
+    const jobs = [state.activeRun, state.winnerLookup, state.planLookup, state.areaScan, state.investorScan, state.bidOpenScan, state.discover];
     if (jobs.some(job => job && ['STARTING', 'OPENING', 'RUNNING', 'LISTING', 'SCANNING'].includes(job.status))) return { ok: false, message: 'Hãy chờ lượt tra cứu đang chạy hoàn tất trước khi kiểm tra canary.' };
     const before = state.liveCanary || null;
     running = execute(trigger).then(async result => {

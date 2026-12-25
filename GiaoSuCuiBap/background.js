@@ -64,7 +64,8 @@ import {DEFAULT_SETTINGS,dateRangeFrom,extractCandidateObjects,normalizeCandidat
 import {buildSafeBackupState,safeRunForBackup,sanitizeBackupFeatures,sanitizeBackupTenderMetadata} from './lib/backup.js';
 import {EGP_SEARCH_PAGE,PAGE_SIZE,normalizeTaxCodeForEgp,normalizeKqlcntRecord,extractContractorCandidates,dedupeKqlcnt,summarizeWinner,priceFacts,buildKqlcntQuery,buildWardMarketQuery,buildTbmtQuery,tbmtMatchesWard} from './lib/kqlcnt.js';
 import {buildBbmtQuery,bbmtDateRange,bbmtInDateRange,bbmtStamp,bbmtReadState,bbmtReadStateOf,READ_STATE,normalizeBbmtPackage,normalizeBidderTable,findBidder,notifyNoFromUrl,summarizeBidOpenings,STEPS_DECIDED,sameBbmtDetailPage} from './lib/bbmt.js';
-import {normalizeKhlcntPlan,restoreLegacyKhlcntView,applyKhlcntPackageDetail,needsKhlcntPackageDetails,isUnreadKhlcntPlan,dedupeKhlcnt,summarizeKhlcnt,auditPlans,buildKhlcntQuery,filterPlansByArea,filterPlansByCategory,filterPlansByLocalCriteria,khlcntDateRange,khlcntInDateRange,khlcntStamp,classifyPlansByCriteria} from './lib/khlcnt.js';
+import {normalizeKhlcntPlan,restoreLegacyKhlcntView,applyKhlcntPackageDetail,listPriceTrusted,needsKhlcntPackageDetails,isUnreadKhlcntPlan,dedupeKhlcnt,summarizeKhlcnt,auditPlans,buildKhlcntQuery,filterPlansByArea,filterPlansByCategory,filterPlansByLocalCriteria,khlcntDateRange,khlcntInDateRange,khlcntStamp,classifyPlansByCriteria} from './lib/khlcnt.js';
+import {createDiscoverRuntime,rememberPlanNames} from './lib/runtime-discover.js';
 import {normalizeCategory,categoryLabel,matchesTenderCategory,isUnknownCategory} from './lib/tender-categories.js';
 import {fetchProvinces,fetchWards,fetchAllAreas,currentProvinceNames,legacyProvinceNames,wardNamesForProvince,provinceCodesByName,wardCodesByName} from './lib/areas.js';
 import {buildXlsx,xlsxDataUrl,XLSX_MIME} from './lib/xlsx.js';
@@ -77,7 +78,7 @@ import {observationsFromBidOpen,observationsFromWinner,mergeObservations,contrac
 import {BRAND} from './lib/brand.js';
 import {DECISION_STATE_LABEL,normalizeDecisionState,statusOf} from './lib/decision.js';
 
-const KEYS={settings:'settings',tenders:'tenders',runs:'runs',template:'searchTemplate',templates:'searchTemplates',lastTemplate:'lastObservedTemplate',activeRun:'activeRun',participations:'participations',winnerLookup:'winnerLookup',winnerCache:'winnerCache',bidOpenScan:'bidOpenScan',planLookup:'planLookup',telegramLog:'telegramLog',observations:'observations',areas:'areas',areaScan:'areaScan',attachments:'attachments',investorScan:'investorScan',endpointMap:'endpointMap',hunts:'hunts',watchedInvestors:'watchedInvestors',deadlineAlerts:'deadlineAlerts',schemaHealth:'schemaHealth',checklists:'checklists',pastContracts:'pastContracts',amendmentLog:'amendmentLog',domRegression:'domRegression',auditLog:'auditLog',domSnapshots:'domSnapshots',watchedRivals:'watchedRivals',rivalWatch:'rivalWatch',hsmtReads:'hsmtReads'};
+const KEYS={settings:'settings',tenders:'tenders',runs:'runs',template:'searchTemplate',templates:'searchTemplates',lastTemplate:'lastObservedTemplate',activeRun:'activeRun',participations:'participations',winnerLookup:'winnerLookup',winnerCache:'winnerCache',bidOpenScan:'bidOpenScan',planLookup:'planLookup',telegramLog:'telegramLog',observations:'observations',areas:'areas',areaScan:'areaScan',attachments:'attachments',investorScan:'investorScan',endpointMap:'endpointMap',hunts:'hunts',watchedInvestors:'watchedInvestors',deadlineAlerts:'deadlineAlerts',schemaHealth:'schemaHealth',checklists:'checklists',pastContracts:'pastContracts',amendmentLog:'amendmentLog',domRegression:'domRegression',auditLog:'auditLog',domSnapshots:'domSnapshots',watchedRivals:'watchedRivals',rivalWatch:'rivalWatch',hsmtReads:'hsmtReads',discover:'discover'};
 const SAVED_SEARCHES = 'savedSearches';
 const DAILY_ALARM='gscb-daily';
 const DEADLINE_ALARM='gscb-deadlines';
@@ -152,7 +153,7 @@ async function readSafetyState(){
  *  dùng hàm này: với kho 5.000 gói, mỗi lần getState() mất 1–3 giây, và trang vừa mở phải chờ nó mới hiện số liệu (đo 23/12/2026). */
 async function readLookupState(){
   const state=await chrome.storage.local.get({settings:DEFAULT_SETTINGS,schemaHealth:null,liveCanary:null,canaryConfig:{},hunts:[],areas:null,
-    activeRun:null,winnerLookup:null,planLookup:null,areaScan:null,investorScan:null,bidOpenScan:null});
+    activeRun:null,winnerLookup:null,planLookup:null,areaScan:null,investorScan:null,bidOpenScan:null,discover:null});
   for(const key of ['winnerLookup','areaScan','investorScan'])state[key]=restoreLookupAwardView(state[key],key,state.areas);
   return {...state,canaryConfig:state.canaryConfig||{},settings:{...DEFAULT_SETTINGS,...state.settings},hunts:safeHunts(state.hunts),planLookup:restoreLegacyKhlcntView(state.planLookup,state.areas)};
 }
@@ -244,7 +245,7 @@ async function appendAudit(kind,detail,operator){
 }
 async function save(partial){
   partial={...partial};
-  for(const key of ['winnerLookup','planLookup','areaScan','investorScan','bidOpenScan'])if(Object.hasOwn(partial,key)){
+  for(const key of ['winnerLookup','planLookup','areaScan','investorScan','bidOpenScan','discover'])if(Object.hasOwn(partial,key)){
     const revision=crypto.randomUUID();
     if(partial[key])partial[key]={...partial[key],_viewRevision:revision};
     partial[key+'ViewRevision']=revision;
@@ -264,11 +265,12 @@ async function stopScansForSchema(){
 
 async function markCacheHit(id,queryCache){
   await withLock(async()=>{
+    // Lượt tra cứu: đọc phần nhỏ là đủ, không kéo cả kho gói thầu lên chỉ để ghi một dấu "lấy từ bộ nhớ".
+    const light=await readLookupState(),kind=LOOKUP_KINDS.find(k=>light[k.key]?.id===id);
+    if(kind){await save({[kind.key]:{...light[kind.key],queryCache}});return;}
     const state=await getState();
     const run=state.runs.find(r=>r.id===id);
-    if(run){await save({runs:state.runs.map(r=>r.id===id?{...r,queryCache}:r),...(state.activeRun?.id===id?{activeRun:{...state.activeRun,queryCache}}:{})});return;}
-    const kind=LOOKUP_KINDS.find(k=>state[k.key]?.id===id);
-    if(kind)await save({[kind.key]:{...state[kind.key],queryCache}});
+    if(run){await save({runs:state.runs.map(r=>r.id===id?{...r,queryCache}:r),...(state.activeRun?.id===id?{activeRun:{...state.activeRun,queryCache}}:{})});}
   });
 }
 
@@ -353,7 +355,9 @@ async function prepareScanTabFor(mode,template,s){
   else if(!hasContentScript(tab.url))tab=await chrome.tabs.update(tab.id,{url:targetUrl,active});
   return tab;
 }
-function rescoreStoredTenders(tenders,settings){
+/** Tên dự án theo mã kế hoạch (lib/runtime-discover.js), ghi lại mỗi khi máy gặp một kế hoạch. */
+async function readPlanNames(){return (await chrome.storage.local.get({planNames:{}})).planNames||{};}
+function rescoreStoredTenders(tenders,settings,planNames={}){
   const migrated=(tenders||[]).map(migrateTenderCodes);
   // Việc sửa mã có thể làm hai bản ghi trùng khoá — gộp lại, giữ bản mới nhất.
   const map=new Map();
@@ -362,6 +366,7 @@ function rescoreStoredTenders(tenders,settings){
     map.set(t.key,!old||new Date(t.lastSeenAt||0)>=new Date(old.lastSeenAt||0)?t:old);
   }
   return [...map.values()]
+    .map(t=>!t.projectName&&planNames[t.planNo]?{...t,projectName:planNames[t.planNo]}:t)
     .map(t=>({
       ...t,
       decisionState:normalizeDecisionState(t.decisionState),
@@ -441,7 +446,7 @@ function scoredWithGate(record,settings,criteria){
   const score=scoreTender(record,settings);
   const gate=passesHardFilter(record,criteria||{});
   return {...score,matched:gate.ok&&score.matched,filterState:gate.state,
-    filterReason:gate.reason||'',filterReasons:gate.reasons||[]};
+    filterReason:gate.reason||'',filterWord:String(gate.word||'').slice(0,120),filterReasons:gate.reasons||[]};
 }
 function publicFilterCriteria(criteria={}){
   const out={};
@@ -873,7 +878,7 @@ async function claimLookupJob(key,job){
 /** Giữ chỗ nguyên tử cho lượt quét TBMT dùng kho activeRun. */
 async function claimActiveRun(run){
   return withLock(async()=>{
-    const s=await appStorage.get({settings:DEFAULT_SETTINGS,schemaHealth:null,liveCanary:null,activeRun:null,winnerLookup:null,planLookup:null,areaScan:null,investorScan:null,bidOpenScan:null,runs:[]});
+    const s=await appStorage.get({settings:DEFAULT_SETTINGS,schemaHealth:null,liveCanary:null,activeRun:null,winnerLookup:null,planLookup:null,areaScan:null,investorScan:null,bidOpenScan:null,discover:null,runs:[]});
     if(schemaIsRed(s))throw Error(SCHEMA_STOP_MESSAGE);
     const listBusy=activeListJob(s);if(listBusy||queryRuntime.isBusy()||planDetailReader.isRunning()||liveCanaryRuntime.isRunning())return {ok:false,current:listBusy};
     if(s.activeRun&&ACTIVE_JOB_STATUSES.has(String(s.activeRun.status||''))){
@@ -894,7 +899,7 @@ async function dispatchBatchTask(key,id){
   const task=batchTask(job);if(!task)throw Error('Thiếu truy vấn trong danh sách chủ đầu tư.');
   await chrome.alarms.create(TIMEOUT_PREFIX+id,{when:Date.now()+RUN_STALE_MS});
   return dispatchLookupToTab(job.tabId,{id,mode:task.mode,queryIndex:Number(job.qi)||0,
-    label:`${task.purpose==='province'?'Đối chiếu tỉnh từ TBMT':'Tra chủ đầu tư'} ${Number(job.qi||0)+1}/${job.queryBatch.length} · ${job.label||''}`,
+    label:key==='discover'?`bước ${Number(job.qi||0)+1}/${job.queryBatch.length} · ${job.label||''}`:`${task.purpose==='province'?'Đối chiếu tỉnh từ TBMT':'Tra chủ đầu tư'} ${Number(job.qi||0)+1}/${job.queryBatch.length} · ${job.label||''}`,
     query:task.query,pageSize:PAGE_SIZE,maxPages:task.maxPages,focusTaxCode:job.focusTaxCode||''});
 }
 
@@ -2471,13 +2476,13 @@ async function startPlanLookup(payload={}){
 
 async function ingestPlanPage(payload={}){
   return withLock(async()=>{
-    const s=await readJobState('planLookup',{areas:null}),lookup=s.planLookup;
+    const s=await readJobState('planLookup',{areas:null,planPriceAudit:null,planNames:{}}),lookup=s.planLookup;
     if(!lookup||lookup.id!==payload.planId)return {ok:false};
     const rows=Array.isArray(payload.records)?payload.records:[];
     const all=rows.map(normalizeKhlcntPlan).filter(Boolean);
     const sourceKeys=extendSourceKeys(lookup.queryBatch?lookup.queryKeys:Object.keys(lookup.resultStates||{}),all.map(p=>p.key));
     const duplicateCount=Number(lookup.duplicateCount||0)+sourceKeys.duplicates;
-    const classified=classifyPlansByCriteria(all,lookup.criteria||{},s.areas);
+    const classified=classifyPlansByCriteria(all,lookup.criteria||{},s.areas,{trustListPrice:listPriceTrusted(s.planPriceAudit||{})});
     const pageKeys=new Set(all.map(p=>p.key));
     const plans=dedupeKhlcnt([...(lookup.plans||[]).filter(p=>!pageKeys.has(p.key)),...classified.match]);
     const insufficientPlans=dedupeKhlcnt([...(lookup.insufficientPlans||[]).filter(p=>!pageKeys.has(p.key)),...classified.insufficient]);
@@ -2485,7 +2490,8 @@ async function ingestPlanPage(payload={}){
     // Plan-level totals are disjoint, even if a plan contains both a matching
     // child and a child that cannot yet be assessed. Child counts stay separate.
     for(const state of ['outOfRange','insufficient','match'])for(const plan of classified[state])
-      resultStates[plan.key]={filterState:plan.filterState,filterReason:plan.filterReason};
+      resultStates[plan.key]={filterState:plan.filterState,filterReason:plan.filterReason,...(plan.filterWord?{filterWord:plan.filterWord}:{})};
+    const droppedPlans=mergeDroppedPlans(lookup.droppedPlans,classified.outOfRange,resultStates);
     const states=Object.values(resultStates);
     const matchCount=states.filter(r=>r.filterState==='MATCH').length;
     const insufficientCount=states.filter(r=>r.filterState==='INSUFFICIENT').length;
@@ -2497,7 +2503,7 @@ async function ingestPlanPage(payload={}){
       insufficient:insufficientCount+invalidCount,outOfRange:outOfRangeCount,invalid:invalidCount});
     const partial=Boolean(lookup.partial||payload.partial||payload.capped||payload.schemaIssue||invalidCount||duplicateCount||(payload.done&&!coverage.complete));
     const unknownPrices=insufficientPlans.reduce((n,p)=>n+(p.packages||[]).filter(pkg=>(pkg.filterReasons||[]).some(r=>r.field==='price')).length,0);
-    const next={...lookup,queryKeys:sourceKeys.keys,plans,insufficientPlans,resultStates,serverCount,invalidCount,duplicateCount,dateUnknown,unknownPrices,
+    const next={...lookup,queryKeys:sourceKeys.keys,plans,insufficientPlans,droppedPlans,resultStates,serverCount,invalidCount,duplicateCount,dateUnknown,unknownPrices,
       matchCount,insufficientCount,outOfRangeCount,coverage,partial,summary:summarizeKhlcnt(plans),
       totalElements:coverage.serverTotal,totalPages:coverage.totalPages,pagesRead:coverage.pagesRead,
       schemaIssue:Boolean(lookup.schemaIssue||payload.schemaIssue||invalidCount),
@@ -2528,8 +2534,20 @@ async function ingestPlanPage(payload={}){
     next.detailUnread=unread;
     if(unread&&next.detailStatus!=='PENDING')next.message+=` ${unread} kế hoạch chưa đọc giá từng gói.`;
     if(lacking)next.message+=` Giữ ${lacking} kế hoạch có gói thiếu dữ liệu để kiểm tra riêng; không cộng các gói này vào giá trị khớp.`;
-    await save({[KEYS.planLookup]:next});return {ok:true};
+    const planNames=rememberPlanNames(s.planNames,all);
+    await save({[KEYS.planLookup]:next,...(planNames?{planNames}:{})});return {ok:true};
   });
+}
+
+/* Kế hoạch e-GP trả về mà phần mềm xếp ngoài tiêu chí (4.26.0): giữ bản rút gọn để người dùng XEM ĐƯỢC mình đang mất gì và vì chữ nào.
+   Trước đây chỉ có con số "ngoài tiêu chí 7", và chính con số đó đã che một lỗi lọc suốt nhiều bản. */
+const DROPPED_PLANS_KEPT=150;
+function mergeDroppedPlans(before,out,states){
+  const map=new Map((Array.isArray(before)?before:[]).map(row=>[row.key,row]));
+  for(const plan of out||[])map.set(plan.key,{key:plan.key,sourceId:plan.sourceId,planNo:plan.planNo,planNoStand:plan.planNoStand,name:plan.name,projectName:plan.projectName||'',
+    investorName:plan.investorName||'',decisionDate:plan.decisionDate||null,packageCount:Number(plan.originalPackageCount??plan.packageCount)||0,listMax:plan.listPrice?.max??null,
+    filterReason:plan.filterReason,filterWord:plan.filterWord||''});
+  return [...map.values()].filter(row=>states[row.key]?.filterState==='OUT_OF_RANGE').slice(0,DROPPED_PLANS_KEPT);
 }
 
 /** Các kế hoạch còn phải mở trang chi tiết: phần đã khớp mọi điều biết được từ danh sách đứng trước, rồi tới phần còn lại. */
@@ -2544,16 +2562,24 @@ function plansNeedingDetails(job){
 
 async function applyPlanDetailResult(id,base,result){
   return withLock(async()=>{
-    const state=await readJobState('planLookup',{areas:null}),job=state.planLookup;
+    const state=await readJobState('planLookup',{areas:null,planPriceAudit:null}),job=state.planLookup;
     if(job?.id!==id||job.cancelled||job.status!=='RUNNING')return {ok:false};
     const detail=result.ok?applyKhlcntPackageDetail(base,result.receipt):result;
-    let plans=job.plans||[],insufficientPlans=job.insufficientPlans||[],states={...(job.resultStates||{})};
+    let plans=job.plans||[],insufficientPlans=job.insufficientPlans||[],droppedPlans=job.droppedPlans||[],states={...(job.resultStates||{})};
+    let priceAudit=null;
     if(detail.ok){
       const classified=classifyPlansByCriteria([detail.plan],job.criteria||{},state.areas);
+      // Mỗi trang chi tiết là một lần đối chiếu: tập giá trong danh sách có trùng giá thật của từng gói không.
+      if(detail.listPriceCheck){
+        const old=state.planPriceAudit||{};
+        priceAudit={same:(Number(old.same)||0)+(detail.listPriceCheck==='same'?1:0),different:(Number(old.different)||0)+(detail.listPriceCheck==='different'?1:0),
+          lastDifferent:detail.listPriceCheck==='different'?{planNo:detail.plan.planNo,at:new Date().toISOString()}:old.lastDifferent||null,checkedAt:new Date().toISOString()};
+      }
       plans=dedupeKhlcnt([...plans.filter(p=>p.key!==base.key),...classified.match]);
       insufficientPlans=dedupeKhlcnt([...insufficientPlans.filter(p=>p.key!==base.key),...classified.insufficient]);
       const row=classified.match[0]||classified.insufficient[0]||classified.outOfRange[0];
-      if(row)states[base.key]={filterState:row.filterState,filterReason:row.filterReason};
+      if(row)states[base.key]={filterState:row.filterState,filterReason:row.filterReason,...(row.filterWord?{filterWord:row.filterWord}:{})};
+      droppedPlans=mergeDroppedPlans(droppedPlans,classified.outOfRange,states);
     }else{
       insufficientPlans=insufficientPlans.map(p=>p.key===base.key?{...p,detailReadError:detail.message||detail.reason||'Chưa đọc được chi tiết kế hoạch.'}:p);
     }
@@ -2563,7 +2589,8 @@ async function applyPlanDetailResult(id,base,result){
     const coverage=job.queryBatch?.length?batchCoverage(job,job.batchReceipts||{},counts):coverageOf({...job.coverage,...counts});
     const read=Number(job.detailRead||0)+(detail.ok?1:0),failed=Number(job.detailFailed||0)+(detail.ok?0:1);
     const allStates=Object.values(states);
-    await save({planLookup:{...job,plans,insufficientPlans,resultStates:states,coverage,
+    if(priceAudit)await chrome.storage.local.set({planPriceAudit:priceAudit});
+    await save({planLookup:{...job,plans,insufficientPlans,droppedPlans,resultStates:states,coverage,
       matchCount:counts.match,insufficientCount:counts.insufficient,outOfRangeCount:counts.outOfRange,
       detailRead:read,detailFailed:failed,summary:summarizeKhlcnt(plans),
       dateUnknown:insufficientPlans.filter(p=>dateGate(khlcntStamp(p),khlcntDateRange(job.criteria||{}))==='INSUFFICIENT').length,
@@ -2791,12 +2818,14 @@ const LOOKUP_KINDS=[
   {key:'bidOpenScan',label:'quét gói đang chờ kết quả',modes:['bbmt-list'],statuses:['LISTING','SCANNING','RUNNING']},
   {key:'planLookup',label:'tra cứu kế hoạch LCNT',modes:['khlcnt'],statuses:['RUNNING']},
   {key:'areaScan',label:'soi địa bàn',modes:['area'],statuses:['RUNNING']},
-  {key:'investorScan',label:'hồ sơ chủ đầu tư',modes:['investor'],statuses:['RUNNING']}
+  {key:'investorScan',label:'hồ sơ chủ đầu tư',modes:['investor'],statuses:['RUNNING']},
+  {key:'discover',label:'tìm theo từ gợi ý',modes:['khlcnt','tbmt'],statuses:['RUNNING']}
 ];
 
 function lookupKind(key){return LOOKUP_KINDS.find(k=>k.key===key)||null;}
 function isLookupActive(kind,value){return Boolean(value&&kind&&kind.statuses.includes(value.status));}
 function lookupResultCount(key,job={}){
+  if(key==='discover')return (Number(job.counts?.plans)||0)+(Number(job.counts?.tenders)||0);
   if(key==='planLookup')return Array.isArray(job.plans)?job.plans.length:0;
   if(key==='winnerLookup'&&job.mode==='discover')return Array.isArray(job.candidates)?job.candidates.length:0;
   if(key==='investorScan'&&job.mode==='discover'&&Array.isArray(job.candidates)&&job.candidates.length){
@@ -2967,6 +2996,7 @@ async function cancelLookups(which,reason='Đã dừng theo yêu cầu.',expecte
         next.partial=false;
         next.message=reason;
       }
+      if(kind.key==='discover'){const closed=discoverRuntime.stopped(cur);next.steps=closed.steps;next.uncovered=closed.uncovered;if(got)next.message=closed.message;void Promise.resolve().then(()=>discoverRuntime.keepOpen(cur.id)).catch(()=>{});}
       patch[KEYS[kind.key]]=next;
       stopped.push(kind.label);
       await chrome.alarms.clear(TIMEOUT_PREFIX+cur.id).catch(()=>{});
@@ -3591,16 +3621,17 @@ async function routeKqlcntResultsOnce(payload,sender){
   }
   let result;
   const task=batchTask(target.job),intermediate=task&&batchHasNext(target.job);
-  if(task)await recordBatchPage(target.key,target.job.id,effective);
+  if(task&&target.key!=='discover')await recordBatchPage(target.key,target.job.id,effective);
   const ingestPayload=intermediate&&effective.done?{...effective,done:false}:effective;
-  if(task?.purpose==='province')result=await ingestProvinceEvidence(target.key,target.job.id,effective);
+  if(target.key==='discover')result=await discoverRuntime.ingestPage(effective);
+  else if(task?.purpose==='province')result=await ingestProvinceEvidence(target.key,target.job.id,effective);
   else if(target.key==='activeRun')result=await ingestTbmtPage(effective);
   else if(target.key==='bidOpenScan')result=await ingestBidOpenList(ingestPayload);
   else if(target.key==='planLookup')result=await ingestPlanPage(ingestPayload);
   else if(target.key==='areaScan')result=await ingestAreaPage(ingestPayload);
   else if(target.key==='investorScan')result=await ingestInvestorPage(ingestPayload);
   else result=await ingestWinnerPage(ingestPayload);
-  if(task)await finalizeBatchPage(target.key,target.job.id,effective);
+  if(task&&target.key!=='discover')await finalizeBatchPage(target.key,target.job.id,effective);
   if(!effective.done&&result?.ok!==false){
     if(!await recordReceivedPage(target.key,target.job.id,effective.pageIndex)){
       return {ok:false,retryable:true,message:'Chưa ghi nhận được trang dữ liệu; tiện ích sẽ thử lại.'};
@@ -3611,10 +3642,11 @@ async function routeKqlcntResultsOnce(payload,sender){
     await saveFinalPageReceipt(target.key,target.job.id,payload,sender.tab.id);
     pendingKqlcntDoneByTab.set(sender.tab.id,{key:target.key,id:target.job.id,
       mode:kqlcntModeForJob(target.key,target.job),queryIndex:Number(target.job.qi||0),at:Date.now()});
-    if(target.key!=='activeRun'&&target.key!=='bidOpenScan'&&!intermediate){
+    if(target.key!=='activeRun'&&target.key!=='bidOpenScan'&&target.key!=='discover'&&!intermediate){
       await chrome.alarms.clear(TIMEOUT_PREFIX+target.job.id).catch(()=>{});
     }
-    if((effective.partial||effective.capped||effective.schemaIssue)&&!intermediate){
+    // Tìm theo từ gợi ý tự ghi "một phần" vào sổ của nó: còn việc nối tiếp nên chưa được chốt ở đây.
+    if((effective.partial||effective.capped||effective.schemaIssue)&&!intermediate&&target.key!=='discover'){
       if(target.key==='activeRun')await updateRun(target.job.id,{partial:true,
         partialMessage:effective.deliveryMessage||target.job.partialMessage||''});
       else await markLookupPartial(target.key,target.job.id,effective.deliveryMessage||'');
@@ -3687,6 +3719,7 @@ async function routeKqlcntDone(payload,sender){
     const s=await readJobState(pending.key);
     const job=pending.key==='activeRun'?s.activeRun:s[pending.key];
     if(!job||job.id!==pending.id||job.cancelled||job.status==='CANCELLED'||Number(job.qi||0)!==pending.queryIndex)return {ok:true,ignored:true};
+    if(pending.key==='discover')return discoverRuntime.done(job,payload);
     await acknowledgeFinalPage(pending.key,job.id,pending.queryIndex);
     if(job?.id===pending.id&&payload.ok===false){
       if(pending.key==='activeRun')await finishRun(job.id,
@@ -3732,6 +3765,11 @@ async function routeKqlcntDone(payload,sender){
   if(!target)return {ok:true,ignored:true};
   const {key,job}=target;
   if(payload.ok===false&&await scheduleAutoRetry(key,job,payload))return {ok:true,retrying:true};
+  if(key==='discover'){
+    // Phần nền vừa thức lại: trang cuối đã nhận (có biên nhận) thì bước tiếp, chưa nhận thì là hỏng.
+    if(payload.ok===false||job.finalPageReceipt?.queryIndex===Number(job.qi||0))return discoverRuntime.done(job,payload);
+    return discoverRuntime.done(job,{...payload,ok:false,message:'e-GP báo hoàn tất nhưng thiếu trang kết quả cuối. Hãy thử lại.'});
+  }
   if(payload.ok===false){
     if(key==='activeRun')await finishRun(job.id,
       Number(job.captured||0)>0?'PARTIAL':'ERROR',
@@ -3777,6 +3815,7 @@ async function handleJobTimeout(id){
     const job=s[kind.key];
     if(job?.id!==id||!isLookupActive(kind,job))continue;
     await tellJobsToStop([{id,tabId:job.tabId}]);
+    if(kind.key==='discover'){await discoverRuntime.finish(id,'Quá thời gian chờ e-GP. Phần đã nhận được giữ lại.');return;}
     const got=lookupResultCount(kind.key,job);
     await failLookupJob(kind.key,id,'Quá thời gian chờ e-GP. Dữ liệu đã nhận (nếu có) được giữ lại.',got?'PARTIAL':'ERROR');
     return;
@@ -3788,9 +3827,14 @@ const queryRuntime=createQueryRuntime({getState:()=>readQueryControlState(chrome
 const liveCanaryRuntime=createLiveCanaryRuntime({automatic:()=>!sameThread(),getState:readLookupState,readStatus:readHealthState,save,runProbe:(...args)=>queryRuntime.runProbe(...args),readOpening,fetchProvinces,stopScans:stopScansForSchema,alarms:chrome.alarms,loadCases:async()=>(await fetch(chrome.runtime.getURL('data/live-canary-cases.json'))).json(),sourceDigest:()=>canarySourceDigest(async file=>(await fetch(chrome.runtime.getURL(file))).arrayBuffer(),crypto),version:chrome.runtime.getManifest().version,
   // Báo ĐỎ/hồi phục qua Telegram khi người dùng đã bật Telegram (4.17.0).
   notify:async text=>{const s=await getState();if(!s.settings.telegramEnabled||s.settings.readOnlyMode)return {ok:false,message:'Chưa bật gửi Telegram trong Cấu hình.'};return sendTelegram(s.settings,text,{kind:'canary'});}});
-const ingestRuntime=createIngestRuntime({getState:(...args)=>getState(...args),save:(...args)=>save(...args),scoredWithGate:(...args)=>scoredWithGate(...args),publicFilterCriteria:(...args)=>publicFilterCriteria(...args),KEYS,withLock});
+const ingestRuntime=createIngestRuntime({getState:(...args)=>getState(...args),save:(...args)=>save(...args),scoredWithGate:(...args)=>scoredWithGate(...args),publicFilterCriteria:(...args)=>publicFilterCriteria(...args),KEYS,withLock,readPlanNames});
 const huntRuntime=createHuntRuntime({getState:(...args)=>getState(...args),save:(...args)=>save(...args),escapeHtml:(...args)=>escapeHtml(...args),sendTelegram:(...args)=>sendTelegram(...args),nextDailyTime:(...args)=>nextDailyTime(...args),startPlanLookup:(...args)=>startPlanLookup(...args),startTbmtSearch:(...args)=>startTbmtSearch(...args),KEYS,HUNT_RETRY_PREFIX,withLock,chrome});
 const searchStateRuntime=createSearchStateRuntime({storage:appStorage});
+/* Tìm theo từ gợi ý (4.26.0): dự án → kế hoạch → gói thầu trong một tỉnh. */
+const discoverRuntime=createDiscoverRuntime({store:appStorage,local:chrome.storage.local,withLock,save:(...a)=>save(...a),claim:claimLookupJob,acquire:active=>ensureEgpSearchTab(active),
+  bind:bindLookupTab,dispatch:dispatchBatchTask,acknowledge:acknowledgeFinalPage,newId:newLookupId,resolveProvinces:resolveProvinceCodes,
+  setAlarm:id=>chrome.alarms.create(TIMEOUT_PREFIX+id,{when:Date.now()+RUN_STALE_MS}),clearAlarm:id=>chrome.alarms.clear(TIMEOUT_PREFIX+id).catch(()=>{}),
+  ingestTenders:records=>ingest(records,{captureType:'discover',quiet:true})});
 /* Kho lịch sử (4.19.0): hàng đợi nạp biên bản mở thầu đã có kết quả — từng tháng của
    tỉnh + lĩnh vực, rồi toàn bộ lịch sử chủ đầu tư đang theo dõi. Dùng đúng luồng
    startBidOpenScan đã kiểm thử; luôn nhường người dùng, bộ săn và canary. */
@@ -3863,7 +3907,7 @@ chrome.runtime.onInstalled.addListener(async details=>{
   };
   // Nâng cấp từ bản cũ: trả mã BP… về đúng trường mã gói thầu, đồng thời
   // scrub/xoá template 3.9.x không còn vượt qua allowlist hiện hành.
-  if(s0.tenders.length)patch[KEYS.tenders]=rescoreStoredTenders(s0.tenders,s0.settings);
+  if(s0.tenders.length)patch[KEYS.tenders]=rescoreStoredTenders(s0.tenders,s0.settings,await readPlanNames());
   await save(patch);
   await ensureDailyAlarm();
   void huntRuntime.heartbeat({startup:true}).catch(()=>{});
@@ -3917,7 +3961,7 @@ chrome.notifications.onClicked.addListener(id=>{const u=notifUrls.get(id);if(u)c
 chrome.notifications.onButtonClicked.addListener(id=>{const u=notifUrls.get(id);if(u)chrome.tabs.create({url:u});});
 
 /** Lệnh bắt đầu một lượt tra do CHÍNH NGƯỜI DÙNG bấm: phần đọc giá từng gói đang chạy dở (việc phụ) nhường ngay. */
-const USER_RUN_TYPES=new Set(['START_SCAN','SCAN_ALL','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW']);
+const USER_RUN_TYPES=new Set(['START_SCAN','SCAN_ALL','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','DISCOVER_START','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW']);
 chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
   (async()=>{
     const source=runtimeSenderKind(sender);
@@ -3939,8 +3983,8 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
     if(source==='content'&&bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id)&&!['CONTENT_READY','BBMT_BIDDERS','BBMT_PRICE_BASIS','BBMT_DOM_RESULT'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&queryRuntime.isProbeTab(sender.tab?.id)&&!['KQLCNT_RESULTS','KQLCNT_DONE','CONTENT_READY'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&!queryRuntime.isProbeTab(sender.tab?.id)&&!(bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id))&&schemaIsRed(await readSafetyState())){sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_DETECT_CHAT','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW']);
+    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
+    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_DETECT_CHAT','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW']);
     const mutating=/^(SAVE_|DELETE_|CLEAR_|SET_|IMPORT_)/.test(type)||WRITE_TYPES.has(type)||CONTENT_MESSAGE_TYPES.has(type)||type==='UPDATE_SETTINGS'||type==='APPLY_WAREHOUSE_CLEANUP'||type==='PREVIEW_WAREHOUSE_CLEANUP';
     if(mutating&&USER_RUN_TYPES.has(type)&&source!=='content'&&!(await readSafetyState()).settings.readOnlyMode)await pausePlanDetails();
     if(mutating&&(await readSafetyState()).settings.readOnlyMode){
@@ -4161,7 +4205,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
           clean.readOnlyMode=Boolean(raw.readOnlyMode);
           clean.approvalSteps=[1,2,3].includes(Number(raw.approvalSteps))?Number(raw.approvalSteps):1;
           clean.minPrice=prices.criteria.minPrice;clean.maxPrice=prices.criteria.maxPrice||Number.MAX_SAFE_INTEGER;
-          const tenders=rescoreStoredTenders(s.tenders,clean);
+          const tenders=rescoreStoredTenders(s.tenders,clean,await readPlanNames());
           await save({[KEYS.settings]:clean,[KEYS.tenders]:tenders});return clean;
         });
         if(settings.readOnlyMode){await cancelActiveRun();await cancelLookups(null,'Đã dừng khi bật khóa chỉnh sửa.');}
@@ -4204,7 +4248,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
         });break;
       }
       case 'DELETE_TENDER': {const s=await getState();await save({[KEYS.tenders]:s.tenders.filter(t=>t.key!==message.payload.key)});sendResponse({ok:true});break;}
-      case 'CLEAR_DATA': await directoryRuntime.clear();await save({[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{}});sendResponse({ok:true});break;
+      case 'CLEAR_DATA': await directoryRuntime.clear();await save({[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.discover]:null,discoverData:null,planNames:{}});sendResponse({ok:true});break;
       case 'FACTORY_RESET': {
         obsQueue=[];notifUrls.clear();
         await chrome.alarms.clearAll();
@@ -4248,6 +4292,11 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
         break;
       }
       case 'PLAN_LOOKUP': sendResponse(await startPlanLookup(message.payload||{}));break;
+      case 'DISCOVER_START': sendResponse(await discoverRuntime.start(message.payload||{}));break;
+      case 'GET_DISCOVER_STATE': sendResponse(await discoverRuntime.reply(message.payload||{}));break;
+      case 'CANCEL_DISCOVER': sendResponse(await cancelLookups('discover'));break;
+      case 'CLEAR_DISCOVER': await cancelLookups('discover');sendResponse(await discoverRuntime.clear());break;
+      case 'EXPORT_DISCOVER_XLSX': await exportRuntime.exportDiscoverXlsx(message.payload||{});sendResponse({ok:true});break;
       case 'INVESTOR_DIRECTORY': sendResponse(await directoryRuntime.search(message.payload||{}));break;
       case 'AREA_OPTIONS': sendResponse(await getAreaOptions(message.payload||{}));break;
       case 'AREA_SCAN': sendResponse(await startAreaScan(message.payload||{}));break;

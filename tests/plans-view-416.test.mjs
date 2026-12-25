@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, classifyPlansByCriteria, isUnreadKhlcntPlan } from '../GiaoSuCuiBap/lib/khlcnt.js';
+import { dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, classifyPlansByCriteria, isUnreadKhlcntPlan, planPriceFacts, buildKhlcntDetailUrl, normalizeKhlcntPlan } from '../GiaoSuCuiBap/lib/khlcnt.js';
 import { coverageText } from '../GiaoSuCuiBap/lib/match-gate.js';
 import { hardFilterReason } from '../GiaoSuCuiBap/lib/hard-filter.js';
-import { safeSource } from '../GiaoSuCuiBap/lib/workspace.js';
+import { safeSource, billionInput, billionText, validateCriteria } from '../GiaoSuCuiBap/lib/workspace.js';
+import { markHtml, intended, splitPhrases, wordsOf } from '../GiaoSuCuiBap/lib/text-match.js';
+import { moneyShort } from '../GiaoSuCuiBap/lib/nl-query.js';
 import { formatDate, formatMoney } from '../GiaoSuCuiBap/lib/core.js';
 import { TENDER_CATEGORIES, normalizeCategory, categoryLabel } from '../GiaoSuCuiBap/lib/tender-categories.js';
 import { icon } from '../GiaoSuCuiBap/lib/icons.js';
@@ -72,7 +74,7 @@ function harness({ more = () => ({ ok: true, total: 1 }) } = {}) {
   const context = vm.createContext({ document: { getElementById: node }, console, URLSearchParams,
     Date, Intl, location: { search: '' }, initInvestorInput() {}, readInvestorInput: () => ({ ok: true }),
     coverageText, hardFilterReason, safeSource, formatDate, formatMoney, icon, TENDER_CATEGORIES, normalizeCategory, categoryLabel,
-    dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, isUnreadKhlcntPlan, pageSize, pagedList, enterToSearch,
+    dedupeKhlcnt, summarizeKhlcnt, khlcntDateRange, isUnreadKhlcntPlan, planPriceFacts, buildKhlcntDetailUrl, billionInput, billionText, validateCriteria, markHtml, intended, splitPhrases, wordsOf, moneyShort, pageSize, pagedList, enterToSearch,
     createWardPicker: () => ({ load: async () => {}, clear() {}, read: () => ({ ward: '' }), set() {} }),
     setInterval: fn => { const id = ++nextTimer; intervals.set(id, fn); return id; }, clearInterval: id => intervals.delete(id),
     chrome: { runtime: { async sendMessage(message) {

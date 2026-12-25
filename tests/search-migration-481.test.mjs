@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { matchesTenderCategory } from '../GiaoSuCuiBap/lib/tender-categories.js';
 import { validateCriteria, safeSavedSearches, matchesLocalFilters } from '../GiaoSuCuiBap/lib/workspace.js';
+import { passesHardFilter } from '../GiaoSuCuiBap/lib/hard-filter.js';
 import { normalizeKhlcntPlan, filterPlansByArea, filterPlansByCategory, filterPlansByLocalCriteria, auditPlans } from '../GiaoSuCuiBap/lib/khlcnt.js';
 import { DEFAULT_SETTINGS, normalizeCandidate, mergeTender } from '../GiaoSuCuiBap/lib/core.js';
 import { sanitizeBackupFeatures, sanitizeBackupTenderMetadata, buildSafeBackupState } from '../GiaoSuCuiBap/lib/backup.js';
@@ -17,13 +18,17 @@ test('4.11.0 acronyms identify subtypes only for source-classified consulting ta
   assert.equal(matchesTenderCategory({bidName:'Tư vấn khảo sát trụ sở Ban quản lý dự án',investField:'TV'},'TV_PROJECT_MANAGEMENT'),false);
 });
 
-test('4.8.1 local mandatory/excluded terms persist and stay tied to package titles', () => {
+test('4.8.1 local mandatory/excluded terms persist; from 4.26.0 they read the package title AND the project it belongs to', () => {
   const c = validateCriteria({province:'Lâm Đồng, Đắk Lắk',mustKeywords:'"kênh mương"',excludeKeywords:'"phần mềm"',category:'XL'});
   assert.equal(c.ok,true);
   assert.deepEqual(safeSavedSearches([{id:'one',name:'Bộ lọc',criteria:c.criteria}])[0].criteria,c.criteria);
   assert.equal(matchesLocalFilters({bidName:'Thi công kênh mương'},c.criteria),true);
   assert.equal(matchesLocalFilters({bidName:'Phần mềm quản lý kênh mương'},c.criteria),false);
-  assert.equal(matchesLocalFilters({bidName:'Mua sắm bàn ghế',projectName:'Xây dựng kênh mương'},c.criteria),false);
+  // 4.26.0: tên gói thật hay chỉ là "Gói thầu số 4 Thi công xây dựng"; chữ người dùng gõ nằm ở tên dự án. Luật cũ (chỉ xét tên gói) làm mất
+  // 22/36 kế hoạch đúng khi thử trên 32 gói thật. Gói bàn ghế trong dự án kênh do ô "Loại gói thầu" loại, không phải ô từ khoá.
+  assert.equal(matchesLocalFilters({bidName:'Gói thầu số 4 Thi công xây dựng',projectName:'Xây dựng kênh mương'},c.criteria),true);
+  assert.equal(matchesLocalFilters({bidName:'Gói thầu số 4 Thi công xây dựng',projectName:'Xây dựng phần mềm quản lý kênh mương'},c.criteria),false);
+  assert.equal(passesHardFilter({bidName:'Mua sắm bàn ghế',projectName:'Xây dựng kênh mương',investField:'HH'},{mustKeywords:'"kênh mương"',category:'XL'}).reason,'category');
 });
 
 const mixedPlan = () => normalizeKhlcntPlan({planNo:'PL2600000001',investField:['XL','TV'],

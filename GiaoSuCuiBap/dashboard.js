@@ -16,6 +16,7 @@ import {
   fold,
   deadlineIcon
 } from './lib/decision.js';
+import { projectOf } from './lib/text-match.js';
 
 const $ = (id) => document.getElementById(id);
 const msg = (type, payload = {}) => chrome.runtime.sendMessage({ type, payload });
@@ -169,6 +170,7 @@ function renderPriority() {
       <div class="score-orb">${Number(tender.score || 0)}<small>/100</small></div>
       <div>
         <h3 class="priority-title">${esc(tender.bidName || code)}</h3>
+        ${projectLine(tender)}
         <div class="muted small">${esc(label)}: <b>${esc(code)}</b></div>
         <div class="tag-row" style="margin-top:8px">
           <span class="tag good">${esc(action.label)}</span>
@@ -256,6 +258,9 @@ function decisionOptions(selected) {
 /* 4.22.0: bốn dòng thông tin của thẻ dùng bộ biểu tượng nét của phần mềm thay cho emoji — cùng kiểu với thẻ ở
    trang Tìm gói, và không bị đổi màu lạ khi bật giao diện tối trên Safari. */
 const DEADLINE_GLYPH = { CLOSED: 'stop', PLAN: 'plan', UNKNOWN: 'info' };
+/** Tên gói hay chỉ là "Gói thầu số 04: Thi công xây dựng": máy đã biết thuộc dự án nào thì ghi luôn dưới tên gói (4.26.0). */
+function projectLine(tender) { const project = projectOf(tender); return project ? `<div class="result-project" title="${esc(project)}">Dự án: ${esc(project)}</div>` : ''; }
+
 /* THẺ THU GỌN. Máy cảm ứng thu gọn thẻ từ 4.22.0 (nút "Chi tiết và quyết định" mở bảng quyết định). Từ 4.25.0 máy tính
    cũng vậy khi nút mật độ ở góc trên là "Gọn" (mặc định): thẻ chỉ còn phần để lướt — điểm, tên gói, giá · hạn · địa điểm ·
    chủ đầu tư trên một hàng, vài nhãn (nhãn đầu là trạng thái quyết định), và một hàng nút nhanh. Mã của thẻ giống nhau
@@ -280,6 +285,7 @@ function resultCard(tender) {
       <div class="result-score ${scoreClass(tender.score)}">${Number(tender.score || 0)}<small>/100</small></div>
       <div>
         <h3 class="result-title"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(tender.bidName || code)} ↗</a></h3>
+        ${projectLine(tender)}
         <div class="muted small"><b>${esc(label)}: ${esc(code)}</b> · ${esc(STATUS_LABEL[status] || status)}</div>
         <div class="result-meta">
           <div>${icon('chart', 16)}<b>${esc(formatMoney(tender.price))}</b></div>

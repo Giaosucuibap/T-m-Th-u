@@ -2,6 +2,8 @@ import { EGP_ORIGIN, isEgpOrigin, currentEgpUrl } from './egp-host.js';
 import { applyCapability } from './capability.js';
 import { tenderFieldOf } from './tender-categories.js';
 import { recordWardIdentities } from './area-match.js';
+import { projectTexts } from './text-match.js';
+import { phraseHits, waterHits, wantsWater, isWaterOwner, isVagueTitle, isWaterWord, meaningfulWords } from './trade-words.js';
 
 const FIELD_KEYS = new Set([
   'notifyNo','notify_no','tbmtNo','bidNo','bidName','notifyName','packageName',
@@ -113,26 +115,13 @@ export function tokenizeText(value) {
     .filter(token => token.length >= 3 && !/^\d+$/.test(token) && !STOP_WORDS.has(token));
 }
 
-function keywordHits(haystack, keywords = []) {
-  const phrase = (value) => foldText(value).replace(/[^a-z0-9]+/g,' ').trim();
-  const folded = ` ${phrase(haystack)} `;
-  // "cầu" là loại công trình nhưng cũng xuất hiện trong cụm chức năng
-  // "yêu cầu". Giữ dấu nối nội bộ để cụm sau không tạo bằng chứng xây cầu.
-  const searchable = folded.replace(/\syeu\s+cau(?=\s)/g,' yeu-cau');
-  const unique = [...new Map((keywords || []).map(cleanText).filter(Boolean)
-    .map((keyword) => [phrase(keyword), keyword])).entries()]
-    .filter(([key]) => key)
-    .sort((a,b) => b[0].length-a[0].length);
-  const hits=[];
-  for(const [key,label] of unique){
-    if(!searchable.includes(` ${key} `))continue;
-    // Khi "kênh mương" đã khớp, không cộng thêm "kênh" trên cùng cụm.
-    // Điều này giữ thang điểm ổn định và tránh cấu hình từ khóa lồng nhau tự
-    // khuếch đại điểm mà không có thêm bằng chứng.
-    if(hits.some((hit)=>` ${hit.key} `.includes(` ${key} `)))continue;
-    hits.push({key,label});
-  }
-  return hits.map((hit)=>hit.label);
+/** Từ khoá cấu hình có trong các đoạn chữ. Từ 4.26.0 so đúng dấu, đúng từ (lib/text-match.js): trước đó "công" trong "thi công" bị tính là
+ *  "cống", nên 20/25 gói xây lắp thật ở Lâm Đồng được cộng điểm oan. "cầu" vẫn không ăn vào "yêu cầu" như từ trước. */
+const keywordHits = (texts, keywords = []) => phraseHits(texts, keywords);
+/** Chữ nói về CÔNG VIỆC của gói: tên gói và tên dự án. Bản ghi bắt từ màn hình chưa tách được tên thì dùng cả dòng chữ. */
+function workTexts(tender) {
+  const texts = [tender.bidName, ...projectTexts(tender)].filter(Boolean);
+  return texts.length ? texts : [tender.rawText].filter(Boolean);
 }
 
 function tenderSearchText(tender) {
@@ -148,15 +137,13 @@ function tenderSearchText(tender) {
   ].filter(Boolean).join(' ');
 }
 
-function similarityToRequirement(hay, settings = DEFAULT_SETTINGS) {
-  const requirement = cleanText(settings.requirementText) || (settings.positiveKeywords || []).join(' ');
-  if (!requirement) return {points:0,hits:[],ratio:0};
-  const requirementTerms = [...new Set(tokenizeText(requirement))].slice(0,80);
-  if (!requirementTerms.length) return {points:0,hits:[],ratio:0};
-  const hayTerms = new Set(tokenizeText(hay));
-  const hits = requirementTerms.filter(term => hayTerms.has(term));
-  const denominator = Math.max(1, Math.min(requirementTerms.length, 32));
-  const ratio = Math.min(1, hits.length / denominator);
+/** Giống mô tả năng lực trong Cấu hình tới đâu: chỉ đếm chữ nói lên loại công trình, so có dấu ("thi", "công", "xây" gói nào cũng có). */
+function similarityToRequirement(texts, settings = DEFAULT_SETTINGS) {
+  const requirement = meaningfulWords(cleanText(settings.requirementText) || (settings.positiveKeywords || []).join(' ')).slice(0, 80);
+  if (!requirement.length) return {points:0,hits:[],ratio:0};
+  const have = new Set(meaningfulWords(texts.join(' | ')).map(word => word.a));
+  const hits = requirement.filter(word => have.has(word.a)).map(word => word.text);
+  const ratio = Math.min(1, hits.length / Math.max(1, Math.min(requirement.length, 32)));
   return {points:Math.round(ratio * 20),hits,ratio};
 }
 
@@ -207,8 +194,21 @@ export function parseMoney(value) {
  */
 export const VN_UTC_OFFSET_HOURS = 7;
 
+/** Nhớ kết quả đọc ngày của chuỗi: mỗi gói mang bốn năm mốc ngày và mỗi màn hình đọc lại chúng nhiều lần. Đo 25/12/2026 với kho 2.000 gói:
+ *  hàm này chiếm ba phần tư thời gian tổng hợp trang chủ. Cùng một chuỗi luôn cho cùng một mốc nên nhớ lại là an toàn. */
+const dateMemo = new Map();
 export function parseDate(value) {
   if (!value) return null;
+  if (typeof value !== 'string' || value.length > 40) return readDate(value);
+  let iso = dateMemo.get(value);
+  if (iso === undefined) {
+    iso = readDate(value);
+    if (dateMemo.size >= 5000) dateMemo.clear();
+    dateMemo.set(value, iso);
+  }
+  return iso;
+}
+function readDate(value) {
   if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
   if (typeof value === 'number') {
     const ms = value < 1e12 ? value * 1000 : value;
@@ -751,15 +751,28 @@ export function scoreTender(tender, settings = DEFAULT_SETTINGS) {
   parts.province = provinces.length === 0 ? 16 : provinceHits.length ? 16 : 0;
   if (provinceHits.length) reasons.push(`Địa bàn ưu tiên: ${provinceHits.slice(0,2).join(', ')}`);
 
-  const similarity = similarityToRequirement(hay, settings);
+  const work = workTexts(tender);
+  const similarity = similarityToRequirement(work, settings);
   parts.similarity = similarity.points;
   if (similarity.hits.length) reasons.push(`Giống yêu cầu: ${similarity.hits.slice(0,8).join(', ')}`);
 
-  const posHits = keywordHits(hay, settings.positiveKeywords);
+  /* ĐIỂM THEO NGHỀ (4.26.0): từ gọi công trình thủy lợi nặng hơn từ khoá khác — từ đầu 13 điểm, từ thứ hai 6, từ sau 3; từ khoá
+     thế mạnh ngoài thủy lợi (đường, cầu, san lấp…) từ đầu 9, sau đó 4. Vẫn trần 22 như cũ nên các ngưỡng 55 / 70 / 85 giữ nguyên ý
+     nghĩa. Chỉ áp dụng khi Cấu hình có nói tới thủy lợi; công ty nghề khác thì mọi từ khoá vẫn nặng như nhau. */
+  const water = wantsWater(settings) ? waterHits(work) : [];
+  const listed = keywordHits(work, settings.positiveKeywords);
+  const others = listed.filter(word => !water.length || !isWaterWord(word));
+  const posHits = [...water, ...others.filter(word => !water.some(hit => phraseHits([hit], [word]).length))];
   const requiredHits = keywordHits(hay, settings.requiredKeywords);
-  const negHits = keywordHits(hay, settings.negativeKeywords);
-  parts.keywords = Math.min(22, posHits.length * 5);
-  if (posHits.length) reasons.push(`Từ khóa thế mạnh: ${posHits.slice(0,5).join(', ')}`);
+  const negHits = keywordHits(work, settings.negativeKeywords);
+  const steps = (count, first, second, rest) => count ? first + (count > 1 ? second + rest * (count - 2) : 0) : 0;
+  parts.keywords = Math.min(22, steps(water.length, 13, 6, 3) + steps(posHits.length - water.length, 9, 4, 4));
+  if (posHits.length) reasons.push(`${water.length ? 'Đúng nghề thủy lợi' : 'Từ khóa thế mạnh'}: ${posHits.slice(0,5).join(', ')}`);
+  const vague = !posHits.length && !projectTexts(tender).length && isVagueTitle(tender.bidName);
+  if (vague && wantsWater(settings) && (isWaterOwner(tender.investorName) || isWaterOwner(tender.procuringEntityName))) {
+    parts.keywords = 7;
+    reasons.push('Tên gói chung chung nhưng chủ đầu tư thuộc ngành thủy lợi: nên mở kế hoạch xem là công trình gì');
+  } else if (vague) reasons.push('Tên gói chung chung, chưa biết là công trình gì: mở kế hoạch để xem tên dự án');
   if ((settings.requiredKeywords || []).length) {
     if (requiredHits.length) reasons.push(`Có từ khóa bắt buộc: ${requiredHits.slice(0,3).join(', ')}`);
     else reasons.push('Chưa thấy từ khóa bắt buộc trong dữ liệu công khai');
@@ -804,7 +817,7 @@ export function scoreTender(tender, settings = DEFAULT_SETTINGS) {
   const matched = requiredOk && (!settings.requireConstruction || construction) && score >= Number(settings.reportMinScore ?? 55);
   // Trạng thái mở/đóng thầu đi kèm điểm số để giao diện xếp nhóm được ngay.
   const status = bidStatus(tender);
-  return {score,recommendation,matched,parts,reasons,construction,posHits,requiredHits,negHits,similarityHits:similarity.hits,
+  return {score,recommendation,matched,parts,reasons,construction,posHits,requiredHits,negHits,similarityHits:similarity.hits,vagueTitle:vague,
     status,statusLabel:BID_STATUS_LABEL[status],daysLeft:daysToClose(tender.closeDate)};
 }
 

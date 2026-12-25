@@ -2,10 +2,10 @@ import { touchLifecycle, inferLifecycleEvent, investorWatchHit, schemaHealthOf, 
 import { normalizeCandidate, mergeTender, extractParticipations, mergeParticipation } from './core.js';
 
 /** ingest operations execute here; Chrome/storage boundaries are injected for replay tests. */
-export function createIngestRuntime({getState,save,scoredWithGate,publicFilterCriteria,KEYS,withLock}) {
+export function createIngestRuntime({getState,save,scoredWithGate,publicFilterCriteria,KEYS,withLock,readPlanNames=async()=>({})}) {
 async function ingest(records,meta={}){
   return withLock(async()=>{
-    const s=await getState();
+    const s=await getState(),planNames=await readPlanNames();
     const existing=new Map(s.tenders.map(t=>[t.key,t]));
     const ingestedKeys=[];
     const run=meta.runId?s.runs.find(r=>r.id===meta.runId):null;
@@ -21,11 +21,13 @@ async function ingest(records,meta={}){
     for(const raw of records.slice(0,1000)){
       const normalized=normalizeCandidate(raw,meta);if(!normalized)continue;valid++;ingestedKeys.push(normalized.key);
       const before=existing.get(normalized.key)||findPriorTenderVersion([...existing.values()],normalized);
+      // Tên gói hay chung chung ("Gói thầu số 4 Thi công xây dựng"): tên dự án của kế hoạch đã gặp cho biết đó là công trình gì.
+      if(!normalized.projectName&&!before?.projectName&&planNames[normalized.planNo])normalized.projectName=planNames[normalized.planNo];
       let merged=mergeTender(before||{},normalized,s.settings);
       const scored=scoredWithGate({...raw,...normalized},s.settings,criteria);
       merged={...merged,...scored,filterCriteria:criteria};
       // This is a result from this query at this time, independent of later runs.
-      resultStates[merged.key]={filterState:scored.filterState,filterReason:scored.filterReason,
+      resultStates[merged.key]={filterState:scored.filterState,filterReason:scored.filterReason,...(scored.filterWord?{filterWord:scored.filterWord}:{}),
         score:scored.score,matched:scored.matched,checkedAt:merged.lastSeenAt,
         bidName:normalized.bidName,price:normalized.price,publicDate:normalized.publicDate,closeDate:normalized.closeDate,
         investorName:normalized.investorName,investorCode:normalized.investorCode,

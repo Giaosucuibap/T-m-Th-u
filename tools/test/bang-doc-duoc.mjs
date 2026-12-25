@@ -332,7 +332,7 @@ async function run(deviceKey) {
     });
     await check('Ô tỉnh/thành ở MỌI màn hình có ô đó đều dùng danh sách riêng (không còn <datalist> của trình duyệt)', async () => {
       const missing = [];
-      for (const page of ['search.html', 'plans.html', 'winners.html', 'market.html', 'investor.html', 'hunts.html', 'bidopen.html', 'forecast.html', 'rivals.html', 'contracts.html', 'analytics.html']) {
+      for (const page of ['discover.html', 'search.html', 'plans.html', 'winners.html', 'market.html', 'investor.html', 'hunts.html', 'bidopen.html', 'forecast.html', 'rivals.html', 'contracts.html', 'analytics.html']) {
         await open(page);
         const r = await ui(`
           const el = D.querySelector('#province, [data-suggest="province"]'); if (!el) return { none: true };

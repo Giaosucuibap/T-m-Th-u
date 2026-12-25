@@ -1,4 +1,5 @@
-import {deadlineInfo, safeSource, matchesQuery} from './lib/workspace.js';
+import {deadlineInfo, safeSource} from './lib/workspace.js';
+import {compileQuery} from './lib/text-match.js';
 import { statusOf } from './lib/decision.js';
 import { icon } from './lib/icons.js';
 /* Giáo Sư Cùi Bắp — popup.js : bảng điều khiển một-cú-click.
@@ -49,9 +50,6 @@ function codeOf(t) {
   if (t.displayCode) return { code: t.displayCode, label: t.codeLabel || 'Mã TBMT' };
   if (t.notifyNo) return { code: `${t.notifyNo}${t.version ? `-${t.version}` : ''}`, label: 'Mã TBMT' };
   return { code: t.bidNo || '—', label: 'Mã gói thầu (KHLCNT)' };
-}
-function fold(s) {
-  return String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 }
 function scoreClass(s) { return s >= 85 ? 's-hi' : s >= 55 ? 's-mid' : 's-lo'; }
 
@@ -121,18 +119,14 @@ function renderStatus() {
 
 // ---------- Lọc + vẽ danh sách ----------
 function applyFilters(list) {
-  const q = fold(filters.text.trim());
+  const matches = compileQuery(filters.text.trim(), { live: true });      // gõ dở vẫn nhận; gõ có dấu thì đúng dấu
   return list.filter((t) => {
     if (Number(t.score || 0) < filters.minScore) return false;
     if (filters.matched && !t.matched) return false;
     if (filters.construction && !t.construction) return false;
     if (filters.watch && !t.watchlisted) return false;
     if (filters.open && statusOf(t) !== 'OPEN') return false;
-    if (q) {
-      const hay = fold([t.bidName, t.notifyNo, t.bidNo, t.location, t.investorName, t.procuringEntityName, t.projectName, t.fieldRaw].join(' '));
-      if (!matchesQuery(hay,q)) return false;
-    }
-    return true;
+    return !filters.text.trim() || matches([t.bidName, t.projectName, t.notifyNo, t.bidNo, t.location, t.investorName, t.procuringEntityName, t.fieldRaw]);
   }).sort((a, b) => {
     // Xếp theo trạng thái trước: gói còn nộp được lên đầu, gói đã đóng xuống cuối.
     const d = STATUS_ORDER.indexOf(statusOf(a)) - STATUS_ORDER.indexOf(statusOf(b));
@@ -271,6 +265,7 @@ function init() {
   $('investor').addEventListener('click', () => send('OPEN_INVESTOR'));
   $('analytics').addEventListener('click', () => send('OPEN_ANALYTICS'));
   $('iphone').addEventListener('click', () => send('OPEN_IPHONE'));
+  $('discover').addEventListener('click', () => send('OPEN_DISCOVER'));
   $('scanTop').addEventListener('click', () => send('OPEN_SEARCH'));
   $('contractors').addEventListener('click', () => send('OPEN_CONTRACTORS'));
   $('settings').addEventListener('click', () => send('OPEN_OPTIONS'));

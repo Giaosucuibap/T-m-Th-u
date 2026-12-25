@@ -303,7 +303,10 @@ test('kế hoạch CHƯA ĐỌC GIÁ khác kế hoạch THIẾU DỮ LIỆU', ()
   assert.equal(unread(row(1)), true, 'chỉ thiếu giá từng gói');
   assert.equal(unread(row(1), { category: 'XL' }), true, 'e-GP ghi kế hoạch có gói Xây lắp, chưa biết gói nào: vẫn là chưa đọc');
   assert.equal(unread(row(1), { category: 'HH' }), false, 'kế hoạch không có lĩnh vực Hàng hoá');
-  assert.equal(unread(row(1), { minPrice: 1e9 }), false, 'có đặt khoảng giá thì chưa thể nói là khớp');
+  // 4.26.0: danh sách e-GP ghi đủ các mức giá, nên biết ngay kế hoạch CÓ gói trong khoảng hay không; không ghi thì vẫn chưa thể nói là khớp.
+  assert.equal(unread(row(1), { minPrice: 1e9 }), true, 'danh sách cho thấy có gói từ 1 tỷ: khớp, chỉ chưa biết là gói nào');
+  assert.equal(classify(row(1), { minPrice: 1e12 }).plan.filterState, 'OUT_OF_RANGE', 'không gói nào từ 1.000 tỷ: loại ngay, khỏi mở trang chi tiết');
+  assert.equal(unread({ ...row(1), bidPrice: [1e9] }, { minPrice: 1e9 }), false, 'số giá khác số gói thì không dùng danh sách để kết luận');
   assert.equal(unread({ ...row(1), decisionDate: null }), false, 'thiếu ngày phê duyệt là thiếu dữ liệu thật');
   assert.equal(unread({ ...row(1), locations: [] }), false, 'thiếu địa bàn là thiếu dữ liệu thật');
   const { plan } = classify(row(1));
@@ -323,5 +326,7 @@ test('Excel có cả kế hoạch chưa đọc giá: đủ tên gói, cột giá
   assert.equal(blank.length, 3 * 6);
   assert.ok(blank.every((r) => /Chưa đọc giá từng gói/.test(r.note)));
   assert.ok(sheet.rows.filter((r) => r.packagePrice !== null).every((r) => !/Chưa đọc/.test(r.note)));
-  assert.ok(outputs[0].exportInfo.notes.some((note) => /^3 kế hoạch chưa đọc giá từng gói/.test(note)));
+  assert.ok(outputs[0].exportInfo.notes.some((note) => /^3 kế hoạch chưa đọc giá của đúng từng gói/.test(note)));
+  // 4.26.0: chưa đọc trang chi tiết thì tổng giá và gói lớn nhất vẫn có, lấy từ các mức giá của danh sách (bản chụp thật PL2600333000).
+  assert.ok(sheet.rows.every((r) => r.planTotal === 755_279_980_854 && r.planMax === 744_649_682_068));
 });

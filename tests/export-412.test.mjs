@@ -144,8 +144,8 @@ test('412 mixed overview values keep numeric counts integer-formatted and identi
 test('412 actual plan export preserves only-unannounced scope, numeric prices and warns against repeated investment totals',async()=>{
   const {runtime,outputs}=makeRuntime({planLookup:{coverage:{text:'10/25 kế hoạch đã nhận.'},plans:[{planNoStand:'PL2600000001-00',name:'Kế hoạch A',hasUnannounced:true,decisionDate:now,investTotal:9000000000,packages:[{name:'Xây lắp',price:4e9},{name:'Giám sát',price:1e8}]},{planNoStand:'PL2600000002-00',name:'Kế hoạch B',hasUnannounced:false,packages:[]}]}});
   await runtime.exportPlansCsv({onlyUnannounced:true});
-  const {spec,bytes}=outputs[0],files=unzipStore(bytes);assert.equal(spec.sheets[0].rows.length,2);assert.equal(spec.sheets[1].rows.length,2);assert.equal(spec.sheets[1].columns.length,14);
-  assert.equal(files['xl/worksheets/sheet1.xml'].includes('PL2600000002-00'),false);assert.match(namedSheet(files,'Thông tin xuất'),/không cộng cột này/);assert.match(namedSheet(files,'Thông tin xuất'),/10\/25/);
+  const {spec,bytes}=outputs[0],files=unzipStore(bytes);assert.equal(spec.sheets[0].rows.length,2);assert.equal(spec.sheets[1].rows.length,2);assert.equal(spec.sheets[1].columns.length,16);assert.deepEqual(spec.sheets[1].rows.map(r=>[r.planTotal,r.planMax]),[[4.1e9,4e9],[4.1e9,4e9]]);
+  assert.equal(files['xl/worksheets/sheet1.xml'].includes('PL2600000002-00'),false);assert.match(namedSheet(files,'Thông tin xuất'),/không cộng các cột này/);assert.match(namedSheet(files,'Thông tin xuất'),/10\/25/);
 });
 
 test('412 same-day XLSX downloads preserve previous files rather than overwriting',()=>{
