@@ -2213,8 +2213,11 @@ numbered('VÀO TRANG KHÔNG ĐƯỢC TREO, CHƯA CHỌN GÌ THÌ KHÔNG ĐƯỢC
         await s.open('home.html');
         await s.ui('return W.chrome.storage.local.set(arguments[0]).then(() => true);', [oldState(key, value)]);
         await sleep(500); await watch(); await s.open(OLD_PAGES[key]); await sleep(2500);
-        const r = await seen(), look = await s.ui('return { nodes: D.querySelectorAll("*").length, pager: [...D.querySelectorAll(".list-pages")].map((e) => e.textContent.trim()).filter(Boolean)[0] || "", wide: D.documentElement.scrollWidth - W.innerWidth };');
-        assert.ok(r.longest < 2000, `${OLD_PAGES[key]} đứng ${r.longest} ms`); assert.match(look.pager, /^← TrướcTrang 1\/\d/, OLD_PAGES[key]); assert.ok(look.nodes < 6000, `${OLD_PAGES[key]}: ${look.nodes} phần tử`); assert.ok(look.wide <= 1, 'không tràn ngang');
+        const r = await seen(), read = () => s.ui('return { nodes: D.querySelectorAll("*").length, pager: [...D.querySelectorAll(".list-pages")].map((e) => e.textContent.trim()).filter(Boolean)[0] || "", wide: D.documentElement.scrollWidth - W.innerWidth, cards: D.querySelectorAll(".pk-card").length, more: D.querySelector(".pk-group button")?.textContent.trim() || "" };'); let look = await read();
+        assert.ok(r.longest < 2000, `${OLD_PAGES[key]} đứng ${r.longest} ms`);
+        // Danh sách gói (4.28.0) mở ra ở hai nhóm, mỗi nhóm vài thẻ; bấm "Xem cả" thì ra đủ, có chia trang.
+        if (key === 'discover') { assert.match(look.more, /^Xem cả [\d.]+ gói$/); assert.ok(look.cards <= 24, `dựng ${look.cards} thẻ`); await watch(); await s.ui('D.querySelector(".pk-group button").click(); return true;'); await sleep(1200); const all = await seen(); assert.ok(all.longest < 2000, `bấm Xem cả thì đứng ${all.longest} ms`); look = await read(); }
+        assert.match(look.pager, /^← TrướcTrang 1\/\d/, OLD_PAGES[key]); assert.ok(look.nodes < 6000, `${OLD_PAGES[key]}: ${look.nodes} phần tử`); assert.ok(look.wide <= 1, 'không tràn ngang');
         notes.push(`${OLD_PAGES[key].replace('.html', '')} ${r.longest} ms`);
         await s.ui('return W.chrome.storage.local.set(arguments[0]).then(() => true);', [oldState(key, null)]);
       }
@@ -2318,7 +2321,7 @@ numbered('VÀO TRANG KHÔNG ĐƯỢC TREO, CHƯA CHỌN GÌ THÌ KHÔNG ĐƯỢC
    có liên quan đến từ đó ở vị trí tỉnh đó"; "tìm gói thầu đã mở và chưa mở". e-GP giả lập ở chế độ `goiy` biết lọc thật (tỉnh, ngày, từ khoá không dấu, mã
    kế hoạch, mã chủ đầu tư); tên công trình chỉ nằm ở kế hoạch, thông báo mời thầu chỉ ghi "Gói thầu số 04: Thi công xây dựng"; gói đã có kết quả không ghi địa bàn. */
 numbered('TÌM THEO TỪ GỢI Ý — gói chưa mở, đã mở, đã có kết quả; dự án, kế hoạch: bấm thật trên iPad và iPhone', async () => {
-  const done = (s, what = 'lượt tìm xong') => s.until(() => s.ui('const j = D.getElementById("result-title").textContent; return D.getElementById("run").hidden && !D.getElementById("go").disabled && /^(\\d+ dự án|\\d+ gói thầu:|Không thấy)/.test(j) ? j : "";'), 90000, what);
+  const done = (s, what = 'lượt tìm xong') => s.until(() => s.ui('const j = D.getElementById("result-title").textContent; return D.getElementById("run").hidden && !D.getElementById("go").disabled && /^(\\d+ dự án|\\d+ gói (thầu:|khớp)|Không thấy)/.test(j) ? j : "";'), 90000, what);
   const names = (s) => s.ui('return [...D.querySelectorAll("#list .dc-card h3")].map((e) => e.textContent.trim());');
   const packs = (s) => s.ui('return [...D.querySelectorAll("#groups .pk-card, #packs .pk-card")].map((e) => e.querySelector(".dc-badge").textContent.trim() + " · " + e.querySelector("h3").textContent.trim());');
   const type = (s, id, value) => s.ui('const el = D.getElementById(arguments[0]); el.focus(); el.value = arguments[1]; for (const t of ["input", "change"]) el.dispatchEvent(new W.Event(t, { bubbles: true })); return true;', [id, value]);

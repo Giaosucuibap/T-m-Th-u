@@ -23,6 +23,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { gluedBoxes, describeGlued, MIN_GAP } from './audit-khung.mjs';
 
 const EXT = path.resolve(process.argv[2] || ''), SHOTS = process.argv[3] || '', PORT = process.env.MOCK_PORT || 9443, LOG = process.env.MOCK_LOG || '';
 if (!process.argv[2]) { console.error('Thiếu thư mục tiện ích.'); process.exit(2); }
@@ -64,7 +65,7 @@ const mode = async (value) => { await page.click(`#mode [data-mode="${value}"]`)
 const text = (selector) => page.$eval(selector, (el) => el.innerText.replace(/\s+/g, ' ').trim());
 /** Chờ lượt tìm xong, trả tiêu đề kết quả. Lượt nào cũng kiểm: tab người dùng đang xem không bị giật sang e-GP. */
 async function finished() {
-  const title = await until(() => { const text = document.getElementById('result-title').textContent; return document.getElementById('run').hidden && !document.getElementById('go').disabled && /^(\d+ dự án|\d+ gói thầu:|Không thấy)/.test(text) ? text : ''; }, 'lượt tìm xong', 60000);
+  const title = await until(() => { const text = document.getElementById('result-title').textContent; return document.getElementById('run').hidden && !document.getElementById('go').disabled && /^(\d+ dự án|\d+ gói (thầu:|khớp)|Không thấy)/.test(text) ? text : ''; }, 'lượt tìm xong', 60000);
   const front = await page.evaluate(async () => ({ seen: document.visibilityState, active: (await chrome.tabs.query({ active: true, currentWindow: true })).map((tab) => tab.id), mine: (await chrome.tabs.getCurrent()).id }));
   assert.deepEqual([front.seen, front.active], ['visible', [front.mine]], 'tab đang xem bị giật sang chỗ khác');
   return title;
@@ -141,13 +142,13 @@ await step('Gợi ý khi gõ: chạm ô trống ra các lượt vừa tìm; gõ 
 });
 await step('Gói tương tự đã có kết quả: một lượt tìm mới lọc sẵn theo giá, bấm quay lại là đúng kết quả cũ, không hỏi lại', async () => {
   await setWords('hồ chứa'); await search(); await card('Tân Hòa').locator('[data-act="similar"]').click(); await until(() => !document.getElementById('run').hidden, 'tìm gói tương tự', 8000); await finished();
-  assert.deepEqual([await page.inputValue('#open'), await page.inputValue('#words')], ['da', 'hồ chứa nước']); assert.match(await text('#active'), /Giá 19,2 tỷ đến 76,8 tỷ/); assert.ok((await packs()).length > 0 && (await packs()).every(([stage]) => stage === 'Đã có kết quả')); await shot('4-goi-tuong-tu');
+  assert.deepEqual([await page.inputValue('#open'), await page.inputValue('#words')], ['da', 'hồ chứa nước']); assert.match(await text('#active'), /Giá 19,2 tỷ đến 76,8 tỷ/); assert.match(await text('#result-title'), /^\d+ gói khớp bộ lọc, trong \d+ gói tìm được$/); assert.ok((await packs()).length > 0 && (await packs()).every(([stage]) => stage === 'Đã có kết quả')); await shot('4-goi-tuong-tu');
   const before = asked(); assert.match(await text('#back'), /Kết quả tìm “hồ chứa” vẫn còn/); await page.click('#back-go'); assert.equal(await text('#result-title'), '13 gói thầu: 6 chưa mở, 7 đã mở'); assert.deepEqual([await page.inputValue('#words'), await page.inputValue('#open'), await page.$eval('#excel', (el) => el.disabled)], ['hồ chứa', '', true]); assert.equal(asked(), before);
 });
 await step('Theo dõi một gói sắp mời: có ngay ở đầu trang, bấm Kiểm tra ngay thì hỏi e-GP rồi trả lại đúng kết quả đang xem; trang Hôm nay có tên gói', async () => {
   await search(); await card('Lộc Thắng').locator('[data-act="follow"]').click(); await until(() => !document.getElementById('follow').hidden, 'khung đang theo dõi', 5000); assert.match(await card('Lộc Thắng').innerText(), /Đang theo dõi/);
   await page.click('#follow-head'); const before = asked(); await page.click('#follow [data-check]'); await until(() => /chưa có gì mới/.test(document.getElementById('follow-body').textContent) && document.getElementById('run').hidden, 'kiểm tra xong', 20000);
-  if (before !== null) assert.ok(asked() - before >= 1 && asked() - before <= 3, `hỏi ${asked() - before} câu`); assert.equal(await text('#result-title'), '13 gói thầu: 6 chưa mở, 7 đã mở'); assert.equal((await packs()).length, 13); await shot('5-theo-doi');
+  if (before !== null) assert.ok(asked() - before >= 1 && asked() - before <= 3, `hỏi ${asked() - before} câu`); assert.equal(await text('#result-title'), '13 gói thầu: 6 chưa mở, 7 đã mở'); assert.equal((await packs()).length, 13); assert.match(await page.$eval('#follow .fw-acts a', (el) => `${el.textContent} ${el.href}`), /^Mở kế hoạch https:\/\/muasamcong\.m[a-z]+\.gov\.vn\//); await shot('5-theo-doi');
   await page.goto(`chrome-extension://${ID}/home.html`); await until(() => !document.getElementById('home-follow').hidden, 'khung theo dõi ở trang Hôm nay', 6000); assert.match(await text('#home-follow'), /Đang theo dõi 1 gói Mở và kiểm tra Sửa chữa hồ chứa nước Lộc Thắng .* Sắp mời thầu/); await shot('6-hom-nay');
   await page.click('#home-follow .home-row'); await until(() => location.pathname === '/discover.html' && document.getElementById('follow')?.open, 'mở đúng khung theo dõi', 8000); await page.click('#follow [data-drop-follow]'); await until(() => document.getElementById('follow').hidden, 'bỏ theo dõi', 5000);
 });
@@ -224,6 +225,23 @@ await step('Bốn cỡ cửa sổ (1920, 1366, 1024, 760 px), cả hai cách xem
     });
     assert.deepEqual(bad, [], `ở ${width} px, cách xem ${how}`); await shot(`11-${how}-${width}`);
   }
+});
+/** Chữ nào không đủ tương phản với nền của nó (WCAG AA: 4,5:1, chữ lớn 3:1). Cùng cách đo với ui-shots.mjs; ở đây trang có đủ thẻ gói, nhãn, khung màu. */
+const pale = () => page.evaluate(() => {
+  const rgb = (s) => { const m = String(s).match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(',').map(parseFloat); return { r: v[0], g: v[1], b: v[2], a: v[3] ?? 1 }; }, lum = ({ r, g, b }) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ground = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c && c.a >= 0.9) return c; } return { r: 255, g: 255, b: 255 }; }, out = []; let count = 0;
+  for (const el of document.querySelectorAll('main *')) {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || !el.getClientRects().length || el.closest('[aria-hidden="true"],.sr-only,option,:disabled')) continue;
+    const cs = getComputedStyle(el), c = rgb(cs.color); if (!c || cs.visibility === 'hidden') continue; count++;
+    const a = lum(c), b = lum(ground(el)), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
+    if (ratio < (big ? 3 : 4.5)) out.push(`${el.className || el.tagName} "${el.textContent.trim().slice(0, 30)}" ${ratio.toFixed(2)}:1`);
+  }
+  return { count, out: out.slice(0, 8) };
+});
+await step('Mọi chữ trên thẻ gói, nhãn, khung màu đọc rõ (từ 4,5:1); không hai khung nào dính nhau, ở cả hai cách xem', async () => {
+  await page.setViewportSize({ width: 1366, height: 860 }); let total = 0;
+  for (const how of ['goi', 'duan']) { if (await page.$eval(`#mode [data-mode="${how}"]`, (el) => el.getAttribute('aria-pressed')) !== 'true') await mode(how); const look = await pale(); assert.deepEqual(look.out, [], `cách xem ${how}`); total += look.count; assert.deepEqual(describeGlued('discover.html', await page.evaluate(gluedBoxes, MIN_GAP)), [], `cách xem ${how}`); }
+  await mode('goi'); await page.click('#sides [data-stage="DONE"]'); await page.locator('.pk-card [data-act="follow"]').first().click(); await until(() => !document.getElementById('follow').hidden, 'khung theo dõi', 5000); await page.evaluate(() => { document.getElementById('follow').open = true; }); const look = await pale(); assert.deepEqual(look.out, [], 'đang lọc và đang theo dõi'); return `${total + look.count} khối chữ`;
 });
 await step('Không lỗi JavaScript, không lỗi console trong cả kịch bản', async () => { assert.deepEqual(errors, []); });
 

@@ -24,6 +24,7 @@ import { TENDER_CATEGORIES, normalizeCategory } from './lib/tender-categories.js
 import { billionInput, billionText, safeSource } from './lib/workspace.js';
 import { moneyShort } from './lib/nl-query.js';
 import { parseMoney } from './lib/core.js';
+import { buildKhlcntDetailUrl } from './lib/khlcnt.js';
 import { icon } from './lib/icons.js';
 import { pageSize, TOUCH } from './lib/device.js';
 import { pagedList } from './lib/paged-list.js';
@@ -451,9 +452,9 @@ function paintFollows(report = null) {
   $('follow-head').innerHTML = `${icon('bell', 19)}<span>Đang theo dõi ${vn(FOLLOWS.length)} gói</span>${news.length ? `<span class="pill pk-new">${vn(news.length)} tin mới</span>` : `<small>${checked ? `kiểm tra lần cuối ${esc(STAMP.format(new Date(checked)))}` : ''}</small>`}`;
   const rows = [...FOLLOWS].sort((a, b) => Number(b.news.some((one) => !one.seen)) - Number(a.news.some((one) => !one.seen)) || order[stageNow(a, now)] - order[stageNow(b, now)]);
   $('follow-body').innerHTML = `<div class="fw-tools"><button type="button" class="btn sm" data-check>Kiểm tra ngay trên e-GP</button><span>${report?.message ? esc(report.message) : 'Phần mềm chỉ hỏi e-GP khi bạn bấm. Lượt tìm nào gặp lại các gói này cũng tự cập nhật.'}</span></div>`
-    + rows.map((entry) => { const stage = stageNow(entry, now), url = entry.url ? safeSource(entry.url) : '', fresh = entry.news.filter((one) => !one.seen);
+    + rows.map((entry) => { const stage = stageNow(entry, now), url = entry.url ? safeSource(entry.url) : entry.planSource ? safeSource(buildKhlcntDetailUrl({ id: entry.planSource, planNo: entry.planNo })) : '', fresh = entry.news.filter((one) => !one.seen);
       return `<div class="fw-row" data-tone="${STAGE_TONE[stage]}"><div class="grow"><b>${esc(entry.project || entry.name)}</b><small>${esc([entry.project ? entry.name : '', PACK_LABEL[stage], stage === 'OPEN' && entry.closeDate ? `nộp trước ${STAMP.format(new Date(entry.closeDate))}` : '', stage === 'DONE' && entry.winner ? `${entry.winner} trúng` : '', entry.investor].filter(Boolean).join(' · '))}</small>${fresh.map((one) => `<div class="fw-news">${icon('bell', 16)}<span>${esc(one.text)}</span></div>`).join('')}</div>`
-        + `<div class="fw-acts">${url ? `<a class="btn light sm" href="${esc(url)}" target="_blank" rel="noopener">Mở e-GP</a>` : ''}<button type="button" class="btn light sm" data-drop-follow="${esc(entry.ids[0])}">Bỏ</button></div></div>`; }).join('');
+        + `<div class="fw-acts">${url ? `<a class="btn light sm" href="${esc(url)}" target="_blank" rel="noopener">${entry.url ? 'Mở e-GP' : 'Mở kế hoạch'}</a>` : ''}<button type="button" class="btn light sm" data-drop-follow="${esc(entry.ids[0])}">Bỏ</button></div></div>`; }).join('');
   if (report?.news) $('follow').open = true;
 }
 $('follow').addEventListener('click', async (event) => {
