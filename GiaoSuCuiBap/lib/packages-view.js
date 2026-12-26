@@ -54,7 +54,7 @@ export function whyText(relevance = {}, locals = []) {
   return `${near}${relevance.local && locals.length ? `, đúng ${esc(locals[0])}` : ''}`;
 }
 /**
- * Thẻ của một gói. `ctx`: {words cụm để tô đậm, kept gói đã vào kho chưa, now, fresh: Set gói mới so với lần tìm trước, followed: Set gói đang theo dõi, criteria}
+ * Thẻ của một gói. `ctx`: {words cụm để tô đậm, kept gói đã vào kho chưa, now, fresh: Set gói mới so với lần tìm trước, followed: Set gói đang theo dõi, criteria, needs: khung Chương III đòi gì}
  */
 export function packageCard(pack, ctx = {}) {
   const tone = STAGE_TONE[pack.stage], due = pack.stage === 'OPEN' && pack.closeDate ? deadlineInfo({ notifyNo: '1', closeDate: pack.closeDate }, ctx.now) : null, { title, second, label } = titlesOf(pack), state = stateLine(pack), words = [...(ctx.words || []), ...(pack.relevance.accents ? pack.relevance.accents.split(', ') : [])];
@@ -65,6 +65,7 @@ export function packageCard(pack, ctx = {}) {
     + `<div class="dc-head"><div class="grow"><h3>${markHtml(title, words)}</h3>${second ? `<p class="pk-second">${label}${markHtml(second, words)}</p>` : ''}</div>${priceBox(pack)}</div>`
     + `<p class="pk-state">${icon(state.glyph, 17)}<span>${state.html}</span></p>`
     + `<div class="dc-meta">${pack.investor ? `<span>${icon('building', 15)}<span>${markHtml(pack.investor, around)}</span></span>` : ''}${pack.location ? `<span>${icon('pin', 15)}<span>${markHtml(pack.location, around)}${pack.guessPlace ? ' (theo tên chủ đầu tư)' : ''}</span></span>` : pack.guessPlace ? `<span>${icon('pin', 15)}<span>Đúng tỉnh, theo tên chủ đầu tư</span></span>` : ''}<span class="pk-codes">${pack.notifyNo ? `<span class="code">${esc(pack.notifyNo)}</span>` : ''}${pack.planNo ? `<span class="code">${esc(pack.planNo)}</span>` : ''}</span></div>`
+    + (ctx.needs ? ctx.needs(pack) : '')
     + `<div class="pk-foot"><span class="pk-acts">`
     + act('follow', 'bell', on ? 'Đang theo dõi' : 'Theo dõi', ` aria-pressed="${on}"`) + (similarAsk(pack, ctx.criteria || {}) ? act('similar', 'compare', 'Gói tương tự') + (['SOON', 'OPEN', 'WAIT'].includes(pack.stage) && pack.work ? act('able', 'chart', 'Ai đủ sức') : '') : '') + (pack.stage === 'DONE' && pack.work && pack.winnerCodes.length ? act('firm', 'chart', 'Năng lực đơn vị trúng') : '') + (pack.siblings > 0 && pack.project ? act('project', 'flow', 'Cả dự án') : '') + act('share', 'external', 'Gửi')
     + `</span><span class="pk-open">${brief ? `<a class="btn light sm" href="brief.html?key=${encodeURIComponent(pack.key)}">Hồ sơ</a>` : ''}${url ? `<a class="btn light sm" href="${esc(url)}" target="_blank" rel="noopener">${pack.url ? 'Mở e-GP' : 'Mở kế hoạch'}</a>` : ''}</span></div></article>`;

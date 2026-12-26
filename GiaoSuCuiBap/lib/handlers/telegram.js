@@ -20,7 +20,7 @@ export function telegramHandlers({ readSettings, readHunts, telegram, bot, hunts
   /** Đúng danh sách đang hiện trên màn hình: cùng bộ lọc, cùng thứ tự. */
   async function shown(view) {
     const { job, data } = await exporter.shownDiscover(); if (!job || data?.id !== job.id) return { ok: false, message: 'Chưa có kết quả tìm để gửi.' };
-    const packs = exporter.shownPacks({ job, data }, view); return packs.length ? { ok: true, job, data, packs } : { ok: false, message: 'Không có gói nào trong danh sách đang hiện.' };
+    const packs = await exporter.withNeeds(exporter.shownPacks({ job, data }, view)); return packs.length ? { ok: true, job, data, packs } : { ok: false, message: 'Không có gói nào trong danh sách đang hiện.' };
   }
   function compose({ job, packs }, view, { each = SEND_EACH, foot = '' } = {}) {
     const c = job.criteria || {}, code = c.notice || c.code, filters = [view.stage ? PACK_LABEL[view.stage] : view.side ? SIDE_LABEL[view.side] : '', view.owner, view.local, view.year ? `năm ${view.year}` : '', view.winner ? `${view.winner} trúng` : '', view.text ? `có “${view.text}”` : ''].filter(Boolean);

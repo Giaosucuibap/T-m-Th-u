@@ -138,5 +138,9 @@ test('413 adds no domains, host permissions or content injection scope beyond th
     content_scripts:[
       {matches:['https://muasamcong.mof.gov.vn/*/web/guest/contractor-selection*','https://muasamcong.mof.gov.vn/web/guest/contractor-selection*','https://muasamcong.mpi.gov.vn/*/web/guest/contractor-selection*','https://muasamcong.mpi.gov.vn/web/guest/contractor-selection*'],js:['page-hook.js'],run_at:'document_start',world:'MAIN'},
       {matches:['https://muasamcong.mof.gov.vn/*/web/guest/contractor-selection*','https://muasamcong.mof.gov.vn/web/guest/contractor-selection*','https://muasamcong.mpi.gov.vn/*/web/guest/contractor-selection*','https://muasamcong.mpi.gov.vn/web/guest/contractor-selection*'],js:['content.js'],run_at:'document_start',world:'ISOLATED'}]};
-  for(const key of ['permissions','host_permissions','content_scripts','content_security_policy'])assert.deepEqual(manifest[key],before[key],key);
+  for(const key of ['permissions','host_permissions','content_security_policy'])assert.deepEqual(manifest[key],before[key],key);
+  // 4.31.0 (người dùng yêu cầu 26/12/2026: xem yêu cầu Chương III ngay trên thẻ gói, khỏi mở e-GP): thêm ĐÚNG hai tệp đọc hồ sơ mời thầu, trên chính hai
+  // tên miền e-GP đã có quyền từ trước. Có thêm /egp/* vì trang xem hồ sơ của e-GP nằm ở đó, ngoài phần tra cứu. Hai tệp cũ giữ nguyên phạm vi.
+  const hsmt=['https://muasamcong.mof.gov.vn/*/web/guest/contractor-selection*','https://muasamcong.mof.gov.vn/web/guest/contractor-selection*','https://muasamcong.mof.gov.vn/egp/*','https://muasamcong.mpi.gov.vn/*/web/guest/contractor-selection*','https://muasamcong.mpi.gov.vn/web/guest/contractor-selection*','https://muasamcong.mpi.gov.vn/egp/*'];
+  assert.deepEqual(manifest.content_scripts,[...before.content_scripts,{matches:hsmt,js:['hsmt-hook.js'],run_at:'document_start',world:'MAIN'},{matches:hsmt,js:['hsmt-content.js'],run_at:'document_start',world:'ISOLATED'}],'content_scripts');
 });

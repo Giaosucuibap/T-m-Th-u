@@ -2,6 +2,68 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.31.0] — 2026-12-26
+
+**Chương III đòi gì, ngay trên thẻ gói** (người dùng yêu cầu ngày 26/12/2026, kèm ba ảnh Chương III của gói IB2600638454: "thể hiện rõ yêu cầu trong chương 3 về hợp đồng tương tự, để mình xem đây là gói thầu gì mà quyết định
+đấu hay không… để mình quyết định lựa chọn không cần phải mở vào trang đấu thầu của gói thầu đó").
+
+### Thêm
+
+- **Khung "Chương III đòi gì"** trên thẻ gói đang mời thầu, ở trang Tìm theo từ gợi ý, Tìm gói thầu và Hồ sơ quyết định. Bấm **Đọc Chương III** (ở trang Tìm gói thầu là nút nhỏ **Chương III** đứng cùng hàng nhãn, để thẻ thu
+  gọn vẫn ba thẻ mỗi màn hình): phần mềm mở trang gói thầu trên e-GP ở một tab nền, tìm tới Chương III của E-HSMT, đọc
+  rồi đóng tab. Khung ghi hợp đồng tương tự phải có (mấy công trình, loại kết cấu, cấp, giá trị, làm xong từ ngày nào), nguồn lực tài chính, doanh thu bình quân, và mấy điều thẻ gói chưa có: loại công trình, thời gian làm, bảo đảm
+  dự thầu, loại hợp đồng. Mục mở thêm có câu trích nguyên văn, cách xét thành viên liên danh, điều kiện hiện trường tương tự, nhân sự chủ chốt, thiết bị (`lib/chapter3.js`, `lib/needs-view.js`, `lib/needs-panel.js`).
+- **So với công ty mình** (`lib/needs-fit.js`): lấy các gói công ty mình đã trúng trên e-GP (đọc theo mã số thuế, dùng sổ của bản 4.30.0), hợp đồng tự khai ở trang Hợp đồng tương tự, vốn và doanh thu khai ở trang Năng lực công ty.
+  Mỗi gói một câu kết luận: đủ về giá trị và loại công trình; có thể đủ, phải xem lại hợp đồng (gói mới trúng chưa đầy năm, gói liên danh, gói tên ghi chung chung); dự một mình chưa đủ, đi liên danh thì nhận được phần việc tới khoảng
+  mấy phần trăm gói; khác nghề; đủ hợp đồng tương tự nhưng còn vướng tài chính; gói không đòi hợp đồng tương tự. Từng dòng yêu cầu ghi rõ công ty mình đem được công trình nào ra, giá trị bao nhiêu, trúng tháng nào.
+- **Đọc cả loạt rồi lọc.** Thanh "Hồ sơ mời thầu đòi gì" trên đầu danh sách đọc một lần tối đa 10 gói đang mời, có thanh tiến trình, tên gói đang đọc và nút Dừng. Đọc xong có các ô đếm Đủ hợp đồng tương tự, Phải xem lại, Phải
+  liên danh, Khác nghề, Chưa so được; bấm ô nào thì danh sách lọc theo ô đó. Ô **Tìm xong tự đọc 5 gói đầu** chỉ hiện sau khi máy đã tự đọc được ít nhất một gói.
+- **Ba đường dự phòng** khi máy không tự mở được Chương III: dán đường dẫn trang Chương III, dán phần chữ của bảng năng lực và kinh nghiệm, hoặc nạp tệp PDF tải từ e-GP. Từ một đường dẫn dán vào, phần mềm học kiểu địa chỉ của
+  trang xem hồ sơ để các gói sau mở thẳng. Trên máy tính, người dùng tự mở Chương III của một gói thì phần mềm nhớ lại nội dung, không bấm gì hộ (`lib/hsmt-reader.js`, `lib/runtime-needs.js`, `hsmt-hook.js`, `hsmt-content.js`).
+- **Bộ đọc PDF viết riêng** (`lib/pdf-text.js`), không dùng thư viện ngoài, chạy ngay trên máy: lấy chữ và dựng lại bảng theo cột. Tệp là ảnh quét, có mật khẩu hoặc dùng phông không đọc được thì báo đúng lý do.
+- **Telegram và Excel:** gói đã đọc thì tin nhắn có thêm dòng hợp đồng tương tự và câu kết luận; tệp Excel có thêm năm cột (hợp đồng tương tự phải có, giá trị, nguồn lực tài chính, doanh thu, so với công ty mình). Chia sẻ một
+  gói sang Zalo cũng kèm mấy dòng này.
+- **Chép chẩn đoán:** mỗi lần đọc ghi lại từng chặng (160 dòng gần nhất, mã của gói đã che) để gửi cho người bảo trì khi máy không vào được Chương III.
+- Hồ sơ đã đọc nằm trên máy, 300 gói gần nhất, mở lại trang không hỏi e-GP. E-HSMT sửa đổi thì khung báo đang hiện bản cũ và có nút đọc bản mới.
+
+### Sửa
+
+- Trang Tìm theo từ gợi ý mở đúng lúc đang có một lượt cập nhật màn hình thì bỏ qua lượt kế tiếp, kết quả vừa về không hiện cho tới khi bấm gì đó. Nay chờ lượt đang chạy xong rồi cập nhật thêm một lượt (`discover.js`).
+- Trang Tìm gói thầu trên iPad, iPhone: chữ được tô sáng trong tên gói dính liền chữ hai bên ("xây dựngkèvà đường dẫn").
+
+### An toàn
+
+- Chỉ đọc hồ sơ khi người dùng bấm. Mỗi gói bấm tối đa 12 lần để tìm Chương III; không bao giờ bấm nút nộp hồ sơ, đăng ký, đăng nhập, mua hồ sơ, thanh toán, xoá, huỷ, tải về. Ba gói liền không vào được thì dừng cả hàng.
+- Vẫn không gọi lại API của e-GP, không đọc cookie: phần mềm mở đúng trang người dùng sẽ mở rồi chép nội dung trang đó trả về. Trên iPad, tệp trang xem tải về khi đang đọc hồ sơ thì đưa thẳng cho bộ đọc, không lưu xuống máy.
+- `manifest.json` thêm hai tệp chạy trong trang trên chính hai tên miền e-GP đã có quyền, và thêm đường `/egp/*` vì trang xem hồ sơ của e-GP nằm ở đó. Không thêm quyền, không thêm tên miền. Hai tệp chỉ hoạt động ở trang chi tiết
+  gói, trang xem hồ sơ, hoặc tab do phần mềm mở để đọc.
+- Đang đọc hồ sơ mà người dùng bấm tìm thì lượt tìm chạy trước, đọc sau.
+- Tab đọc hồ sơ mở thẳng địa chỉ cần đọc, và tự mở lại (nhiều nhất hai lần) nếu trình duyệt bỏ qua lệnh mở. Lúc đầu phần mềm mở một tab trắng rồi mới chuyển địa chỉ; chạy thử có gây tải thì 3 trong 10 lần Chrome bỏ qua lệnh
+  chuyển, tab đứng ở trang trắng cho tới hết 70 giây chờ. Sau khi sửa, 36 lần đọc liền dưới tải không lần nào kẹt.
+
+### Cần biết
+
+- Phần mềm không biết **cấp công trình** và **ngày nghiệm thu** của các gói công ty mình đã làm, vì kết quả lựa chọn nhà thầu trên e-GP không ghi. Vì vậy câu tốt nhất chỉ là "đủ về giá trị và loại công trình", kèm lời nhắc đối chiếu
+  cấp trong hợp đồng. Gói liên danh không cộng giá trị cho bên nào.
+- Loại công trình của một gói đã trúng suy từ tên gói và tên dự án. Tên chỉ ghi "Thi công xây dựng" thì phần mềm nói là chưa rõ, không đoán.
+- Chỉ đọc mục năng lực và kinh nghiệm của Chương III. Yêu cầu kỹ thuật, tiến độ, vật tư, biểu mẫu thì vẫn phải đọc E-HSMT.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+Phần **tự mở Chương III** mới chạy với e-GP giả lập. Máy chủ thử dựng tám kiểu trang theo ảnh người dùng gửi (danh sách chương là bảng, là mục xổ, liên kết tạo lúc bấm; trang xem tải tệp PDF một lần, tải từng khúc, nhận tệp trong
+JSON, vẽ bằng bảng HTML, hiện tại chỗ; tệp ảnh quét; gói không có danh sách chương). e-GP thật liệt kê và tải các chương theo kiểu nào thì chưa có bằng chứng. Phần **bóc yêu cầu** đã thử với đúng câu chữ trong ảnh gói IB2600638454
+(ra đủ 27.399.465.000, 16.439.679.000 và 54.798.930.000 đồng) và ba tệp PDF mẫu in từ Chrome và Word, chưa thử với tệp PDF tải từ e-GP. Chưa chạy trên e-GP thật, iPad thật.
+
+### Kiểm thử
+
+- Đơn vị và tích hợp: 1.500 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng. Có 31 bài mới cho bộ đọc PDF, bộ bóc Chương III, cách so với công ty mình, hàng chờ đọc và hai tệp chạy trong trang.
+- Chromium: kịch bản mới "Hồ sơ mời thầu đòi gì" 13/13 bước, bấm thật từ lúc tìm tới tin Telegram và tệp Excel, qua đủ tám kiểu trang giả lập, không lần nào bấm nhầm nút bẫy; 25 kịch bản cũ chạy lại đủ.
+- Safari đầu-cuối: kịch bản mới 7/7 bước (tám kiểu trang trên Safari có và không có Navigation API, rồi bấm thật trên iPad và iPhone); có thêm kịch bản nâng cấp từ đúng tệp 4.30.0 đã phát hành.
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.30.0 có sẵn dữ liệu và mã số thuế công ty mình, chép đè 4.31.0 rồi bấm nạp lại ở `chrome://extensions`: 13/13 bước đạt. Dữ liệu giữ nguyên, kết quả tìm bằng bản cũ có ngay
+  khung Chương III, mã số thuế ghi từ bản cũ dùng luôn, chưa bấm thì không mở hồ sơ nào, đọc hồ sơ thì trang đang xem không bị đẩy ra sau.
+- Một bước cũ của kịch bản Safari (ô Chủ đầu tư ở trang Kế hoạch trên iPhone) một lần chỉ thấy hai Ban khi máy thử chạy ba làn cùng lúc; chạy riêng và chạy lại ba làn thì đạt. Chưa bắt được lần đo hụt đó nên chưa rõ
+  nguyên nhân; bài thử nay chờ danh sách ổn định rồi mới đo, và câu báo hỏng in kèm số đo.
+
 ## [4.30.0] — 2026-12-26
 
 **Năng lực nhà thầu theo đúng hạng mục** (người dùng yêu cầu ngày 26/12/2026, nói về bộ săn "Theo từ gợi ý" với chữ "hồ chứa, đập, khoan phụt", chọn "Mọi gói, cả kết quả": "Mình muốn bạn phát triển về chức

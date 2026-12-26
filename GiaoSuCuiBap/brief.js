@@ -1,12 +1,12 @@
 /* ============================================================================
  *  HỒ SƠ QUYẾT ĐỊNH GÓI THẦU (4.22.0)
  *
- *  Một trang cho một gói: thông tin gói · bối cảnh cạnh tranh theo lịch sử của chủ đầu tư
+ *  Một trang cho một gói: thông tin gói · Chương III đòi gì so với công ty mình (4.31.0, lib/needs-panel.js) · bối cảnh cạnh tranh theo lịch sử của chủ đầu tư
  *  (lib/competition.js) · yêu cầu E-HSMT do trợ lý AI của người dùng đọc, đối chiếu với năng
  *  lực công ty (lib/hsmt-ai.js) · quyết định hiện tại. Nút "In / Lưu PDF" trên thanh tiêu đề
  *  biến trang này thành tờ trình dự thầu.
  *
- *  Trang chỉ đọc kho và hiển thị; hai thao tác ghi là lưu / xoá bản đọc E-HSMT và thêm một
+ *  Trang chỉ đọc kho và hiển thị; các thao tác ghi là đọc Chương III, lưu / xoá bản đọc E-HSMT và thêm một
  *  nhà thầu vào danh sách theo dõi.
  * ========================================================================== */
 import { escapeHtml } from './lib/html.js';
@@ -17,6 +17,7 @@ import { competitionBrief, competitionLines, COMPETITION_NOTE } from './lib/comp
 import { buildHsmtPrompt, matchRequirements, HSMT_GROUPS, HSMT_TERM_LABEL, MATCH_STATUS, HSMT_AI_NOTE } from './lib/hsmt-ai.js';
 import { rivalTax } from './lib/rival-watch.js';
 import { projectOf } from './lib/text-match.js';
+import { needsPanel } from './lib/needs-panel.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = escapeHtml;
@@ -71,6 +72,16 @@ function renderHead() {
       <a class="btn light" href="dashboard.html">Đổi quyết định ở Kho gói</a>
     </div>`;
   show('head', true);
+}
+
+/* ------------------------------------------------------- CHƯƠNG III ĐÒI GÌ (4.31.0) --- */
+let NEEDS = null;
+/** Trang riêng của một gói nên khung luôn hiện, kể cả khi gói đã đóng thầu. */
+function renderNeeds() {
+  if (!tender.notifyNo) return;
+  const pack = { no: tender.notifyNo, version: tender.version || '', url: egpUrl(tender), price: Number(tender.price) || 0, title: tender.bidName, project: Boolean(projectOf(tender)), open: true };
+  NEEDS = needsPanel({ send: (type, payload) => send(type, payload).catch((error) => ({ ok: false, message: String(error?.message || error) })), list: () => [pack], ownBox: $('needs-own'), tell: (text) => { $('needs-told').textContent = text; } });
+  $('needs-block').innerHTML = NEEDS.block(pack); show('needs', true); NEEDS.sync();
 }
 
 /* ------------------------------------------------------------------- CẠNH TRANH --- */
@@ -217,7 +228,7 @@ async function init() {
   const [read, watch] = await Promise.all([send('GET_HSMT_READ', { key }).catch(() => null), send('GET_RIVAL_WATCH').catch(() => null)]);
   entry = read?.ok ? read.entry : null;
   watched = new Set((watch?.rivals || []).map((r) => r.taxCode));
-  renderHead(); renderCompetition(); renderHsmt();
+  renderHead(); renderNeeds(); renderCompetition(); renderHsmt();
 }
 
 $('competition').addEventListener('click', async (event) => {

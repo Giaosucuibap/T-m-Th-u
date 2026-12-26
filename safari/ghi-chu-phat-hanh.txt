@@ -1,10 +1,10 @@
 # Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, viết cho người dùng đọc.
 # Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
-Tìm hạng mục xong, chạm Nhà thầu: ai từng làm hồ chứa, đập, khoan phụt, làm mấy gói, gói tự làm lớn nhất bao nhiêu.
-Ghi cỡ gói mình nhắm: phần mềm chỉ ra ai có hợp đồng tương tự đủ giá trị, ai còn phải xem thêm, kèm từng gói dẫn chứng.
-Ghi mã số thuế công ty mình một lần: biết mình đứng thứ mấy, kém người đứng đầu ở đâu.
-Gói sắp mời, đang mời có nút Ai đủ sức. Bộ săn theo từ có nút Năng lực nhà thầu.
-Bộ săn thấy gói vừa có kết quả thì nhắn thêm năng lực đơn vị trúng.
-Gửi bảng năng lực qua Telegram, xuất Excel có đủ gói dẫn chứng.
-Mở hồ sơ rồi bấm quay lại là về đúng chỗ đang xem, không tìm lại từ đầu.
+Gói đang mời thầu có khung Chương III đòi gì: chạm Đọc, máy tự mở hồ sơ mời thầu trên e-GP và ghi ra hợp đồng tương tự phải có.
+Ngay trên thẻ gói: giá trị, loại và cấp công trình, làm xong từ năm nào, nguồn lực tài chính, doanh thu, bảo đảm dự thầu.
+Ghi mã số thuế công ty mình một lần: máy so rồi nói thẳng đủ, phải xem lại hay phải liên danh.
+Đọc cả loạt gói vừa tìm rồi lọc: đủ hợp đồng tương tự, phải xem lại, phải liên danh, khác nghề.
+Máy không tự mở được thì dán đường dẫn, dán phần chữ hoặc nạp tệp PDF của Chương III.
+Tin Telegram và tệp Excel có thêm yêu cầu hợp đồng tương tự của các gói đã đọc.
+Phần tự mở Chương III mới thử với e-GP giả lập. Không ra thì chạm Chép chẩn đoán rồi gửi lại.
 Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản.

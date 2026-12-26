@@ -74,11 +74,15 @@ function patternToRegExp(pattern) {
   if (pattern === '<all_urls>') return /^https?:\/\//;
   return new RegExp(`^${String(pattern).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
 }
-const CONTENT_PATTERNS = [...new Set(PACK.manifest.content_scripts.flatMap((entry) => entry.matches))].map(patternToRegExp);
-/** Trang này có thuộc phạm vi content script của tiện ích không (như manifest khai báo). */
-function hasContentScript(url) {
-  try { const u = new URL(url); const bare = u.origin + u.pathname + u.search; return CONTENT_PATTERNS.some((re) => re.test(bare)); } catch { return false; }
+const CONTENT_SCRIPTS = PACK.manifest.content_scripts.map((entry) => ({ files: entry.js, main: entry.world === 'MAIN', tests: entry.matches.map(patternToRegExp) }));
+/** Các tệp phải gắn vào trang `url`, đúng thứ tự và đúng thế giới manifest khai báo: [{file, main}]. */
+function contentScriptsFor(url) {
+  try { const u = new URL(url), bare = u.origin + u.pathname + u.search; return CONTENT_SCRIPTS.filter((entry) => entry.tests.some((re) => re.test(bare))).flatMap((entry) => entry.files.map((file) => ({ file, main: entry.main }))); } catch { return []; }
 }
+/** Trang này có phải trang tra cứu mà phần tìm kiếm (content.js) điều khiển được không. */
+const hasContentScript = (url) => contentScriptsFor(url).some((one) => one.file === 'content.js');
+/** Dấu trên khung do phần mềm mở để đọc hồ sơ mời thầu (hsmt-content.js đặt): trang mở tiếp trong khung đó luôn được gắn bộ chép, dù e-GP để trang xem hồ sơ ở địa chỉ nào. */
+const READING = 'gscb-hsmt', READING_FILES = PACK.manifest.content_scripts.flatMap((entry) => entry.js.filter((file) => file.startsWith('hsmt-')).map((file) => ({ file, main: entry.world === 'MAIN' })));
 
 /** `chrome-extension://<mã>/search.html?x#y`, `/__gscb__/search.html`, `search.html` → {page, search, hash}. */
 function parseExtensionUrl(value, basePage = 'search.html') {

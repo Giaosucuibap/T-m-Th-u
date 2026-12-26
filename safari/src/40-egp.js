@@ -109,14 +109,15 @@ function createTabs(layer) {
     if (!ran) throw new Error('trang e-GP cấm cả eval lẫn script nội tuyến (CSP)');
   }
 
-  /** Cài page-hook.js (thế giới của trang) và content.js (nhận `chrome` riêng) vào cửa sổ `win`. */
+  /** Cài các tệp manifest khai cho trang này: loại MAIN chạy trong thế giới của trang, loại còn lại nhận `chrome` riêng (chung một ngữ cảnh, như Chrome). */
   function inject(rec, win) {
-    if (!hasContentScript(liveUrl(rec))) return;
+    const list = contentScriptsFor(liveUrl(rec)), scripts = list.some((one) => one.file.startsWith('hsmt-')) || frameName(win) !== READING ? list : [...list, ...READING_FILES];
+    if (!scripts.length) return;
     try {
-      runIn(win, [], FILES['page-hook.js'].s, []);
-      const ctx = newContext('content', win, { tabId: rec.id, url: () => { try { return win.location.href; } catch { return rec.url; } } });
+      for (const one of scripts) if (one.main) runIn(win, [], FILES[one.file].s, []);
+      const ctx = newContext('content', win, { tabId: rec.id, url: () => { try { return win.location.href; } catch { return rec.url; } } }), api = makeChrome(ctx), session = tabSessionStorage(rec.id, win);
       rec.ctx = ctx;
-      runIn(win, ['chrome', 'sessionStorage'], FILES['content.js'].s, [makeChrome(ctx), tabSessionStorage(rec.id, win)]);
+      for (const one of scripts) if (!one.main) runIn(win, ['chrome', 'sessionStorage'], FILES[one.file].s, [api, session]);
     } catch (error) {
       if (rec.ctx) { dropContext(rec.ctx); rec.ctx = null; }
       rec.error = `Không cài được mã vào trang e-GP: ${error?.message || error}`;
@@ -124,6 +125,7 @@ function createTabs(layer) {
     }
   }
 
+  const frameName = (win) => { try { return win?.name || ''; } catch { return ''; } };
   function wire(rec, win) {
     win.addEventListener('load', () => complete(rec, win));
     // Một tài nguyên phụ của trang (quảng cáo, đo lường…) treo thì "load" không bao giờ tới; trang
@@ -178,7 +180,8 @@ function createTabs(layer) {
     announce(rec, { status: 'loading', url });
     const settle = () => { rec.pending = false; rec.status = 'complete'; announce(rec, { status: 'complete' }); };
     if (url === 'about:blank') { teardown(rec); rec.url = url; rec.hosted = false; settle(); return; }
-    const framePromise = openableFrame(layer, styleFrame);
+    // Trình duyệt giữ window.name khi một tab chuyển trang trong cùng trang web; ở đây mỗi trang một khung mới nên phải tự mang theo.
+    const name = rec.kind === 'top' ? '' : frameName(rec.win), framePromise = openableFrame(layer, styleFrame);
     let html = null, finalUrl = url, file = null, failure = '';
     try {
       const response = await TOP.fetch(url, { method: request?.method || 'GET', body: request?.body, credentials: 'include', redirect: 'follow', cache: 'no-store',
@@ -207,6 +210,13 @@ function createTabs(layer) {
       note('error', `tab ${rec.id}`, failure);
       settle(); return;
     }
+    if (file && file.blob && name === READING) {  // đang đọc hồ sơ mời thầu: tệp này để đọc, không để lưu xuống máy
+      frame.remove();
+      const ctx = newContext('content', TOP, { tabId: rec.id, url: () => finalUrl }), bytes = new Uint8Array(await file.blob.arrayBuffer());
+      let raw = ''; for (let i = 0; i < bytes.length; i += 32768) raw += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+      await makeChrome(ctx).runtime.sendMessage({ type: 'HSMT_DOC', payload: { url: finalUrl, no: '', kind: 'pdf', data: btoa(raw), from: 'tep' } }).catch(() => {});
+      dropContext(ctx); settle(); return;
+    }
     if (file) {                                   // e-GP trả tệp (PDF, zip…): lưu xuống máy, trang đang mở giữ nguyên
       frame.remove();
       state.downloads++;
@@ -223,6 +233,7 @@ function createTabs(layer) {
     const win = frame.contentWindow, doc = frame.contentDocument;
     try {
       doc.open();
+      if (name) win.name = name;
       win.history.replaceState(null, '', finalUrl);
       rec.win = win; rec.url = win.location.href; rec.hosted = true; rec.pending = false;
       wire(rec, win);

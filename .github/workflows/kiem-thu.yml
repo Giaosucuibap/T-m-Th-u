@@ -394,6 +394,18 @@ jobs:
           MOCK_CHAOS=autoload,goiy,firms=1 node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
           for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
           xvfb-run -a node tools/test/nang-luc-nha-thau.mjs "$PWD/GiaoSuCuiBap"
+      # 4.31.0 — yêu cầu ngày 26/12/2026: thấy yêu cầu Chương III về hợp đồng tương tự ngay trên thẻ gói, khỏi mở e-GP. Trang xem hồ sơ của e-GP ở đây là GIẢ LẬP, số liệu là bịa.
+      - name: Hồ sơ mời thầu đòi gì — mở Chương III thay người dùng, đọc hợp đồng tương tự, so với công ty mình, dán chữ, nạp PDF, Excel, Telegram
+        timeout-minutes: 8
+        env:
+          MOCK_PORT: '9443'
+          MOCK_LOG: ${{ runner.temp }}/mock.log
+        run: |
+          pkill -f "node tools/test/mock-egp.mjs" || true; sleep 1
+          : > "$MOCK_LOG"
+          MOCK_CHAOS=autoload,goiy,firms=1,hsmt=250 node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
+          for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
+          xvfb-run -a node tools/test/ho-so-moi-thau.mjs "$PWD/GiaoSuCuiBap"
       - name: Kết quả tức thì từ kho + Tìm nhanh (Ctrl K) dưới e-GP chậm
         env:
           MOCK_PORT: '9443'

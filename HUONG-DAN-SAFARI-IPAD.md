@@ -62,12 +62,19 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật 26/12/2026 — bản 4.30.0.** Bản đang phát hành là **4.30.0**.
+> **Cập nhật 26/12/2026 — bản 4.31.0.** Bản đang phát hành là **4.31.0**.
+> - Gói đang mời thầu có khung **Chương III đòi gì**. Chạm **Đọc Chương III** (trang Gợi ý) hoặc nút nhỏ **Chương III** (trang Tìm gói): phần mềm mở hồ sơ mời thầu của gói đó trên e-GP rồi ghi ra hợp đồng tương tự phải có, nguồn lực tài chính, doanh thu, bảo đảm dự thầu.
+> - Ghi **mã số thuế công ty mình** một lần: mỗi gói có câu kết luận đủ, phải xem lại, phải liên danh hay khác nghề, kèm công trình nào của mình đem ra được.
+> - Thanh **Hồ sơ mời thầu đòi gì** trên đầu danh sách đọc cả loạt (mỗi lần tới 10 gói), xong thì chạm ô đếm để lọc.
+> - Phần **tự mở Chương III mới thử với e-GP giả lập**. Máy không tự mở được thì chạm **Dán hoặc nạp tệp**: dán đường dẫn trang Chương III, dán phần chữ, hoặc nạp tệp PDF tải từ e-GP. Chạm **Chép chẩn đoán gửi người bảo trì** rồi gửi lại để em sửa đúng chỗ.
+> - Mới thử **trong phòng thử** (nhân Safari cỡ iPad và iPhone), có thử nâng cấp từ đúng tệp 4.30.0 đã phát hành. Ba phép thử ngắn trên máy thật: `HUONG-DAN-4.31.0.md`, mục I.
+> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.31.0"** hiện ra, bấm **Cập nhật ngay**.
+>
+> **Cập nhật 26/12/2026 — bản 4.30.0** (đã được 4.31.0 thay).
 > - Tìm xong ở trang **Gợi ý**, chạm **Nhà thầu**: ai từng làm hạng mục đó, gói tự làm lớn nhất bao nhiêu, ai có hợp đồng tương tự đủ giá trị cho gói anh nhắm, công ty mình đứng thứ mấy.
 > - Thẻ bộ săn "Theo từ gợi ý" có nút **Năng lực nhà thầu**; gói sắp mời, đang mời có nút **Ai đủ sức**.
 > - Mở **Hồ sơ 360°** hay hồ sơ gói rồi chạm nút quay lại thì về đúng chỗ đang xem, không tìm lại từ đầu.
 > - Mới thử **trong phòng thử** (nhân Safari cỡ iPad và iPhone, e-GP giả lập), có thử nâng cấp từ đúng tệp 4.29.0 đã phát hành. Bốn phép thử ngắn trên máy thật: `HUONG-DAN-4.30.0.md`, mục I.
-> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.30.0"** hiện ra, bấm **Cập nhật ngay**.
 >
 > **Cập nhật 26/12/2026 — bản 4.29.0** (đã được 4.30.0 thay).
 > - Tìm xong chạm **Gửi Telegram** là danh sách gói vào Telegram của anh. Nên nối ở máy tính trước (**Cấu hình → Telegram**, ba bước), rồi bấm **Nối thêm máy khác**: bot nhắn một dòng mã, dán dòng đó vào iPad là xong.

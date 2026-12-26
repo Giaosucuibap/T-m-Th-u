@@ -1090,7 +1090,8 @@ html[data-density="compact"][data-room="xs"]:not([data-touch]) .result-card:not(
 .list-pages{flex-wrap:wrap;gap:8px 15px}
 .list-pages span{text-align:center}
 body:has(.popup-launch) .group.g-open{color:#2f5a27}
-/* Tên gói một dòng vẫn là chỗ chạm ≥ 44 px (đo bằng tools/test/safari-app.mjs: 36 px khi chỉ đệm 6 px). */
+/* Tên gói một dòng vẫn là chỗ chạm ≥ 44 px (đo bằng tools/test/safari-app.mjs: 36 px khi chỉ đệm 6 px). Tên gói nằm trong một <span> (search.js): để thẳng trong hộp flex thì chữ tô sáng
+   thành ô riêng, mất dấu cách hai bên ("xây dựngkèvà đường dẫn", thấy ở ảnh iPad 26/12/2026). */
 html[data-touch] .ws-result h3 a{display:flex;align-items:center;min-height:44px;padding:2px 0}
 
 /* --------------------------------------------------- 4.26.0: CHỖ KHỚP TỪ KHOÁ, VÌ SAO BỊ LOẠI --- */
@@ -1680,3 +1681,110 @@ html[data-mau] body .popup-launch{min-height:112px;border:0;border-radius:16px;b
 html[data-mau] body .popup-launch :is(small,b,em){color:var(--tren)}
 html[data-mau] body .popup-launch small{color:var(--nang)}
 body:has(.popup-launch) .chip.active,body:has(.popup-launch) .tpl.active{background:var(--p1);color:var(--p-on)}
+
+/* ==== HỒ SƠ MỜI THẦU ĐÒI GÌ (4.31.0): khung trên thẻ gói và thanh trên đầu danh sách ==== */
+.nd,.nd-bar{--nd:var(--m-700);--nd-soft:var(--m-50);--nd-line:var(--m-line)}
+.nd[data-tone="good"],.nd-row[data-tone="good"],.nd-chip[data-tone="good"]{--nd:var(--ok);--nd-soft:var(--tint-ok);--nd-line:var(--tint-ok-line);--dc-tone:#166534;--dc-tone2:#15803d;--dc-line:var(--tint-ok-line)}
+.nd[data-tone="warn"],.nd-row[data-tone="warn"],.nd-chip[data-tone="warn"]{--nd:var(--warn);--nd-soft:var(--tint-warn);--nd-line:var(--tint-warn-line);--dc-tone:#92400e;--dc-tone2:#b45309;--dc-line:var(--tint-warn-line)}
+.nd[data-tone="bad"],.nd-row[data-tone="bad"],.nd-chip[data-tone="bad"]{--nd:var(--bad);--nd-soft:var(--tint-bad);--nd-line:var(--tint-bad-line);--dc-tone:#b42318;--dc-tone2:#c93527;--dc-line:var(--tint-bad-line)}
+.nd[data-tone="info"],.nd-row[data-tone="info"],.nd-chip[data-tone="info"]{--nd:var(--info);--nd-soft:var(--tint-info);--nd-line:var(--tint-info-line);--dc-tone:#1e40af;--dc-tone2:#2563eb;--dc-line:var(--tint-info-line)}
+.nd{margin:12px 0 0;border:1px solid var(--nd-line);border-radius:12px;background:var(--surface);overflow:hidden}
+.nd p,.nd h4{margin:0}
+.nd-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 10px 9px 13px;background:var(--nd-soft)}
+.nd-title{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:14.5px;font-weight:700}
+.nd-title .ico{flex:none;color:var(--nd)}
+.nd-note{flex:1;min-width:min(200px,100%);color:var(--muted);font-size:13.5px;line-height:1.5}
+.nd>.nd-note{padding:10px 13px}
+.nd-top .btn:first-of-type{margin-left:auto}
+.nd-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:12px 13px;list-style:none}
+.nd-steps li{padding-top:9px;border-top:4px solid var(--line);color:var(--muted);font-size:13px;line-height:1.4}
+.nd-steps li[data-state="done"]{border-color:var(--nd);color:var(--text)}
+.nd-steps li[data-state="now"]{border-color:var(--nd);color:var(--ink);font-weight:600;animation:nd-pulse 1.4s ease-in-out infinite}
+@keyframes nd-pulse{50%{border-color:var(--nd-line)}}
+@media (prefers-reduced-motion:reduce){.nd-steps li[data-state="now"]{animation:none}}
+/* Câu kết luận đứng đầu, to nhất trong khung. */
+.nd-verdict{display:flex;align-items:flex-start;gap:12px;padding:13px 15px;background:var(--nd-soft)}
+.nd-face{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--nd);color:var(--tren)}
+.nd-verdict h4{color:var(--nd);font-size:16.5px;font-weight:700;line-height:1.4;text-wrap:pretty}
+.nd-verdict p{margin-top:3px;max-width:88ch;color:var(--text);font-size:14.5px;line-height:1.6}
+.nd-old{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:9px 15px;border-top:1px solid var(--tint-warn-line);background:var(--tint-warn);color:var(--warn);font-size:13.5px;line-height:1.5}
+/* Ba cột: đòi gì · bao nhiêu · mình có gì. */
+.nd-row{display:grid;grid-template-columns:minmax(128px,.72fr) minmax(0,1.5fr) minmax(0,1.6fr);gap:6px 18px;align-items:start;padding:11px 15px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.5}
+.nd-cols{padding-block:7px;background:var(--surface-2);color:var(--muted);font-size:12.5px;font-weight:600}
+.nd-what{color:var(--text-2);font-weight:600}
+.nd-want{color:var(--text)}
+.nd-sum{display:block;color:var(--ink);font-size:16.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.35}
+.nd-row[data-main] .nd-sum{font-size:20px;letter-spacing:-.01em}
+.nd-have{display:flex;align-items:flex-start;gap:9px;color:var(--text)}
+.nd-dot{flex:none;display:grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:var(--nd);color:var(--tren)}
+.nd-dot .ico{stroke-width:2.6}
+.nd-facts{display:flex;flex-wrap:wrap;gap:4px 20px;padding:10px 15px;border-top:1px solid var(--line);color:var(--text);font-size:14px;line-height:1.5}
+.nd-facts small{color:var(--muted);font-size:13px}
+.nd-foot{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 16px;padding:4px 15px 8px;border-top:1px solid var(--line)}
+.nd-more{flex:1 1 300px;min-width:0}
+.nd-more[open]{flex-basis:100%}          /* mở câu trích thì chiếm trọn hàng: để chung hàng với dòng "Máy mở e-GP đọc…" thì câu trích bị ép vào nửa bên trái */
+.nd-more>summary{display:inline-flex;align-items:center;min-height:36px;color:var(--brand-700);font-size:13.5px;font-weight:600;cursor:pointer}
+.nd-more>div{display:grid;gap:6px;padding:2px 0 8px}
+.nd-more h4{margin-top:6px;color:var(--ink);font-size:14px;font-weight:700}
+.nd-more blockquote{margin:0;padding:8px 13px;border-left:3px solid var(--nd);border-radius:0 8px 8px 0;background:var(--surface-2);color:var(--text);font-size:14px;line-height:1.6}
+.nd-more ul{display:grid;gap:3px;margin:0;padding-left:19px;color:var(--text);font-size:14px;line-height:1.55}
+.nd-more li small{color:var(--muted)}
+.nd-from{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:36px;color:var(--muted);font-size:13px}
+.nd-link{display:inline-flex;align-items:center;min-height:32px;padding:0;border:0;background:none;color:var(--brand-700);font:inherit;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer}
+.nd-link:hover{text-decoration:underline}
+.nd-note .nd-link{display:flex}          /* nút trong câu báo đứng riêng một dòng: nằm giữa câu thì dòng đó cao gấp đôi trên máy cảm ứng (chỗ chạm 44 px) */
+.nd :is(button,summary,a):focus-visible,.nd-bar :is(button,a):focus-visible{outline:3px solid var(--brand-600);outline-offset:2px;border-radius:8px}
+.nd-manual{display:grid;gap:9px;padding:12px 15px 14px;border-top:1px solid var(--line);background:var(--surface-2)}
+.nd-manual p{max-width:88ch;color:var(--text);font-size:14px;line-height:1.6}
+.nd-manual textarea{width:100%;min-height:84px;margin:0;font-size:15px}
+.nd-acts{display:flex;flex-wrap:wrap;gap:8px}
+.nd-acts label.btn{display:inline-flex;align-items:center;gap:7px;margin:0;cursor:pointer}
+.nd-acts label.btn:focus-within{outline:3px solid var(--brand-600);outline-offset:2px}
+.nd-error{color:var(--bad)!important;font-size:14px;font-weight:600}
+/* Thanh trên đầu danh sách. */
+.nd-bar{margin:0 0 14px;padding:14px 18px;border:1px solid var(--m-line);border-radius:var(--radius);background:linear-gradient(100deg,var(--m-50),var(--surface) 72%);box-shadow:var(--shadow-sm)}
+.nd-bar[hidden],.nd-bar>[hidden]{display:none}
+.nd-bar-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.nd-bar-head>.ico{flex:none;color:var(--m-700)}
+.nd-bar-head .grow{flex:1;min-width:min(260px,100%)}
+.nd-bar-head b{display:block;color:var(--ink);font-size:16px;font-weight:700;line-height:1.4}
+.nd-bar-head span{color:var(--text-2);font-size:14px;line-height:1.5}
+.nd-track{height:8px;margin:12px 0 0;border-radius:999px;background:var(--m-100);overflow:hidden}
+.nd-track i{display:block;height:100%;border-radius:inherit;background-color:var(--p1);background-image:var(--nut);transition:width .4s}
+.nd-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:12px}
+.nd-chips{display:flex;flex-wrap:wrap;gap:8px}
+.nd-chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border:1px solid var(--dc-line);border-radius:999px;background:var(--surface);color:var(--dc-tone);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.nd-chip b{font-size:15.5px;font-variant-numeric:tabular-nums}
+.nd-chip:hover{border-color:var(--dc-tone)}
+.nd-chip[aria-pressed="true"]{border-color:transparent;background-color:var(--dc-tone);background-image:linear-gradient(100deg,var(--dc-tone),var(--dc-tone2));background-origin:border-box;color:var(--tren)}
+.nd-own{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:12px 0 0;padding-top:11px;border-top:1px solid var(--m-line);color:var(--text);font-size:14px;line-height:1.5}
+.nd-own label{margin:0;color:var(--text);font-size:14px;font-weight:600}
+.nd-own input{width:170px;height:42px;margin:0}
+.nd-auto{display:inline-flex;align-items:center;gap:8px;margin:0 0 0 auto;color:var(--text-2);font-size:14px;font-weight:500;cursor:pointer}
+.nd-auto input{width:18px;height:18px;margin:0}
+html[data-touch] .nd :is(.btn,.nd-link,summary),html[data-touch] .nd-bar :is(.btn,.nd-link,.nd-chip,.nd-auto){min-height:44px}
+html[data-touch] .nd-own :is(.btn,.nd-link){min-height:44px}
+html[data-touch] .nd-own input{height:46px;font-size:16px}
+html[data-touch] .nd-manual textarea{font-size:16px}
+/* Hẹp (điện thoại, iPad chia đôi màn hình): mỗi yêu cầu thành ba dòng, bỏ hàng tên cột. */
+.nd{container-type:inline-size}
+@container (max-width:620px){
+  .nd-row{grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 13px}
+  .nd-cols{display:none}
+  .nd-what{color:var(--muted);font-size:13px}
+  .nd-want{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+  .nd-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nd-verdict{padding:12px 13px;gap:10px}
+  .nd-face{width:28px;height:28px}
+}
+.brief-card>.nd{margin-top:0}
+.brief-card #needs-block .nd{margin-top:12px}
+.brief-card .nd-own{margin:4px 0 0;padding:0;border:0}
+@media print{.nd :is(button,.nd-manual),.nd-bar,.nd-own{display:none!important}.nd{break-inside:avoid}}
+/* Trang Tìm gói thầu: gói chưa đọc chỉ có một nút nhỏ đứng đầu hàng nhãn, thẻ thu gọn không cao thêm (vẫn ba thẻ mỗi màn hình ở 1366×768). Nhãn bên cạnh co lại bằng dấu … khi chật. */
+.nd-slim{display:inline-flex;flex:none}
+.nd-slim button{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:2px 10px;border:1px solid var(--brand-100);border-radius:999px;background:var(--brand-50);color:var(--brand-800);font:inherit;font-size:13px;font-weight:600;line-height:1.4;white-space:nowrap;cursor:pointer}
+.nd-slim button:hover{border-color:var(--brand-600)}
+.nd-slim .ico{flex:none}
+html[data-touch] .nd-slim button{min-height:44px;padding:6px 13px}
+@media print{.nd-slim{display:none!important}}

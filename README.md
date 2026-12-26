@@ -1,6 +1,10 @@
-# Giáo Sư Cùi Bắp 4.30.0
+# Giáo Sư Cùi Bắp 4.31.0
 
-**Bản 4.30.0 (26/12/2026)** đánh giá năng lực các nhà thầu theo đúng hạng mục đang tìm: ai từng làm hồ chứa, đập, khoan phụt, gói tự làm lớn nhất bao nhiêu, ai có hợp đồng tương tự đủ giá trị cho gói mình nhắm, công ty mình đứng thứ mấy. Con số nào cũng mở được gói dẫn chứng trên e-GP. Mở từ bộ săn (**Năng lực nhà thầu**), từ kết quả tìm (**Nhà thầu**) hoặc từ một gói (**Ai đủ sức**). Đọc `HUONG-DAN-4.30.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+**Bản 4.31.0 (26/12/2026)** cho thấy **Chương III đòi gì** ngay trên thẻ gói đang mời thầu: hợp đồng tương tự phải có (giá trị, loại và cấp công trình, làm xong từ ngày nào), nguồn lực tài chính, doanh thu, bảo đảm dự thầu. Ghi mã số thuế công ty mình một lần thì mỗi gói có câu kết luận: đủ, phải xem lại, phải liên danh hay khác nghề. Bấm **Đọc Chương III** trên thẻ, hoặc đọc cả loạt rồi lọc. Phần tự mở Chương III mới thử với e-GP giả lập; máy không tự mở được thì dán đường dẫn, dán phần chữ hoặc nạp tệp PDF. Đọc `HUONG-DAN-4.31.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+
+### 4.30.0
+
+Bản 4.30.0 đánh giá năng lực các nhà thầu theo đúng hạng mục đang tìm: ai từng làm hồ chứa, đập, khoan phụt, gói tự làm lớn nhất bao nhiêu, ai có hợp đồng tương tự đủ giá trị cho gói mình nhắm, công ty mình đứng thứ mấy. Con số nào cũng mở được gói dẫn chứng trên e-GP. Mở từ bộ săn (**Năng lực nhà thầu**), từ kết quả tìm (**Nhà thầu**) hoặc từ một gói (**Ai đủ sức**). Đọc `HUONG-DAN-4.30.0.md`.
 
 ### 4.29.0
 

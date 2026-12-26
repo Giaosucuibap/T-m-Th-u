@@ -30,6 +30,7 @@ import { pageSize, TOUCH, PLATFORM } from './lib/device.js';
 import { placedText, tellsWhat } from './lib/telegram-cards.js';
 import { pagedList } from './lib/paged-list.js';
 import { firmsPanel } from './lib/firms-panel.js';
+import { needsPanel } from './lib/needs-panel.js';
 import { tradesOf, packTrades } from './lib/firms.js';
 import { isNamed } from './lib/recall.js';
 import { enterToSearch } from './lib/enter-search.js';
@@ -61,7 +62,7 @@ const GROUP_SIZE = pageSize(8, 5), shownOf = (count) => (count <= GROUP_SIZE + 3
 let JOB = null, DATA = null, PROJECTS = [], COUNTS = null, PACKS = [], TALLY = null;
 /** Dự án người dùng đã bấm xem mọi kế hoạch. */
 const EXPANDED = new Set();
-let revision = null, timer = 0, waits = 0, starting = false, refreshing = false, touched = false, restored = true;
+let revision = null, timer = 0, waits = 0, starting = false, touched = false, restored = true;
 /** Tình trạng chọn sẵn trước khi tìm (ô Tình trạng, nút "Gói đang mời", chữ "đã có kết quả" gõ trong ô): xong mà không có gói nào như vậy thì bỏ lọc và nói rõ. */
 let preset = null;
 /** Kết quả trước khi bấm "Gói tương tự", để quay lại không phải tìm lần nữa. */
@@ -202,9 +203,14 @@ let quietly = false;
 let checking = false, filled = false;
 /** Lượt của bộ săn hoặc của câu hỏi nhắn từ Telegram đang chạy (4.29.0). Kết quả đang xem vẫn nguyên; bấm tìm thì lượt đó tự nhường. */
 let OTHER = null;
-async function refresh() {
-  if (refreshing) return;
-  refreshing = true;
+/**
+ * Cập nhật từ nền. Đang có lượt cập nhật khác thì chờ nó xong rồi hỏi thêm một lượt: tới 4.30.0 trường hợp đó trả về ngay, nên trang mở đúng lúc đang có lượt tìm thì không viết lại ô chữ cho
+ * có dấu, và nút đọc hồ sơ có thể đứng mãi ở "Đang đọc…".
+ */
+let refreshing = null, nextRefresh = null;
+function refresh() { return refreshing ? (nextRefresh ||= refreshing.then(() => { nextRefresh = null; return refresh(); })) : (refreshing = update().catch(() => {}).finally(() => { refreshing = null; })); }
+async function update() {
+  const ran = JOB?.status === 'RUNNING';
   try {
     const state = await send('GET_DISCOVER_STATE', { revision, have: JOB?.id || '' });
     if (!state?.ok) return;
@@ -220,10 +226,10 @@ async function refresh() {
       // Lượt trước tìm theo mã thì không có tỉnh: giữ tỉnh, loại gói đang nhớ.
       if (!filled && restored && !touched && JOB) { filled = true; fill(isCode(JOB.criteria?.words) ? { words: JOB.criteria.words } : { ...JOB.criteria, open: undefined }); Object.assign(VIEW, pickView(JOB.criteria?.view)); paintPrices(); }
       if (!quietly || JOB?.status === 'RUNNING') regroup();
+      if (ran && ['SUCCESS', 'PARTIAL'].includes(JOB?.status) && !JOB.cancelled) void NEEDS.searched();
       if (checked) await loadFollows(true);
     }
   } finally {
-    refreshing = false;
     const running = JOB?.status === 'RUNNING' || checking, settling = Boolean(JOB) && !running && !JOB.kept && ['SUCCESS', 'PARTIAL'].includes(JOB.status) && !restored;
     waits = settling ? waits + 1 : 0;
     clearTimeout(timer);
@@ -246,7 +252,11 @@ const minute = setInterval(() => { if (!document.hidden && PROJECTS.length && JO
 window.addEventListener('pagehide', () => { clearTimeout(timer); clearInterval(minute); });
 
 /* ------------------------------------------------------------------ hiện kết quả --- */
-const context = () => ({ words: [...(JOB?.criteria?.phrases || []), ...(JOB?.criteria?.wide || []), ...(JOB?.criteria?.relaxed || [])], kept: Boolean(JOB?.kept), now: Date.now(), criteria: JOB?.criteria || {}, fresh: FRESH.ids, followed: new Set(FOLLOWS.flatMap((entry) => entry.ids)) });
+const context = () => ({ words: [...(JOB?.criteria?.phrases || []), ...(JOB?.criteria?.wide || []), ...(JOB?.criteria?.relaxed || [])], kept: Boolean(JOB?.kept), now: Date.now(), criteria: JOB?.criteria || {}, fresh: FRESH.ids, followed: new Set(FOLLOWS.flatMap((entry) => entry.ids)), needs: (pack) => NEEDS.block(needOf(pack)) });
+/* HỒ SƠ MỜI THẦU ĐÒI GÌ (4.31.0): khung Chương III trên thẻ gói đang mời, thanh đọc nhiều gói ở trên danh sách. */
+let AIMED = []; const needMemo = new WeakMap();
+const needOf = (pack) => { if (!needMemo.has(pack)) needMemo.set(pack, { no: pack.notifyNo, version: String(pack.key || '').split('::')[1] || '', url: pack.url ? safeSource(pack.url) : '', price: Number(pack.price) || 0, title: titlesOf(pack).title, project: Boolean(pack.project), open: pack.stage === 'OPEN' }); return needMemo.get(pack); };
+const NEEDS = needsPanel({ send, store, bar: $('needs-bar'), list: () => (VIEW.mode === 'goi' ? AIMED : []), repaint: () => render(), tell: (text, tone) => tell(text, tone) });
 const LIST = pagedList({ host: $('list'), nav: $('pages'), size: pageSize(20, 10), noun: 'dự án', row: (project) => projectCard(project, { ...context(), all: EXPANDED.has(project.id) }), empty: emptyHtml });
 const FIRMS = firmsPanel({ $, send, store, repaint: () => render(), follow: async () => { revision = null; await refresh(); }, tell: (text, tone) => tell(text, tone) });
 const PACK_LIST = pagedList({ host: $('packs'), nav: $('pack-pages'), size: pageSize(20, 10), noun: 'gói thầu', row: (pack) => packageCard(pack, context()), empty: emptyHtml });
@@ -272,6 +282,7 @@ function chipsNow() {
   if (VIEW.owner) out.push({ key: 'owner', label: VIEW.owner });
   if (VIEW.local) out.push({ key: 'local', label: VIEW.local });
   if (VIEW.winner) out.push({ key: 'winner', label: `${VIEW.winner} trúng` });
+  if (NEEDS.filtering()) out.push({ key: 'needs', label: `Chương III: ${NEEDS.filterLabel()}` });
   return out;
 }
 function paintPrices() { for (const [id, key] of [['from', 'minPrice'], ['to', 'maxPrice']]) $(id).value = VIEW[key] ? billionText(VIEW[key]) : ''; }
@@ -300,7 +311,7 @@ function render() {
   const wanted = preset && !running && PACKS.length ? preset : null, none = wanted && !filterPackages(PACKS, { ...wanted, aside: true }).length ? wanted : null;
   if (none) { VIEW.side = ''; VIEW.stage = ''; preset.none = none.none || (none.stage ? PACK_LABEL[none.stage].toLowerCase() : SIDE_LABEL[none.side].toLowerCase()); preset.side = ''; preset.stage = ''; }
   // Hai khung và tiêu đề cùng đếm trên phần còn lại sau khi lọc giá, năm, chủ đầu tư, chữ: mọi con số trên màn hình khớp nhau.
-  const seen = goi ? countPackages(filterPackages(PACKS, packView({ side: '', stage: '', aside: true }))) : null;
+  const seen = goi ? countPackages(filterPackages(PACKS, packView({ side: '', stage: '', aside: true })).filter((pack) => NEEDS.keeps(needOf(pack)))) : null;
   $('mode-goi').textContent = vn(TALLY.all); $('mode-duan').textContent = vn(COUNTS.projects);
   for (const button of $('mode').children) button.setAttribute('aria-pressed', String(button.dataset.mode === VIEW.mode));
   for (const [name, off] of [['.only-goi', !goi], ['.only-nha', !nha], ['.not-nha', nha]]) for (const el of document.querySelectorAll(name)) el.hidden = off;
@@ -328,6 +339,7 @@ function render() {
   $('excel').disabled = borrowed; $('excel').title = borrowed ? 'Đang xem lại kết quả trước. Bấm Tìm gói thầu lần nữa rồi xuất.' : '';
   $('firms').hidden = !nha; $('firm-pages').hidden = !nha;
   if (goi) renderPacks(running, seen); else if (nha) renderFirms(); else renderProjects();
+  if (goi && !running) NEEDS.sync(); else $('needs-bar').hidden = true;
   const dropped = DATA?.dropped || [], total = Math.max(Number(JOB.droppedCount) || 0, dropped.length);
   show($('dropped'), !running && dropped.length > 0);
   $('dropped-title').textContent = `Đã bỏ ${total.toLocaleString('vi-VN')} dòng e-GP trả về mà không khớp: xem vì sao`;
@@ -362,7 +374,7 @@ function renderPacks(running, seen) {
     const current = VIEW[id], rows = facets[id].some((row) => String(row.value) === String(current)) || !current ? facets[id] : [{ value: current, count: 0 }, ...facets[id]];
     $(id).innerHTML = optionsOf(rows, all, current || ''); $(id).disabled = !rows.length;
   }
-  const list = sortPackages(filterPackages(PACKS, packView()), VIEW.sort), both = !VIEW.side && !VIEW.stage && VIEW.sort === 'relevance' && list.length > 0;
+  const every = sortPackages(filterPackages(PACKS, packView()), VIEW.sort); AIMED = every.map(needOf); const list = every.filter((pack) => NEEDS.keeps(needOf(pack))), both = !VIEW.side && !VIEW.stage && VIEW.sort === 'relevance' && list.length > 0;
   // Mặt bằng giá đứng ngay đầu nhóm Đã mở thầu, tính trên đúng các gói đang lọc.
   const done = list.filter((pack) => pack.stage === 'DONE'), insight = running ? '' : insightHtml(awardInsight(done), done.length < TALLY.stages.DONE ? 'của các gói đang lọc' : '');
   $('packs').hidden = both; $('pack-pages').hidden = both;
@@ -374,7 +386,7 @@ function renderPacks(running, seen) {
   } else {
     // Đang xem một nhóm: tên nhóm ở trên cùng, kèm đường quay ra cả hai.
     paintGroups((VIEW.side || VIEW.stage === 'KNOWN' ? groupHead(VIEW.side, list.length, list.length, VIEW.stage) : '') + (VIEW.side === 'da' ? insight : ''));
-    PACK_LIST.set(list, JSON.stringify([JOB.id, VIEW])); }
+    PACK_LIST.set(list, JSON.stringify([JOB.id, VIEW, NEEDS.filtering()])); }
   const hidden = VIEW.aside ? 0 : filterPackages(PACKS, packView({ aside: true })).length - list.length;
   $('aside').hidden = running || !(hidden > 0 || VIEW.aside);
   $('aside').innerHTML = VIEW.aside ? 'Đang hiện cả gói tư vấn, bảo hiểm đi kèm. <button type="button" class="btn light sm" data-aside="">Ẩn đi</button>' : `Còn ${vn(hidden)} gói tư vấn, bảo hiểm và gói phụ của các dự án này. <button type="button" class="btn light sm" data-aside="1">Hiện cả các gói đó</button>`;
@@ -393,7 +405,7 @@ function emptyHtml() {
 }
 
 /* ------------------------------------------------------------------ bấm trên kết quả --- */
-const clearFilters = () => { Object.assign(VIEW, NO_FILTER); preset = null; $('quick').value = ''; paintPrices(); };
+const clearFilters = () => { NEEDS.clearFilter(); Object.assign(VIEW, NO_FILTER); preset = null; $('quick').value = ''; paintPrices(); };
 const packOf = (event) => { const id = event.target.closest?.('[data-pack]')?.dataset.pack; return id ? PACKS.find((pack) => pack.id === id) : null; };
 function onResult(event) {
   if (event.target.closest?.('[data-clear]')) { clearFilters(); render(); return; }
@@ -449,7 +461,7 @@ function openProject(pack) {
   $('tools').scrollIntoView?.({ block: 'start', behavior: 'instant' });
 }
 async function shareOne(pack, button) {
-  const how = await sendText(shareText(pack)), label = button.querySelector('span');
+  const how = await sendText([shareText(pack), ...NEEDS.lines(needOf(pack))].join('\n')), label = button.querySelector('span');
   if (how === 'copied') { label.textContent = 'Đã chép, dán vào Zalo'; setTimeout(() => { label.textContent = 'Gửi'; }, 2600); }
   else if (!how) say('Trình duyệt không cho chép. Mở e-GP rồi chép đường dẫn của gói.', 'warn');
 }
@@ -483,6 +495,8 @@ $('stages').addEventListener('click', (event) => { const tile = event.target.clo
 $('active').addEventListener('click', (event) => {
   const key = event.target.closest?.('[data-drop]')?.dataset.drop; if (!key) return;
   if (VIEW.mode === 'nha') { FIRMS.drop(key); render(); return; }
+  if (key === '*' || key === 'needs') NEEDS.clearFilter();
+  if (key === 'needs') { render(); return; }
   if (key === '*') Object.assign(VIEW, { minPrice: 0, maxPrice: 0, year: 0, owner: '', local: '', winner: '', project: '', stage: VIEW.stage === 'KNOWN' ? '' : VIEW.stage }); else if (key === 'price') Object.assign(VIEW, { minPrice: 0, maxPrice: 0 }); else VIEW[key] = key === 'year' ? 0 : '';
   paintPrices(); render();
 });

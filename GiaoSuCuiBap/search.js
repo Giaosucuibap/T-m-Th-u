@@ -25,6 +25,7 @@ import { marketBidPercentiles } from './lib/rivals.js';
 import { guaranteeReminder } from './lib/audit-filter.js';
 import { TOUCH, PLATFORM, pageSize, capChipHtml } from './lib/device.js';
 import { parseNaturalQuery, moneyShort, moneyTile } from './lib/nl-query.js';
+import { needsPanel } from './lib/needs-panel.js';
 
 const $=id=>document.getElementById(id);
 initInvestorInput($('investor'));
@@ -180,11 +181,13 @@ async function refresh(){
     if(!r.ok){alertMessage(r.message);return;}
     if(requestedRun!==runId){pendingRefresh=true;return;}
     if(r.unchanged){schedule();return;}
+    const ran=STATE.activeRun?.id||'';
     STATE=r;
     if(!runId)runId=STATE.selectedRun?.id||(STATE.activeRun?.mode==='form'?STATE.activeRun:null)?.id||STATE.runs.find(x=>x.mode==='form')?.id||'';
     rebuildIndex();
     // An absent remembered run must never silently display another run's records.
     renderPresets();render();schedule();
+    if(ran&&ran===runId&&!STATE.activeRun&&['SUCCESS','PARTIAL'].includes(chosenRun()?.status))void NEEDS.searched();
     void syncBaseline();
   }finally{refreshing=false;if(pendingRefresh){pendingRefresh=false;queueMicrotask(refresh);}}
 }
@@ -227,6 +230,10 @@ function renderDrops(all,stale){
   if(!total)return;
   $('drop-strip').innerHTML=`${icon('filter',18)}<div class="grow"><b>Từ khóa đang loại ${total} gói e-GP trả về.</b> ${groups.slice(0,4).map(g=>`${esc(g.reason)}: ${g.count}`).join(' · ')}${groups.length>4?` · và ${groups.length-4} lý do khác`:''}</div><button class="btn light" type="button" data-drops="${shown?'MATCH':'OUT_OF_RANGE'}">${shown?'Quay lại gói khớp':'Xem các gói bị loại'}</button>`;
 }
+/* HỒ SƠ MỜI THẦU ĐÒI GÌ (4.31.0): khung Chương III trên thẻ gói đang nhận hồ sơ, thanh đọc nhiều gói ở trên danh sách. */
+let needRows=[];
+const needOf=t=>({no:t.notifyNo||'',version:t.version||'',url:safeSource(t.detailUrl),price:Number(t.price)||0,title:t.bidName,project:Boolean(t.projectName&&t.projectName!==t.bidName),open:statusOf(t)==='OPEN'});
+const NEEDS=needsPanel({send,slim:true,bar:$('needs-bar'),list:()=>needRows,repaint:()=>render(),tell:(text,tone)=>notify(text,tone==='warn'),store:{get:k=>readLocal(k,null),set:writeLocal}});
 /** Chữ người dùng gõ ở ô từ khoá của lượt đang xem, để tô đậm trong tên gói. */
 function markedWords(){const c=chosenRun()?.criteria||{};return [...keywordMarks(c.keyword),...(c.mustKeywords?[intended(c.mustKeywords)]:[])];}
 function card(t){
@@ -255,8 +262,8 @@ function card(t){
   const chips=capChipHtml(allChips,TOUCH?(innerWidth<=540?2:1):(innerWidth>=1600?2:1));
   return `<article class="ws-result ${st==='CLOSED'?'closed':''} ${selected.has(t.key)?'selected':''} ${isOpen?'open':''}" data-key="${esc(t.key)}">
     <div class="ws-result-top">${badgeFor(t.key)}<span class="status-tag ${st==='CLOSED'?'closed':st!=='OPEN'?'warn':''}"><i></i>${esc(BID_STATUS_LABEL[st])}</span><span class="code">${esc(t.displayCode||t.notifyNo||t.bidNo||'')}</span><span class="ws-due ${dl.level}">${icon('clock',14)}<span class="${dl.level} deadline-left" title="${esc(formatDate(t.closeDate))} · Giờ Việt Nam">${esc(dl.label)}</span>${t.closeDate?`<span class="deadline-exact"><i>đóng </i>${esc(formatDate(t.closeDate))}</span>`:''}</span><label class="select-check"><input type="checkbox" data-select="${esc(t.key)}" aria-label="Chọn so sánh ${esc(t.bidName)}" ${selected.has(t.key)?'checked':''}>So sánh</label></div>
-    ${t.filterState==='OUT_OF_RANGE'?`<div class="drop-why">${esc(t.filterReason)}</div>`:''}<div class="ws-result-body"><div><h3>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">${markHtml(t.bidName,words)}</a>`:markHtml(t.bidName,words)}</h3>${t.projectName&&t.projectName!==t.bidName?`<p class="ws-project">Dự án: ${markHtml(t.projectName,words)}</p>`:''}<div class="ws-result-meta"><div class="ws-price">${icon('wallet',14)}<strong>${esc(formatMoney(t.price))}</strong></div><div>${icon('building',14)}<span>${esc(t.investorName||t.procuringEntityName||'Chưa rõ chủ đầu tư')}</span></div><div>${icon('pin',14)}<span>${esc(t.location||'Chưa rõ địa điểm')}</span></div></div></div><div class="ws-score ${score>=80?'cao':score>=65?'':score>=45?'kha':'thap'}" title="Điểm phù hợp theo cấu hình; không phải xác suất trúng thầu"><div class="score-number" style="--d:${score}">${score}</div><small>điểm phù hợp</small><div class="score-bar"><i style="width:${score}%"></i></div></div></div>
-    <div class="ws-result-bottom"><div class="reason-chips">${chips}</div><div class="result-links"><button type="button" data-watch="${esc(t.key)}" class="${t.watchlisted?'on':''}" aria-pressed="${Boolean(t.watchlisted)}">${icon('bookmark',14)}${t.watchlisted?'Đã lưu':'Theo dõi'}</button>${t.notifyNo&&url&&PLATFORM!=='safari'?`<button type="button" data-download="${esc(t.key)}">${icon('download',14)}E-HSMT</button>`:''}${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Xem e-GP ${icon('external',14)}</a>`:''}<a href="brief.html?key=${encodeURIComponent(t.key)}" data-brief aria-label="Hồ sơ quyết định"><span class="lbl-long">Hồ sơ quyết định</span><span class="lbl-short" aria-hidden="true">Quyết định</span></a><button type="button" data-outline="${esc(t.key)}">Khung BPTC</button><button type="button" class="card-more" data-more="${esc(t.key)}" aria-expanded="${isOpen}">${isOpen?'Thu gọn':'Chi tiết'}</button></div></div>
+    ${t.filterState==='OUT_OF_RANGE'?`<div class="drop-why">${esc(t.filterReason)}</div>`:''}<div class="ws-result-body"><div><h3>${url?`<a href="${esc(url)}" target="_blank" rel="noopener"><span>${markHtml(t.bidName,words)}</span></a>`:markHtml(t.bidName,words)}</h3>${t.projectName&&t.projectName!==t.bidName?`<p class="ws-project">Dự án: ${markHtml(t.projectName,words)}</p>`:''}<div class="ws-result-meta"><div class="ws-price">${icon('wallet',14)}<strong>${esc(formatMoney(t.price))}</strong></div><div>${icon('building',14)}<span>${esc(t.investorName||t.procuringEntityName||'Chưa rõ chủ đầu tư')}</span></div><div>${icon('pin',14)}<span>${esc(t.location||'Chưa rõ địa điểm')}</span></div></div></div><div class="ws-score ${score>=80?'cao':score>=65?'':score>=45?'kha':'thap'}" title="Điểm phù hợp theo cấu hình; không phải xác suất trúng thầu"><div class="score-number" style="--d:${score}">${score}</div><small>điểm phù hợp</small><div class="score-bar"><i style="width:${score}%"></i></div></div></div>
+    ${NEEDS.block(needOf(t))}<div class="ws-result-bottom"><div class="reason-chips">${NEEDS.chip(needOf(t))}${chips}</div><div class="result-links"><button type="button" data-watch="${esc(t.key)}" class="${t.watchlisted?'on':''}" aria-pressed="${Boolean(t.watchlisted)}">${icon('bookmark',14)}${t.watchlisted?'Đã lưu':'Theo dõi'}</button>${t.notifyNo&&url&&PLATFORM!=='safari'?`<button type="button" data-download="${esc(t.key)}">${icon('download',14)}E-HSMT</button>`:''}${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Xem e-GP ${icon('external',14)}</a>`:''}<a href="brief.html?key=${encodeURIComponent(t.key)}" data-brief aria-label="Hồ sơ quyết định"><span class="lbl-long">Hồ sơ quyết định</span><span class="lbl-short" aria-hidden="true">Quyết định</span></a><button type="button" data-outline="${esc(t.key)}">Khung BPTC</button><button type="button" class="card-more" data-more="${esc(t.key)}" aria-expanded="${isOpen}">${isOpen?'Thu gọn':'Chi tiết'}</button></div></div>
     <details class="explain"><summary data-check-summary="${esc(t.key)}">Hồ sơ dự thầu ${progress.done}/${progress.total}${progress.owner?` · ${esc(progress.owner)}`:''}${checklistSaving.has(t.key)?' · đang lưu…':''}</summary><div>${list.map(item=>`<label><input type="checkbox" data-check="${esc(t.key)}" data-item="${esc(item.id)}" data-cat="${esc(cat)}" ${progress.items[item.id]?'checked':''} ${STATE.settings?.readOnlyMode?'disabled':''}> ${esc(item.label)}</label>`).join('<br>')}</div></details>
     <details class="explain"><summary>Vì sao có điểm này? · ${esc(reason)}</summary><ul>${(t.reasons||[]).map(r=>`<li>${esc(r)}</li>`).join('')}<li>Mức đầy đủ trường: ${confidence.value}/100. Đây không phải độ chính xác được bảo đảm.</li>${miss.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><p>Hạn đã ghi nhận: ${esc(formatDate(t.closeDate))} · Giờ Việt Nam. ${esc(action.note)}</p></details><div class="fresh-stamp ${fresh.stale?'stale':''}">${esc(fresh.label)}${fresh.stale?' · Nên kiểm tra lại dữ liệu trên e-GP':''}</div>
     <p><a class="btn light" href="checklist.html?key=${encodeURIComponent(t.key)}">Mở checklist riêng của gói này</a></p>
@@ -295,14 +302,16 @@ function render(){
   $('m-open').textContent=summary.open;
   $('m-val').textContent=summary.totalValue===null?'Chưa rõ':moneyTile(summary.totalValue)||formatMoney(summary.totalValue);$('m-val').title=summary.totalValue===null?'':formatMoney(summary.totalValue);
   $('m-val-sub').textContent=summary.priced===summary.total?`Cộng giá của cả ${summary.total} gói`:`Cộng ${summary.priced}/${summary.total} gói có giá, không đoán giá thiếu`;
-  filtered=view.rows;
+  // Danh sách tạm (lượt trước, kho trên máy) đang nhường chỗ cho lượt mới: khoan mời đọc hồ sơ.
+  needRows=stale?[]:view.rows.map(needOf);filtered=stale?view.rows:view.rows.filter((t,i)=>NEEDS.keeps(needRows[i]));
   markMore();
   renderDrops(all,stale);
   $('result-count').textContent=filtered.length;
   const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));page=Math.min(page,pages);
   const offset=(page-1)*PAGE_SIZE, rows=filtered.slice(offset,offset+PAGE_SIZE);
   $('list-count').textContent=`${filtered.length?`${offset+1}–${offset+rows.length}`:'0'} / ${filtered.length} gói sau lọc · ${all.length} gói ${showingStore?'trong kho trên máy':showingOld?'trong lượt trước cùng tiêu chí':'trong lượt tìm'}`;
-  $('list').innerHTML=rows.map(card).join('')||'<div class="empty-state"><h3>Chưa có gói khớp bộ lọc</h3><p>Thử xóa từ khóa, giảm ngưỡng điểm hoặc chọn mọi trạng thái.</p></div>';
+  NEEDS.around($('list'),()=>{$('list').innerHTML=rows.map(card).join('')||'<div class="empty-state"><h3>Chưa có gói khớp bộ lọc</h3><p>Thử xóa từ khóa, giảm ngưỡng điểm hoặc chọn mọi trạng thái.</p></div>';});
+  if(running)$('needs-bar').hidden=true;else NEEDS.sync();
   show('pagination',pages>1);$('page-label').textContent=`Trang ${page} / ${pages}`;$('prev-page').disabled=page<=1;$('next-page').disabled=page>=pages;
   // Danh sách tạm (lượt trước / kho trên máy) không được xuất: Excel và lịch chỉ lấy dữ liệu của lượt đang xem.
   $('csv').disabled=stale||!filtered.length;$('calendar').disabled=stale||!filtered.some(t=>statusOf(t)==='OPEN');
@@ -361,7 +370,7 @@ function applyNaturalQuery(){
 $('nl-go').addEventListener('click',applyNaturalQuery);
 $('nl-input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyNaturalQuery();}});
 $('drop-strip').addEventListener('click',e=>{const to=e.target.closest('[data-drops]')?.dataset.drops;if(!to)return;$('criteria-state').value=to;page=1;render();$('results-title').scrollIntoView({block:'start',behavior:'instant'});});
-$('clear-view').addEventListener('click',()=>{$('result-q').value='';$('statusFilter').value='';$('minScoreFilter').value='0';$('sortBy').value='decision';$('only').checked=false;$('only-watch').checked=false;$('criteria-state').value='MATCH';$('result-province').value='';$('close-from').value='';$('close-to').value='';page=1;render();});
+$('clear-view').addEventListener('click',()=>{NEEDS.clearFilter();$('result-q').value='';$('statusFilter').value='';$('minScoreFilter').value='0';$('sortBy').value='decision';$('only').checked=false;$('only-watch').checked=false;$('criteria-state').value='MATCH';$('result-province').value='';$('close-from').value='';$('close-to').value='';page=1;render();});
 $('prev-page').addEventListener('click',()=>{page--;render();$('results-title').scrollIntoView({block:'start',behavior:'instant'});});
 $('next-page').addEventListener('click',()=>{page++;render();$('results-title').scrollIntoView({block:'start',behavior:'instant'});});
 $('list').addEventListener('change',e=>{if(!e.target.matches('[data-select]'))return;const key=e.target.dataset.select;if(e.target.checked){if(selected.size>=4){e.target.checked=false;notify('So sánh tối đa 4 gói. Bỏ chọn một gói để thêm gói khác.',true);return;}selected.add(key);}else selected.delete(key);e.target.closest('article').classList.toggle('selected',selected.has(key));renderSelection();});

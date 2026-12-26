@@ -56,6 +56,11 @@ function leftText(pack, now) {
 }
 const urgent = (pack, now) => pack.stage === 'OPEN' && pack.closeDate && Date.parse(pack.closeDate) - now < 3 * 86_400_000 && Date.parse(pack.closeDate) > now;
 
+/** Chương III đòi gì (4.31.0), khi gói này đã được đọc: một dòng yêu cầu, một dòng kết luận. */
+function asksLines(asks) {
+  if (!asks?.similar) return []; const money = asks.finance > 0 ? `. Tiền sẵn có hoặc vay được: ${moneyShort(asks.finance)}` : '';
+  return [`📄 Hợp đồng tương tự: ${esc(clip(asks.similar, 300))}${esc(money)}`, asks.title ? `<i>${esc(asks.title)}</i>` : ''];
+}
 /**
  * Thẻ của một gói. `index`: số thứ tự (0 thì không ghi) · `note`: dòng nói vì sao gói này được báo, đứng ngay dưới tên.
  */
@@ -69,6 +74,7 @@ export function packCard(pack, { now = Date.now(), index = 0, note = '' } = {}) 
     note ? `<b>${esc(note)}</b>` : '',
     `${esc(stateText(pack))}${left ? ` (${urgent(pack, now) ? '⏰ ' : ''}${esc(left)})` : ''}`,
     [cost, esc(where)].filter(Boolean).join(' · '),
+    ...asksLines(pack.asks),
     pack.investor ? esc(clip(pack.investor, 150)) : '',
     [pack.notifyNo, pack.planNo].filter(Boolean).map((code) => `<code>${esc(code)}</code>`).join('  ')
   ].filter(Boolean).join('\n');

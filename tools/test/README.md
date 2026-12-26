@@ -409,3 +409,37 @@ Bình); chuyên khoan phụt (Sao Biển); chỉ có gói liên danh (Mây Trắ
 Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("NĂNG LỰC NHÀ THẦU…"), lượt iPhone chạy với `winners=2`.
 
 Sửa cách chấm thì sửa cùng lúc ba nơi nói về nó: `scoreOf` và `CAPS` trong `lib/firms.js`, mục "Cách chấm" ở `howHtml` (`lib/firms-view.js`), trang "Cách chấm" của tệp Excel (`lib/runtime-export.js`).
+
+## 17. Hồ sơ mời thầu đòi gì (4.31.0)
+
+```bash
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log MOCK_CHAOS=autoload,goiy,firms=1,hsmt=250 node tools/test/mock-egp.mjs >> /tmp/mock.log 2>&1 &
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/ho-so-moi-thau.mjs "$PWD/GiaoSuCuiBap" /tmp/anh-ho-so
+```
+
+Trang chi tiết gói thầu và trang xem hồ sơ ở đây là **dựng lại theo ảnh người dùng gửi ngày 26/12/2026** (`mock-hsmt.mjs`): cách e-GP thật liệt kê và tải các chương chưa có bằng chứng. Vì vậy máy chủ thử dựng tám kiểu
+trang, phần mềm phải vượt qua hết; bài này chứng minh phần mềm làm đúng trên e-GP giả, không chứng minh được trên e-GP thật.
+
+| Kiểu (`/__mock/hsmt-kieu?no=…&kieu=…`) | Trang chi tiết | Trang xem hồ sơ |
+|---|---|---|
+| `bang` | danh sách chương là bảng, chỉ biểu tượng ở cột cuối bấm được | tải tệp PDF một lần |
+| `cho` | dòng chương là `<li>`, mở cửa sổ trống rồi mới gán địa chỉ | nhận JSON có tệp dạng base64 |
+| `xo` | chương là mục xổ, bên trong mới có "Năng lực và kinh nghiệm" | vẽ bằng bảng HTML |
+| `an` | liên kết tạo ra lúc bấm | gói tệp vào blob rồi đưa cho khung xem PDF |
+| `khuc` | như `bang` | tải tệp theo từng khúc (trả lời 206) |
+| `taicho` | bấm Chương III thì hiện ngay trong trang | không có |
+| `anh` | như `bang` | tệp là ảnh quét |
+| `thieu` | không có danh sách chương | vẫn có, cho ai biết đường dẫn |
+
+`hsmt=250`: mỗi trang hồ sơ trả lời chậm 250 ms. Trang nào cũng có nút bẫy (nộp hồ sơ, tải tất cả, đăng nhập); bấm vào là máy chủ ghi `NÚT NGUY HIỂM` và bài thử hỏng.
+
+| Thứ cần thử | Bài đơn vị | Mã |
+|---|---|---|
+| Đọc chữ và bảng trong PDF (in từ Chrome, từ Word, bảng không kẻ), tệp ảnh quét, tệp hỏng | `tests/chuong-3-431.test.mjs` | `lib/pdf-text.js` |
+| Bóc hợp đồng tương tự, nguồn lực tài chính, doanh thu, liên danh; so với công ty mình, từng câu kết luận | `tests/chuong-3-431.test.mjs` | `lib/chapter3.js`, `lib/needs-fit.js` |
+| Hàng chờ, đường tắt, ba đường dự phòng, nhường lượt tìm, trình duyệt bỏ qua lệnh mở trang, hai tệp chạy trong trang không gọi mạng, không bấm nút nguy hiểm | `tests/doc-ho-so-431.test.mjs` | `lib/hsmt-reader.js`, `lib/runtime-needs.js`, `hsmt-hook.js`, `hsmt-content.js` |
+| Khung trên thẻ, nút nhỏ ở trang Tìm gói, thanh trên đầu danh sách | `tests/doc-ho-so-431.test.mjs` | `lib/needs-view.js`, `lib/needs-panel.js` |
+
+Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("HỒ SƠ MỜI THẦU ĐÒI GÌ…"): tám kiểu trang trên Safari có và không có Navigation API, rồi bấm thật trên iPad và iPhone.
+
+Ba tệp PDF mẫu ở `tests/fixtures/chuong3-*.pdf` in từ Chrome và LibreOffice, số liệu bịa. Thêm kiểu trang mới của e-GP thật thì thêm một kiểu vào `mock-hsmt.mjs` trước, rồi mới sửa `hsmt-content.js`.

@@ -105,7 +105,7 @@ function reconciliationSheet({source=null,criteria=null,view=null,unit='bản gh
 }
 
 /** export operations execute here; Chrome/storage boundaries are injected for replay tests. */
-export function createExportRuntime({readDiscover=null,getState,readSearchState,downloadData,downloadXlsx,mobileHtml,getContractorProfile,priceRow,sanitizedTemplateState,stamp,numOrNull,chrome}) {
+export function createExportRuntime({withNeeds=async packs=>packs,readDiscover=null,getState,readSearchState,downloadData,downloadXlsx,mobileHtml,getContractorProfile,priceRow,sanitizedTemplateState,stamp,numOrNull,chrome}) {
 // Keep complete detail columns stable; add a compact reading sheet for wide operational exports.
 function exportWorkbook(filename,spec,saveAs=true){
   if(spec.scopeSource&&Array.isArray(spec.scopeSource.packages)){
@@ -721,7 +721,7 @@ async function exportDiscoverXlsx(view={}){
   const coverage=coverageText(job);
   const where=whereText(c),file=kind=>`GiaoSuCuiBap/${kind}-${safeFilename((c.words||'').slice(0,60)||'goi-y')}-${stamp()}.xlsx`;
   if(view.mode==='goi'){
-    const packs=shownPacks({job,data},view);
+    const packs=await withNeeds(shownPacks({job,data},view));
     if(!packs.length)throw new Error('Chưa có gói thầu nào để xuất.');
     return exportWorkbook(file('Tim-goi-thau'),packagesBook({packs,c,view,coverage,where,job}));
   }
@@ -780,6 +780,7 @@ function packagesBook({packs,c,view,coverage,where,job}){
   const place=pack=>[pack.location,pack.unknownPlace?'Chưa rõ tỉnh':pack.guessPlace?'Đúng tỉnh, theo tên chủ đầu tư':''].filter(Boolean).join(' · ');
   const rows=packs.map(pack=>({side:SIDE_LABEL[pack.side]||'Chưa rõ',stage:PACK_LABEL[pack.stage],packageName:pack.name,project:pack.project,packagePrice:numOrNull(pack.price),priceNote:priceNote(pack),closeDate:pack.closeDate||'',state:stateText(pack),
     winner:pack.winner,winningPrice:numOrNull(pack.winningPrice),cut:pack.cut,bidders:pack.bidders>0?pack.bidders:null,awardDate:pack.stage==='DONE'?pack.awardDate||'':'',investorName:pack.investor,location:place(pack),notifyNo:pack.notifyNo,planNo:pack.planNo?`${pack.planNo}${pack.planVersion?`-${pack.planVersion}`:''}`:'',
+    askSimilar:pack.asks?.similar||'',askValue:numOrNull(pack.asks?.value||null),askFinance:numOrNull(pack.asks?.finance||null),askRevenue:numOrNull(pack.asks?.revenue||null),askVerdict:pack.asks?.verdict||'',
     publicDate:pack.publicDate||'',decisionDate:pack.decisionDate||'',fit:fit(pack),source:pack.fromStore?'Kho trên máy':'e-GP',detailUrl:pack.url||(pack.planSource?buildKhlcntDetailUrl({id:pack.planSource,planNo:pack.planNo}):'')}));
   const insight=awardInsight(packs),count=side=>packs.filter(pack=>pack.side===side).length,facts=[];
   const fact=(label,value,note='',valueType='auto')=>facts.push({label,value,note,valueType});
@@ -793,7 +794,10 @@ function packagesBook({packs,c,view,coverage,where,job}){
   return {
     sheets:[{sheetName:'Danh sách gói thầu',columns:[
       {header:'Nhóm',key:'side',width:18},{header:'Tình trạng',key:'stage',width:20,emphasis:'bold'},{header:'Tên gói thầu',key:'packageName',width:50},{header:'Dự án, công trình',key:'project',width:46},
-      {header:'Giá gói thầu',key:'packagePrice',type:'money',width:20},{header:'Hạn nộp hồ sơ',key:'closeDate',type:'datetime',width:22},{header:'Nhà thầu trúng',key:'winner',width:38},{header:'Giá trúng thầu',key:'winningPrice',type:'money',width:20},
+      {header:'Giá gói thầu',key:'packagePrice',type:'money',width:20},{header:'Hạn nộp hồ sơ',key:'closeDate',type:'datetime',width:22},
+      // Chương III đòi gì (4.31.0): chỉ có cột khi trong danh sách có gói đã đọc.
+      ...(packs.some(pack=>pack.asks)?[{header:'Hợp đồng tương tự phải có',key:'askSimilar',type:'note',width:48},{header:'Giá trị hợp đồng tương tự',key:'askValue',type:'money',width:22},{header:'Nguồn lực tài chính phải có',key:'askFinance',type:'money',width:22},{header:'Doanh thu bình quân phải có',key:'askRevenue',type:'money',width:22},{header:'So với công ty mình',key:'askVerdict',type:'note',width:52}]:[]),
+      {header:'Nhà thầu trúng',key:'winner',width:38},{header:'Giá trúng thầu',key:'winningPrice',type:'money',width:20},
       {header:'Giảm giá',key:'cut',type:'percent',width:14},{header:'Số nhà thầu dự',key:'bidders',type:'number',width:13},{header:'Ngày có kết quả',key:'awardDate',type:'datetime',width:22},{header:'Chủ đầu tư',key:'investorName',width:40},{header:'Địa điểm',key:'location',width:34},
       {header:'Mã TBMT',key:'notifyNo',width:18},{header:'Mã KHLCNT',key:'planNo',width:20},{header:'Ngày đăng TBMT',key:'publicDate',type:'datetime',width:22},{header:'Ngày phê duyệt KHLCNT',key:'decisionDate',type:'datetime',width:22},{header:'Mức liên quan',key:'fit',width:32},
       {header:'Tóm tắt tình trạng',key:'state',type:'note',width:52},{header:'Ghi chú về giá',key:'priceNote',type:'note',width:36},{header:'Nguồn',key:'source',width:14},{header:'Link e-GP',key:'detailUrl',type:'url',urlLabel:'Mở e-GP',width:16}],rows},
@@ -801,6 +805,7 @@ function packagesBook({packs,c,view,coverage,where,job}){
     exportInfo:{scope:`${packs.length} gói thầu ${where}${view.side?`, chỉ nhóm ${SIDE_LABEL[view.side]}`:''}${view.stage?`, chỉ gói ${PACK_LABEL[view.stage]}`:''}.`,coverage,
       notes:['Mức giảm giá chỉ tính trên các gói trong tệp này, không phải của cả thị trường.',
         ...(c.results===false?['Lượt này chỉ hỏi gói chưa mở thầu: tệp không có các gói đã có kết quả.']:[]),
+        ...(packs.some(pack=>pack.asks)?['Yêu cầu Chương III do máy bóc từ hồ sơ mời thầu, chỉ có ở các gói đã đọc. Cấp công trình và ngày nghiệm thu của công ty mình phải tự đối chiếu trước khi quyết định dự thầu.']:[]),
         ...(packs.some(pack=>pack.stage==='KNOWN')?['Dòng “Chưa rõ đã mời chưa”: chưa thấy thông báo mời thầu trong lượt tìm, KHÔNG có nghĩa là gói chưa mời thầu.']:[]),
         ...(packs.some(pack=>pack.unknownPlace)?['Dòng “Chưa rõ tỉnh”: bản ghi kết quả của e-GP không ghi địa bàn và máy chưa gặp chủ đầu tư đó ở tỉnh nào. Mở e-GP để xác nhận.']:[]),
         ...(rows.some(row=>row.source==='Kho trên máy')?[FROM_STORE]:[])]}
@@ -839,5 +844,5 @@ const formatMoneyText=value=>`${Math.round(Number(value)||0).toLocaleString('vi-
 const firmsName=job=>`Nang-luc-nha-thau-${safeFilename((job.criteria?.words||'').slice(0,60)||'hang-muc')}-${stamp()}.xlsx`;
 function firmsFile(input){return {filename:firmsName(input.job),mime:XLSX_MIME,bytes:buildXlsx(firmsBook(input)),count:input.list.length};}
 const exportFirmsXlsx=input=>exportWorkbook(`GiaoSuCuiBap/${firmsName(input.job)}`,firmsBook(input));
-return {firmsFile,exportFirmsXlsx,packagesFile,shownDiscover,shownPacks,coverageText,exportCsv,exportMobileReport,exportBackup,backupObject,exportWinnersCsv,exportBidOpenCsv,exportProfileXlsx,exportInvestorXlsx,exportAreaXlsx,exportPlansCsv,exportDiscoverXlsx};
+return {withNeeds,firmsFile,exportFirmsXlsx,packagesFile,shownDiscover,shownPacks,coverageText,exportCsv,exportMobileReport,exportBackup,backupObject,exportWinnersCsv,exportBidOpenCsv,exportProfileXlsx,exportInvestorXlsx,exportAreaXlsx,exportPlansCsv,exportDiscoverXlsx};
 }

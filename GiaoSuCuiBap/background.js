@@ -73,6 +73,8 @@ import {normalizeKhlcntPlan,restoreLegacyKhlcntView,applyKhlcntPackageDetail,lis
 import {createDiscoverRuntime,rememberPlanNames} from './lib/runtime-discover.js';
 import { createFirmsRuntime, FIRM_ALARM } from './lib/runtime-firms.js';
 import { firmHandlers } from './lib/handlers/firms.js';
+import { createNeedsRuntime } from './lib/runtime-needs.js';
+import { needsHandlers } from './lib/handlers/needs.js';
 import {createFollowRuntime} from './lib/runtime-follow.js';
 import {wardCore} from './lib/province-names.js';
 import {normalizeCategory,categoryLabel,matchesTenderCategory,isUnknownCategory} from './lib/tender-categories.js';
@@ -3059,6 +3061,7 @@ async function cancelLookups(which,reason='Đã dừng theo yêu cầu.',expecte
  * nên để trạng thái RUNNING lại là nói dối người dùng.
  */
 chrome.tabs.onRemoved.addListener(async tabId=>{
+  if(needsRuntime.lostTab(tabId))return;                             // tab đang đọc hồ sơ mời thầu: bộ đọc tự lo
   bbmtWaiter?.waiters.get(tabId)?.resolve(null);
   const s=await readLookupState();
   if(s.activeRun?.tabId===tabId){
@@ -3446,14 +3449,17 @@ function sanitizeBackupImport(data){
 const CONTENT_MESSAGE_TYPES=new Set([
   'KHLCNT_DETAIL',
   'INGEST_CAPTURE','OBSERVED_TEMPLATE','SCAN_DONE','KQLCNT_RESULTS','KQLCNT_DONE',
-  'BBMT_BIDDERS','BBMT_PRICE_BASIS','BBMT_DOM_RESULT','EGP_ENDPOINT_SEEN','EGP_ATTACHMENTS','CONTENT_READY'
+  'BBMT_BIDDERS','BBMT_PRICE_BASIS','BBMT_DOM_RESULT','EGP_ENDPOINT_SEEN','EGP_ATTACHMENTS','CONTENT_READY',
+  'HSMT_HELLO','HSMT_STEP','HSMT_LINK','HSMT_FACTS','HSMT_DOC'
 ]);
 
 const CONTENT_MAX_CHARS={
   KHLCNT_DETAIL:2_000_000,
   INGEST_CAPTURE:4_000_000,OBSERVED_TEMPLATE:180_000,SCAN_DONE:8_000,
   KQLCNT_RESULTS:2_000_000,KQLCNT_DONE:8_000,BBMT_BIDDERS:1_000_000,BBMT_PRICE_BASIS:8_000,BBMT_DOM_RESULT:1_000_000,
-  EGP_ENDPOINT_SEEN:64_000,EGP_ATTACHMENTS:2_000_000,CONTENT_READY:4_000
+  EGP_ENDPOINT_SEEN:64_000,EGP_ATTACHMENTS:2_000_000,CONTENT_READY:4_000,
+  // 4.31.0 — tệp Chương III gửi dạng base64: 24 MB tệp thành 32 triệu ký tự.
+  HSMT_HELLO:4_000,HSMT_STEP:4_000,HSMT_LINK:8_000,HSMT_FACTS:64_000,HSMT_DOC:34_000_000
 };
 
 function runtimeSenderKind(sender){
@@ -3559,6 +3565,16 @@ function sanitizeContentPayload(type,input){
     truong:Array.isArray(p.truong)?p.truong.slice(0,40).map(x=>shortString(x,60)):[],
     trang:shortString(p.trang,200),luc:shortString(p.luc,40)};
   if(type==='EGP_ATTACHMENTS')return {url:isEgpUrl(p.url)?shortString(p.url,2000):'',payload:p.payload};
+  if(type.startsWith('HSMT_')){
+    const url=isEgpUrl(p.url)?shortString(p.url,2000):'';
+    if(type==='HSMT_HELLO')return {url,phase:p.phase==='con-can'?'con-can':'mo-trang'};
+    if(type==='HSMT_STEP')return {url,name:shortString(p.name,40).replace(/[^a-z0-9-]/g,''),detail:shortString(p.detail,400)};
+    if(type==='HSMT_LINK')return {url,link:shortString(p.link,2000)};
+    if(type==='HSMT_FACTS')return {url,facts:Object.fromEntries(Object.entries(assertObject(p.facts||{},'facts')).slice(0,60).map(([k,v])=>[shortString(k,90),shortString(v,400)]))};
+    const pdf=p.kind==='pdf';
+    return {url,no:shortString(p.no,40),kind:pdf?'pdf':'text',from:shortString(p.from,200),data:pdf&&/^[A-Za-z0-9+/]+=*$/.test(p.data)?p.data:'',text:pdf?'':shortString(p.text,900_000),
+      blocks:pdf?[]:assertObjectRows(p.blocks||[],3000,'blocks').filter(row=>Array.isArray(row.cells)).map(row=>({kind:'row',page:1,cells:row.cells.slice(0,40).map(cell=>({left:Number(cell?.left)||0,right:Number(cell?.right)||0,text:shortString(cell?.text,20_000)}))}))};
+  }
   if(type==='CONTENT_READY')return {url:isEgpUrl(p.url)?shortString(p.url,2000):'',
     phase:p.phase==='dom-ready'?'dom-ready':'document-start',
     pageError:['PORTLET_UNAVAILABLE','ACCESS_DENIED'].includes(p.pageError)?p.pageError:null};
@@ -3939,7 +3955,7 @@ const messageRegistry=createMessageRegistry()
   // 4.24.0 — trang chủ "Hôm nay": bản tóm tắt chỉ đọc từ dữ liệu đã có trên máy.
   .register('theo-doi',followRuntime.handlers)
   .register('tong-quan',overviewHandlers({getState:(...a)=>getState(...a)}));
-const exportRuntime=createExportRuntime({readDiscover:()=>discoverRuntime.current(),readSearchState:(...args)=>searchStateRuntime.read(...args),getState:(...args)=>getState(...args),downloadData:(...args)=>downloadData(...args),downloadXlsx:(...args)=>downloadXlsx(...args),mobileHtml:(...args)=>mobileHtml(...args),getContractorProfile:(...args)=>getContractorProfile(...args),priceRow:(...args)=>priceRow(...args),sanitizedTemplateState:(...args)=>sanitizedTemplateState(...args),stamp,numOrNull,chrome});
+const exportRuntime=createExportRuntime({withNeeds:packs=>needsRuntime.mark(packs),readDiscover:()=>discoverRuntime.current(),readSearchState:(...args)=>searchStateRuntime.read(...args),getState:(...args)=>getState(...args),downloadData:(...args)=>downloadData(...args),downloadXlsx:(...args)=>downloadXlsx(...args),mobileHtml:(...args)=>mobileHtml(...args),getContractorProfile:(...args)=>getContractorProfile(...args),priceRow:(...args)=>priceRow(...args),sanitizedTemplateState:(...args)=>sanitizedTemplateState(...args),stamp,numOrNull,chrome});
 
 /* NHẮN CHO BOT ĐỂ TÌM (4.29.0). Mặc định tắt; bật ở Cấu hình › Telegram. Xem lib/runtime-bot.js. */
 const readSettings=async()=>(await readSafetyState()).settings;
@@ -3952,6 +3968,20 @@ const botRuntime=createBotRuntime({local:chrome.storage.local,readSettings,teleg
   assess:(...a)=>firmsRuntime.assess(...a),firmsExcel:input=>exportRuntime.firmsFile(input),
   machine:sameThread()?'iPad/iPhone':'Máy tính'});
 const patchSettings=patch=>withLock(async()=>{const {settings}=await readSafetyState();await save({[KEYS.settings]:{...settings,...patch}});});
+/* HỒ SƠ MỜI THẦU ĐÒI GÌ (4.31.0): mở Chương III của gói ở một tab nền, bóc yêu cầu hợp đồng tương tự, tài chính. Chỉ chạy khi người dùng bấm; đang có lượt tra nào thì chờ xong. */
+const needsRuntime=createNeedsRuntime({store:appStorage,withLock,tabs:chrome.tabs,session:sameThread()?null:chrome.storage.session,readSettings,shared:sameThread,version:chrome.runtime.getManifest().version,
+  readBook:()=>firmsRuntime.read(),readContracts:async()=>safeContracts((await appStorage.get({[KEYS.pastContracts]:[]}))[KEYS.pastContracts]),
+  ready:async (stopped,waiting)=>{
+    for(const until=Date.now()+10*60_000;;await new Promise(done=>setTimeout(done,700))){
+      await waitForQuiet({rest:true,maxMs:15_000,stop:stopped});
+      if(stopped())return false;
+      const busy=activeListJob(await readQueryControlState(chrome.storage.local))||queryRuntime.isBusy()||planDetailReader.isRunning()||liveCanaryRuntime.isRunning()||bbmtWaiter;
+      if(!busy||Date.now()>until)return !stopped();
+      waiting();
+    }
+  }});
+messageRegistry.register('ho-so-moi-thau',needsHandlers(needsRuntime));
+void needsRuntime.sweep().catch(()=>{});
 messageRegistry.register('nha-thau',firmHandlers({firms:firmsRuntime,shown:shownPackages,readSettings,saveSettings:patchSettings,telegram:telegramRuntime,exporter:exportRuntime}));
 messageRegistry.register('telegram',telegramHandlers({readSettings,readHunts:async()=>(await readHealthState()).hunts,telegram:telegramRuntime,bot:botRuntime,exporter:exportRuntime,
   hunts:{save:saveHunt,remove:async id=>(await messageRegistry.dispatch({type:'DELETE_HUNT',payload:{id}})).response,prime:(...a)=>huntRuntime.prime(...a)},
@@ -4075,6 +4105,14 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
     }else if(CONTENT_MESSAGE_TYPES.has(type)){
       sendResponse({ok:false,message:'Message dữ liệu chỉ được nhận từ content script e-GP.'});return;
     }
+    // 4.31.0 — đọc hồ sơ mời thầu: trang nào, tab nào, đã đủ chưa do bộ đọc quyết định. Tin khác của tab nó mở thì bỏ, trừ câu trả lời e-GP có chữ của hồ sơ.
+    if(source==='content')await needsRuntime.settled();                                             // tab đọc hồ sơ đang được tạo: biết số tab rồi mới phân loại tin
+    if(source==='content'&&(type.startsWith('HSMT_')||needsRuntime.ownsTab(sender.tab?.id))){
+      if((await readSafetyState()).settings.readOnlyMode){sendResponse({ok:false,message:'Đang khóa chỉnh sửa và tự động hóa.'});return;}
+      if(type==='EGP_ATTACHMENTS')void ingestAttachments(message.payload).catch(()=>{});          // danh sách tệp đính kèm của gói: có sẵn thì giữ luôn
+      if(type.startsWith('HSMT_')||type==='EGP_ATTACHMENTS'){sendResponse(await needsRuntime.fromPage(type,message.payload,sender));return;}
+      sendResponse({ok:true,ignored:true});return;
+    }
     // Native bootstrap can emit its default search before the private plan is
     // bound to the reused tab. Keep those incidental records out of the vault.
     if(source==='content'&&liveCanaryRuntime.isRunning()&&['INGEST_CAPTURE','OBSERVED_TEMPLATE'].includes(type)){sendResponse({ok:true,ignored:true});return;}
@@ -4083,9 +4121,9 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
     if(source==='content'&&queryRuntime.isProbeTab(sender.tab?.id)&&!['KQLCNT_RESULTS','KQLCNT_DONE','CONTENT_READY'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&!queryRuntime.isProbeTab(sender.tab?.id)&&!(bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id))&&schemaIsRed(await readSafetyState())){sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
     if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_PAIR','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FIRMS_TO_TELEGRAM','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW']);
+    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_PAIR','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FIRMS_TO_TELEGRAM','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW','READ_NEEDS','PASTE_NEEDS','NEEDS_FILE']);
     const mutating=/^(SAVE_|DELETE_|CLEAR_|SET_|IMPORT_)/.test(type)||WRITE_TYPES.has(type)||CONTENT_MESSAGE_TYPES.has(type)||type==='UPDATE_SETTINGS'||type==='APPLY_WAREHOUSE_CLEANUP'||type==='PREVIEW_WAREHOUSE_CLEANUP';
-    if(mutating&&USER_RUN_TYPES.has(type)&&source!=='content'&&!(await readSafetyState()).settings.readOnlyMode)await pausePlanDetails();
+    if(mutating&&USER_RUN_TYPES.has(type)&&source!=='content'&&!(await readSafetyState()).settings.readOnlyMode){needsRuntime.giveWay();await pausePlanDetails();}
     if(mutating&&(await readSafetyState()).settings.readOnlyMode){
       const unlock=type==='UPDATE_SETTINGS'&&senderIsOptions(sender)&&message.payload?.readOnlyMode===false;
       if(!unlock){sendResponse({ok:false,message:'Đang khóa chỉnh sửa và tự động hóa. Mở Cấu hình để tắt chế độ chỉ xem.'});return;}
@@ -4346,11 +4384,11 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
         });break;
       }
       case 'DELETE_TENDER': {const s=await getState();await save({[KEYS.tenders]:s.tenders.filter(t=>t.key!==message.payload.key)});sendResponse({ok:true});break;}
-      case 'CLEAR_DATA': await directoryRuntime.clear();await firmsRuntime.clear();await save({[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.discover]:null,discoverData:null,discoverKept:null,telegramBotSessions:[],planNames:{}});sendResponse({ok:true});break;
+      case 'CLEAR_DATA': await directoryRuntime.clear();await firmsRuntime.clear();await needsRuntime.clear();await save({[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.discover]:null,discoverData:null,discoverKept:null,telegramBotSessions:[],planNames:{}});sendResponse({ok:true});break;
       case 'FACTORY_RESET': {
         obsQueue=[];notifUrls.clear();
         await botRuntime.halt();await chrome.alarms.clearAll();
-        await appStorage.clear();followRuntime.forget();firmsRuntime.forget();
+        needsRuntime.forget();await appStorage.clear();followRuntime.forget();firmsRuntime.forget();
         await appStorage.set({[KEYS.settings]:{...DEFAULT_SETTINGS}});
         sendResponse({ok:true});
         break;

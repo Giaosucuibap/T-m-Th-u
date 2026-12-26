@@ -16,7 +16,7 @@
  *  này vào trang muasamcong đang mở; từ đó toàn bộ tiện ích chạy ngay trong tab đó:
  *    - background.js chạy trong một khung ẩn với `chrome.*` mô phỏng;
  *    - 23 trang giao diện chạy trong khung nhìn thấy;
- *    - page-hook.js + content.js (KHÔNG sửa một ký tự) tiêm vào trang e-GP thật.
+ *    - page-hook.js + content.js, hsmt-hook.js + hsmt-content.js (KHÔNG sửa một ký tự) tiêm vào trang e-GP thật.
  *
  *  Những gì bộ dựng làm với mã nguồn:
  *    1. Mô-đun ES: đổi `import … from './x.js'` thành tên trần `gscb/x.js`, để import
@@ -26,7 +26,7 @@
  *       không được rời khỏi tab e-GP.
  *    3. Ảnh chèn bằng innerHTML (`src="icons/…"`): đổi sang `gscb-asset:` để trình
  *       duyệt KHÔNG gửi yêu cầu lạc sang máy chủ e-GP; lớp mô phỏng đổi tiếp sang blob.
- *  content.js và page-hook.js được đóng gói đúng từng ký tự.
+ *  Bốn tệp chạy trong trang e-GP được đóng gói đúng từng ký tự.
  *
  *  Ký tự xuống dòng: mọi tệp văn bản được đưa về LF trước khi gói. Kho có 23 tệp của tác
  *  giả lưu kiểu Windows (CRLF), và máy Windows khi lấy mã về còn đổi cả phần còn lại sang
@@ -58,7 +58,7 @@ const RELEASE = args.includes('--phat-hanh');
 
 const TEXT = new Set(['.js', '.html', '.css', '.json', '.svg']);
 const BINARY = new Set(['.png', '.woff2', '.jpg', '.jpeg', '.gif', '.ico']);
-const VERBATIM = new Set(['content.js', 'page-hook.js']);
+const VERBATIM = new Set(['content.js', 'page-hook.js', 'hsmt-content.js', 'hsmt-hook.js']);
 /* Không đưa vào gói: tài liệu, bản bookmarklet cũ của tác giả (đã được bản này thay). */
 const SKIP = (rel) => rel.endsWith('.md') || rel.endsWith('.txt') || rel.startsWith('mobile/');
 
