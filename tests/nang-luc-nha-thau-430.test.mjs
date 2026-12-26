@@ -139,7 +139,7 @@ test('bảng so sánh: đánh dấu ô tốt nhất, bằng nhau hết thì khô
   const a = [row('Hồ chứa Đạ Sọ', 9, 15), row('Đập Đạ Tro', 18, 20)], b = [row('Hồ chứa Đạ Kho', 4, 3, { codes: [B], who: 'Công ty B' }), row('Hồ chứa Ka Nan', 90, 20, { codes: [B, C], members: ['Công ty B', 'Công ty C'], joint: true })];
   const r = assess({ packs: [...a, ...b].map((x) => pack(x)) }), rows = Object.fromEntries(f.compareRows(r.firms.filter((firm) => firm.code !== C), r).map((line) => [line.label, line]));
   assert.deepEqual(rows['Tự làm lớn nhất'], { label: 'Tự làm lớn nhất', cells: ['18 tỷ', '4 tỷ'], best: [0] }); assert.deepEqual(rows['Liên danh lớn nhất'], { label: 'Liên danh lớn nhất', cells: ['Không có', '90 tỷ (cả liên danh)'], best: [] });
-  assert.deepEqual(rows['Gói cùng hạng mục'].best, []); assert.deepEqual(rows['Hợp đồng tương tự từ 7,5 tỷ'].cells, ['Đủ về giá trị', 'Cần xem thêm']); assert.equal(rows['Trúng 18 tháng qua'].cells[0], 'Chưa đọc hồ sơ', 'chưa đọc thì không nói là không có việc');
+  assert.deepEqual(rows['Gói cùng hạng mục'], { label: 'Gói cùng hạng mục', cells: ['2 gói, đều tự làm', '2 gói: 1 tự làm, 1 liên danh'], best: [] }); assert.deepEqual(rows['Hợp đồng tương tự từ 7,5 tỷ'].cells, ['Đủ về giá trị', 'Cần xem thêm']); assert.equal(rows['Trúng 18 tháng qua'].cells[0], 'Chưa đọc hồ sơ', 'chưa đọc thì không nói là không có việc');
 });
 
 test('cỡ gói để chấm khi chưa ghi: giá ở giữa của các gói tìm thấy, làm tròn; không có giá thì 0', () => {

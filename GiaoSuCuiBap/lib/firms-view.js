@@ -52,9 +52,9 @@ export function readHtml(all, { busy = null, report = null, searching = false } 
   if (searching) return '<div class="fm-read"><p class="grow">Đang tìm, danh sách nhà thầu còn thay đổi.</p></div>';
   if (!all.firms.length) return '';
   const missed = report?.left?.filter((code) => all.toRead.includes(code)).length || 0;
-  if (!left) return `<div class="fm-read" data-state="done">${icon('check', 20)}<p class="grow"><b>Đã đọc hồ sơ trúng thầu của cả ${vn(all.firms.length)} nhà thầu</b>, tính trên mọi gói xây lắp họ đã trúng trong năm năm.</p><button type="button" class="btn light sm" data-read-again>Đọc lại</button></div>`;
+  if (!left) return `<div class="fm-read" data-state="done">${icon('check', 20)}<p class="grow"><b>Đã đọc hồ sơ trúng thầu của cả ${vn(all.firms.length)} nhà thầu</b>, tính trên mọi gói xây lắp họ đã trúng trong 5 năm.</p><button type="button" class="btn light sm" data-read-again>Đọc lại</button></div>`;
   const head = missed ? `Lượt đọc vừa rồi còn ${vn(missed)} nhà thầu chưa xong.` : all.read ? `Đã đọc hồ sơ ${vn(all.read)} nhà thầu, ${vn(left)} nhà thầu còn tạm tính.` : `Điểm bên dưới mới tạm tính trên ${vn(used)} gói vừa tìm thấy.`;
-  return `<div class="fm-read" data-state="ask">${icon('info', 20)}<p class="grow"><b>${head}</b> Bấm đọc để lấy mọi gói xây lắp họ đã trúng trong năm năm, kể cả gói liên danh và gói ngoài lượt tìm này.</p><button type="button" class="btn" data-read>Đọc đủ hồ sơ ${vn(now)} nhà thầu</button></div>`;
+  return `<div class="fm-read" data-state="ask">${icon('info', 20)}<p class="grow"><b>${head}</b> Bấm đọc để lấy mọi gói xây lắp họ đã trúng trong 5 năm, kể cả gói liên danh và gói ngoài lượt tìm này.</p><button type="button" class="btn" data-read>Đọc đủ hồ sơ ${vn(now)} nhà thầu</button></div>`;
 }
 
 /* ------------------------------------------------------------------ công ty mình --- */

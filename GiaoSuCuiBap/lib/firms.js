@@ -397,7 +397,7 @@ export function compareRows(firms, { need = 0, trades = [], placed = false } = {
   const money = (value) => (Number(value) > 0 ? moneyShort(value) : 'Không có');
   line('Điểm năng lực', (firm) => firm.score, (firm) => `${firm.score} · ${firm.grade.label}`);
   if (need) line(`Hợp đồng tương tự từ ${moneyShort(need)}`, (firm) => FIT_RANK[firm.fit?.state], (firm) => FIT_LABEL[firm.fit?.state] || '');
-  line('Gói cùng hạng mục', (firm) => firm.count, (firm) => (firm.count ? `${firm.count} gói: ${firm.solo} tự làm, ${firm.joint} liên danh` : 'Chưa có'));
+  line('Gói cùng hạng mục', (firm) => firm.count, (firm) => (!firm.count ? 'Chưa có' : !firm.joint ? `${firm.count} gói, đều tự làm` : !firm.solo ? `${firm.count} gói, đều liên danh` : `${firm.count} gói: ${firm.solo} tự làm, ${firm.joint} liên danh`));
   for (const phrase of trades.length > 1 ? trades : []) line(`Riêng “${phrase}”`, (firm) => firm.trades.find((one) => one.phrase === phrase)?.count || 0, (firm, value) => (value ? `${value} gói` : 'Chưa có'));
   line('Tự làm lớn nhất', (firm) => Number(firm.bestSolo?.value) || 0, (firm) => money(firm.bestSolo?.value));
   line('Liên danh lớn nhất', () => NaN, (firm) => (firm.bestJoint ? `${money(firm.bestJoint.value)} (cả liên danh)` : 'Không có'), '');
