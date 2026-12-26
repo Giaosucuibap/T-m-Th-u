@@ -1,0 +1,91 @@
+# ============================================================================
+#  APP iOS — ĐƯA LÊN TESTFLIGHT (chạy tay: Actions › "App iOS — TestFlight" › Run workflow)
+#
+#  CHƯA CHẠY LẦN NÀO. Cần tài khoản Apple Developer (99 USD/năm) và bốn bí mật của kho (Settings › Secrets and
+#  variables › Actions) — chủ kho tự nhập, không ai khác thấy được giá trị:
+#    APPLE_TEAM_ID   mã nhóm 10 ký tự (developer.apple.com › Membership)
+#    ASC_KEY_ID      mã của khoá API App Store Connect (Users and Access › Integrations › App Store Connect API)
+#    ASC_ISSUER_ID   Issuer ID ở cùng trang
+#    ASC_KEY_P8      nội dung tệp AuthKey_XXXX.p8 tải về khi tạo khoá (vai trò App Manager trở lên)
+#  và một biến (Variables) tuỳ chọn IOS_BUNDLE_ID nếu muốn mã gói khác vn.giaosucuibap.app.
+#  Trước lần chạy đầu phải tạo app trên App Store Connect với đúng mã gói đó. Hướng dẫn từng bước: ios-app/README.md.
+#
+#  Lượt này dựng bản Release kèm BẢN ỔN ĐỊNH của cuibap.js (safari/dist), ký bằng chứng chỉ do Apple cấp tự động
+#  qua khoá API, rồi tải lên App Store Connect; sau khi Apple xử lý xong (vài phút tới vài giờ) bản dựng hiện ở TestFlight.
+# ============================================================================
+name: App iOS — TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    name: Dựng bản Release và tải lên TestFlight
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'vn.giaosucuibap.app' }}
+    steps:
+      - name: Kiểm đủ bốn bí mật trước khi làm gì khác
+        run: |
+          thieu=""
+          for ten in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!ten}" ]; then thieu="$thieu $ten"; fi
+          done
+          if [ -n "$thieu" ]; then
+            echo "::error::Chưa có bí mật:$thieu. Xem phần đầu tệp .github/workflows/app-ios-testflight.yml và ios-app/README.md."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Cài XcodeGen
+        run: brew install xcodegen
+      - name: Tệp kèm theo app — BẢN ỔN ĐỊNH trong kho (safari/dist)
+        id: kem
+        run: node ios-app/scripts/chuan-bi.mjs
+      - name: Khoá API App Store Connect (chỉ nằm trên máy dựng trong lượt này)
+        run: |
+          mkdir -p "$RUNNER_TEMP/khoa"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/khoa/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$RUNNER_TEMP/khoa/AuthKey_${ASC_KEY_ID}.p8"
+      - name: Sinh dự án Xcode
+        working-directory: ios-app
+        run: xcodegen generate
+      - name: Dựng bản lưu trữ (Release), Apple tự cấp chứng chỉ và hồ sơ ký qua khoá API
+        working-directory: ios-app
+        run: |
+          xcodebuild -project CuiBap.xcodeproj -scheme CuiBap -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/CuiBap.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" PRODUCT_BUNDLE_IDENTIFIER="$IOS_BUNDLE_ID" \
+            MARKETING_VERSION="${{ steps.kem.outputs.version }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/khoa/AuthKey_${ASC_KEY_ID}.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            archive
+      - name: Tải lên App Store Connect (TestFlight)
+        run: |
+          cat > "$RUNNER_TEMP/xuat.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/CuiBap.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/xuat.plist" \
+            -exportPath "$RUNNER_TEMP/xuat" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/khoa/AuthKey_${ASC_KEY_ID}.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Xoá khoá khỏi máy dựng
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/khoa"

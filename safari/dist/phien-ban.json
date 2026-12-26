@@ -1,0 +1,22 @@
+{
+  "version": "4.29.0",
+  "build": "c242a51b155d",
+  "bytes": 5280172,
+  "sha256": "c19df67cc5ac81846b3d6942a27a293f4ac1e4f2bc5cc2f0bd20509872bcbf89",
+  "ghiChu": [
+    "Tìm xong chạm Gửi Telegram: danh sách gói đang hiện vào điện thoại, nhiều gói thì kèm tệp Excel.",
+    "Nối Telegram ở Cấu hình. Nối ở máy tính trước thì sang iPad chỉ việc dán một dòng mã bot gửi.",
+    "Tự tìm mỗi ngày: chọn giờ ngay dưới kết quả, chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả.",
+    "Gói đang theo dõi có thể tự kiểm tra mỗi ngày và nhắn khi có tin.",
+    "Bật \"Nhận câu hỏi từ Telegram\": nhắn cho bot \"hồ chứa Lâm Đồng\" là được trả lời.",
+    "Trên iPad, việc tự chạy chỉ diễn ra khi Cùi Bắp đang mở và màn hình đang sáng.",
+    "Mạng chặn Telegram thì tin được giữ lại, và có nút Chia sẻ danh sách để anh tự gửi bằng ứng dụng Telegram hay Zalo.",
+    "Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản."
+  ],
+  "nap": "2.0.0",
+  "tep": {
+    "dau-trang-2.txt": "5fd2054823dfd6b4fb072191a4b7edcc6a210f176d09411d34b16a3ba2590c7d",
+    "cuibap.user.js": "26798c4c6a895b9c537b80568865a853e914e2a319114a0078ab3cdc66f843f3",
+    "cuibap.meta.js": "82b144d8be2a96f080d9ed1a620d35ee44e3224eb1514a211c030586f69f58fd"
+  }
+}

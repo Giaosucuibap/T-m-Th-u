@@ -1,1 +1,47 @@
-# T-m-Th-u
+# Giáo Sư Cùi Bắp 4.29.0
+
+**Bản 4.29.0 (26/12/2026)** nối việc tìm gói thầu với Telegram: tìm xong chạm **Gửi Telegram**; đặt giờ một lần thì mỗi ngày tự tìm và chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả; gói đang theo dõi có tin thì nhắn; nhắn cho bot "hồ chứa Lâm Đồng" là được trả lời. Mạng chặn Telegram thì nói rõ và giữ tin gửi lại. Đọc `HUONG-DAN-4.29.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+
+### 4.28.0
+
+Bản 4.28.0 cho trang **Tìm theo từ gợi ý** ra thẳng gói thầu: sắp mời, đang mời, chờ kết quả, đã có kết quả kèm đơn vị trúng và giá trúng. Nhớ thiếu chữ, sai dấu, quên bật bộ gõ vẫn tìm được; có gợi ý khi gõ, theo dõi từng gói, mặt bằng giá trúng, gói tương tự, gửi qua Zalo. Đọc `HUONG-DAN-4.28.0.md`.
+
+### 4.27.0
+
+Bản 4.27.0 làm lại toàn bộ màu sắc và cách trình bày: mỗi trang một gam lấy từ cảnh hồ đập, băng màu đầu trang, ô số liệu nhiều màu. Trên iPad có bản mới thì chạm dấu trang là được hỏi ngay, bấm Cập nhật là đổi tại chỗ. Ở ô Từ khoá, dấu phẩy nghĩa là "hoặc": `hồ chứa, kè` tìm cả hai. Đọc `HUONG-DAN-4.27.0.md`.
+
+### 4.26.0
+
+Bản 4.26.0 thêm trang **Tìm theo từ gợi ý**: gõ vài chữ và một tỉnh, ra từng dự án kèm kế hoạch lựa chọn nhà thầu và các gói thầu của nó. Từ khoá so cả tên dự án, đúng dấu; kế hoạch có giá ngay từ danh sách; điểm phù hợp chấm theo nghề thủy lợi. Đọc `HUONG-DAN-4.26.0.md`.
+
+### 4.21.0
+
+Bản 4.21.0 biến Link điện thoại thành **app "Cùi Bắp" trên iPhone và iPad**: biểu tượng trên màn hình chính, mở toàn màn hình, iPad có bố cục 2 cột. App dùng **địa chỉ cố định** (Cloudflare Worker miễn phí trên tài khoản của chủ phần mềm, thư mục `relay/`), nên mỗi máy chỉ quét mã một lần; máy tính công ty khởi động lại thì app tự tìm lại máy tính. Mất mạng vẫn mở app xem kết quả và gói theo dõi đã lưu. Sửa hai lỗi thấy trên iPhone thật: "0 đ – 0 đ" khi không nhập giá và địa điểm lặp. Đọc `HUONG-DAN-4.21.0.md` trước khi cập nhật.
+
+**Mới (10/11/2026) — chạy thẳng trên Safari của iPad / iPhone, không cần máy tính.** Một dấu trang nạp toàn bộ tiện ích vào tab muasamcong: đủ mọi màn hình, dữ liệu vẫn do chính trang e-GP trả về. Tiện ích trên Chrome không đổi. Bản này **chưa được chạy trên iPad thật và trang muasamcong thật** — đọc `HUONG-DAN-SAFARI-IPAD.md` (cài 3 phút, kiểm 2 phút) và `BAO-CAO-THAM-DINH-SAFARI.md`. Mã nguồn: `safari/`.
+
+## Ghi chú các bản trước
+
+### 4.20.0
+
+Bản 4.20.0 thêm **Link điện thoại**: iPhone tra gói thầu bằng Safari, không cài gì; máy tính công ty (Chrome + tiện ích) làm máy tra e-GP và trả kết quả về điện thoại qua đường hầm https của Cloudflare. Cài một lần trên máy tính bằng `native-agent/BAT-LINK-DIEN-THOAI.bat`, bật ở **Hệ thống › Link điện thoại**, quét mã QR bằng Camera iPhone; link mới có thể tự gửi qua Telegram. Đọc `HUONG-DAN-4.20.0.md` trước khi cập nhật; giao thức kỹ thuật ở `native-agent/DIEN-THOAI-GIAO-THUC.md`.
+
+### 4.19.0
+
+Bản 4.19.0 khắc phục các điểm yếu trong báo cáo thẩm định 4.18.0: **trạm săn** (chạy bù lượt lỡ giờ, Chrome chạy nền tuỳ chọn, Task Scheduler đánh thức máy), **kiểm chứng toàn trình trên e-GP thật** một chạm ở trang Chẩn đoán, **kho lịch sử** biên bản mở thầu nạp dần, cảnh báo khi bộ săn hỏng, gói cài có lại cầu nối E-HSMT dựng và kiểm thử trên Windows CI, và bước đầu tách `background.js`. Đọc `HUONG-DAN-4.19.0.md` trước khi cập nhật; đánh giá chi tiết ở `BAO-CAO-THAM-DINH-4.19.0.md`.
+
+### 4.16.0
+
+Sửa lọc ngày phê duyệt KHLCNT tại máy chủ theo trường chỉ mục thực tế đã kiểm chứng, xếp ngày phê duyệt mới nhất trước và đọc bảng chi tiết để gắn đúng tên–lĩnh vực–giá từng gói. Bản lưu cũ không được dùng giá từ mảng tổng hợp chưa đối chiếu. Tiến độ không đọc cả kho; khoảng thời gian được cố định đến lúc xuất Excel. Giới hạn ACK, chống gửi trùng, Dừng và phục hồi sau khi worker khởi động lại được kiểm thử. Đọc `HUONG-DAN-4.16.0.md` ở thư mục gốc trước khi cập nhật; hướng dẫn này bổ sung cách thay thư mục và giới hạn thử lại.
+
+Danh mục tổ chức và gợi ý tên/mã từ bản 4.15.0 được giữ lại. Có 788 tên ở 34 tỉnh/thành (rà ngày 22/12/2026, bản 4.25.5): 677 Ban hiện hành, gồm 31 Ban QLDA Lâm Đồng, 491 Ban cấp xã, phường, đặc khu ở 27 tỉnh/thành và 3 Ban Thủy lợi (1, 7, 10) của Bộ Nông nghiệp và Môi trường, mỗi Ban hiện ở mọi tỉnh mình phụ trách; và 111 tên cũ của Ban đã tổ chức lại (giữ để tìm hồ sơ đăng dưới tên cũ, ghi rõ "Tên cũ" và Ban nào thay). 57 mã e-GP đã đối chiếu trực tiếp; chưa có mã thì tìm theo tên. 456 Ban hiện hành chỉ có tin báo chí làm nguồn và được ghi rõ "Theo Báo Đấu thầu" hoặc "Theo báo chí". Cập nhật danh mục bằng `node tools/danh-muc/cap-nhat-danh-muc.mjs <tệp rà soát>`; đợt rà gần nhất nằm ở `tools/danh-muc/ra-soat-2026-12.json`. Danh mục chưa phải kiểm kê toàn bộ mọi Ban đang hoạt động. Nạp thư mục `GiaoSuCuiBap` tại `chrome://extensions`. Đọc `HUONG-DAN-4.16.0.md` trước khi cập nhật. Kho và lịch sử tiếp tục dùng IndexedDB; nên xuất sao lưu trước khi cập nhật. Cầu nối E-HSMT trong `native-agent` giữ nguyên thành phần 4.11.0.
+
+Ví dụ: nhập `Đức Trọng; Đơn Dương; Phan Thiết` vào Chủ đầu tư và chọn `Tỉnh Lâm Đồng`. Tên trong danh sách kết hợp theo HOẶC; tỉnh và tiêu chí khác kết hợp theo VÀ. Mỗi mục được tra riêng, gộp theo mã và phiên bản để tránh đếm trùng. Tối đa 20 mục, 500 ký tự; dấu phẩy được giữ trong tên tổ chức.
+
+Áp dụng tại tìm TBMT, KHLCNT, mở thầu, nhà thầu trúng thầu, phân tích địa bàn, hồ sơ chủ đầu tư, đối thủ, bộ săn và bộ lọc chủ đầu tư trong phân tích quan hệ. Phân tích quan hệ dùng kho quan sát đã có. Tra nhà thầu trúng thầu có thể để trống tên/MST để xem các nhà thầu trúng trong nhóm chủ đầu tư đã chọn. Tỉnh của kết quả thiếu địa bàn được đối chiếu qua cùng mã và phiên bản TBMT; chưa chứng minh được thì hiện riêng, không tính vào bảng khớp. Excel giữ tiêu chí ở Đối soát và tách Chưa đủ dữ liệu ở ba báo cáo kết quả trúng thầu/địa bàn/hồ sơ chủ đầu tư.
+
+Giữ kho phân trang, so sánh lượt tìm, sửa lỗi đọc biên bản và 25 mã canary lúc 02:00 thứ Hai giờ Việt Nam. Quyền và mã tiện ích không đổi. Các báo cáo kèm theo phân biệt dữ liệu mô phỏng, Chrome thực và e-GP trực tiếp. Người bảo trì dùng Node.js hỗ trợ `node:test`: chạy `npm test`; kiểm tra múi giờ bằng `npm run test:tz`.
+
+Với người bảo trì mã nguồn: `npm run build` chạy kiểm thử rồi kiểm tra bằng chứng e-GP trực tiếp trong `evidence`. Cổng kiểm tra sẽ chặn bản dựng khi canary Đỏ/Chưa xác định, thiếu trường, tỉnh 703 không khớp Lâm Đồng, mã nguồn thay đổi hoặc bằng chứng đã quá 24 giờ. Không đổi trạng thái trong file để bỏ qua; phải thu lại bằng chứng trên bản mã mới. Kiểm thử tải hồ sơ dùng máy chủ mẫu trong tiến trình thử, không gọi phần mềm e-GP cá nhân.
+
+Chọn Ban QLDA trong bộ chọn xã/phường/ban sẽ chuyển đơn vị vào Chủ đầu tư, không coi mã tổ chức là mã xã. Gợi ý dùng chỉ mục riêng; không đọc toàn bộ kho khi gõ. Có nguồn và ngày đối chiếu; tên/mã mâu thuẫn không được tự lựa chọn. Ví dụ gõ ban 1 tỉnh lâm đồng và chọn đúng đơn vị, tiêu chí dùng mã vn5800939408.

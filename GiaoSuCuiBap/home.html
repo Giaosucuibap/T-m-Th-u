@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi" data-mau="ho"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hôm nay · Giáo Sư Cùi Bắp</title>
+<link rel="icon" href="icons/icon32.png"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css">
+</head><body class="workspace">
+<aside id="workspace-nav" class="ws-sidebar"></aside>
+<main id="main">
+  <div class="ws-topbar"><div class="breadcrumb"><span>Tổng quan</span><span data-icon="chevron"></span><b>Hôm nay</b></div></div>
+  <div class="home-id" data-band>
+    <span id="home-logo" class="home-logo" hidden></span>
+    <div class="home-id-text"><p id="home-date" class="home-date"></p><h2 id="home-title">Hôm nay có gì cần làm?</h2><p id="home-sub" class="home-sub">Số liệu dưới đây lấy từ dữ liệu đã lưu trên máy này, không gọi e-GP.</p></div>
+  </div>
+  <section class="card home-hero" aria-labelledby="home-title">
+    <form id="home-search" class="home-search" novalidate aria-label="Tìm gói thầu, dự án">
+      <div class="home-field grow"><label for="keyword">Từ gợi ý</label><input id="keyword" placeholder="VD: hồ chứa, kè suối Đạ Hàm" maxlength="300" autocomplete="off" enterkeyhint="search"></div>
+      <div class="home-field"><label for="province">Tỉnh / thành phố</label><input id="province" data-suggest="province" placeholder="Gõ tên tỉnh" autocomplete="off"></div>
+      <div class="home-field"><label for="category">Loại gói thầu</label><select id="category"></select></div>
+      <div class="home-actions"><button id="home-discover" class="btn" type="submit" title="Nhớ vài chữ là đủ: ra gói sắp mời, đang mời, đã mở, đã có kết quả"><span data-icon="search"></span>Tìm gói thầu</button><button id="home-go" class="btn light" type="submit" title="Chỉ lấy gói đang mời thầu. Để trống ô Từ gợi ý thì xem mọi gói đang mời của tỉnh">Gói đang mời</button></div>
+    </form>
+    <div id="home-saved" class="home-saved" hidden><span class="home-saved-label"><span data-icon="bookmark"></span>Tìm kiếm đã lưu</span><div id="home-saved-list" class="home-saved-list"></div></div>
+  </section>
+  <div id="home-alert" class="notice hidden" role="alert"></div>
+  <section id="home-kpis" class="home-kpis" aria-label="Số liệu hôm nay"></section>
+  <section id="home-follow" class="card home-list home-follow" aria-labelledby="follow-title" hidden>
+    <div class="section-label"><span class="label-icon" data-icon="bell"></span><h2 id="follow-title">Đang theo dõi</h2><a class="right" href="discover.html?theo-doi">Mở và kiểm tra</a></div>
+    <div id="home-followed" class="home-rows" aria-live="polite"></div>
+  </section>
+  <div class="home-cols">
+    <section class="card home-list" aria-labelledby="closing-title">
+      <div class="section-label"><span class="label-icon" data-icon="clock"></span><h2 id="closing-title">Sắp đóng thầu</h2><a class="right" href="dashboard.html">Mở kho gói</a></div>
+      <div id="home-closing" class="home-rows" aria-live="polite"></div>
+    </section>
+    <section class="card home-list" aria-labelledby="fresh-title">
+      <div class="section-label"><span class="label-icon" data-icon="star"></span><h2 id="fresh-title">Mới ghi nhận 3 ngày qua</h2><a class="right" href="search.html">Tìm thêm</a></div>
+      <div id="home-fresh" class="home-rows" aria-live="polite"></div>
+    </section>
+  </div>
+  <section class="card home-hunts" aria-labelledby="hunts-title">
+    <div class="section-label"><span class="label-icon" data-icon="radar"></span><h2 id="hunts-title">Bộ săn tự động</h2><a class="right" href="hunts.html">Quản lý bộ săn</a></div>
+    <div id="home-hunts" class="home-rows"></div>
+  </section>
+  <nav class="home-shortcuts" aria-label="Lối tắt">
+    <a href="discover.html" data-mau="vang"><span data-icon="bulb"></span><b>Tìm theo từ gợi ý</b><small>Gói chưa mở, đã mở, đã có kết quả</small></a>
+    <a href="plans.html" data-mau="tim"><span data-icon="plan"></span><b>Kế hoạch lựa chọn nhà thầu</b><small>Gói sắp được mời thầu</small></a>
+    <a href="bidopen.html" data-mau="cam"><span data-icon="clock"></span><b>Mở thầu · Chờ kết quả</b><small>Ai đã nộp, giá bao nhiêu</small></a>
+    <a href="winners.html" data-mau="la"><span data-icon="trophy"></span><b>Nhà thầu trúng thầu</b><small>Tra theo mã số thuế</small></a>
+    <a href="rivals.html" data-mau="hong"><span data-icon="compare"></span><b>Đối thủ địa bàn</b><small>Ai hay trúng ở đâu</small></a>
+    <a href="options.html" data-mau="cham"><span data-icon="settings"></span><b>Cấu hình</b><small>Logo công ty, tiêu chí, Telegram</small></a>
+  </nav>
+  <footer class="ws-footer"><span>Giáo Sư Cùi Bắp <span data-version></span></span><span>Điểm phù hợp chỉ để xếp ưu tiên, không phải xác suất trúng thầu. Đối chiếu hồ sơ gốc trước khi quyết định.</span></footer>
+</main>
+<script type="module" src="shell.js"></script><script type="module" src="home.js"></script>
+</body></html>

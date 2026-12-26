@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi" data-mau="ho">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bắt đầu — Giáo Sư Cùi Bắp</title>
+  <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css"><link rel="icon" href="icons/icon32.png"></head>
+<body>
+  <header>
+    <b><img class="brand-icon" src="icons/icon32.png" alt="">Giáo Sư Cùi Bắp <span class="version-chip">4.0</span></b>
+    <a href="dashboard.html">Bàn điều hành</a>
+    <a href="search.html">Tìm gói thầu</a>
+    <a href="options.html">Cấu hình</a>
+  </header>
+  <main>
+    <div class="home-id" data-band>
+      <div class="home-id-text"><h2 id="home-title">Bắt đầu trong ba bước</h2><p class="home-sub">Khai năng lực một lần, tìm gói trên nguồn chính thức, rồi theo dõi tới lúc nộp hồ sơ.</p></div>
+    </div>
+    <section class="card">
+      <ol class="start-steps">
+        <li><span class="step-no" data-mau="bien">1</span><div><h2>Khai năng lực công ty</h2>
+          <p>Địa bàn, nghề, cỡ gói, từ khoá thế mạnh và loại việc không nhận. Phần mềm dựa vào đó để chấm điểm, xếp gói nào nên xem trước.</p>
+          <div class="form-actions"><a class="btn" href="options.html">Mở Cấu hình</a></div></div></li>
+        <li><span class="step-no" data-mau="vang">2</span><div><h2>Tìm dự án và gói thầu</h2>
+          <p>Gõ vài từ như “hồ chứa”, “kè” rồi chọn tỉnh: ra đủ dự án, kế hoạch và gói thầu liên quan. Muốn lọc kỹ hơn thì dùng trang Tìm gói thầu.</p>
+          <div class="form-actions"><a class="btn" href="discover.html">Tìm theo từ gợi ý</a><a class="btn light" href="search.html">Tìm gói thầu</a></div></div></li>
+        <li><span class="step-no" data-mau="la">3</span><div><h2>Quyết định và theo dõi</h2>
+          <p>Đưa gói qua từng bước: sàng lọc, quyết định dự thầu, lập hồ sơ, đã nộp; ghi người phụ trách. Gói đang theo dõi đổi hạn nộp thì phần mềm báo.</p>
+          <div class="form-actions"><a class="btn" href="dashboard.html">Mở kho gói</a></div></div></li>
+      </ol>
+    </section>
+    <div class="fold-pair">
+      <section id="filter" class="card">
+        <h2 class="card-title">Mở thẳng e-GP</h2>
+        <p>Khi cần xem hồ sơ gốc hoặc xử lý CAPTCHA trên Hệ thống mạng đấu thầu quốc gia.</p>
+        <div class="form-actions"><button id="open" class="btn light" type="button">Mở trang e-GP chính thức</button></div>
+      </section>
+      <section class="card">
+        <h2 class="card-title">Xem trên điện thoại</h2>
+        <p>Từ Kho gói, xuất báo cáo cho điện thoại rồi lưu vào OneDrive, Google Drive hoặc ứng dụng Tệp.</p>
+        <div class="form-actions"><a class="btn light" href="mobile/iphone.html">Hướng dẫn dùng trên iPhone</a></div>
+      </section>
+    </div>
+    <div class="notice ok"><b>Dữ liệu chính được xử lý và lưu trong Chrome trên máy này.</b> Tìm kiếm, chấm điểm, báo cáo không qua máy chủ riêng nào. Riêng nút tải E-HSMT gọi phần mềm hỗ trợ e-GP tại <code>localhost:1234</code> khi bạn bấm.</div>
+    <div class="notice"><b>Lịch tự động:</b> Chrome không thể đánh thức máy đang tắt hoặc ngủ. Nếu đã bật quét bù, lượt bị trễ sẽ chạy sau khi Chrome hoạt động trở lại.</div>
+    <div class="notice"><b>Trước khi quyết định dự thầu:</b> luôn đối chiếu mã TBMT, phiên bản, thời hạn và E-HSMT trên e-GP. Điểm phù hợp chỉ để xếp ưu tiên, không phải xác suất trúng thầu.</div>
+  </main>
+  <script src="onboarding.js"></script>
+  <script src="logo.js"></script>
+<script type="module" src="shell.js"></script></body>
+</html>

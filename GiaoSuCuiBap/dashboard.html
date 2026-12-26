@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="vi" data-mau="ngoc">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bàn điều hành — Giáo Sư Cùi Bắp</title>
+  <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css"><link rel="icon" href="icons/icon32.png"></head>
+<body class="dashboard-page">
+  <header>
+    <b>
+      <img class="brand-icon" src="icons/icon32.png" alt="">
+      <span>Giáo Sư Cùi Bắp <span id="version" class="version-chip">4.0</span></span>
+    </b>
+    <a href="dashboard.html" aria-current="page">Tổng quan</a>
+    <a href="search.html">Tìm TBMT</a>
+    <a href="plans.html">Kế hoạch LCNT</a>
+    <a href="winners.html">Nhà thầu</a>
+    <a href="market.html">Địa bàn</a>
+    <a href="analytics.html">Phân tích</a>
+    <a href="options.html">Cấu hình</a>
+  </header>
+
+  <main>
+    <div class="dash-head">
+      <div id="banner" class="notice command-banner" role="status" aria-live="polite">Đang đọc trạng thái hệ thống…</div>
+      <div class="dash-actions">
+        <button id="scan" class="btn" type="button">Quét theo bộ lọc</button>
+        <button id="openEgp" class="btn light" type="button">Mở e-GP</button>
+      </div>
+    </div>
+
+    <section class="executive-grid" aria-label="Chỉ số điều hành">
+      <article class="card stat-card accent">
+        <div class="stat-label">Cơ hội còn xử lý</div>
+        <div id="m-live" class="stat-value">0</div>
+        <div id="m-live-sub" class="stat-sub">trong kho dữ liệu</div>
+      </article>
+      <article class="card stat-card good">
+        <div class="stat-label">Đạt ngưỡng điểm</div>
+        <div id="m-match" class="stat-value">0</div>
+        <div id="m-match-sub" class="stat-sub">gói phù hợp</div>
+      </article>
+      <article class="card stat-card danger">
+        <div class="stat-label">Sát hạn</div>
+        <div id="m-urgent" class="stat-value">0</div>
+        <div class="stat-sub">từ 70 điểm, còn tối đa 3 ngày</div>
+      </article>
+      <article class="card stat-card warn">
+        <div class="stat-label">Đang làm hồ sơ</div>
+        <div id="m-pipeline" class="stat-value">0</div>
+        <div class="stat-sub">sàng lọc, dự thầu, lập HSDT</div>
+      </article>
+    </section>
+
+    <section class="section-grid" aria-label="Ưu tiên và quy trình quyết định">
+      <article class="card priority-card">
+        <div class="section-title">
+          <h2>Ưu tiên số 1</h2>
+          <span id="priority-state" class="pill">Đang tính…</span>
+        </div>
+        <div id="priority"></div>
+      </article>
+
+      <aside class="card">
+        <div class="section-title">
+          <h2>Quy trình quyết định</h2>
+          <button id="clearPipeline" class="btn ghost hidden" type="button">Bỏ lọc</button>
+        </div>
+        <div id="pipeline" class="pipeline" aria-label="Lọc theo trạng thái quyết định"></div>
+      </aside>
+    </section>
+
+    <div class="fold-pair">
+      <details class="card fold">
+        <summary>Bộ lọc đang dùng để quét</summary>
+        <div>
+          <p id="requirementInfo"></p>
+          <p id="templateInfo" class="muted small"></p>
+          <div class="form-actions">
+            <button id="saveTemplate" class="btn light" type="button">Lưu bộ lọc vừa tìm</button>
+            <button id="openGuide" class="btn light" type="button">Hướng dẫn bộ lọc</button>
+            <a class="btn light" href="options.html">Chỉnh cấu hình</a>
+          </div>
+        </div>
+      </details>
+      <details id="warehouse-health" class="card fold">
+        <summary id="warehouse-size">Đang kiểm tra kho…</summary>
+        <div>
+          <p id="warehouse-warning" class="hidden"></p>
+          <p id="warehouse-field-quality" class="muted small"></p>
+          <div class="form-actions">
+            <button id="cleanup-preview" class="btn light" type="button">Xem trước dọn kho</button>
+            <button id="backupSafe" class="btn light" type="button" title="Không chứa queue request, token, CAPTCHA, Bot Token hoặc Chat ID">Sao lưu dữ liệu</button>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <section class="card control-panel" aria-label="Lọc danh sách cơ hội">
+      <div class="scope">
+        <div class="wide">
+          <label for="q">Tìm trong kho</label>
+          <input id="q" type="search" placeholder="Tên gói, mã TBMT, địa bàn, chủ đầu tư…" autocomplete="off">
+        </div>
+        <div>
+          <label for="statusFilter">Trạng thái gói</label>
+          <select id="statusFilter">
+            <option value="">Tất cả</option>
+            <option value="OPEN">Đang mở thầu</option>
+            <option value="PLAN">Chưa có TBMT</option>
+            <option value="UNKNOWN">Chưa rõ hạn</option>
+            <option value="CLOSED">Đã đóng thầu</option>
+          </select>
+        </div>
+        <div>
+          <label for="minScore">Điểm tối thiểu</label>
+          <select id="minScore">
+            <option value="0">Tất cả điểm</option>
+            <option value="55">Từ 55</option>
+            <option value="70">Từ 70</option>
+            <option value="85">Từ 85</option>
+          </select>
+        </div>
+        <div>
+          <label for="sortBy">Sắp xếp</label>
+          <select id="sortBy">
+            <option value="decision">Ưu tiên xử lý</option>
+            <option value="deadline">Sắp đóng thầu</option>
+            <option value="score">Điểm cao trước</option>
+            <option value="price">Giá lớn trước</option>
+          </select>
+        </div>
+      </div>
+      <div class="more-row">
+        <label class="checkline" for="onlyWatch"><input id="onlyWatch" type="checkbox"> Chỉ gói theo dõi</label>
+        <label class="checkline" for="onlyMatched"><input id="onlyMatched" type="checkbox"> Chỉ gói đạt ngưỡng</label>
+      </div>
+    </section>
+
+    <section aria-labelledby="result-title">
+      <div class="results-heading">
+        <h2 id="result-title">Danh sách cơ hội <span id="count" class="count-pill">0 gói</span></h2>
+        <div class="results-actions">
+          <button id="mobile" class="btn ghost" type="button">Báo cáo điện thoại</button>
+          <button id="csv" class="btn light" type="button"><span data-icon="download"></span>Xuất Excel</button>
+        </div>
+      </div>
+      <p id="result-caption" class="muted small results-note"></p>
+      <div id="list"></div>
+      <div id="warehouse-pagination" class="pagination hidden" aria-label="Trang gói thầu trong kho">
+        <button id="warehouse-prev" class="btn light" type="button">← Trước</button><span id="warehouse-page-label" aria-live="polite"></span><button id="warehouse-next" class="btn light" type="button">Tiếp →</button>
+      </div>
+    </section>
+
+    <div id="toast" class="notice hidden" role="status" aria-live="polite" style="position:fixed;right:18px;bottom:18px;z-index:80;max-width:420px;box-shadow:var(--shadow)"></div>
+  </main>
+  <dialog id="cleanup-dialog" class="cleanup-dialog" aria-labelledby="cleanup-title">
+    <div class="dialog-heading"><h2 id="cleanup-title">Xem trước dọn kho</h2><button id="cleanup-close" class="btn light" type="button" aria-label="Đóng xem trước dọn kho">Đóng</button></div>
+    <p>Chỉ xem xét gói đã đóng quá sáu tháng theo lịch. Gói đang theo dõi hoặc có công việc liên quan được giữ lại. Lịch sử truy vấn giữ nguyên.</p>
+    <p id="cleanup-summary" role="status"></p><div id="cleanup-error" class="notice error hidden" role="alert"></div>
+    <div id="cleanup-preview-list" class="dialog-scroll"></div>
+    <label class="cleanup-confirm"><input id="cleanup-confirm" type="checkbox"><span id="cleanup-confirm-label">Chờ xem trước để xác nhận số gói đủ điều kiện.</span></label>
+    <div class="dialog-actions"><button id="cleanup-backup" class="btn light" type="button">Sao lưu trước</button><button id="cleanup-apply" class="btn danger" type="button" disabled>Xóa các gói đủ điều kiện</button></div>
+  </dialog>
+
+  <script type="module" src="dashboard.js"></script>
+  <script src="logo.js"></script>
+<script type="module" src="shell.js"></script></body>
+</html>

@@ -1,0 +1,382 @@
+# Bộ kiểm thử
+
+Các bài kiểm tra chạy bằng Chromium thật, trên máy thường, mà **không đụng vào
+máy chủ e-GP thật**. Chúng bù cho chỗ `npm test` không với tới: `npm test` chỉ
+chạy logic thuần trong `lib/`, không nạp `background.js`, nên những lỗi kiểu
+"biến chưa khai báo" hay "giao diện gửi thứ tầng nền không nhận" chỉ lộ ra ở đây.
+
+## Chuẩn bị (làm một lần)
+
+```bash
+npm install -D playwright
+npx playwright install chromium
+```
+
+## 1. Nạp tiện ích, kiểm tra mọi trang
+
+```bash
+node tools/test/load-test.mjs
+```
+
+Nạp tiện ích vào Chromium, mở lần lượt 16 trang giao diện, gom mọi lỗi console
+và lỗi tải tài nguyên. Kết quả mong đợi: `LỖI (0)`.
+
+## 2. Kịch bản người dùng mới (chưa lưu bộ lọc)
+
+```bash
+# cửa sổ 1
+node tools/test/mock-egp.mjs
+# cửa sổ 2
+node tools/test/no-template.mjs
+```
+
+Mô phỏng đúng việc đầu tiên một người dùng mới làm: cài xong, bấm ngay
+**Quét e-GP ngay** khi chưa lưu bộ lọc nào. Kết quả mong đợi: `SUCCESS`, lấy
+được **137 gói**, và tab e-GP dừng ở trang `contractor-selection`.
+
+Đây là bài bắt được lỗi hồi quy của 4.0.0: tab mở `/web/guest/home`, nơi
+content script không còn chạy, nên lượt quét chết với thông báo tiếng Anh
+`Could not establish connection. Receiving end does not exist.`
+
+## 3. Kịch bản đang mở sẵn một trang e-GP khác
+
+```bash
+# cửa sổ 1
+node tools/test/mock-egp.mjs
+# cửa sổ 2
+node tools/test/open-tab.mjs
+```
+
+Người dùng đang xem **trang chủ e-GP** — chuyện rất bình thường — rồi bấm
+**Quét e-GP ngay**. Kết quả mong đợi: `SUCCESS`, **137 gói**.
+
+Đây là đường hỏng THỨ HAI, cùng gốc với bài số 2 nhưng không được sửa cùng
+lúc: 4.0.1 sửa route mặc định nhưng `prepareScanTabFor()` vẫn tái dùng tab
+e-GP đang mở nguyên trạng, kể cả khi trang đó không có content script.
+
+## 4. Chạy toàn trình với e-GP giả lập
+
+```bash
+# cửa sổ 1
+node tools/test/mock-egp.mjs
+
+# cửa sổ 2
+node tools/test/e2e.mjs
+```
+
+`mock-egp.mjs` dựng một máy chủ HTTPS trả về **đúng hình dạng dữ liệu** của
+`muasamcong.mpi.gov.vn` (137 gói thầu mẫu, phân trang kiểu `page.content` /
+`totalPages` / `totalElements`). `e2e.mjs` trỏ tên miền e-GP về máy chủ đó bằng
+`--host-resolver-rules`, rồi chạy nguyên luồng thật:
+
+```
+trang e-GP → page-hook.js → content.js → background.js → kho dữ liệu → popup
+```
+
+Kết quả mong đợi: lấy đủ **137/137 gói**, popup hiển thị 137 thẻ, `LỖI (0)`.
+
+Thử cảnh báo cắt cụt:
+
+```bash
+CAP=3 node tools/test/e2e.mjs
+```
+
+Phải thấy thông báo `CHƯA LẤY HẾT: mới quét 3/14 trang…` chứ không phải
+"Đã quét xong".
+
+### Chứng thư số cho máy chủ giả lập
+
+`mock-egp.mjs` cần `tools/test/certs/{key,cert}.pem`. Tự tạo:
+
+```bash
+mkdir -p tools/test/certs
+openssl req -x509 -newkey rsa:2048 -nodes \
+  -keyout tools/test/certs/key.pem -out tools/test/certs/cert.pem \
+  -days 365 -subj "/CN=muasamcong.mpi.gov.vn" \
+  -addext "subjectAltName=DNS:muasamcong.mpi.gov.vn"
+```
+
+Chứng thư tự ký này chỉ dùng cho máy chủ giả lập trên `127.0.0.1`, và trình
+duyệt kiểm thử được chạy riêng với `--ignore-certificate-errors`. **Không**
+commit thư mục `certs/`.
+
+## 5. Đo tốc độ đọc biên bản
+
+```bash
+# cửa sổ 1
+node tools/test/mock-egp.mjs
+# cửa sổ 2
+node tools/test/speed.mjs
+```
+
+Máy chủ giả lập dựng cả trang chi tiết biên bản, trong đó **một phần gói cố ý
+không phát request nhà thầu** — đúng tình huống làm bản trước nằm chết 20 giây
+mỗi gói. Kết quả mong đợi: khoảng **2,5 giây/gói**. Nếu thấy khoảng 10 giây/gói
+nghĩa là mốc "trang đã tải xong" đã hỏng.
+
+## 6. Kiểm tra tệp Excel xuất ra
+
+```bash
+node tools/test/xlsx-test.mjs      # ghi /tmp/t1.xlsx và /tmp/t2.xlsx
+```
+
+Đối chiếu bằng Python (nếu có):
+
+```bash
+python3 -c "
+import openpyxl
+wb = openpyxl.load_workbook('/tmp/t1.xlsx'); ws = wb.active
+print('sheets', wb.sheetnames)
+print('hyperlinks', [(c.coordinate, c.hyperlink.target) for r in ws.iter_rows() for c in r if c.hyperlink])
+"
+```
+
+Kết quả mong đợi: mở được, số tiền là **số thật** (không phải chữ), phần trăm
+lưu dạng phân số (2,76% → `0.0276`), và cột *Link e-GP* có **siêu liên kết
+bấm được**.
+
+## 7. Lọc theo ngày ở màn hình Kế hoạch lựa chọn nhà thầu
+
+```bash
+# cửa sổ 1
+node tools/test/mock-egp.mjs
+# cửa sổ 2
+node tools/test/plans-e2e.mjs
+```
+
+Máy chủ giả lập trả 60 kế hoạch `es-plan-project-p`, một nửa phê duyệt
+**20/11/2025** — đúng thứ lẫn vào kết quả mà người dùng than phiền. Quan trọng:
+máy chủ giả lập **cố tình bỏ qua** bộ lọc thời gian, đúng như e-GP thật bỏ qua
+lặng lẽ filter nó không hiểu. Nhờ vậy bài này chứng minh được thứ bảo đảm kết
+quả là lớp lọc lại **tại chỗ**, chứ không phải bộ lọc gửi lên máy chủ.
+
+Kết quả mong đợi: cả 5 dòng soát lại đều `ĐẠT` — không lọc thì có kế hoạch
+2025 lẫn vào, lọc rồi thì `theo năm` chỉ còn `2026`, và có đếm số kế hoạch bị
+loại vì ngày.
+
+Đây là bài bắt được `fromDate is not defined` (bộ lọc làm chết cả lượt tra) và
+lỗi `days` bị rơi lặng lẽ khiến mốc "3 tháng gần đây" không lọc gì cả.
+
+## 8. Khối chọn ngày trên giao diện
+
+```bash
+node tools/test/bidopen-ui.mjs   # trang Gói đang chờ kết quả
+node tools/test/plans-ui.mjs     # trang Kế hoạch lựa chọn nhà thầu
+```
+
+Không cần máy chủ giả lập. Kiểm rằng hai ô *Từ ngày / Đến ngày* chỉ hiện khi
+chọn *"Tự chọn khoảng ngày"*, tự điền sẵn giá trị hợp lý, và payload gửi đi
+đúng khoá. Kết quả mong đợi: `LỖI (0)`.
+
+## 9. Kích thước cửa sổ popup
+
+```bash
+node tools/test/popup-size.mjs    # chiều rộng
+node tools/test/popup-jump.mjs    # có nhảy khi nạp dữ liệu không
+```
+
+Không cần máy chủ giả lập.
+
+Người dùng báo: bấm vào biểu tượng tiện ích thì popup hiện ra **hẹp như sợi
+chỉ**, chữ vỡ dòng từng từ, nội dung nhảy loạn *"như tự động chạy"*.
+
+Nguyên nhân là `body{max-width:100vw}`. Cửa sổ popup của Chrome **tự co theo nội
+dung**, nên `100vw` tạo ra vòng lặp tự bóp: thân co lại → cửa sổ co theo →
+`100vw` nhỏ đi → thân co tiếp. Thêm một bẫy nữa: `100vw` **tính cả thanh cuộn
+dọc**, nên body luôn thừa ra đúng bề rộng thanh cuộn và đẻ thêm một thanh cuộn
+ngang không ai cần.
+
+`popup-size.mjs` khoá lại hai mặt: thân **không được co** theo cửa sổ dù hẹp đến
+đâu, và ở bề rộng Chrome thật sự cấp cho popup thì **không sinh thanh cuộn
+ngang**. Kết quả mong đợi: `KẾT LUẬN: ĐẠT`. Thử khôi phục `max-width:100vw` thì
+ba dòng đầu phải báo `✗ BỊ BÓP`.
+
+`popup-jump.mjs` nạp sẵn **3000 gói thầu** — đúng lượng dữ liệu trên máy người
+dùng — rồi đo kích thước mỗi 180ms. Kết quả mong đợi: `Số lần đổi kích thước: 0`
+và `Chiều rộng có đổi không: KHÔNG`.
+
+## 10. Canary sống — đối chứng với e-GP THẬT
+
+Đây là kịch bản **duy nhất** đụng tới dữ liệu thật, và nó **không chạy trong
+Node**. Node không có token của trang e-GP nên không gọi được endpoint tìm kiếm;
+canary phải chạy trong tiện ích, trên chính trang e-GP.
+
+### Chạy
+
+1. Mở e-GP, đăng nhập như bình thường.
+2. Mở tiện ích → **Chẩn đoán** → **"Chạy canary sống"**.
+3. Bấm **Lưu kết quả** → đặt `canary-result.json` vào **gốc kho mã**.
+4. `npm test` đọc tệp đó (`tests/canary-gate.test.js`).
+
+**Chạy sau 22h giờ Việt Nam.** e-GP là hệ thống công; đừng thêm tải vào giờ hành
+chính khi các đơn vị đang nộp hồ sơ. `inCanaryWindow()` trong
+`lib/canary-live.js` giữ khung 22h–5h.
+
+### Nó canh gì
+
+| Hỏng | Mã trạng thái | Vì sao nguy hiểm |
+|---|---|---|
+| Trường biến mất | `FIELD_LOST` | Mã từng trả `bidPrice` mà nay không còn. Phần mềm vẫn chạy, chỉ là cột giá trống. |
+| Mã biến mất | `GONE` | e-GP không trả bản ghi nào cho mã từng tra được. |
+| Mã địa bàn trôi | `AREA_DRIFT` | Lâm Đồng phải giữ cả `68` lẫn `703`. Mất `703` là **bỏ sót lặng lẽ** toàn bộ hồ sơ trước 1/7/2025 — không ai thấy bằng mắt. |
+
+Chuỗi `'null'` mà e-GP gửi cho trường trống được tính là **trường mất**, không
+phải trường có giá trị. Đây đúng lỗi đã gặp ở gói chỉ định thầu.
+
+### Cổng chặn bản dựng
+
+| Tình huống | Kết quả |
+|---|---|
+| Vừa chạy, sạch | `PASS` |
+| Có `FIELD_LOST` / `GONE` / `AREA_DRIFT` | **`BLOCK`** |
+| Kết quả quá 10 ngày | **`BLOCK`** — canary cũ không nói được gì về e-GP hôm nay |
+| Không ghi thời điểm chạy | **`BLOCK`** |
+| Chưa chạy lần nào | `WARN` — in to, không chặn |
+
+Chưa chạy lần nào mà chặn thì không ai cài được phần mềm lần đầu, và người ta sẽ
+học cách bỏ qua bài thử. Bài thử bị bỏ qua thì bằng không có.
+
+### Hiện trạng, nói thẳng
+
+Danh sách trong `lib/canary-live.js` mới có **9 mã**, yêu cầu là 20–30. Mỗi mã
+ghi rõ `source`:
+
+- `observed` (4 mã) — đã đọc được trên e-GP thật, có ghi chú kèm.
+- `candidate` (5 mã) — lấy từ kết quả tìm kiếm, **chưa mở chi tiết xác nhận**.
+
+Phần tra từng mã **chưa tự động**: màn hình Chẩn đoán hiện `0/9 — chưa tự động`
+và `evaluateLiveCanary()` trả `ok:false` khi chưa đối chứng đủ danh sách. Nó
+không báo đạt cho phần chưa làm. Phần bất biến mã địa bàn thì đã tự động đầy đủ.
+
+Khi danh sách đủ 20 mã, xoá bài `'danh sách mã chưa đủ 20'` trong
+`tests/canary-live.test.js` và nâng ngưỡng ở bài trên nó lên 20.
+
+## 11. Chế độ "e-GP khó tính" — bắt lỗi chập chờn
+
+Trang giả lập mặc định quá "ngoan": đổi ô là gửi yêu cầu ngay, không bao giờ bận.
+e-GP thật thì không. Lỗi "e-GP chưa trả dữ liệu cho lượt tra cứu" của 4.16.0 chỉ
+lộ ra khi bật các chế độ dưới đây:
+
+```bash
+MOCK_PORT=9443 MOCK_CHAOS="autoload,early,busy,nativeslow=3500,slow=300,flaky=0.2,seed=11" \
+  node tools/test/mock-egp.mjs > /tmp/mock.log &
+MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/bidopen-scan.mjs GiaoSuCuiBap 12
+MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/tbmt-search.mjs  GiaoSuCuiBap 8
+MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/plan-lookup.mjs  GiaoSuCuiBap 7
+```
+
+| Chế độ | Mô phỏng |
+|---|---|
+| `autoload` | trang **tự tải danh sách mặc định** khi mở, như e-GP thật |
+| `early` | khung kết quả hiện **trước** khi dữ liệu về |
+| `busy` | đang có yêu cầu chưa xong thì **bỏ qua** thao tác đổi trang / số bản ghi |
+| `nativeslow=N` | danh sách mặc định chậm N ms mỗi lần mở trang |
+| `slow=N`, `firstslow=N` | mọi phản hồi / riêng yêu cầu đầu chậm N ms |
+| `flaky=p`, `seed=k` | cắt ngang kết nối với xác suất p, lặp lại được theo hạt giống |
+
+**Mỗi lượt kịch bản đóng tab e-GP cũ và đổi tỉnh + loại gói**, để lượt nào cũng đi
+qua đúng cuộc đua và không trúng bộ nhớ đệm 2 phút. Có `MOCK_LOG` thì kịch bản tự
+đếm trong nhật ký máy chủ xem bao nhiêu lượt thật sự hỏi e-GP — ít hơn số lượt đạt
+là có lượt trúng đệm, kết quả đạt đó không chứng minh được gì. (Lần chạy đầu tiên
+"đạt 10/10" trong khi 9 lượt trúng đệm; bước tự kiểm này sinh ra từ đó.)
+
+`pkill -f mock-egp.mjs` sẽ giết luôn chính lệnh shell đang chạy nó (dòng lệnh chứa
+chữ đó). Dùng mẫu neo đầu dòng: `pkill -f "^node tools/test/mock-egp"`.
+
+## 12. Vào trang không được treo, chưa chọn gì thì không được tự chạy (4.25.6)
+
+```bash
+# cửa sổ 1
+MOCK_PORT=9443 MOCK_CHAOS=autoload,plandetail,plans=90 node tools/test/mock-egp.mjs
+# cửa sổ 2
+MOCK_PORT=9443 xvfb-run -a node tools/test/khong-treo.mjs "$PWD/GiaoSuCuiBap"
+```
+
+Người dùng báo ngày 23/12/2026 rằng vào trang Kế hoạch là treo máy. Các bài trước không thấy vì dữ liệu thử chỉ vài chục mục;
+`ket-qua-cu.mjs` dựng kết quả lượt trước cỡ thật (2.000 kế hoạch, 1.500 gói…) qua chính các hàm của phần mềm. Bài đo quãng màn
+hình đứng dài nhất khi chỉ mở trang (giới hạn 1,5 giây, đổi bằng `GSCB_LONGEST_MS`), đếm tab e-GP tự mở (phải là 0), rồi đi đúng đường
+người dùng đi: chọn tỉnh bằng Enter, bấm Tra cứu, chờ đọc giá, bấm lượt mới lúc đang đọc, mở lại trang. Mất khoảng 45 giây.
+
+Bài này **không** điều khiển bằng Playwright: Playwright gắn bộ gỡ lỗi vào mọi tab vừa mở nên tab đọc giá có lúc bị giữ tới hết hạn 30
+giây, số đo thành sai. Ở đây chỉ nối vào trang của tiện ích qua cổng gỡ lỗi, tab e-GP chạy như trên máy người dùng.
+
+Trên nhân Safari: kịch bản cuối cùng của `safari-app.mjs` ("VÀO TRANG KHÔNG ĐƯỢC TREO…").
+
+## 13. Tìm theo từ gợi ý: gói thầu, dự án, kế hoạch (4.26.0, 4.28.0)
+
+```bash
+# cửa sổ 1
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log MOCK_CHAOS=autoload,goiy,fillers=700,history=1 node tools/test/mock-egp.mjs >> /tmp/mock.log 2>&1
+# cửa sổ 2 (tham số thứ hai là thư mục ảnh, bỏ trống thì không chụp)
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/tim-goi-y.mjs "$PWD/GiaoSuCuiBap" /tmp/anh-goi-y
+```
+
+`mock-goi-y.mjs` là một e-GP giả **biết lọc thật**: tỉnh, ngày phê duyệt, loại gói, từ khoá không dấu, danh sách mã kế hoạch. Tên công trình chỉ nằm ở kế
+hoạch, thông báo mời thầu chỉ ghi "Gói thầu số 04: Thi công xây dựng", như e-GP thật. Các nút vặn của chế độ `goiy`:
+
+| Nút | Nghĩa |
+|---|---|
+| `fillers=N` | thêm N kế hoạch không liên quan vào tỉnh thử, để từ ngắn ("kè" trùng "Kế hoạch") bị chìm |
+| `accents=1` / `2` / `3` | câu hỏi có dấu: hiểu đúng / trả rỗng / trả như không dấu |
+| `codes=1` / `2` / `3` | câu hỏi theo danh sách mã kế hoạch: hiểu đúng / trả rỗng / bỏ qua bộ lọc, trả mọi thứ |
+| `history=1` | thêm các gói đã trúng từ những năm trước, ở nhiều tỉnh (4.28.0). Bản ghi đã có kết quả **không ghi địa bàn**, đúng như e-GP thật |
+| `owners=1` / `2` | lọc theo mã chủ đầu tư: hiểu đúng / lặng lẽ bỏ qua bộ lọc đó |
+
+Cách đọc ô "từ gợi ý" (quên dấu phẩy, gõ lẫn tên tỉnh, tỉnh cũ, mã IB, "kênh mương" gồm kênh và mương) kiểm ở `tests/go-tu-nhien-426.test.mjs`. Thêm từ gọi rộng hơn thì thêm ở `WIDER`
+trong `GiaoSuCuiBap/lib/trade-words.js`, rồi thêm một dòng vào bảng của bài "cụm nào tìm kèm từ rộng".
+
+Các cách hỏi đó **chưa có bằng chứng trên e-GP thật**, nên bài đơn vị (`tests/tim-goi-y-426.test.mjs`, `tests/goi-thau-428.test.mjs`) thử đủ cả lúc e-GP hiểu lẫn lúc không. Trên nhân Safari:
+kịch bản "TÌM THEO TỪ GỢI Ý…" của `safari-app.mjs`, lượt iPhone chạy với `accents=2,codes=2`.
+
+Phần thêm ở 4.28.0 kiểm ở đâu:
+
+| Việc | Bài đơn vị | Phần tính toán |
+|---|---|---|
+| Danh sách gói, chia Chưa mở – Đã mở, nhận ra tỉnh của gói đã có kết quả, mặt bằng giá | `tests/goi-thau-428.test.mjs` | `lib/packages.js`, `lib/discover.js` |
+| Nhớ thiếu chữ, sai dấu, quên bộ gõ, gõ kèm giá, năm | `tests/nho-mang-mang-428.test.mjs` | `lib/recall.js`, `lib/typing-fix.js` |
+| Theo dõi gói | `tests/theo-doi-428.test.mjs` | `lib/follow.js`, `lib/runtime-follow.js` |
+| Thẻ gói, gợi ý khi gõ, gửi, Excel, lối vào | `tests/giao-dien-goi-thau-428.test.mjs` | `lib/packages-view.js`, `lib/word-suggest.js`, `lib/send-text.js`, `lib/runtime-export.js` |
+
+Thêm một kiểu câu hỏi e-GP thì phải qua được cổng kiểm trong `page-hook.js`; bài cuối của `tests/goi-thau-428.test.mjs` chạy đúng đoạn mã của cổng đó trên mọi câu mà trang này gửi.
+
+## 14. Màu sắc và ô từ khoá (4.27.0)
+
+- **Màu.** Mười gam nằm ở cuối `GiaoSuCuiBap/theme.css` (khối "4.27.0 — BẢNG MÀU"); trang chọn gam bằng `data-mau` trên thẻ `<html>`, menu lấy màu theo `PAGE_COLORS` trong `shell.js`.
+  Thêm trang hay sửa màu thì chạy `node --test tests/bang-mau-427.test.mjs`: bài này tính tương phản của mọi cặp chữ/nền, cả sau bộ lọc giao diện tối của bản Safari. Phần đo trên
+  trang đang chạy vẫn là `bang-doc-duoc.mjs`.
+- **Dấu phẩy là "hoặc".** Một chỗ đọc duy nhất: `GiaoSuCuiBap/lib/keyword-any.js`. Bài đơn vị `tests/dau-phay-427.test.mjs`; trên nhân Safari là kịch bản
+  "DẤU PHẨY LÀ "HOẶC"…" của `safari-app.mjs`. Nhật ký của `mock-egp.mjs` nay ghi thêm `keyWord=“…”` để kịch bản đếm đúng số câu đã hỏi.
+- **iPad báo bản mới.** Bài đơn vị `tests/cap-nhat-427.test.mjs` chạy chính `safari/src/80-phat-hanh.js` với đồng hồ và kho giả; phần bấm thật ở kịch bản "CÓ BẢN MỚI KHI PHẦN MỀM ĐANG MỞ SẴN".
+- **Khung không dính nhau.** `audit-khung.mjs` thử mọi cặp khung có thể đứng cạnh nhau (tạm ẩn các dòng tắt được ở giữa) và đòi hở ít nhất 6 px; `ui-shots.mjs` gọi nó ở mọi trang. Máy có sẵn dữ
+  liệu thì không thấy lỗi này, vì khoảng hở do chính dòng ở giữa tạo ra. Cặp nào chắc chắn không cùng hiện thì khai ở `NEVER_ADJACENT`, kèm lý do.
+
+## 15. Tìm rồi gửi Telegram (4.29.0)
+
+Không bài nào nhắn ra ngoài. `mock-telegram.mjs` là một Telegram giả dùng chung: bài đơn vị gọi thẳng, `mock-egp.mjs` đứng sau tên miền `api.telegram.org` ở các bài chạy trên trình duyệt. Nó giữ những luật
+phần mềm dựa vào: đếm 4.096 ký tự trên chữ hiện ra, từ chối thẻ HTML sai, nút bấm tối đa 64 byte, `getUpdates` chờ dài, hai nơi cùng nghe thì một bên nhận 409, chưa bấm START thì "chat not found".
+
+```bash
+MOCK_PORT=9443 MOCK_CHAOS=autoload,goiy,history=1 node tools/test/mock-egp.mjs > /tmp/mock.log &
+MOCK_PORT=9443 xvfb-run -a node tools/test/telegram.mjs "$PWD/GiaoSuCuiBap" /tmp/anh-telegram
+```
+
+Kịch bản đóng vai người dùng Telegram và e-GP của ngày hôm sau qua các đường sau (gửi JSON):
+
+| Đường | Việc |
+|---|---|
+| `/__mock/telegram/setup` | `{token, chats}`: chỉ còn một token đúng, chỉ các chat này đã bấm START |
+| `/__mock/telegram/say`, `/press` | nhắn cho bot; bấm một nút dưới tin nhắn |
+| `/__mock/telegram/mode` | `blocked` nhà mạng chặn (đứt kết nối) · `silent` chặn kiểu im lặng, không trả lời gì · `blind` tới nơi nhưng trang web không được đọc trả lời · `portal` tường lửa trả một trang web thay cho Telegram · rỗng là bình thường |
+| `/__mock/telegram/state` | mọi tin, tệp, câu trả lời nút bấm đã nhận |
+| `/__mock/goiy/moi-thau`, `/gia-han`, `/co-ket-qua` | một gói vừa có thông báo mời thầu, được gia hạn, vừa có đơn vị trúng |
+
+| Thứ cần thử | Bài đơn vị | Mã |
+|---|---|---|
+| Soạn tin, gửi lại khi mất đường, các lỗi Telegram trả về | `tests/telegram-gui-429.test.mjs` | `lib/telegram-cards.js`, `lib/runtime-telegram.js` |
+| Bộ săn theo từ, chỉ báo cái mới, lượt của bộ săn nhường người dùng | `tests/bo-san-tu-429.test.mjs` | `lib/hunt-news.js`, `lib/runtime-hunt.js`, `lib/runtime-discover.js` |
+| Nhận câu hỏi, nút bấm, người lạ, nhóm | `tests/nhan-bot-429.test.mjs` | `lib/bot-ask.js`, `lib/runtime-bot.js` |
+| Trang Cấu hình, trang tìm, trang Bộ săn | `tests/giao-dien-telegram-429.test.mjs` | `options.*`, `discover.*`, `hunts.*` |
+
+Trên nhân Safari là kịch bản cuối của `safari-app.mjs`. Bản đó gọi Telegram từ một trang web nên mọi lệnh phải đi bằng biểu mẫu; nhật ký có dòng `TELEGRAM HỎI TRƯỚC` là hỏng.
+
+Muốn đo việc nghe khi không mở trang nào: thêm `telepoll=25000` vào `MOCK_CHAOS` để `getUpdates` chờ đúng 25 giây như thật. Chrome tắt phần nền sau 30 giây không có việc, nên đừng tăng `POLL_SECONDS`.

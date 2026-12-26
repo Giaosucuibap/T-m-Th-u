@@ -1,0 +1,10 @@
+# Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, viết cho người dùng đọc.
+# Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
+Tìm xong chạm Gửi Telegram: danh sách gói đang hiện vào điện thoại, nhiều gói thì kèm tệp Excel.
+Nối Telegram ở Cấu hình. Nối ở máy tính trước thì sang iPad chỉ việc dán một dòng mã bot gửi.
+Tự tìm mỗi ngày: chọn giờ ngay dưới kết quả, chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả.
+Gói đang theo dõi có thể tự kiểm tra mỗi ngày và nhắn khi có tin.
+Bật "Nhận câu hỏi từ Telegram": nhắn cho bot "hồ chứa Lâm Đồng" là được trả lời.
+Trên iPad, việc tự chạy chỉ diễn ra khi Cùi Bắp đang mở và màn hình đang sáng.
+Mạng chặn Telegram thì tin được giữ lại, và có nút Chia sẻ danh sách để anh tự gửi bằng ứng dụng Telegram hay Zalo.
+Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản.

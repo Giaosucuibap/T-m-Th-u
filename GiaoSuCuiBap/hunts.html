@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi" data-mau="hong">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bộ săn tự động — Giáo Sư Cùi Bắp</title>
+<link rel="icon" href="icons/icon32.png">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css">
+</head>
+<body class="workspace">
+<aside id="workspace-nav" class="ws-sidebar"></aside>
+<main id="main">
+  <div class="ws-topbar"><div class="breadcrumb"><span>Không gian làm việc</span><span data-icon="chevron"></span><b>Bộ săn</b></div><a class="source-link" href="https://muasamcong.mof.gov.vn" target="_blank" rel="noopener">Nguồn: e-GP</a></div>
+  <section class="ws-intro"><div><div class="ws-kicker">SĂN TỰ ĐỘNG TRÊN MÁY</div><h1>Đến giờ là tìm.<br><em>Có gói mới là nhắn.</em></h1><p>Mỗi bộ săn tự tìm theo một bộ tiêu chí, đúng giờ hẹn, và chỉ báo qua Telegram khi có gì mới. Chrome cần đang chạy — có thể chạy nền, không cần mở cửa sổ (xem mục Trạm săn). Lượt lỡ giờ được chạy bù.</p></div></section>
+  <div id="schema" class="notice hidden" role="status"></div>
+  <div id="alert" class="notice hidden" role="alert"></div>
+  <div id="no-telegram" class="notice info hidden" role="note">Chưa bật Telegram nên bộ săn vẫn chạy nhưng không nhắn được. <a class="btn light sm" href="options.html#telegram">Nối Telegram</a></div>
+
+  <section class="card">
+    <div class="section-label"><span class="label-icon" data-icon="radar"></span><h2>Tạo hoặc sửa bộ săn</h2></div>
+    <form id="hunt-form">
+      <input type="hidden" id="hunt-id">
+      <div class="fields">
+        <div class="wide"><label for="kind">Săn cái gì</label><select id="kind"></select><small id="kind-hint" class="muted"></small></div>
+        <div class="wide"><label for="name">Tên bộ săn</label><input id="name" required maxlength="70" placeholder="VD: Thủy lợi Lâm Đồng buổi sáng"></div>
+        <div class="wide" data-for="words"><label for="words">Từ gợi ý</label><input id="words" maxlength="500" placeholder="VD: hồ chứa, kè, kênh mương"><small class="muted">Dấu phẩy nghĩa là “hoặc”, tối đa bốn cụm</small></div>
+        <div data-for="words tbmt plan"><label for="province">Tỉnh / thành phố</label><input id="province" list="province-list" maxlength="500" placeholder="VD: Lâm Đồng, Đắk Lắk"><datalist id="province-list"></datalist><small class="muted">Nhiều tỉnh cách nhau bằng dấu phẩy</small></div>
+        <div data-for="words tbmt plan"><label for="category">Loại gói thầu</label><select id="category"></select></div>
+        <div data-for="words"><label for="days">Tìm trong</label><select id="days"><option value="90">3 tháng gần đây</option><option value="180">6 tháng gần đây</option><option value="365" selected>1 năm gần đây</option><option value="730">2 năm gần đây</option><option value="0">Mọi thời gian</option></select></div>
+        <div data-for="words"><label for="side">Báo những gói nào</label><select id="side"><option value="">Mọi gói, cả kết quả</option><option value="chua">Chỉ gói chưa mở</option></select></div>
+        <div data-for="tbmt plan"><label for="keyword">Từ khoá</label><input id="keyword" maxlength="500" placeholder="VD: hồ chứa, kè"></div>
+        <div class="wide" data-for="tbmt plan"><label for="investor">Chủ đầu tư</label><input id="investor" maxlength="500"></div>
+        <div data-for="tbmt plan"><label for="ward">Xã / phường / Ban QLDA</label><input id="ward" maxlength="500" list="ward-list" placeholder="VD: Đức Trọng"><datalist id="ward-list"></datalist><small id="ward-hint" class="muted">Chọn tỉnh trước; có cả Ban QLDA</small></div>
+        <div class="wide" data-for="words tbmt plan"><label for="minPrice">Giá gói thầu</label><div class="pair"><input id="minPrice" placeholder="Từ, VD: 3 tỷ" aria-label="Giá từ"><span>–</span><input id="maxPrice" placeholder="Đến, VD: 20 tỷ" aria-label="Giá đến"></div></div>
+        <div data-for="tbmt plan"><label for="mustKeywords">Phải có từ</label><input id="mustKeywords" maxlength="500" placeholder="VD: thủy lợi"></div>
+        <div data-for="tbmt plan"><label for="excludeKeywords">Không chứa từ</label><input id="excludeKeywords" placeholder="VD: nội thất, phần mềm" maxlength="500"></div>
+        <div><label for="times">Giờ chạy</label><input id="times" placeholder="06:05, 16:00" value="06:05"><small class="muted">Nhiều giờ cách nhau bằng dấu phẩy</small></div>
+        <div><label for="telegramChatId">Chat ID riêng</label><input id="telegramChatId" placeholder="-1001234567890"><small class="muted">Bỏ trống thì dùng chat ở Cấu hình</small></div>
+      </div>
+      <div class="more-row">
+        <label class="checkline"><input id="enabled" type="checkbox" checked>Bật lịch</label>
+        <label class="checkline"><input id="telegram" type="checkbox"><span id="telegram-label">Báo Telegram khi có gì mới</span></label>
+        <label class="checkline" data-for="tbmt" title="Chỉ cho Thông báo mời thầu. Mỗi ngày vẫn quét đầy đủ ít nhất một lần và tự đối soát; nếu e-GP không lọc đúng theo ngày đăng, phần mềm tự tắt chế độ này và báo lý do."><input id="delta" type="checkbox">Quét nhanh: chỉ hỏi gói đăng mới từ lần trước</label>
+      </div>
+      <div class="form-actions">
+        <button class="btn" type="submit">Lưu bộ săn</button>
+        <button class="btn light" id="reset-hunt" type="button">Xóa ô nhập</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Bộ săn đã lưu</h2>
+    <p class="muted small">Tối đa 12 bộ. Lịch dùng báo thức Chrome — lượt lỡ giờ (máy tắt, Chrome đóng) được chạy bù khoảng 2 phút sau khi Chrome chạy lại.</p>
+    <div id="hunt-list" class="row-list"></div>
+  </section>
+
+  <section class="card station" id="station" aria-labelledby="station-title">
+    <div class="section-label"><span class="label-icon" data-icon="clock"></span><h2 id="station-title">Trạm săn — chạy cả khi đóng Chrome</h2></div>
+    <div id="station-status" class="notice" role="status">Đang đọc trạng thái trạm săn…</div>
+    <ol class="station-steps">
+      <li><b>Cho Chrome chạy nền.</b> Đóng hết cửa sổ Chrome thì bộ săn vẫn chạy; biểu tượng Chrome nằm ở khay hệ thống (góc phải dưới màn hình).
+        <div class="row" style="margin-top:6px"><button id="bg-toggle" class="btn light" type="button">Bật chạy nền</button><span id="bg-state" class="muted small" role="status"></span></div></li>
+      <li><b>Tự mở Chrome khi bật máy và đánh thức máy trước giờ săn (Windows).</b> Trong thư mục <code>native-agent</code> của gói cài, nhấp đúp <code>BAT-TRAM-SAN.bat</code>, rồi gõ đúng dòng giờ săn dưới đây và nhấn Enter.
+        <div class="row" style="margin-top:6px"><code id="wake-line" class="wake-line">—</code><button id="wake-copy" class="btn light" type="button">Chép giờ săn</button></div>
+        <p id="wake-note" class="muted small"></p></li>
+      <li><b>Lượt lỡ giờ được chạy bù.</b> Máy tắt lúc tới giờ săn thì khi Chrome chạy lại, bộ săn tự chạy bù và (nếu bộ săn bật Telegram) nhắn cho anh biết tin đến muộn vì sao.</li>
+    </ol>
+    <p class="muted small"><b>Giới hạn thật:</b> máy <b>tắt hẳn</b> (Shut down) thì không phần mềm nào trên máy chạy được — chỉ chạy bù khi bật lại. Máy ở chế độ <b>Ngủ</b> (Sleep) thì bước 2 đánh thức đúng giờ. Muốn không bao giờ lỡ, cài trên một máy luôn bật.</p>
+    <details class="help-more"><summary>Sổ trạm săn 7 ngày qua</summary><div id="station-log" class="small"></div></details>
+  </section>
+
+  <section class="card">
+    <div class="section-label"><span class="label-icon" data-icon="building"></span><h2>Theo dõi chủ đầu tư / bên mời thầu</h2></div>
+    <p class="muted small">Khi quét gặp đúng tên hoặc mã số thuế, gói được gắn theo dõi và vào danh sách cảnh báo.</p>
+    <form id="watch-form" class="fields">
+      <div class="wide"><label for="watch-name">Tên đơn vị</label><input id="watch-name" required maxlength="180" placeholder="Ban QLDA đầu tư xây dựng tỉnh Lâm Đồng"></div>
+      <div><label for="watch-tax">Mã số thuế</label><input id="watch-tax" inputmode="numeric" maxlength="14" placeholder="Không bắt buộc"></div>
+    </form>
+    <div class="form-actions"><button class="btn" id="save-watch" type="button">Theo dõi đơn vị này</button></div>
+    <div id="watch-list" class="row-list"></div>
+  </section>
+
+  <footer class="ws-footer"><span>Giáo Sư Cùi Bắp <span data-version></span></span><span>Nhắc hạn 72 giờ / 24 giờ / 3 giờ chỉ gửi cho gói đang theo dõi hoặc đạt ngưỡng cảnh báo.</span></footer>
+</main>
+<script type="module" src="shell.js"></script>
+<script type="module" src="hunts.js"></script>
+</body>
+</html>

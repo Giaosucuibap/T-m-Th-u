@@ -1,0 +1,2605 @@
+# Nhật ký thay đổi
+
+Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
+
+## [4.29.0] — 2026-12-26
+
+**Tìm rồi gửi Telegram** (người dùng yêu cầu ngày 26/12/2026: "Mình muốn bạn tìm rồi gửi telegram cho mình, hãy phát triển chức năng đó thật tốt nhé").
+
+### Thêm
+
+- **Nút Gửi Telegram** dưới kết quả của trang Tìm theo từ gợi ý. Gửi đúng các gói đang hiện, đúng bộ lọc và thứ tự. Mỗi gói ghi tên công trình, tình trạng, hạn nộp còn mấy ngày, giá, nơi làm, chủ đầu tư, mã
+  IB và PL; gói đã có kết quả ghi ai trúng, giá trúng, mức giảm. Tên gói bấm được, mở đúng gói trên e-GP. Nhóm nào quá 10 gói thì gửi kèm tệp Excel có đủ (`lib/telegram-cards.js`, `lib/handlers/telegram.js`).
+- **Tự tìm mỗi ngày**, đặt ngay dưới kết quả, tối đa hai giờ một ngày. Đây là loại bộ săn mới **Theo từ gợi ý** (`lib/hunts.js`, `lib/runtime-hunt.js`). Máy ghi sổ các gói đã báo (`lib/hunt-news.js`) nên lượt sau
+  chỉ nhắn gói mới mời thầu, gói mới trong kế hoạch, gói đổi hạn nộp (ghi cả hạn cũ và hạn mới), gói vừa có kết quả, gói huỷ.
+- **Gói đang theo dõi tự kiểm tra theo giờ** và nhắn khi có tin; nhắc cả gói theo dõi sắp hết hạn nộp mà chưa từng nằm trong kho. 4.28.0 chỉ hỏi e-GP khi người dùng bấm.
+- **Nhắn cho bot để tìm** (`lib/bot-ask.js`, `lib/runtime-bot.js`), mặc định tắt. Nhắn "hồ chứa Lâm Đồng", dán mã hoặc cả tin nhắn thì bot tìm rồi trả lời, có nút theo dõi từng gói, xem tiếp, tự báo mỗi ngày, tệp
+  Excel. Có lệnh /mo, /ketqua, /theodoi, /homnay, /bosan, /dung. Chỉ chat và nhóm đã khai được trả lời.
+- **Nối Telegram theo ba bước** ở Cấu hình: dán token, bấm Nối, bấm START. Phần mềm tự nhận chat, gửi tin thử rồi bật luôn, không phải bấm Lưu.
+  **Nối thêm máy khác**: bot nhắn một dòng mã vào chat riêng, dán sang iPad là nối xong. Safari không cho đọc câu trả lời của Telegram thì phần mềm chỉ cách lấy Chat ID (`lib/telegram-link.js`).
+  Muốn cả phòng cùng nhận thì thêm bot vào nhóm, bấm Dò Chat ID rồi chạm tên nhóm. Chép cả tin của BotFather cũng được, phần mềm tự lấy đúng mã. Sang ứng dụng Telegram lâu rồi mới quay lại vẫn nhận ra.
+- **Tin không mất khi mất đường** (`lib/runtime-telegram.js`). Tin được ghi sổ trước khi gửi; hỏng vì đường truyền thì giữ tối đa hai ngày và tự gửi lại. Nút **Kiểm tra đường tới Telegram** phân biệt máy mất mạng, mạng
+  chặn Telegram, tường lửa trả trang khác, và trình duyệt không cho đọc câu trả lời; chưa có bot vẫn thử được.
+- **Chia sẻ danh sách** (máy tính: **Chép danh sách**) hiện ra khi chưa nối bot hoặc gửi quá năm giây chưa xong. Cùng nội dung, vừa một tin nhắn; người dùng chọn Telegram hay Zalo trong bảng chia sẻ của iPad. Đường này
+  không đi qua api.telegram.org nên mạng chặn vẫn dùng được, miễn là ứng dụng Telegram trên máy còn chạy.
+- Bộ săn kế hoạch báo từng kế hoạch mới thay cho một dòng đếm số. Trang Bộ săn chọn loại trước, mỗi loại chỉ hiện các ô nó dùng.
+
+### Sửa
+
+- Gõ hoặc nhắn **"cống Lâm Đồng", "đập Lâm Đồng", "hồ chứa nước Đắk Lắk"** bị hiểu cả câu là một cái tên nên gần như không ra gì. Nay tên tỉnh đứng sau tên một loại công trình được hiểu là tỉnh. "sông Đồng Nai", "cầu
+  Đồng Nai", "hồ Hòa Bình", "xã Bình Thuận" vẫn là tên riêng.
+- **e-GP không trả lời câu nào** mà trong kho máy có sẵn gói khớp thì bộ săn ghi là xong. Nay ghi là lỗi và nhắn một lần, chạy lại được thì nhắn báo đã bình thường.
+- Nhiều nút, ô khai là ẩn mà vẫn hiện vì có kiểu trình bày riêng. Nay có một quy tắc chung cho mọi trang.
+- **Bấm Lưu ở giữa trang Cấu hình không thấy báo gì**, vì câu báo nằm ở đầu trang. Nay nút tự ghi "Đã lưu". Gạt một công tắc ở mục Telegram mà chưa lưu thì nút lưu hiện ngay dưới công tắc đó.
+- Tin Telegram dài bị cắt quá sớm vì đếm cả đường dẫn ẩn; nhóm được nâng cấp đổi Chat ID thì gửi hỏng mãi. Cả hai nay tự xử lý.
+
+### Cần biết
+
+- **Các nhà mạng trong nước chặn Telegram từ cuối tháng 5/2025.** Ứng dụng Telegram có thể vẫn chạy nhờ proxy đặt trong ứng dụng, phần mềm thì không đi theo proxy đó. Mạng nào chặn thì phần mềm báo rõ và giữ tin lại.
+- Lịch và việc nhận câu hỏi cần máy đang bật và Chrome đang chạy; trên iPad, iPhone thì Cùi Bắp phải đang mở và màn hình đang sáng.
+- Chỉ bật nhận câu hỏi ở **một máy**. Công tắc này không đi theo bản sao lưu.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+Chưa gửi được tin nào tới Telegram thật và chưa chạy trên e-GP thật. Luật của Telegram (4.096 ký tự tính trên chữ hiện ra, nút bấm 64 byte, chờ dài khi đọc tin, giữ tin chưa đọc 24 giờ) lấy từ tài liệu Bot API. Trang web trên
+Safari có được đọc câu trả lời của Telegram hay không thì tài liệu không ghi, và vài lập trình viên báo là không được. Phần mềm chạy được ở cả hai trường hợp; không được đọc thì vẫn gửi được tin, còn việc nhận câu hỏi phải làm ở
+máy tính.
+
+### Kiểm thử
+
+- Đơn vị và tích hợp: 1.427 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
+- Safari đầu-cuối: 279/279 bước (47 kịch bản) ở cả hai lượt CI, có nâng cấp từ đúng tệp 4.28.0 đã phát hành và mười bốn bản trước đó. Kịch bản Telegram thử cả hai trường hợp: đọc được và không đọc được câu trả lời
+  của Telegram.
+- Chromium: trang tìm rồi gửi Telegram 21/21 bước, trang tìm gói 19/19; 5.250 khối chữ không khối nào dưới 4,5:1.
+- Phần nền của Chrome vẫn nhận và trả lời câu hỏi từ bot sau 105 giây không mở trang nào của phần mềm.
+
+**Kênh ổn định của bản Safari:** 4.29.0 · bản dựng `c242a51b155d`.
+- Tệp phát hành: 5.280.172 byte, SHA-256 `c19df67c…cbf89`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên sáng 26/12/2026 (giờ Việt Nam), sau khi CI đạt trên `10d4458`: Linux, Windows, Chromium, Safari, app di động mỗi loại hai lượt; máy mô phỏng iPad một lượt (lượt kia GitHub không có máy Mac nhận việc).
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.28.0 có sẵn dữ liệu, chép đè 4.29.0 rồi bấm nạp lại ở `chrome://extensions`: 11/11 bước đạt, kho gói, bộ săn, tiêu chí, cấu hình, gói đang theo dõi giữ nguyên, không tự
+  nhắn gì sau khi nâng cấp.
+
+## [4.28.0] — 2026-12-25
+
+**Tìm theo từ gợi ý ra thẳng gói thầu: chưa mở, đã mở, đã có kết quả** (người dùng yêu cầu ngày 25/12/2026: "thêm tính năng tìm gói thầu luôn … tìm gói thầu đã mở và chưa mở, để nhiều lúc mình
+chỉ nhớ 1 vài tên trong công trình hoặc dự án mà không nhớ rõ của ban quản lý dự án hay xã phường nào … gói đó sắp chuẩn bị đấu hoặc đã đấu rồi và có kết quả rồi", và "áp dụng thêm nhiều ý tưởng
+thật hay cho mình").
+
+### Thêm
+
+- **Cách xem Gói thầu** ở trang Tìm theo từ gợi ý, mặc định từ bản này (`lib/packages.js`, `lib/packages-view.js`). Mỗi gói một thẻ, chia hai khung **Chưa mở thầu** (sắp mời, đang mời) và **Đã mở
+  thầu** (chờ kết quả, đã có kết quả, huỷ). Gói đã có kết quả ghi đơn vị trúng, giá trúng, mức giảm, số nhà thầu dự. Tên gói chung chung thì đưa tên công trình lên trước. Cách xem theo dự án của
+  4.26.0 nằm ở nút **Dự án, kế hoạch**; phần mềm nhớ cách xem đã chọn.
+- **Hỏi thêm các gói đã có kết quả.** Bản ghi kết quả của e-GP không ghi địa bàn nên không lọc theo tỉnh được. Phần mềm khoanh bằng mã chủ đầu tư: lấy từ danh bạ đơn vị có sẵn, cộng với các đơn vị vừa
+  gặp trong chính lượt tìm, và ghi thêm vào danh bạ sau mỗi lượt. Đơn vị chưa gặp bao giờ thì xét theo tên tỉnh, tên xã trong tên đơn vị; vẫn không rõ thì gắn nhãn **Chưa rõ tỉnh**, không đoán.
+- **Tìm nhiều tên một lúc thì xét từng tên.** Gõ "hồ chứa, suối Đạ Hàm": hồ chứa ra mười mấy gói không che mất việc suối Đạ Hàm chưa ra gì. Tên nào trống thì phần mềm tìm riêng tên đó trong mọi năm;
+  vẫn không có thì ghi "Không có gói nào đúng …", kèm gợi ý tên gần giống nếu máy từng gặp.
+- **Con số 0 ở nhóm đã có kết quả thì kiểm lại.** Chưa câu nào ra gói đã có kết quả thì phần mềm hỏi thử e-GP một câu chắc chắn phải có ("thi công xây dựng"), vì "không có gói nào" và "e-GP không tìm
+  được kiểu này" nhìn y như nhau. Câu đó cũng rỗng, hoặc e-GP báo lỗi, thì chuyển sang đọc danh sách kết quả mới nhất của các chủ đầu tư đã biết trong tỉnh rồi tự lọc chữ, và báo rằng gói cũ hơn có
+  thể còn sót. Câu thử đã ra thì máy nhớ 30 ngày, khỏi hỏi lại.
+- **Nhớ mang máng vẫn ra** (`lib/recall.js`, `lib/typing-fix.js`): thiếu một chữ, sai dấu ("Đa Hàm" và "Đạ Hàm"), quên bật bộ gõ ("hoof chuwas", "ho62 chu71a"), gõ kèm giá, năm, tình trạng ("kè dưới 20
+  tỷ", "hồ chứa 2024 đã có kết quả"), dán nguyên tên gói hoặc cả tin nhắn có mã. Trong khoảng thời gian đang chọn có quá ít thì tự tìm các năm trước và nói rõ.
+- **Gợi ý khi gõ** (`lib/word-suggest.js`): gõ hai chữ là hiện tên công trình máy đã gặp; chạm ô trống thì hiện các lượt vừa tìm. Lấy từ dữ liệu trên máy, không hỏi e-GP. Danh sách nằm trong dòng chảy
+  của trang, không đè lên ô Tỉnh và nút tìm.
+- **Theo dõi một gói từ lúc còn trong kế hoạch** (`lib/follow.js`, `lib/runtime-follow.js`): báo khi có thông báo mời thầu, đổi hạn nộp, mở thầu, có kết quả. Gói chưa có mã thông báo được nhận ra bằng mã
+  kế hoạch và tên gói. Tin hiện ở đầu trang và ở trang Hôm nay. Phần mềm chỉ hỏi e-GP khi người dùng bấm **Kiểm tra ngay**, hoặc ghi luôn khi một lượt tìm, một bộ săn gặp lại gói đó. Tối đa 60 gói, có trong bản
+  sao lưu.
+- **Mặt bằng giá trúng thầu** của các gói đang xem: mức giảm ở giữa, khoảng giảm của một nửa số gói, đơn vị trúng nhiều nhất. Dưới năm gói thì không gọi là mức thường gặp.
+- **Gói tương tự**: cùng loại công trình, giá từ một nửa tới gấp đôi, đã có kết quả trong tỉnh; xem xong quay lại đúng kết quả trước mà không hỏi lại e-GP.
+- **Gửi** một gói qua bảng chia sẻ của iPad, hoặc chép sẵn trên máy tính (`lib/send-text.js`). Nhãn **Mới** khi tìm lại đúng từ cũ. Bộ lọc theo chủ đầu tư, xã, năm, giá, mỗi lựa chọn kèm số gói.
+- Xuất Excel theo đúng cách đang xem: danh sách gói (22 cột) và một trang mặt bằng giá trúng.
+- Trang Hôm nay có khung **Đang theo dõi**; hai danh sách gói ở đó đưa tên công trình lên trước khi tên gói chung chung. Trang Tìm gói có lối sang tìm theo từ gợi ý, mang theo từ khoá, tỉnh, loại gói.
+
+### Thay đổi cách dùng — cần biết
+
+- Trang Tìm theo từ gợi ý mở ra ở cách xem **Gói thầu**. Nút chính ở trang Hôm nay đổi từ "Tìm dự án" thành **Tìm gói thầu**.
+- Mỗi lượt tìm hỏi e-GP thêm vài câu cho phần đã có kết quả. Chọn **Tình trạng: Chưa mở thầu** thì bỏ phần này, nhanh hơn.
+
+### Chưa có bằng chứng trên e-GP thật
+
+Mới chạy trong phòng thử: nhân Safari cỡ iPad và iPhone, Chromium, e-GP giả lập. Bốn cách hỏi còn chờ kết quả thật: tìm chữ trong tên gói ở bước đã có kết quả; lọc theo mã chủ đầu tư ở các bước trước đó;
+hỏi theo danh sách mã kế hoạch; hỏi đúng dấu. Cách nào e-GP không nhận thì phần mềm tự chuyển sang cách khác và ghi trong mục "Phần mềm đã hỏi e-GP những gì".
+
+### Kiểm thử
+
+- Đơn vị và tích hợp: 1.351 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); bốn múi giờ đạt; không bài nào gọi mạng. Mọi câu hỏi của bản này đều được cho chạy qua đúng cổng kiểm ở trang e-GP
+  (`page-hook.js`).
+- Safari đầu-cuối: 261/261 bước (45 kịch bản) ở cả hai lượt CI, có nâng cấp từ đúng tệp 4.27.0 đã phát hành và mười ba bản trước đó.
+- Chromium: trang tìm gói 19/19 bước; 28 trang, 5.232 khối chữ không khối nào dưới 4,5:1, không trang nào tràn ngang, không khung nào dính nhau.
+- e-GP giả lập chậm 1,5 giây mỗi câu và rớt 35% số lần: vẫn ra đủ 13 gói như lúc bình thường, mất 21 giây.
+
+**Kênh ổn định của bản Safari:** 4.28.0 · bản dựng `74deaa3a9ddb`.
+- Tệp phát hành: 5.117.519 byte, SHA-256 `02759282…0bc6a`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên tối 25/12/2026 (giờ Việt Nam), sau khi CI đạt trên `f00a015`: Linux, Windows, Chromium, Safari, app di động mỗi loại hai lượt; máy mô phỏng iPad một lượt (lượt kia GitHub không có máy Mac
+  nhận việc).
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.27.0 có sẵn dữ liệu, chép đè 4.28.0 rồi bấm nạp lại ở `chrome://extensions`: 9/9 bước đạt, kho gói, bộ săn, tiêu chí, cấu hình giữ nguyên, kết quả tìm
+  bằng bản cũ hiện lại được.
+
+## [4.27.0] — 2026-12-25
+
+**Giao diện nhiều màu, iPad báo ngay khi có bản mới, dấu phẩy ở ô Từ khoá nghĩa là "hoặc"** (người dùng yêu cầu ngày 25/12/2026: "để thành bản hoàn
+thiện siêu đẹp", "cho thêm màu sắc thật đẹp nữa đi … trình bày 1 cách thật bắt mắt", và "trên ipad mình vẫn chưa có update 4.26").
+
+### Thêm
+
+- **Bảng màu mới cho cả phần mềm.** Trước bản này mọi trang chung một màu xanh ngọc trên nền trắng xám. Nay mỗi trang một gam, lấy từ cảnh hồ đập Lâm Đồng: xanh hồ, xanh biển, tím
+  phượng tím, đỏ bazan, xanh đồi chè, hồng tường vi, vàng dã quỳ… Đầu trang có băng màu với đường đồng mức như trên bản đồ địa hình; trang Hôm nay và Bắt đầu có cảnh hồ đập. Biểu tượng
+  trong menu mang đúng màu của trang nó mở, ô số liệu bốn màu, điểm phù hợp là vòng tròn. Giao diện tối giữ các màu này.
+  - Mười gam nằm ở cuối `theme.css`; trang chọn gam bằng `data-mau` ghi sẵn trên thẻ `<html>`. `tests/bang-mau-427.test.mjs` đo mọi cặp chữ/nền của cả mười gam, sáng lẫn tối: từ 4,5:1 trở lên.
+- **Trình bày lại từng trang.** Ô nhập cùng hàng thẳng nhau, nút chính nằm trong khung của nó, ô số liệu một cỡ, số lớn ghi gọn ("38,4 tỷ", rê chuột thấy đủ từng đồng), ghi chú dài gập lại, công tắc
+  gạt ở Cấu hình, hết biểu tượng emoji. Bốn bộ lọc ít dùng trên kết quả Tìm gói gom vào mục **Lọc thêm**, ghi số điều kiện đang bật.
+- **Dấu phẩy nghĩa là "hoặc" ở ô Từ khoá** của Tìm gói, Kế hoạch, Bộ săn, Biên bản mở thầu và mọi ô lọc nhanh (`lib/keyword-any.js`). Gõ `hồ chứa, kè` là hỏi e-GP hai câu rồi gộp, bỏ trùng.
+  Trước đó phải có đủ mọi chữ nên gần như không ra gì. Tối đa mười cụm mỗi lượt.
+  - Không phải dấu phẩy nào cũng là "hoặc": dán nguyên tên dự án ("Sửa chữa, nâng cấp hồ chứa nước…") vẫn đòi đủ chữ; `kè, xã Đạ Huoai` là kè **ở** xã đó. Dòng nhắc dưới ô ghi đúng điều sẽ tìm.
+  - Gõ `kênh mương` hoặc quên dấu phẩy (`hồ chứa kè`) thì có nút đổi giúp ngay dưới ô.
+  - Dán nhiều mã TBMT cách nhau bằng dấu phẩy cũng được. Ô "Phải có từ" thì dấu phẩy vẫn là "và".
+- **Nút "Tách thành…" cho ô "Không chứa từ" viết liền.** `nội thất phần mềm trụ sở` tách thành ba cụm bằng một lần bấm, ở cả trang Tìm gói lẫn ngay trên thẻ của bộ săn đã lưu.
+- Ô câu thường hiểu "kè hoặc hồ chứa", "kè, cống và đập", "chưa đóng thầu", "còn hạn".
+- Ô tiền ghi bằng đồng có dòng đọc lại ngay bên dưới: gõ `38400000000` thì hiện "= 38,4 tỷ đồng" (Hợp đồng, Năng lực, Cấu hình).
+
+### Sửa
+
+- **iPad có bản mới mà không báo.** Dựng lại đúng máy đang dùng 4.25.6 trong phòng thử thì thấy năm chỗ hở: phần mềm đang mở sẵn thì chạm dấu trang không hỏi kho; vừa hỏi xong thì 20 phút sau mới
+  hỏi lại, kể cả khi mở lại trang; tab để sẵn thì 6 giờ mới hỏi; lời báo ở góc chỉ hiện một lần; đã quay về bản cũ thì im luôn. Nay **chạm dấu trang là hỏi ngay**, quay lại tab cũng hỏi, và nửa giờ
+  một lần khi đang dùng. Bấm **Cập nhật** là đổi bản tại chỗ, không tải lại trang e-GP. Hộp hỏi có thêm ô **Từ nay tự cập nhật, không hỏi nữa**. Dấu trang đã cài không phải làm lại.
+- **Biên bản mở thầu: ô giá đọc nhầm.** Ô này nhận số bằng đồng mà không ghi đơn vị, gõ `3` là lọc từ 3 đồng. Nay ghi "tỷ đồng" như các trang khác; vẫn nhận `500 triệu` và số viết đủ.
+- Từ khoá có dấu trừ hoặc ngoặc kép (`kè -trụ`, `"hồ chứa"`) được gửi nguyên cho e-GP nên ra ít hoặc không ra gì. Nay chỉ gửi phần chữ cần có, việc loại làm tại máy.
+- Trên iPhone, danh sách gợi ý Chủ đầu tư ở trang ngắn chỉ hiện hai dòng vì trang không cuộn thêm được. Nay ô nhập luôn lên được đầu màn hình.
+- Tiến độ tra Kế hoạch theo từ khoá ghi nhầm là "Tra chủ đầu tư". Nay ghi đúng đang hỏi từ nào, lượt mấy.
+- Chữ trắng ở góc phải thanh tiêu đề nằm trên phần sáng nhất của dải màu nên khó đọc; nay có nền riêng.
+- Máy còn ít dữ liệu thì mới thấy: ở Tìm gói và Hồ sơ chủ đầu tư, hai khung xếp trên dưới dính liền nhau; trang Kế hoạch và Soi địa bàn in câu lỗi tiếng Anh của trình duyệt khi chưa nối được
+  e-GP; trang Gói lặp lại chỉ nhầm chỗ của Kho lịch sử. Nay các khung luôn cách nhau, câu báo bằng tiếng Việt, khung trống có nút đi tiếp. `tools/test/audit-khung.mjs` đo khoảng hở giữa mọi cặp
+  khung có thể đứng cạnh nhau, kể cả khi các dòng ở giữa đang ẩn; chạy trên CI cùng bài chụp mọi trang.
+
+### Thay đổi cách dùng — cần biết
+
+- Bộ săn đã lưu có dấu phẩy ở ô Từ khoá: từ bản này là "hoặc", nên lượt chạy đầu tiên có thể báo nhiều hơn mọi ngày.
+- Trang Tìm gói, phần kết quả: lọc theo mức đối chiếu, điểm, tỉnh và hạn đóng thầu nay nằm trong **Lọc thêm**.
+
+### Chưa có bằng chứng trên e-GP thật
+
+Mới chạy trong phòng thử: nhân Safari cỡ iPad và iPhone, Chromium, e-GP giả lập. Hai cách hỏi của trang "Tìm theo từ gợi ý" vẫn chờ kết quả trên e-GP thật như ghi ở bản 4.26.0.
+
+### Kiểm thử
+
+- Đơn vị và tích hợp: 1.305 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); bốn múi giờ đạt; không bài nào gọi mạng.
+- Safari đầu-cuối: 250/250 bước (44 kịch bản) ở cả hai lượt CI, có nâng cấp từ đúng tệp 4.26.0 và 4.25.6 đã phát hành.
+- Chromium: 5.229 khối chữ trên 28 trang không còn khối nào dưới 4,5:1, không trang nào tràn ngang, không khung nào dính nhau.
+- Hai lỗi của công cụ thử làm CI đỏ (trình duyệt cắt ngang kết nối thì cả bài dừng; cầu mạng giả lập không đóng được khi xong bài) đã truy tới gốc và có bài kiểm: `tests/cau-mang-thu-427.test.mjs`.
+
+**Kênh ổn định của bản Safari:** 4.27.0 · bản dựng `b43c3040f890`.
+- Tệp phát hành: 4.917.093 byte, SHA-256 `73dbad69…d1918`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên chiều 25/12/2026 (giờ Việt Nam), sau khi CI đạt trên `b45ad17`: Linux, Windows, Chromium, Safari, app di động mỗi loại hai lượt. Máy mô phỏng iPad: lượt này GitHub không có máy Mac nhận
+  việc; cùng bản dựng đó đã chạy đạt đủ năm bước ở lượt của `2dfbe41` (lượt ấy ghi hỏng vì công cụ thử không dọn xong, không phải vì app).
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.26.0 có sẵn dữ liệu, chép đè 4.27.0 rồi bấm nạp lại ở `chrome://extensions`: 8/8 bước đạt, kho gói, bộ săn, tiêu chí, cấu hình giữ nguyên.
+
+## [4.26.0] — 2026-12-25
+
+**Tìm theo từ gợi ý: từ vài chữ và một tỉnh ra trọn mạch dự án → kế hoạch → gói thầu** (người dùng yêu cầu ngày 25/12/2026: "khi mình
+tìm theo 1 vài từ gợi ý thì bạn sẽ đưa ra từ kế hoạch lựa chọn nhà thầu cho đến gói thầu cũng như dự án có liên quan đến từ đó ở vị trí
+tỉnh đó cho phù hợp nhất"). Bản này làm luôn ba việc người dùng chọn trong bản đánh giá 4.25.6: lọc từ khoá theo cả tên dự án, lấy giá
+ngay từ danh sách kế hoạch, chấm điểm theo nghề thủy lợi.
+
+### Thêm
+
+- **Trang "Tìm theo từ gợi ý"** (`discover.html`, `lib/discover.js`, `lib/runtime-discover.js`, `lib/discover-view.js`). Tên công trình nằm ở
+  kế hoạch, còn thông báo mời thầu hay chỉ ghi "Gói thầu số 4: Thi công xây dựng"; tìm "hồ chứa" trong thông báo mời thầu thì không bao giờ
+  ra gói đó. Trang này hỏi cả hai nơi rồi nối bằng mã kế hoạch.
+  - Gõ vài từ hoặc bấm từ mẫu, chọn tỉnh. Dấu phẩy là "hoặc", tối đa bốn cụm (gõ hơn thì nói rõ cụm nào chưa tìm); gõ không dấu cũng được; dán mã PL… hoặc IB… thì ra trọn dự án đó.
+  - **Cụm chỉ cả một loại công trình thì tìm luôn từ rộng hơn**: "kênh mương" gồm mọi kênh, mọi mương; "hồ chứa" gồm mọi hồ. Đo trên 3.448 tên dự án khác nhau rút từ các bài
+    của Báo Đấu thầu: 117 tên có kênh hoặc mương, chỉ 8 tên có đúng cụm "kênh mương"; 52 tên có hồ, chỉ 7 tên có "hồ chứa". Tìm đúng cụm là bỏ qua phần lớn. Màn hình ghi rõ
+    đã tìm kèm từ nào: “kênh mương” (cả “kênh”, “mương”). Cùng giai đoạn thì tên ghi đúng cụm đứng trước.
+  - **Công trình chính đứng trước, chỗ chỉ nhắc tới đứng sau.** Trong các tên thật có chữ "kênh", gần một nửa là "Đường dọc kênh…", "Cầu bắc qua kênh…". Những dự án đó vẫn có trong kết
+    quả nhưng xếp sau và ghi rõ *Có nhắc tới “kênh” trong tên*.
+  - **Gõ như nói cũng hiểu**: quên dấu phẩy ("hồ chứa kè"), có lời dẫn ("công trình kè"), gõ luôn tên tỉnh ("hồ chứa lâm đồng"), gõ tên tỉnh cũ (Đắk Nông thì tìm cả Lâm Đồng và nói rõ). Hiểu
+    thế nào thì ô nhập viết lại đúng như thế. Ô Tỉnh đang ghi tỉnh khác thì không tự đổi mà hỏi lại bằng một nút. "Kè sông Đồng Nai", "hồ Hòa Bình" là tên sông, tên hồ, không bị coi là tỉnh.
+  - Mỗi dự án một thẻ: tên, chủ đầu tư, địa điểm, bốn mốc (kế hoạch, mời thầu, đóng thầu, kết quả), rồi từng kế hoạch với từng gói, giá, hạn
+    nộp, ai trúng và giảm bao nhiêu.
+  - Xếp theo mức liên quan: nguyên cụm trong tên dự án, trong tên gói, đủ chữ rải rác, gần đúng. Cùng mức thì gói đang mời, sát hạn đứng trước.
+  - Tỉnh đã sáp nhập thì hỏi kèm mã tỉnh cũ: Lâm Đồng gồm cả hồ sơ cũ của Đắk Nông, Bình Thuận.
+  - Từ rộng ra vài trăm kế hoạch thì hỏi gói mời thầu của 180 kế hoạch liên quan nhất, mới nhất, và nói rõ phần chưa hỏi tới.
+  - Không có dự án nào đúng thì tìm nới theo từ gọi công trình ("kè suối Đạ Tẻh" → "kè") và ghi rõ là gần đúng.
+  - Ô giai đoạn vừa là số liệu vừa là bộ lọc; thêm lọc chữ, "Có gói từ … tỷ", bốn cách xếp, tệp Excel ba bảng.
+  - Gói đang mời thầu tự vào kho kèm tên dự án, mở được Hồ sơ quyết định ngay. Không báo động, không nhắn Telegram.
+  - Lối vào: trang chủ, menu, dải biểu tượng (ô "Gợi ý"), Tìm nhanh Ctrl K, cửa sổ bật lên. Mở trang thì không tự chạy.
+- **Từ ngắn không còn bị chìm.** e-GP so chữ không dấu: "kè" trùng "Kế hoạch", "cống" trùng "Thi công". Trang mới đọc thử hai trang; còn nhiều
+  thì hỏi lại đúng dấu; e-GP không hiểu câu có dấu thì hỏi các cụm hay gặp trong nghề ("kè chống sạt lở", "kè suối"…). Phần nào chưa đọc hết thì nói thẳng.
+- **Giá ngay từ danh sách kế hoạch.** Tổng giá các gói và gói lớn nhất hiện khi danh sách vừa về, không chờ mở từng trang chi tiết. Ô mới **"Có gói
+  từ (tỷ đồng)"**: kế hoạch chắc chắn không có gói đủ lớn thì bỏ ngay, khỏi mở trang. *Đính chính:* ghi chú 4.25.6 nói danh sách e-GP chỉ có tên gói là
+  chưa đúng. Danh sách có đủ các mức giá, chỉ không nói mức nào của gói nào; giá của đúng từng gói vẫn phải đọc ở trang chi tiết.
+- **Thấy được kế hoạch, gói bị loại và loại vì chữ nào.** Trang Tìm gói: "Từ khóa đang loại N gói e-GP trả về", kèm từng chữ và nút xem. Trang Kế
+  hoạch: khung "Kế hoạch bị loại".
+- **Tên dự án dưới tên gói** ở Tìm gói, Kho gói và Hồ sơ quyết định. Hồ sơ có thêm nút "Kế hoạch và các gói cùng dự án".
+
+### Sửa
+
+- **Từ khoá chỉ so với tên gói nên mất dự án đúng.** Nay so với cả tên dự án và tên kế hoạch. Thử trên 32 gói thật: tìm kế hoạch bỏ sót 22/36 còn 0/36.
+- **"Không chứa từ" loại oan.** Trước đây mỗi chữ rời là một điều kiện và so không dấu: loại "trụ sở" mất 13/15 gói thủy lợi (vì "sở", "số"), loại "cổng" mất
+  14/15 (vì "công"). Nay loại đúng cụm, đúng dấu: 0/15 ở cả hai phép thử.
+- **Điểm phù hợp xếp ngược.** Gói đèn chiếu sáng 70 điểm, gói tràn xả lũ hồ chứa 61, vì "công" trong "thi công" bị tính là "cống" và mọi từ nặng như nhau. Nay chấm theo
+  từ nghề (`lib/trade-words.js`), biết tên dự án thì chấm cả tên dự án. Trên 15 gói thủy lợi thật, số gói đạt 70 điểm: 4 → 9, biết tên dự án thì 14. Bảng từ
+  được viết sau khi đã nhìn các gói này nên con số chỉ để tham khảo.
+- **Ô từ khoá trang Kế hoạch lấy ví dụ "hồ chứa, kênh mương", mà gõ đúng như vậy thì ra 0 kế hoạch**, vì ô này đòi tên có đủ mọi chữ. Đã đổi ví dụ. Ở Kế hoạch, Tìm gói và Bộ săn, gõ nhiều cụm hoặc
+  gõ "kênh mương", "hồ chứa" thì có lời nhắc ngay dưới ô: đang đòi những chữ gì, muốn lấy cả thì làm thế nào, kèm đường sang trang mới.
+- "Hồ" không còn nhận "xã Vân Hồ", "xã Hồ Tràm", "đường Hồ Xuân Hương", "hồ bơi"; "đường" không nhận "đường ống", "đường dây".
+- Khung gập đang mở không tự đóng khi thẻ đổi chữ đếm ngược ("Còn 59 phút" sang "Còn 58 phút").
+- Trang chủ với kho 2.000 gói tổng hợp nhanh hơn khoảng 8 lần (113 → 15 ms): hàm đọc ngày nhớ các mốc đã đọc.
+- Vệt xám ở góc trên bên trái mọi trang.
+
+### Thay đổi cách dùng — cần biết
+
+- **Ô "Không chứa từ" cách nhau bằng dấu phẩy**: `nội thất, phần mềm`. Viết liền là một cụm. Tiêu chí và bộ săn lưu từ bản cũ mà viết liền nhiều cụm
+  thì cần thêm dấu phẩy; phần mềm nhắc ngay dưới ô đó.
+- Từ khoá gõ có dấu thì so đúng dấu; gõ không dấu vẫn nhận mọi kiểu dấu. Riêng vài chục từ nghề gõ nhanh không dấu ("ke", "ho chua") được hiểu là từ nghề.
+- Trang chủ: nút chính là **Tìm dự án** (trang mới). Nút **Gói đang mời**: có gõ từ thì cũng sang trang mới, lọc sẵn gói đang mời; để trống thì mở trang Tìm gói với tỉnh và loại đã chọn.
+  Trước đó trong lúc viết bản này, gõ "hồ chứa, kè" rồi bấm nút đó là ra 0 gói. Loại gói mặc định là Xây lắp.
+- Cửa sổ bật lên: "Tìm theo từ gợi ý" là mục 1, các mục cũ lùi một số.
+- Điểm phù hợp của các gói đã lưu được chấm lại, nên số gói "đạt ngưỡng" sẽ khác hôm qua. Việc chấm lại không bắn thông báo nào.
+- Bộ săn: lượt chạy đầu tiên sau khi cập nhật có thể báo nhiều hơn mọi ngày, vì các kế hoạch, gói trước đây bị bỏ sót nay mới hiện ra.
+
+### Chưa có bằng chứng trên e-GP thật
+
+Hai cách hỏi của trang mới chưa chạy thử được với e-GP thật: hỏi **đúng dấu** và hỏi theo **danh sách mã kế hoạch**. Vì vậy lần nào phần mềm cũng tự kiểm: kèm một
+mã đã biết chắc để đối chứng, so số lượng và so từng dòng với câu hỏi thường. Thấy e-GP không hiểu, hoặc báo lỗi, thì đổi sang cách khác (hỏi cụm hay gặp, đối chiếu danh sách gói của cả tỉnh) và
+nói ra trên màn hình; hai lượt liền như vậy thì máy nhớ để bảy ngày sau mới thử lại. Mục "Phần mềm đã hỏi e-GP những gì" cuối trang ghi đủ từng câu. Giá trong danh sách kế hoạch mới có một mẫu thật, nên mỗi lần mở trang chi tiết phần
+mềm đối chiếu lại; lệch một lần là thôi dùng để loại kế hoạch.
+
+### Kiểm thử
+
+- 1.283 bài đơn vị và tích hợp; tám tệp mới: `so-tu-khoa-426`, `cham-diem-426`, `tim-goi-y-426`, `go-tu-nhien-426`, `giao-dien-goi-y-426`, `gia-danh-sach-426`, `doc-ngay-426` và khung
+  `nen-gia-426` chạy nguyên tầng nền với một e-GP giả biết lọc (`tools/test/mock-goi-y.mjs`). Phá mã có chủ ý 67 chỗ ở phần mới: bài kiểm
+  bắt được cả 67 (sáu chỗ lọt lúc đầu, đã viết thêm bài).
+- `tools/test/tim-goi-y.mjs` (Chromium, chạy trên CI) và kịch bản Safari "TÌM THEO TỪ GỢI Ý" (iPad, iPhone, giao diện tối, mất mạng, bấm Dừng).
+- `tools/test/khong-treo.mjs` thêm trang mới với 1.500 kế hoạch cũ: đứng dài nhất 0,30 giây. Gom lại 2.000 kế hoạch trong lúc đang tìm (mỗi giây một lần): khoảng 0,3 giây xuống 0,03. Bài này bắt được một lỗi thật: dự án có hàng chục kế hoạch cùng
+  tên thì thẻ dựng hơn 10.000 phần tử; nay mỗi thẻ hiện ba kế hoạch đáng xem nhất, bấm mới hiện phần còn lại.
+- Bài đầu-cuối Safari trên CI tách làm hai phần chạy song song (`--phan 1/2`): cả việc từ 48 còn 21 phút.
+- Trong lúc viết, một bài kiểm lỡ gọi e-GP thật vài lần để lấy danh sách tỉnh công khai (không kèm thông tin nào của người dùng). Đã chặn: khung kiểm thử nay báo hỏng nếu có bài nào gọi mạng.
+
+**Kênh ổn định của bản Safari:** 4.26.0 · bản dựng `4934a264b33c`.
+- Tệp phát hành: 4.787.397 byte, SHA-256 `0729f234…51ea6`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên trưa 25/12/2026 (giờ Việt Nam), sau khi CI đạt hết trên `453417e`: Linux, Windows, Chromium, Safari, app di động mỗi loại hai lượt, máy mô phỏng iPad một
+  lượt (lượt kia GitHub không có máy Mac nhận việc, chưa chạy bước nào); bài đầu-cuối Safari 236/236 bước ở cả hai lượt, có nâng cấp từ đúng tệp 4.25.6 đã phát hành.
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.25.6 có sẵn dữ liệu, chép đè 4.26.0 rồi bấm nạp lại ở `chrome://extensions`. So từng trường của 38 gói trong kho:
+  chỉ các trường do cách chấm điểm mới sinh ra là đổi; bộ săn, tiêu chí, cấu hình, gói đang theo dõi giữ nguyên; 26 trang mở không lỗi.
+
+## [4.25.6] — 2026-12-24
+
+**Vào trang Kế hoạch là treo máy, phần mềm tự chạy ngầm khi chưa chọn gì** (người dùng báo tối 23/12/2026: "khi mình bấm vô 1 lựa
+chọn kế hoạch lựa chọn nhà thầu thì hay bị treo lắm vì nó tự chạy ngầm khi chưa chọn tỉnh cũng như ban quản lý dự án và các thông
+tin khác … hãy tìm cách khắc phục triệt để").
+
+Chạy thử tái hiện được lỗi trên cả hai loại máy. Quãng màn hình đứng dài nhất khi **chỉ mở trang, không bấm gì**:
+
+| Máy đang giữ kết quả lượt trước | Nhân Safari cỡ iPad: trước → sau | Chromium 1366×768: trước → sau |
+|---|---|---|
+| Kế hoạch, 500 kế hoạch | 6,5 giây → 0,24 | 3,1 giây → 0,13 |
+| Kế hoạch, 2.000 kế hoạch | **220 giây** → 0,34 | 16,4 giây → 0,22 |
+| Mở thầu, 600 gói | **75 giây** → 0,22 | 7,7 giây → 0,20 |
+| Trúng thầu, 1.500 gói | 9,8 giây → 0,23 | 6,9 giây → 0,26 |
+| Phân tích địa bàn, 1.500 gói | 3,7 giây → 0,20 | 2,4 giây → 0,43 |
+
+Trang nào cũng tự mở một trang e-GP dù chưa chọn gì; nay là 0.
+
+### Sửa — sáu nguyên nhân cộng lại
+
+1. **Vừa mở trang đã dựng lại toàn bộ kết quả lượt trước**, mỗi kế hoạch một bảng. Nay năm trang tra cứu chỉ dựng phần đang xem (Kế
+   hoạch, Mở thầu: 20 mục, máy cảm ứng 10; ba trang kia 50 / 25), có nút sang trang và ô **lọc nhanh trên cả danh sách**. Bấm tiêu đề cột
+   vẫn xếp cả danh sách; số tổng hợp và tệp Excel vẫn tính trên toàn bộ. (`lib/paged-list.js`)
+2. **Tự mở trang e-GP khi chưa chọn gì.** Trên iPad trang e-GP chạy chung luồng xử lý với giao diện, nên nó bận bao lâu thì màn hình đứng
+   bấy lâu. Nay mở màn hình thì không mở trang e-GP nào. Máy tính: chọn xong một tiêu chí mới mở sẵn. iPad, iPhone: chỉ tải khi bấm tra cứu; lần mở
+   phần mềm đầu tiên trên máy vẫn thử một lần rồi nhớ kết quả 30 ngày (trang e-GP hỏng hay đổi giao diện thì quên ngay, lần sau thử lại).
+   (`lib/warm-egp.js`, `safari/src/90-main.js`)
+3. **Mở phần mềm trên iPad là tự quét e-GP**, nếu máy có lưu bộ lọc e-GP và 18 giờ qua chưa quét. Hai ô "Quét mỗi ngày" và "Quét bù khi mở"
+   ở Cấu hình bật sẵn vì viết cho Chrome trên máy tính; trên iPad "lúc mở" là mỗi lần chạm vào Cùi Bắp. Đo trên máy có kho 3.000 gói: tự
+   tải trang e-GP, gửi 4 yêu cầu tìm, màn hình đứng 13–22% của 15 giây đầu, từng nhịp tới 0,71 giây; nay không tải, không gửi gì, đứng 1%,
+   dài nhất 0,10 giây. Trên iPad, iPhone hai ô này tắt cho tới khi người dùng tự bật, và phép kiểm tra e-GP hằng tuần (25 truy vấn) không còn tự chạy. (`autoScanOn` trong `lib/pace.js`)
+4. **Tra xong kế hoạch thì tự mở lần lượt tới 200 trang chi tiết để lấy giá**, sang trang khác vẫn chạy. Đo với trang e-GP giả lập bận 1,2
+   giây mỗi lần mở: sau lượt tra màn hình đứng 96% thời gian, sang trang khác vẫn 91%. Nay chỉ tự đọc các kế hoạch mới phê duyệt nhất (máy
+   tính 20, iPad 10); trên iPad đọc từng trang một, nghỉ giữa hai trang, chờ khi người dùng đang chạm hay cuộn, và thôi hẳn khi rời trang.
+   Cùng phép đo: 58% trong lúc đọc 10 kế hoạch (từng nhịp dưới 0,35 giây) rồi về 0; sang trang khác là 0%.
+5. **Chọn gợi ý tỉnh bằng phím Enter (phím "Xong" trên iPad) là khởi động luôn một lượt tra cả tỉnh** ở trang Kế hoạch, Trúng thầu, Địa
+   bàn — lỗi có từ 4.23.0, và đúng là "tự chạy khi chưa chọn Ban". Nay Enter ở ô gợi ý chỉ chọn. Ô gõ tự do: Enter là tra trên máy tính,
+   trên máy cảm ứng chỉ cất bàn phím.
+6. **Bấm "Tra cứu" ngay sau khi chọn tỉnh thì cú bấm có lúc mất**, vì dòng chữ dưới ô xã/phường đổi số dòng làm nút xê đi.
+
+Kèm theo:
+- Trang Kế hoạch hiện số liệu nhanh hơn trên máy có kho 5.000 gói: 1,85 → 1,04 giây; Trúng thầu 3,43 → 1,27 giây (các lệnh lúc mở trang
+  không còn đọc cả kho gói).
+- Lượt chạy theo giờ hẹn trên iPad chờ người dùng ngơi tay 20 giây rồi mới bắt đầu (lượt lỡ giờ trước đây chạy ngay lúc mở phần mềm). Lượt
+  tự kiểm tra các đối thủ đang theo dõi chờ lại trước mỗi đối thủ.
+- Sao lưu tự động lên Telegram trên iPad không còn chen vào lúc vừa mở phần mềm: chờ ngơi tay 5 giây, đóng gói từng cụm. Kho 5.000 gói:
+  nhịp khựng dài nhất 0,68 → 0,09 giây; nội dung tệp giống hệt.
+- Tên kế hoạch không còn trắng chữ khi rê chuột.
+
+### Thay đổi cách dùng — cần biết
+
+- **Giá từng gói đọc theo yêu cầu.** Danh sách e-GP chỉ có tên gói; giá nằm ở trang chi tiết từng kế hoạch. Kế hoạch chưa đọc vẫn nằm
+  chung danh sách, mang nhãn **"Chưa đọc giá"**, và **không cộng vào tổng giá**. Bấm *Đọc giá trang này*, *Đọc hết*, hoặc nút trên từng kế
+  hoạch; *Dừng đọc* lúc nào cũng được. Tệp Excel có cả kế hoạch chưa đọc, cột giá để trống và ghi rõ.
+- Đang đọc giá mà bấm một lượt tra mới thì phần đọc giá nhường ngay, không còn báo "một lượt đang chạy".
+- Mở lại trang có dòng *"Kết quả lượt tra trước · … Không có gì đang chạy"*.
+- iPad, iPhone: từ lần mở thứ hai thanh trên cùng ghi "Sẵn sàng" thay cho "Đã nối e-GP" cho tới lượt tra đầu tiên. **Lượt tra đầu tiên vì
+  thế lâu hơn trước**, bằng đúng thời gian tải trang e-GP (lúc đó mới tải); các lượt sau như cũ.
+- **iPad, iPhone: quét tự động tắt sẵn.** Muốn quét mỗi ngày hay quét bù khi mở thì bật ở *Cấu hình › Lịch chạy*; phần mềm chờ ngơi tay 20 giây
+  rồi mới quét. Bộ săn người dùng tự đặt giờ vẫn chạy như cũ. Máy tính không đổi.
+- iPad, iPhone: biên bản mở thầu đọc từng gói một thay vì hai gói cùng lúc — chậm hơn, đổi lại màn hình không đứng.
+- Bộ săn kế hoạch chạy trên iPad mỗi lượt đọc giá tối đa 10 kế hoạch mới nhất; trên Chrome giữ mức cũ 200.
+
+### Kiểm thử
+
+- 41 bài đơn vị mới (`tests/khong-treo-4256`, `tests/doc-gia-theo-yeu-cau-4256` và bốn bài thêm vào tệp cũ). Phá mã có chủ ý 50 chỗ: 49 chỗ bài
+  kiểm bắt được, chỗ còn lại không làm đổi hành vi.
+- `tools/test/khong-treo.mjs` (Chromium, chạy trên CI): nạp kết quả cũ cỡ lớn, đo màn hình đứng, đếm tab e-GP, đi đúng đường người dùng.
+  Chạy trên 4.25.5 thì hỏng 11/12 bước, trên bản này đạt 12/12.
+- Kịch bản Safari mới (cuối `tools/test/safari-app.mjs`): cùng việc đó trên nhân Safari cỡ iPad, với trang e-GP giả lập nặng; thêm phần mất mạng
+  đúng lúc tra lượt đầu rồi có mạng lại, và mở phần mềm trên máy đã dùng lâu (có bộ lọc, lượt quét cũ, báo thức quá hạn).
+- Trường hợp nặng nhất phần mềm cho phép (e-GP trả 2.000 kế hoạch) trên nhân Safari: lấy danh sách 55 giây, quãng đứng dài nhất 0,14 giây;
+  đọc giá 0,16 giây; lần lọc nhanh đầu tiên 0,42 giây.
+- `tools/test/mock-egp.mjs`: thêm `cpu=N` (trang e-GP bận N mili-giây), `plandetail` (trang chi tiết kế hoạch), `plans=N`.
+
+### Giới hạn
+
+- **Chưa thử trên iPad thật và e-GP thật.** Các số trên đo trong phòng thử; trang e-GP thật nặng hay nhẹ hơn trang giả lập thì chưa biết.
+- Bấm tra cứu thì trang e-GP vẫn phải tải: trên iPad màn hình có thể khựng ngắn đúng lúc đó. Đây là giới hạn của cách chạy trong Safari.
+
+**Kênh ổn định của bản Safari:** 4.25.6 · bản dựng `5a2601bbbdd6`.
+- Tệp phát hành: 4.555.445 byte, SHA-256 `066ae039…b7d8`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên rạng sáng 24/12/2026 (giờ Việt Nam), sau khi CI đạt 10/10 việc trên `bd92dc6`: Linux, Windows, Chromium, Safari, máy mô phỏng iPad
+  mỗi loại hai lượt; bài đầu-cuối Safari 222/222 ở cả hai lượt, có nâng cấp từ đúng tệp 4.25.5 đã phát hành.
+
+## [4.25.5] — 2026-12-23
+
+**Thêm các Ban Quản lý Đầu tư và Xây dựng Thủy lợi của Bộ Nông nghiệp và Môi trường** (người dùng yêu cầu ngày 23/12/2026: "thêm ba
+Ban Thủy lợi 1, 7, 10 vào luôn nhé").
+
+Kết quả: **781 → 788 tên** — thêm 3 Ban hiện hành và 4 tên cũ. 781 bản ghi theo tỉnh và 57 mã e-GP đã đối chiếu giữ nguyên.
+
+**Kênh ổn định của bản Safari:** 4.25.5 · bản dựng `d4bc3ea4a26f`.
+- Tệp phát hành: 4.486.328 byte, SHA-256 `48f84e2d…b611`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên sáng 23/12/2026 (giờ Việt Nam), sau khi CI đạt trên `742fd24`: Linux, Windows, Chromium, Safari mỗi loại hai lượt; bài đầu-cuối
+  Safari 204/204 ở cả hai lượt, có nâng cấp từ đúng tệp 4.25.4 đã phát hành; máy mô phỏng iPad (lượt đầu GitHub không có máy Mac nhận việc,
+  chưa chạy bước nào, chạy lại một lần).
+- Trùng từng byte với tệp mà các bài đầu-cuối tại chỗ (204/204) đã chạy. Trên kênh chỉ `cuibap.js` và `phien-ban.json` đổi.
+- Máy đang dùng bản cũ sẽ thấy hộp "Có bản mới" và được hỏi trước khi cập nhật.
+
+### Thêm
+
+- **Ban Thủy lợi 1, 7, 10.** Đây là Ban của Bộ, mỗi Ban làm chủ đầu tư ở nhiều tỉnh, nên hiện trong gợi ý của từng tỉnh mình phụ
+  trách, ngay sau các Ban của tỉnh, và ghi rõ "Bộ Nông nghiệp và Môi trường":
+  - *Thủy lợi 7:* Đà Nẵng, Quảng Ngãi, Gia Lai, Đắk Lắk, Khánh Hòa, Lâm Đồng — Quyết định 3564/QĐ-BNNMT ngày 29/8/2025.
+  - *Thủy lợi 10:* Đồng Nai, TP.HCM, Tây Ninh, Đồng Tháp, Vĩnh Long, Cần Thơ, An Giang, Cà Mau — Quyết định 3565/QĐ-BNNMT, hiệu lực
+    từ 01/9/2025.
+  - *Thủy lợi 1:* 20 tỉnh/thành còn lại, từ Huế trở ra. 14 tỉnh có trong các quyết định thành lập năm 2006 (117, 114/2006/QĐ-BNN);
+    6 tỉnh là suy ra — xem "Giới hạn".
+- **Tên cũ của bốn Ban đã sáp nhập năm 2025**, để tìm hồ sơ đăng trước đó: Ban Thủy lợi 8 (nay là Ban 7), Ban Thủy lợi 9 (nay là Ban
+  10), Ban Thủy lợi 2 và 4 (nay là Ban 1). Nằm cuối danh sách, ghi rõ Ban nào thay.
+- Gõ "thủy lợi 7", "BQL thủy lợi 7", có dấu hay không dấu đều ra; "Thủy lợi 1" không lẫn với "Thủy lợi 10". Chưa chọn tỉnh thì gõ kèm
+  tên tỉnh ("thủy lợi 7 lâm đồng") cũng ra.
+- Ba Ban này chưa có mã e-GP nên tìm theo tên. Khi phần mềm gặp mã của Ban đó trong một hồ sơ e-GP ở bất kỳ tỉnh nào thuộc vùng, mã ấy
+  được dùng cho mọi tỉnh Ban đó phụ trách; hồ sơ ở ngoài vùng thì để riêng.
+
+### Sửa
+
+- **Tìm gói bị khựng trên máy đã dùng nhiều — lỗi do danh mục lớn lên ở 4.25.3 và 4.25.4.** Mỗi lần nạp thêm hồ sơ, phần mềm so từng
+  Ban trong danh mục với từng đơn vị đã thấy trên e-GP. Danh mục tăng từ 173 lên 781 tên nên việc này chậm khoảng 4,5 lần. Đo trên
+  nhân Safari: máy đã thấy 300 đơn vị mất 0,74 giây mỗi lần nạp, 1.500 đơn vị mất 3,4 giây. Nay tra thẳng theo tỉnh và tên: còn
+  0,07 và 0,12 giây. Cách nối mã giữ nguyên: so với 4.25.4 trên cùng dữ liệu, danh sách, mã và thứ tự gợi ý giống hệt.
+- README ghi 449 Ban hiện hành chỉ có tin báo chí làm nguồn; đúng là 456 (số trong mục 4.25.4 dưới đây đã đúng).
+
+### Thay đổi
+
+- **Thứ tự gợi ý:** Ban của cả tỉnh → Ban của Bộ → Ban khu vực, trực thuộc, chuyên một việc → Ban xã/phường → tên cũ. Tỉnh chỉ có Ban
+  khu vực (Quảng Ninh, Phú Thọ) thì các Ban đó vẫn đứng trước Ban của Bộ.
+- `tools/danh-muc/cap-nhat-danh-muc.mjs` nhận thêm phần `ministry`: Ban của Bộ nằm ở danh sách riêng (`ministryBoards`), ghi tên Bộ và
+  các tỉnh phụ trách, không ghi tên một tỉnh. Công cụ từ chối bản ghi thiếu nguồn, sai tỉnh hoặc tự điền mã.
+
+### Giới hạn — cần biết khi dùng
+
+- **Chưa đối chiếu trên e-GP thật.** Nếu chọn Ban mà không ra kết quả, gõ ngắn hơn vào ô Chủ đầu tư, ví dụ "thủy lợi 7".
+- **Ban Thủy lợi 1 ở Hải Phòng, Huế, Hưng Yên, Quảng Ninh, Quảng Trị, Thanh Hóa là suy ra:** đây là phần còn lại ngoài vùng của Ban 7 và
+  Ban 10, chưa thấy văn bản nêu tên các tỉnh này. Ghi chú của bản ghi nói rõ.
+- Ban Thủy lợi 2 và 4: mốc "tên cũ" ghi theo ngày ký Quyết định 1811/QĐ-TTg (23/8/2025, yêu cầu xong trước 01/01/2026), chưa đọc
+  quyết định sáp nhập riêng của Bộ.
+- Chưa đưa vào Ban Thủy lợi 3 (Thanh Hóa) và Ban Thủy lợi 5 (Quảng Bình, Quảng Trị, Thừa Thiên Huế cũ): Quyết định 1811/QĐ-TTg yêu cầu kết thúc
+  hoạt động hai Ban này, chuyển việc cho hai công ty khai thác công trình Cửa Đạt và Tả Trạch. Không thấy hai Ban làm chủ đầu tư trong các
+  bài Báo Đấu thầu năm 2026 đã đọc.
+
+## [4.25.4] — 2026-12-22
+
+**Danh mục Ban quản lý dự án, đợt hai — và hai lỗi làm người dùng tưởng thiếu Ban, thiếu hồ sơ.** Làm tiếp yêu cầu của người dùng ngày
+22/12/2026 ("cập nhật hết tất cả các tỉnh thành") sau khi người dùng mở thêm 18 trang mạng cho máy làm việc.
+
+Kết quả: **278 → 781 bản ghi** — 674 Ban hiện hành và 107 tên cũ; 57 mã e-GP đã đối chiếu giữ nguyên.
+- 491 Ban cấp xã, phường, đặc khu ở 27 tỉnh/thành (4.25.3 có 124, ở 21 tỉnh/thành). Nhiều nhất: Hà Nội 126, TP.HCM 98, Tây Ninh 33.
+- 183 Ban cấp tỉnh, khu vực và Ban chuyên một việc.
+- Trong 173 bản ghi gốc, 147 đã thấy lại ở nguồn mới; 26 **chưa thấy lại** và giữ nguyên (Sơn La 13, Lâm Đồng 5, còn lại
+  rải rác ở 6 tỉnh/thành).
+
+**Kênh ổn định của bản Safari:** 4.25.4 · bản dựng `381d0a67f1e2`.
+- Tệp phát hành: 4.464.234 byte, SHA-256 `8562cec7…e43e`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên rạng sáng 23/12/2026 (giờ Việt Nam), sau khi CI đạt 11/11 việc trên `ecc1d45`: Linux, Windows, Chromium, Safari và máy
+  mô phỏng iOS mỗi loại hai lượt; bài đầu-cuối Safari 194/194 ở cả hai lượt, có nâng cấp từ đúng tệp 4.25.3 đã phát hành.
+- Trùng từng byte với tệp mà các bài đầu-cuối tại chỗ (194/194) đã chạy. Trên kênh chỉ `cuibap.js` và `phien-ban.json` đổi.
+- Máy đang dùng bản cũ sẽ thấy hộp "Có bản mới" và được hỏi trước khi cập nhật.
+
+### Sửa
+
+- **Khung gợi ý của ô Chủ đầu tư quá hẹp nên mỗi lần chỉ thấy MỘT Ban.** Trên iPad dọc (1024×1366) khung chỉ rộng bằng ô nhập,
+  204 px, cao 340 px, mỗi Ban chiếm gần hết khung — dễ tưởng tỉnh chỉ có một Ban. Nay khung rộng tới 600 px, cao tới 560 px,
+  mỗi Ban hai dòng; đầu khung ghi số gợi ý và nhắc cuộn xuống khi còn. Đo bằng nhân Safari: chọn Đồng Nai thấy cùng lúc 5/5 dòng
+  trên iPad, 4/5 trên iPhone. Hiện tới 40 Ban một lượt (trước là 20) nên Lâm Đồng ra đủ 31. Dùng chung cách đặt chỗ với ô chọn
+  tỉnh: không tràn màn hình, không nằm dưới bàn phím. Đã xem ở cả 9 trang có ô này, ba cỡ màn hình.
+- **Ô "Xã / Phường / Ban QLDA"** (Kế hoạch, Tìm gói, Thị trường, Bộ săn) cũng liệt kê Ban nên sửa cùng lúc: khung rộng tới 600 px
+  (trước 300 px), cuộn được tới 300 dòng (trước 80). Ban của tỉnh và Ban khu vực đứng đầu, rồi xã/phường, rồi Ban cấp xã và tên cũ —
+  Hà Nội nay có 126 Ban cấp xã, xếp như cũ thì mở ô ra không thấy xã/phường nào. Khi e-GP chưa trả danh mục xã/phường, ô này vẫn
+  báo lỗi như cũ nhưng vẫn chọn được Ban, vì danh mục Ban nằm sẵn trong phần mềm.
+- **Chọn đúng Ban mà vẫn sót hồ sơ.** Đồng Nai, Bắc Ninh, Quảng Ninh vừa đổi từ tỉnh sang thành phố: hồ sơ đăng trước đó trên
+  e-GP ghi "… **tỉnh** Đồng Nai", danh mục ghi "… **thành phố** Đồng Nai", mà e-GP đòi khớp mọi chữ. Nay tên gửi lên ô tìm bỏ
+  chữ "tỉnh"/"thành phố" đứng trước tên tỉnh, nên hồ sơ ghi "tỉnh", "thành phố" hay "TP." đều ra. Đo trên 67 Ban tìm theo tên
+  có đuôi này, mỗi Ban bốn cách ghi: trước đây 192 trong 268 cách ghi bị loại oan, nay không còn.
+- **7 Ban được tìm bằng tên ngắn hơn** khi đã chọn tỉnh, vì tin đấu thầu cho thấy hồ sơ không ghi kèm tên tỉnh/thành: ba Ban cấp
+  thành phố của TP.HCM, Ban giao thông Sơn La, Ban vốn ODA Cần Thơ, Ban số 1 Hưng Yên (tên cũ), Ban khu vực Thủ Đức (tên cũ).
+- **Sai mốc ngày của Đồng Nai.** Bản 4.25.3 ghi Ban cũ "đã tổ chức lại từ 17/11/2026"; đúng là **25/07/2026**, ngày quyết định
+  thành lập ba Ban mới (Tuổi Trẻ, Nhân Dân). 17/11/2026 chỉ là ngày ban hành quy định chức năng.
+- Tên đúng của một Ban Đắk Lắk: "Ban Quản lý **các** dự án đầu tư xây dựng khu vực phía Đông tỉnh Đắk Lắk".
+
+### Thêm
+
+- **Tên cũ của các Ban vừa tổ chức lại (107)**, để tìm hồ sơ đăng trước đó, mỗi tên kèm mốc và lý do:
+  - *TP.HCM (41):* 37 Ban khu vực (Quận 1 … Phú Giáo) theo Quyết định 699/QĐ-UBND, và 4 Ban cấp tỉnh của Bình Dương, Bà Rịa -
+    Vũng Tàu theo Quyết định 570, 571/QĐ-UBND — hiệu lực 01/02/2026.
+  - *Cần Thơ (28)* Ban khu vực giải thể tháng 5/2026; *Hải Phòng (15)* từ 01/02/2026; *Huế (6)* từ 01/10/2026; *Điện Biên (4)*
+    từ 15/4/2026; *Đồng Nai, Hưng Yên, Lào Cai, Ninh Bình* mỗi nơi 2; *Đồng Tháp, Quảng Trị, Đà Nẵng, Cà Mau, Nghệ An* mỗi nơi 1.
+- **Nối tên cũ với Ban thay thế.** Dòng gợi ý của Ban mới ghi "thay cho Ban … khu vực Quận 12", của tên cũ ghi "từ 01/02/2026 thay
+  bằng Ban … phường Thới An". Gõ "quận 12" ra cả hai, Ban đang hoạt động đứng trước. Chỉ nối ở nơi nguồn nêu rõ (51 tên cũ).
+- **Ban hiện hành mới:** 26 Ban khu vực của Vĩnh Long; Ban nông nghiệp và phát triển nông thôn Gia Lai; Ban Thuận Bắc (Khánh Hòa);
+  Ban Đồng Hới (Quảng Trị); Ban khu vực Phú Quốc (An Giang); Ban công trình y tế Cần Thơ; Ban khu kinh tế, công nghiệp và Ban
+  di tích Cố đô Huế; Ban di tích Cổ Loa - Thành cổ Hà Nội; và các Ban cấp xã nói trên.
+- Gõ "Ban QLDA …" hoặc "Ban QLDA ĐTXD …" vẫn ra đúng Ban dù danh mục chỉ lưu tên đủ.
+- `tools/danh-muc/bao-dau-thau.py`: liệt kê, tải và rút tên chủ đầu tư từ Báo Đấu thầu, để các đợt rà sau làm lại được.
+
+### Thay đổi
+
+- **Thứ tự gợi ý:** Ban của cả tỉnh → Ban khu vực, trực thuộc, chuyên một việc → Ban xã/phường → tên cũ. Trước đây Ban số 1, 2, 3
+  Lâm Đồng nằm sau 27 Ban khu vực. Ban có tên không nói rõ cấp (phường Tô Châu ở An Giang, 9 xã/phường ở Bắc Ninh; Buôn Hồ, Tuy Hòa,
+  Nghi Sơn, Bắc Sông Hương… gọi theo địa danh) cũng được xếp đúng nhóm.
+- Nhãn "Theo báo chí" cho Ban chỉ có Tuổi Trẻ, Tiền Phong, Nhân Dân, Báo Lào Cai làm nguồn. Dòng độ phủ của danh mục ghi "văn bản
+  chính thức hoặc tin báo chí".
+- *Bài thử (phần mềm không đổi):* kịch bản nâng cấp tìm lời nhắc "Có bản mới" sau khi chạy xong cả một lượt tìm gói, trong khi lời
+  nhắc tự ẩn sau 9 giây — máy bận là báo hỏng oan. Dựng lại được khi ép tải (bài cũ hỏng 6/8 bước, bài mới đạt 8/8); nay xem lời
+  nhắc ngay khi phần mềm vừa mở.
+
+### Giới hạn — cần biết khi dùng
+
+- **Chưa đối chiếu trên e-GP thật.** 724 bản ghi chưa có mã e-GP và được tìm theo tên. 456 Ban hiện hành chỉ có tin báo chí (chủ yếu
+  Báo Đấu thầu, chép tên chủ đầu tư từ Hệ thống mạng đấu thầu quốc gia) làm nguồn, và được ghi rõ như vậy.
+- **23 trong 126 Ban của Hà Nội được ghép tên theo mẫu chung** ("Ban Quản lý dự án đầu tư - hạ tầng xã/phường …"): Hà Nội lập Ban ở
+  cả 126 xã, phường, 103 Ban đã thấy đích danh, 23 Ban này thì chưa. Ghi chú của từng bản ghi nói rõ.
+- Đồng Nai: 22 Ban khu vực cũ gộp trong một dòng tên chung "Ban Quản lý dự án khu vực" vì chưa có danh sách tên đủ.
+- Danh mục chưa phải kiểm kê toàn bộ: xã, phường không xuất hiện trên Báo Đấu thầu trong năm 2026 thì chưa có. Việc còn lại ghi ở
+  `tools/danh-muc/nghien-cuu-2026-12/GHI-CHU.md`, phần 4.
+
+## [4.25.3] — 2026-12-22
+
+**Rà lại danh mục Ban quản lý dự án của cả 34 tỉnh/thành.** Người dùng báo (iPad, màn hình "Kế hoạch lựa chọn nhà
+thầu", 22/12/2026): chọn Đồng Nai chỉ ra **một** Ban cũ, trong khi tỉnh đã tách thành Ban giao thông, Ban dân dụng,
+Ban nông nghiệp, và nhiều tỉnh khác cũng đã sắp xếp lại. Danh mục trước đó rà ngày 05/10/2026.
+
+Kết quả: **173 → 278 bản ghi** (275 Ban hiện hành + 3 tên cũ được giữ lại), 57 mã e-GP đã đối chiếu giữ nguyên.
+- Thêm 105 bản ghi ở 24 tỉnh/thành: 28 Ban cấp tỉnh, 3 Ban khu vực (Cà Mau), 73 Ban cấp xã/phường, 1 tên cũ (Hưng Yên).
+- 57 Ban đang có được **thấy lại** trong nguồn quý IV/2026 (thêm nguồn, ghi ngày rà mới).
+- 2 Ban đã tổ chức lại chuyển thành **tên cũ** (Đồng Nai, Hưng Yên) — xem mục "Thay đổi".
+- 114 bản ghi còn lại **chưa thấy lại** trong đợt này và giữ nguyên như bản 05/10/2026 (nhiều nhất: Lâm Đồng 30,
+  TP.HCM 33 Ban phường/xã, Sơn La 16).
+
+**Kênh ổn định của bản Safari:** 4.25.3 · bản dựng `acd89260e7af`.
+- Tệp phát hành: 3.584.956 byte, SHA-256 `c4f35eab…4141`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên ngày 22/12/2026, sau khi CI đạt 9/9 việc trên `aeea38b`: Linux, Windows, Chromium, Safari mỗi loại hai
+  lượt; máy mô phỏng iOS; bài đầu-cuối Safari 184/184 ở cả hai lượt, có nâng cấp từ đúng tệp 4.25.2 đã phát hành.
+- Trên `05260fb` một trong hai lượt Safari hỏng 1/184 bước (kịch bản 33, "logo đặt sẵn"): bài thử đọc thanh điều hướng
+  ngay sau khi mở lại trang, trước khi trang kịp dựng. Dựng lại được khi máy bận (hỏng 6/6 lượt), sửa bài thử ở
+  `aeea38b` (đạt 6/6); phần mềm không đổi. Việc iOS lần đầu bị GitHub huỷ vì không có máy Mac nhận việc (chưa chạy
+  bước nào); chạy lại thì đạt.
+- Bản dựng trùng với bản đã chạy các bài đầu-cuối tại chỗ và trên CI. Trên kênh chỉ `cuibap.js` và `phien-ban.json` đổi.
+- Máy đang dùng bản cũ sẽ thấy hộp "Có bản mới" và được hỏi trước khi cập nhật.
+
+**Nguồn của đợt rà, và giới hạn của nó.** Từ máy làm việc chỉ đọc được hai loại nguồn:
+1. Nguyên văn văn bản của UBND/HĐND cấp tỉnh trên luatvietnam.vn (quyết định quy định chức năng, quy chế phối hợp, nghị
+   quyết và quyết định giao kế hoạch đầu tư công — các văn bản này ghi tên chủ đầu tư).
+2. Tin đấu thầu của Báo Đấu thầu (cơ quan của Bộ Tài chính) từ tháng 9 đến 22/12/2026: gần 500 bài, mục "Điểm tin kế
+   hoạch lựa chọn nhà thầu" ghi tên chủ đầu tư kèm tên tỉnh, lấy từ Hệ thống mạng đấu thầu quốc gia.
+
+Cổng thông tin các tỉnh và phần lớn báo khác không đọc được (mạng của máy làm việc không cho phép). **Chưa đối chiếu
+trực tiếp trên e-GP.** Ban mới chưa có mã e-GP nên phần mềm tìm theo tên; tên trên e-GP có thể viết khác tên pháp lý
+(có hay không "tỉnh", "TP." hay "thành phố"). Mọi nguồn trích trong tệp rà soát đều được máy kiểm lại: tên Ban phải có
+trong chính văn bản hoặc bài báo đó.
+
+### Thêm
+
+- **Ban cấp tỉnh mới (28), kèm nguồn:**
+  - *Đồng Nai (3):* Ban QLDA Đầu tư xây dựng Công trình giao thông / dân dụng / nông nghiệp thành phố Đồng Nai —
+    QĐ 121, 122, 120/2026/QĐ-UBND ngày 17/11/2026.
+  - *Hưng Yên (3):* Ban QLDA ĐTXD công trình giao thông / dân dụng / nông nghiệp — QĐ 3057/QĐ-UBND ngày 29/9/2026
+    (viện dẫn trong QĐ 3428/QĐ-UBND ngày 03/11/2026), QĐ 67/2026/QĐ-UBND ngày 30/11/2026.
+  - *Nghệ An (2):* Ban QLDA công trình giao thông Nghệ An; Ban QLDA Nông nghiệp và Môi trường Nghệ An —
+    QĐ 83/2026/QĐ-UBND ngày 02/12/2026.
+  - *Cà Mau (2):* Ban QLDA xây dựng công trình giao thông Cà Mau (QĐ 021/2025/QĐ-UBND; NQ 45/NQ-HĐND ngày 13/11/2026);
+    Ban QLDA công trình Nông nghiệp tỉnh Cà Mau (NQ 45/NQ-HĐND).
+  - *Lào Cai (2):* Ban QLDA ĐTXD tỉnh Lào Cai; Ban QLDA ĐTXD công trình giao thông tỉnh Lào Cai — NQ 40/NQ-HĐND ngày
+    11/8/2026.
+  - *Thái Nguyên (2):* Ban QLDA ĐTXD các công trình dân dụng và công nghiệp tỉnh Thái Nguyên (NQ 366/NQ-HĐND ngày
+    17/11/2026); Ban Quản lý các dự án vốn nước ngoài tỉnh Thái Nguyên (NQ 365/NQ-HĐND).
+  - *An Giang:* Ban QLDA Đầu tư Xây dựng - Giao thông tỉnh An Giang — QĐ 4039/QĐ-UBND ngày 26/8/2026.
+  - *Phú Thọ:* Ban QLDA Khu vực Vĩnh Phúc — QĐ 30/2025/QĐ-UBND; NQ 38/NQ-HĐND ngày 14/10/2026.
+  - *Quảng Ngãi:* Ban QLDA ĐTXD các công trình dân dụng và công nghiệp tỉnh Quảng Ngãi — QĐ 168/2026/QĐ-UBND ngày
+    02/12/2026.
+  - *Thanh Hóa:* Ban QLDA ĐTXD các công trình dân dụng và công nghiệp Thanh Hóa — QĐ 3707/QĐ-UBND ngày 03/11/2026,
+    QĐ 96/2026/QĐ-UBND ngày 15/9/2026.
+  - *TP.HCM:* Ban QLDA ĐTXD hạ tầng đô thị Thành phố Hồ Chí Minh — NQ 126 và 158/NQ-HĐND (30/10 và 09/12/2026).
+  - *Gia Lai:* Ban Quản lý các dự án đầu tư xây dựng tỉnh Gia Lai — QĐ 1736/QĐ-UBND ngày 10/9/2025, QĐ 4967/QĐ-UBND
+    ngày 21/11/2026.
+  - *Chỉ có Báo Đấu thầu làm nguồn (8):* Hà Nội (Ban công trình giao thông; Ban công trình hạ tầng kỹ thuật và nông
+    nghiệp), Hà Tĩnh (Ban công trình giao thông và phát triển đô thị; Ban công trình nông nghiệp và phát triển nông
+    thôn; Ban khu vực Khu kinh tế), Quảng Ninh (Ban khu vực II), Đà Nẵng (Ban Quản lý các dự án đầu tư cơ sở hạ tầng ưu
+    tiên), Cần Thơ (Ban QLDA sử dụng vốn ODA).
+- **Ban cấp xã/phường (73) và Ban khu vực ở Cà Mau (3)** theo tin kế hoạch lựa chọn nhà thầu của Báo Đấu thầu quý
+  IV/2026: Hà Nội 23, TP.HCM 14, Bắc Ninh 6, Hưng Yên 6, Phú Thọ 4, Tây Ninh 4, và 1–2 Ban ở 12 tỉnh/thành khác. Chỉ
+  lấy khi bài báo ghi tên tỉnh ngay sau tên Ban.
+- **Nhãn "Theo Báo Đấu thầu"** cho Ban chỉ có tin của Báo Đấu thầu làm nguồn (84 Ban). Trước đây mọi Ban trong danh mục
+  đều ghi "Nguồn chính thức"; tin báo không phải văn bản của cơ quan nhà nước nên không được ghi như vậy.
+- **Công cụ cập nhật danh mục** `tools/danh-muc/cap-nhat-danh-muc.mjs` và tệp rà soát
+  `tools/danh-muc/ra-soat-2026-12.json` (ghi từng thay đổi kèm nguồn, ngày, lý do). Công cụ từ chối ghi khi: nguồn không
+  phải https hoặc thiếu ngày, ngày ở sau ngày rà, có mã e-GP hay mã số thuế trong tệp rà soát, trùng tên trong một
+  tỉnh, hoặc một tỉnh hết Ban hiện hành. Mã e-GP đã đối chiếu chỉ đi theo đúng pháp nhân cũ.
+- `tests/danh-muc-4253.test.mjs` (10 bài) và tệp thử nâng cấp từ đúng bản 4.25.2 đã phát hành.
+
+### Thay đổi
+
+- **Ban đã tổ chức lại không bị xoá mà chuyển thành "Tên cũ".** Hồ sơ đăng trước ngày tổ chức lại vẫn mang tên cũ trên
+  e-GP (Báo Đấu thầu ngày 24/11/2026 còn gọi "Ban Quản lý dự án đầu tư xây dựng TP. Đồng Nai"). Bản ghi tên cũ vẫn
+  chọn được, mang chữ "(tên cũ)" trong dòng gợi ý, nhãn "Tên cũ · đã tổ chức lại từ …", và luôn xếp cuối danh sách.
+  - Đồng Nai: Ban QLDA ĐTXD thành phố Đồng Nai — quy định chức năng bị bãi bỏ từ 17/11/2026 (Điều 2 QĐ 120/2026/QĐ-UBND).
+  - Hưng Yên: Ban QLDA ĐTXD số 1 và số 02 — tổ chức lại theo QĐ 3057/QĐ-UBND ngày 29/9/2026.
+- **Thứ tự gợi ý:** Ban cấp tỉnh trước, Ban cấp xã/phường sau, tên cũ cuối cùng. Trước đây xếp thuần theo bảng chữ cái,
+  nên ở tỉnh có nhiều Ban cấp xã, Ban cấp tỉnh bị lẫn vào giữa.
+- Dòng dưới ô chọn xã/phường đổi thành "… đơn vị có nguồn trong danh mục (văn bản chính thức hoặc tin của Báo Đấu
+  thầu) · rà soát 2026-12-22".
+
+### Chưa chắc — cần rà thêm khi đọc được cổng thông tin các tỉnh
+
+- **Cần Thơ:** có tin (chưa đọc được nguyên văn) rằng 28 Ban khu vực đã giải thể giữa năm 2026. Hai Ban khu vực Vĩnh
+  Thạnh và Vị Thủy trong danh mục giữ nguyên, chưa xác nhận còn hoạt động.
+- **Sơn La, Lai Châu, Cao Bằng, phần lớn Lâm Đồng, Huế, Đồng Tháp, Quảng Trị, Điện Biên, Tuyên Quang:** không thấy văn
+  bản nào trong đợt này nói các Ban đang có đã đổi, nhưng cũng chỉ thấy lại được một phần.
+- **Đắk Lắk:** 7/8 Ban thấy lại trong NQ 50/NQ-HĐND ngày 09/12/2026; "Ban khu vực phía Đông" thì không.
+- Danh mục vẫn **chưa phải kiểm kê đầy đủ**: cả nước có hàng trăm Ban cấp xã/phường, danh mục mới có 120.
+
+## [4.25.2] — 2026-12-19
+
+**e-GP đổi cách gửi yêu cầu tìm kiếm: gộp 3 truy vấn trong một yêu cầu.** Từ 19/12/2026 người dùng trên iPad (Safari,
+4.25.1, màn hình "Mở thầu · Chờ kết quả", Lâm Đồng · Xây lắp · 7 ngày gần đây) gặp lỗi tra cứu "e-GP gửi yêu cầu tìm
+kiếm theo dạng mới mà tiện ích chưa biết, nên chưa gắn được tiêu chí (dạng yêu cầu: `mảng[3]{pageSize,pageNumber,
+query[1]}`)". Bản này sửa lỗi đó cho cả tiện ích Chrome và bản Safari (hai bản dùng chung từng ký tự `page-hook.js`).
+
+**Kênh ổn định của bản Safari:** 4.25.2 · bản dựng `ac29565cf961`.
+- Tệp phát hành: 3.354.743 byte, SHA-256 `9638c42e…157e`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên ngày 19/12/2026, sau khi CI đạt 9/9 việc trên `1435b12`:
+  - Linux, Windows, Chromium, Safari: mỗi loại hai lượt;
+  - máy mô phỏng iOS;
+  - bài đầu-cuối Safari 176/176 ở cả hai lượt, có kịch bản gộp 3 truy vấn và nâng cấp từ đúng tệp 4.25.1;
+  - Chromium chạy `shape=batch3`, `batch3t`, `batch3,side,sidemulti,wrap`: đều đạt 2/2 ở cả hai lượt.
+- Bản dựng trùng với bản đã chạy các bài đầu-cuối tại chỗ và trên CI.
+- Trên kênh chỉ `cuibap.js` và `phien-ban.json` đổi.
+- Máy đang dùng bản cũ sẽ thấy hộp "Có bản mới" và được hỏi trước khi cập nhật.
+
+### Sửa
+
+- **Tra cứu báo "dạng mới mà tiện ích chưa biết" ở mọi màn hình tra cứu e-GP.**
+  - *Nguyên nhân:* từ 4.17.3, `page-hook.js` cố ý bỏ qua mọi yêu cầu tìm kiếm có dạng mảng nhiều phần tử. Lý do lúc đó:
+    mảng nhiều phần tử khi ấy chỉ là yêu cầu *đếm* gộp, và thay `query` vào đó sẽ sinh trang kết quả giả. Nay e-GP gửi
+    **mọi** lượt tìm dưới dạng mảng 3 truy vấn, nên không lần thao tác nào gắn được tiêu chí. `content.js` thử hết các
+    cách rồi báo đúng câu trong ảnh chụp.
+  - *Sửa:*
+    - Mảng 2–10 phần tử mà mọi phần tử đều là truy vấn tìm kiếm (`query` là mảng 1–5 đối tượng) nay được gắn tiêu chí.
+    - Nếu đúng một phần tử có bộ lọc `type` trùng loại hồ sơ đang tra cứu, chỉ phần tử đó được thay. Nếu không, mọi
+      phần tử được thay.
+    - Trang kết quả được đọc ở đúng vị trí của truy vấn đã thay trong câu trả lời: câu trả lời là mảng, hoặc nằm trong
+      `data`/`responses`/`results` với đúng số phần tử. Khi thay mọi phần tử, đọc ở phần tử có `pageNumber` lớn nhất.
+    - Yêu cầu đếm gộp (mọi phần tử xin ≤ 1 bản ghi) vẫn được coi là yêu cầu phụ và không bị đụng tới.
+    - Không đọc phỏng đoán: nếu câu trả lời không tách được theo từng truy vấn, phần mềm báo lỗi và nêu dạng câu trả lời,
+      chứ không lấy nhầm dữ liệu của truy vấn khác.
+  - *Lời báo lỗi rõ hơn:* dạng yêu cầu nay nêu từng dạng phần tử khác nhau và loại hồ sơ của mỗi phần tử, ví dụ
+    `mảng[3] {pageSize,pageNumber,query[1]} | {dem}; loại: es-notify-contractor,?,-`. `content.js` hiện lý do mà hook
+    gửi lên, thay cho câu chung "Phản hồi e-GP không có bảng kết quả hợp lệ".
+  - *Chưa biết chắc:* ba truy vấn trên e-GP thật khác nhau thế nào, và e-GP thật trả lời dưới dạng gì. Cách sửa phủ các
+    dạng có thể có và **không bao giờ đọc nhầm**. Nếu e-GP thật trả lời theo dạng khác, câu báo lỗi mới sẽ nêu đúng dạng
+    đó để sửa tiếp. Bản sửa mới chỉ được kiểm trong máy chủ e-GP giả lập, chưa chạy trên e-GP thật.
+- **Bản Safari: hộp "Có bản mới" có thể cắt mất câu "Bản mới chỉ thay khi anh đồng ý."** Hộp báo chỉ hiện 400 ký tự.
+  Lời nhắn được ghép từ 3 ý đầu của ghi chú phát hành rồi tới câu này, nên ghi chú dài đẩy câu đó ra khỏi khung. Lỗi do
+  bài đầu-cuối Safari bắt được, khi đang soạn ghi chú cho chính bản này.
+  - Sửa: hàm `updateMessage` trong `safari/src/80-phat-hanh.js` lấy trọn từng ý còn vừa khung và luôn giữ câu cuối.
+  - Bản đang cài trên các máy vẫn hiện theo cách cũ. Vì vậy ghi chú của 4.25.2 được viết đủ ngắn (361 ký tự).
+    `tests/ghi-chu-phat-hanh-4252.test.mjs` giữ giới hạn này cho các bản sau.
+
+### Kiểm thử
+
+- `tests/nhieu-truy-van-4252.test.mjs` (mới, 14 bài):
+  - đúng dạng trong ảnh chụp;
+  - đọc theo `pageNumber` lớn nhất;
+  - chỉ thay phần tử trùng loại;
+  - câu trả lời là một đối tượng (chỉ nhận khi đã thay mọi phần tử);
+  - câu trả lời bọc trong `data`/`responses`/`results`;
+  - câu trả lời sai số phần tử;
+  - đường fetch và XHR;
+  - JSON mã hoá hai lần;
+  - dạng phần tử lạ;
+  - câu trả lời mảng một phần tử;
+  - lời báo lỗi đưa lên `content.js`;
+  - yêu cầu đếm gộp với pageSize 0/1 dạng số và dạng chuỗi.
+  
+  Với `page-hook.js` của 4.25.1, chỉ 1 trong 13 bài đầu đạt.
+- `tests/cau-truc-moi-4172.test.mjs`: bài "mảng nhiều truy vấn" đổi theo hành vi mới.
+- Máy chủ e-GP giả lập có hai chế độ mới:
+  - `shape=batch3`: mảng 3 truy vấn giống hệt nhau;
+  - `shape=batch3t`: 3 truy vấn với 3 bộ lọc `type` khác nhau.
+  
+  Giả lập trả lời từng truy vấn theo thứ tự. Nhật ký ghi `SEARCH page=… (gộp N truy vấn)`.
+- Bài đầu-cuối Chromium "Mở thầu · Chờ kết quả" (`bidopen-scan.mjs`):
+  - **`page-hook.js` của 4.25.1 dưới `shape=batch3`: hỏng 2/2 lượt**, đúng câu báo lỗi trong ảnh;
+  - bản mới dưới `shape=batch3`, `shape=batch3t`, `shape=batch3,wrap` và `shape=batch3,side,sidemulti,wrap`: đạt 2/2
+    lượt, đọc đủ 137/137 bản ghi;
+  - tám dạng yêu cầu cũ vẫn đạt 2/2.
+  
+  CI chạy thêm `shape=batch3`, `shape=batch3t` và `shape=batch3,side,sidemulti,wrap`.
+- Bài đầu-cuối Safari (`safari-app.mjs`) có thêm kịch bản "e-GP GỘP 3 TRUY VẤN": dấu trang thật, nhân WebKit, phải ra
+  đúng 137 · khớp 115. Chạy tại chỗ: lần đầu ĐẠT 167/168, hỏng đúng bước hộp "Có bản mới" (xem mục Sửa). Sau khi sửa:
+  ĐẠT 168/168.
+- Thử nâng cấp từ **đúng tệp 4.25.1 đã phát hành** (bản đang chạy trên các máy):
+  - tệp thử: `tools/test/fixtures/cuibap-4.25.1-48356daa9f57.js.gz`, SHA-256 trùng `phien-ban.json` của 4.25.1;
+  - kịch bản gồm: hỏi trước, để sau, cập nhật, quay về, tự cứu, mất mạng tới GitHub;
+  - kết quả tại chỗ: ĐẠT 8/8 bước.
+
+### Không đổi
+
+- Phần mềm vẫn không tự gọi API tìm kiếm của e-GP. Tiêu chí chỉ được gắn vào yêu cầu do chính trang e-GP gửi (e-GP có
+  reCAPTCHA).
+
+## [4.25.1] — 2026-12-01
+
+**Bản Safari: lần mở đầu tiên trên một máy mới — trang "Bắt đầu sử dụng" hiện ngay và chỉ một lần.** Bản sửa nhỏ, phát
+hành vài giờ sau 4.25.0. Lượt CI chạy trên chính commit phát hành 4.25.0 (`2879793`) có hai việc hỏng — một việc Safari
+và một việc Chromium, mỗi việc là một trong hai lượt chạy song song mà lượt kia cùng commit đạt. Không chạy lại cho qua:
+cả hai được truy tới nguyên nhân. Một là **lỗi của phần mềm**, có từ bản Safari đầu tiên (mục Sửa); một là **bài thử chờ
+sai cách** (mục Kiểm thử). Tiện ích Chrome (bản máy tính) không đổi gì ngoài số bản.
+
+**Kênh ổn định của bản Safari:** 4.25.1 · bản dựng `48356daa9f57` (3.346.839 byte, SHA-256 `01ac4d7b…7ff9` — đủ trong
+`safari/dist/phien-ban.json`), đưa lên ngày 01/12/2026 sau khi CI đạt 10/10 việc trên `aa3402f` (Linux, Windows,
+Chromium, Safari và máy mô phỏng iOS, mỗi loại hai lượt; bài đầu-cuối Safari 166/166 và bài đo bảng 31/31 phép kiểm ·
+100 lượt đo · 0 vi phạm ở cả hai lượt, đều chạy đúng bản dựng này; bài "Kho lịch sử" đạt ở cả hai lượt Chromium). Tệp
+phát hành trùng từng byte với tệp bài đầu-cuối đã chạy tại chỗ. Trên kênh chỉ `cuibap.js` và `phien-ban.json` đổi;
+`dau-trang.txt`, `dau-trang-2.txt`, `cuibap.user.js`, `cuibap.meta.js` giữ nguyên từng byte. Máy đang dùng 4.21.0 –
+4.25.0 được **hỏi trước** và giữ bản đang dùng để quay về — sáu đường nâng cấp đã thử với đúng tệp đã phát hành. 4.25.0
+(bản dựng `1fc71dfd21ae`) nằm trên kênh ổn định khoảng hai giờ (`2879793` → commit phát hành này).
+
+### Sửa
+
+- **Bản Safari, mọi bản từ 10/11/2026 tới 4.25.0: ở lần mở đầu tiên trên một máy mới, trang "Bắt đầu sử dụng" có thể chen
+  vào thay trang đang xem.** Lớp vỏ chờ đúng 60 ms cho nền (`background.js`, `onInstalled`) tự mở trang đó; hết 60 ms mà
+  chưa có trang nào thì vào trang chủ. Nền chỉ mở sau khi đã ghi xong cấu hình ban đầu xuống kho, và chạy chung một luồng
+  với việc dựng trang chủ — máy chậm thì trang chủ hiện ra trước, rồi 1–2 giây sau bị thay, có khi đúng lúc người dùng đã
+  chạm sang trang khác. Máy đã cài từ trước không gặp: chỉ xảy ra khi kho của máy còn trống (máy mới cài, app mở lần
+  đầu, hoặc sau khi xoá dữ liệu trang web của Safari).
+  - *Phát hiện:* CI ngày 01/12/2026, việc Safari `142315821307` trên `2879793` — năm bước đầu-cuối hỏng (ba bước của
+    kịch bản "Tính năng 4.22.0", hai bước của "Logo đặt sẵn"); bảng chẩn đoán mà bài thử in lúc hỏng đều ghi *Trang tiện
+    ích đang mở: onboarding.html*.
+  - *Dựng lại* trong nhân Safari với đúng tệp 4.25.0 đã phát hành, máy sạch: máy rảnh 6/6 lượt chỉ có trang "Bắt đầu sử
+    dụng"; máy bận (24 tiến trình trên 4 nhân) **8/8 lượt** trang chủ hiện ở giây thứ 2 rồi bị thay ở giây 3,3–3,7. Bản
+    đã sửa, cùng điều kiện: 0/6.
+  - *Sửa:* lần đầu thì lớp vỏ tự mở trang đầu (`boot()` trong `safari/src/90-main.js`, `FIRST_RUN_PAGE`); lệnh mở chính
+    trang đó của nền, tới sau, chỉ được ghi nhận — đúng một lệnh, của khung nền, trong phút đầu (`create()` trong
+    `40-egp.js`; `chrome.tabs.create` của từng khung nay báo khung nào gọi). Mọi lệnh mở khác chạy như trước.
+  - Kịch bản đầu-cuối mới "LẦN MỞ ĐẦU TIÊN trên một máy mới" (4 bước; tuỳ chọn thử `slowBackgroundOpenMs` dựng "máy
+    chậm" một cách tất định): **tắt bản sửa thì hỏng 3/4 bước** với đúng triệu chứng cũ. `tests/safari-lan-dau-4251.test.mjs`
+    giữ ba mảnh của bản sửa.
+
+### Kiểm thử
+
+- `tools/test/history.mjs` (bài "Kho lịch sử" trong việc Chromium của CI) chờ **theo điều kiện** thay vì ngủ một quãng cố
+  định. Trên commit phát hành `2879793`, một trong hai lượt Chromium hỏng ở bài này (lượt kia cùng commit đạt): bài bấm
+  "Chạy lượt kế tiếp ngay", ngủ đúng 1,5 giây rồi đọc `HISTORY_STATUS`, trong khi một nhịp điều phối chỉ ghi trạng thái
+  một lần ở cuối — sau khi đã giữ được tab e-GP và giao lượt kế tiếp (đo: 0,94–1,01 giây khi máy rảnh, tới 1,3 giây khi
+  máy bận, vài giây khi phải mở tab mới). Không coi là lỗi ngẫu nhiên: dựng lại tất định bằng cách ép nhịp chậm (đóng tab
+  e-GP giữa hai lượt, trang giả lập tải chậm 2,5 giây) — bài cũ hỏng 2/2 với đúng ba dòng báo của CI, bài mới đạt 2/2;
+  điều kiện thường 3/3, máy bận 2/2. Phần mềm không đổi: chính nhật ký của lượt hỏng cho thấy nhịp đó đã làm đúng (mục 1
+  ghi "Xong", mục 2 bị gián đoạn khi người dùng chen).
+- `tools/test/safari-app.mjs`: thêm kịch bản nâng cấp từ **đúng tệp 4.25.0 vừa bị thay**
+  (`tools/test/fixtures/cuibap-4.25.0-1fc71dfd21ae.js.gz`) và kịch bản "Lần mở đầu tiên" — nay 32 kịch bản. Bước "logo đặt
+  sẵn, lần mở đầu" chờ thanh điều hướng của trang có mặt rồi mới so (trước đây đọc ngay).
+
+### Không đổi
+
+- Tiện ích Chrome (bản máy tính): chỉ đổi số bản. Gói cài 4.25.0 giống gói 4.25.1 về chức năng.
+- Dấu trang đời 1, dấu trang đời 2 và tệp của bản tự mở: không đổi một ký tự (bộ nạp vẫn là `2.0.0`, mã băm ghim trong bài
+  thử) — ai đã đổi dấu trang hoặc đã cài bản tự mở không phải làm lại gì.
+- `brand-default.js` vẫn là `null`.
+
+## [4.25.0] — 2026-12-01
+
+**Mở phần mềm trên iPad nhanh và ít chạm hơn (ý 8, 9, 10 trong báo cáo 4.24.0), thẻ Kho gói thu gọn trên máy tính,
+cơ chế logo công ty đặt sẵn trong gói cài.** Ba cách mở mới dùng chung MỘT bộ nạp ("bộ nạp đời 2"): chạy ngay bản phần mềm
+đã lưu sẵn trong máy, không chờ GitHub; việc hỏi bản mới do chính phần mềm làm ở nền sau khi đã mở xong.
+
+**Kênh ổn định của bản Safari:** 4.25.0 · bản dựng `1fc71dfd21ae` (3.343.955 byte, SHA-256 `2e022028…d551` — đủ
+trong `safari/dist/phien-ban.json`), đưa lên ngày 01/12/2026 sau khi CI đạt 10/10 việc trên `fa0bb7a` (Linux, Windows,
+Chromium, Safari và máy mô phỏng iOS, mỗi loại hai lượt; bài đầu-cuối Safari 154/154 và bài đo bảng 31/31 phép kiểm ·
+100 lượt đo · 0 vi phạm ở cả hai lượt, đều chạy đúng bản dựng này). Tệp phát hành trùng từng byte với tệp bài đầu-cuối
+đã chạy tại chỗ. Lần đầu có thêm ba tệp trên kênh: `dau-trang-2.txt`, `cuibap.user.js`, `cuibap.meta.js` (mã băm ghi ở
+mục `tep` của `phien-ban.json`; `--check` soát cả ba). Dấu trang đời 1 đã cài không đổi; máy đang dùng 4.21.0 – 4.24.1
+được **hỏi trước** và giữ bản đang dùng để quay về — năm đường nâng cấp đã thử với đúng tệp đã phát hành
+(`tools/test/fixtures/cuibap-4.21.0…` tới `cuibap-4.24.1-faaa9f1384d6.js.gz`). So với `fa0bb7a`, commit phát hành chỉ
+đổi tệp trong `safari/dist`, tài liệu và một dòng in của `tools/test/do-mo-may.mjs`. 4.24.1 nằm trên kênh ổn định
+khoảng bảy giờ (`3217e66` → commit phát hành này).
+
+### Thêm
+
+- **Dấu trang đời 2 (ý 9)** — `safari/dist/dau-trang-2.txt`, hàm `bookmarklet2()` / `loaderCore()` trong
+  `safari/build.mjs`, phiên bản bộ nạp `2.0.0`. Thứ tự: bản mới nhất đã tải về (IndexedDB `gscb-safari`, ngăn `goi`,
+  khoá `js`) → bản đó hỏng thì bản đang dùng (khoá `dung`) → tệp kèm theo app (nếu chạy trong app) → tải từ GitHub
+  với hạn chờ 45 giây. Dấu trang đời 1 **vẫn chạy như cũ**; ai muốn nhanh hơn thì đổi một lần (Tuỳ chọn › Mở nhanh
+  hơn › Chép mã dấu trang đời 2). Nguyên tắc "tệp mới nhất chạy trước và quyết định" giữ nguyên, nên hộp "Có bản
+  mới", "Để sau", "Quay về bản trước" hoạt động y như trước.
+- **Cập nhật ngầm** (`safari/src/80-phat-hanh.js`) — 8 giây sau khi mở, rồi 6 giờ một lần, phần mềm đọc
+  `phien-ban.json` (khoảng 1,3 KB). Chỉ khi số bản dựng khác bản đã cất mới tải `cuibap.js`; tệp tải về phải đúng
+  số bản, đúng số byte, đúng SHA-256 **và** Safari của máy phân tích được cú pháp thì mới được cất. Cất xong hiện
+  lời nhắc "Có bản mới" với nút **Cập nhật** / **Để sau**; phần mềm không bao giờ tự đổi bản đang dùng. Tuỳ chọn ›
+  Phiên bản có dòng "Kiểm lúc …" và nút **Kiểm tra bản mới**.
+- **Bản tự mở (ý 8)** — `safari/dist/cuibap.user.js` + `cuibap.meta.js`, một userscript cho ứng dụng miễn phí
+  *Userscripts* của Safari (iPad, iPhone, Mac). Mở trang muasamcong là Cùi Bắp có mặt; có **nút nổi "Cùi Bắp"** ở
+  góc dưới bên trái (mang logo công ty) để mở lại sau khi bấm Ẩn. Không giành khi Cùi Bắp đang chạy ở tab khác;
+  không tự mở lại trong tab vừa bấm Ẩn; Tuỳ chọn › *Khi mở trang muasamcong* chọn "Tự mở" hoặc "Chỉ hiện nút".
+  Địa chỉ có đuôi `#cuibap` luôn mở — dùng cho **biểu tượng trên Màn hình chính** (tạo bằng ứng dụng Phím tắt).
+- **App iOS (ý 10)** — thư mục `ios-app/`: vỏ gốc bằng Swift quanh WKWebView (cùng nhân với Safari), mở trang
+  muasamcong rồi chạy **đúng tệp `cuibap.js` của bản Safari** — không có mã nguồn thứ hai để bảo trì. App mang sẵn
+  một bản `cuibap.js` nên lần mở đầu không cần GitHub; có cửa sổ phụ cho bản in / tab mới, bảng chia sẻ cho tệp tải
+  về, hộp thoại gốc, giữ máy thức khi bộ săn chạy. `.github/workflows/app-ios.yml` dựng app và chạy thử trên máy mô
+  phỏng iPad của macOS với e-GP giả lập. `.github/workflows/app-ios-testflight.yml` (chạy tay) đưa lên TestFlight —
+  **chưa chạy lần nào**, cần tài khoản Apple Developer và bốn bí mật của kho (xem `ios-app/README.md`).
+- **Kho gói trên máy tính: thẻ thu gọn** như trang Tìm gói (mật độ "Gọn", mặc định): nhãn trạng thái đứng đầu, một
+  hàng ba nút (**Chi tiết và quyết định**, **Hồ sơ quyết định · E-HSMT**, **Theo dõi**); giá và hạn không bị cắt chữ.
+  Máy cảm ứng giữ bố cục cũ.
+- **Logo công ty đặt sẵn trong gói cài** — `GiaoSuCuiBap/lib/brand-default.js` + `resolveBrand()` trong
+  `lib/company-brand.js`. Máy chưa lưu gì dùng logo đặt sẵn; máy tự nạp logo thì dùng của máy; Cấu hình › Logo và
+  tên công ty có thêm **Không hiện logo công ty** và **Hiện lại logo đặt sẵn**. Bản Safari mang logo trong `PACK.brand`
+  nên màn chờ, thanh trên cùng và nút nổi có logo ngay lần mở đầu. `tools/release/dat-thuong-hieu.mjs` đặt / gỡ
+  thương hiệu qua đúng đường xử lý ảnh của trang Cấu hình. **Gói 4.25.0 phát hành chưa đặt thương hiệu nào** (tệp
+  `brand-default.js` để `null`): đưa logo vào kho công khai là việc không rút lại được, nên chờ chủ kho xác nhận.
+- Chẩn đoán của bản Safari có thêm hai dòng: "Cách mở: …" và "Kiểm bản mới: …".
+
+### Sửa
+
+- **Bản Safari, mọi bản trước 4.25.0: Cùi Bắp đứng mãi ở màn chờ sau khi chuyển trang.** Người dùng chuyển trang thì
+  WebKit cất trang cũ vào bộ đệm Quay lại (back/forward cache) — "đông lạnh" nguyên trạng, kể cả một giao dịch IndexedDB
+  đang dở. Kho dùng chung cho mọi trang muasamcong, nên trang kế tiếp đọc hoặc ghi đúng ngăn đó chờ mãi; cả tab hỏng cho
+  tới khi trang đông lạnh bị dọn. Bản tự mở và app chuyển trang nhiều hơn dấu trang, nên lỗi này phải sửa trước khi phát
+  hành hai cách mở đó.
+  - *Phát hiện:* bộ thử đầu-cuối hỏng hai lần ở cùng một bước với "Hết hạn chờ: phần mềm khởi động" (lần đầu không tái
+    hiện được — không coi là lỗi ngẫu nhiên, nên bộ thử được sửa để tự chụp trạng thái lúc hỏng). Ảnh chụp lần hai cho
+    thấy phần mềm đứng ở lượt đọc kho đầu tiên.
+  - *Xác định nguyên nhân* bằng thí nghiệm không dùng mã Cùi Bắp (WebKit 2.52, 8 lượt mỗi kiểu): đang ghi một loạt rồi
+    chuyển trang → trang sau kẹt 2/8; đang duyệt con trỏ rồi chuyển trang → trang sau kẹt **ghi** 8/8; chốt giao dịch ngay
+    sau khi phát lệnh (`IDBTransaction.commit()`) → 0/8, dữ liệu còn đủ; huỷ giao dịch dở lúc `pagehide` → trang sau đọc
+    được ngay 6/6 (chỉ đóng kho thì vẫn kẹt 3/3).
+  - *Sửa* (`safari/src/20-storage.js`): mọi giao dịch của lớp vỏ được chốt ngay sau khi phát lệnh; đọc cả ngăn dùng
+    `getAll` thay con trỏ; lúc trang bị ẩn thì huỷ giao dịch còn dở; các khung của tiện ích (kho lịch sử có IndexedDB
+    riêng, giao dịch nhiều bước) được bọc `guardTransactions()` để làm đúng việc đó. Bộ nạp đời 2 chốt ngay lượt đọc và
+    chờ kho tối đa 4 giây rồi đi tiếp tới GitHub.
+  - *Khi kho bị một trang của bản cũ giữ* (bản cũ chưa có bản sửa): phần mềm không cứu được kho nhưng không còn đứng im —
+    màn chờ, hoặc một dải ở đầu trang nếu chưa có giao diện, nói rõ kho đang bị giữ và phải làm gì (đóng tab, mở tab mới).
+  - *Kèm theo:* trang được "rã đông" khi bấm Quay lại mang theo một bản Cùi Bắp với dữ liệu cũ; nếu trong lúc đó phần mềm
+    đã chạy ở trang khác thì bản rã đông nay tự dừng (dấu phiên trong `localStorage`), không ghi đè dữ liệu mới.
+  - Kịch bản đầu-cuối "KHO KHÔNG BỊ ĐÔNG LẠNH" dựng đúng các tình huống trên; **tắt bản sửa thì nó hỏng 2/2 lượt** với
+    đúng triệu chứng cũ. `tests/safari-kho-dong-lanh-425.test.mjs` giữ cấu trúc của bản sửa.
+- **Bản Safari 4.22.0–4.24.1, Safari có Navigation API: phần mềm tự chặn lệnh tải lại trang của chính nó.** Chốt
+  "không cho trang muasamcong tự chuyển trang" (4.22.0) chặn luôn `location.reload()` mà phần mềm gọi sau khi người
+  dùng bấm *Quay về bản trước*, *Dùng bản mới*, *Cập nhật* (ở lời nhắc bản mới) và nút *Tải lại trang* của màn hình
+  báo dừng: lời báo "Trang sẽ tự tải lại" hiện ra nhưng trang đứng yên, phải tự tải lại bằng tay. Nay phần mềm mở
+  một cửa 8 giây cho chính lệnh của nó (`hub.guard.letUntil`, `reloadTop()`); khi giao diện đang chạy thuộc về một
+  bản cũ được trao quyền thì ẩn giao diện trước rồi mới tải lại.
+  - *Phát hiện:* khi viết bài thử cho dấu trang đời 2, bài thử thực hiện **tải lại thật** thay vì giả lập — chẩn đoán
+    ghi "Trang chính tự chuyển trang bị chặn: 1". Các bài nâng cấp từ 4.21.0 → 4.24.0 nay cũng tải lại thật.
+
+### Kiểm thử
+
+- `tools/test/safari-app.mjs`: thêm tám kịch bản — nâng cấp từ đúng tệp 4.24.1 đang phát hành
+  (`tools/test/fixtures/cuibap-4.24.1-faaa9f1384d6.js.gz`), dấu trang đời 2, cập nhật ngầm, bản tự mở, bản tự mở trên
+  Safari đời cũ có mã chống nhúng khung, phần web của app iOS, logo đặt sẵn, kho không bị đông lạnh khi chuyển trang. Khi một bước hỏng, bài thử in trạng thái
+  và ảnh chụp vào nhật ký.
+- `tools/test/mock-egp.mjs` đóng vai cả máy chủ tệp của GitHub (ETag/304, gzip, `phien-ban.json` tính từ tệp đang
+  phục vụ; làm chậm, bóp băng thông, treo, lệch số bản) — bài thử không chạm GitHub thật.
+- `tools/test/do-mo-may.mjs`: đo thời gian mở theo từng cách mở và từng kiểu mạng (bảng dưới).
+- `tools/test/cu-phap-safari.mjs` soát thêm cú pháp của bốn đoạn mã mở phần mềm (dấu trang đời 1, đời 2, bản tự mở,
+  đoạn nạp của app) ở mức Safari 16.4.
+- `tests/safari-nap2-425.test.mjs` ghim mã băm của bộ nạp `2.0.0` và của dấu trang đời 1: đổi một ký tự trong mã
+  người dùng đã cài là bài thử hỏng.
+- `ios-app/scripts/thu-may-mo-phong.mjs` (chạy trong `app-ios.yml`, máy macOS của CI): dựng app, cài lên máy mô phỏng
+  iPad, mở với e-GP giả lập qua proxy thử, rồi tắt hẳn và mở lại. Chứng chỉ thử được tạo bằng tệp cấu hình tường minh
+  và **được kiểm trước khi dùng**: trên macOS, `openssl req -addext` của OpenSSL 1.1.1 sinh chứng chỉ có hai trường
+  Basic Constraints mà iOS từ chối — nguyên nhân hai lượt chạy đầu hỏng (nhật ký CI có dòng đối chứng). App không tự
+  tin chứng chỉ nào, kể cả ở chế độ thử; `tests/app-ios-425.test.mjs` giữ điều đó và giữ việc bản tự mở với app dùng
+  chung một đoạn "nút nổi + tự mở".
+- `tools/test/the-gon.mjs` đo thêm thẻ Kho gói ở ba cỡ cửa sổ máy tính.
+### Số đo
+
+**Thời gian mở trên iPad** — `tools/test/do-mo-may.mjs`: nhân Safari trên Linux (WebKitGTK) cỡ iPad, e-GP và GitHub
+giả lập; tính từ lúc chạm dấu trang tới lúc trang đầu dùng được; trung vị ba lượt (hai dòng "không trả lời" đo một
+lượt). Đây là số của phòng thử; độ trễ của từng kiểu mạng là giả định, không phải số đo trên mạng của người dùng.
+
+| Đường tới GitHub | Đời 1 · lần đầu | Đời 1 · lần sau | Đời 2 · lần đầu | Đời 2 · lần sau |
+|---|---|---|---|---|
+| Không trễ | 0,59 s | 0,36 s | 0,65 s | **0,31 s** |
+| Wi-Fi: trả lời sau 0,35 s | 0,96 s | 0,71 s | 0,98 s | **0,32 s** |
+| 4G yếu: trễ 0,8 s, 1,5 Mbit/s | 7,02 s | 6,72 s | 7,00 s | **0,33 s** |
+| Không trả lời, máy đã có bản lưu sẵn | — | sau 75 s chưa mở | — | **0,33 s** |
+| Không trả lời, máy chưa có gì | sau 75 s chưa mở, chưa báo gì | — | báo lỗi sau 45 s | — |
+
+Trong phòng thử, dấu trang đời 1 tải lại trọn tệp (1.049.816 byte sau khi nén) ở mỗi lần chạm; Safari thật có thể chỉ
+hỏi "tệp có đổi không" rồi dùng bản nó đã nhớ, khi đó đời 1 trên máy thật nhanh hơn các số trên. Lần sau của đời 2
+không gửi yêu cầu nào tới GitHub trước khi mở.
+
+**Kho gói trên máy tính** — `tools/test/the-gon.mjs`: Chromium với tiện ích thật, e-GP giả lập, 60 gói trong kho.
+
+| Cửa sổ | 4.24.1 | 4.25.0 · Gọn |
+|---|---|---|
+| 1366×768 — chiều cao thẻ (trung vị) | 433 px | **185 px** |
+| 1366×768 — thẻ mỗi màn hình | 1,6 | **3,6** |
+| 1280×720 — thẻ mỗi màn hình | 1,5 | **3,4** |
+| 1920×1080 — thẻ mỗi màn hình | (không đo) | **5,2** |
+
+### Không đổi
+
+- Dấu trang đời 1 mà người dùng đã cài (mã băm được ghim trong bài thử) và mọi dữ liệu đã lưu.
+- Bố cục Kho gói trên máy cảm ứng (iPad, iPhone).
+- Tệp `brand-default.js` để `null`: không máy nào thấy logo nào khác ngoài logo tự nạp ở chính máy đó.
+
+## [4.24.1] — 2026-11-30
+
+**Bản máy tính: thẻ gói thầu thu gọn. Bản Safari: sửa cơ chế dự phòng trên Safari đời cũ.** Khi soát gói cài
+4.24.0, phép đo trên Chromium cho thấy phần "thẻ gói gọn" của 4.24.0 mới có tác dụng trên máy cảm ứng: ở 1366×768
+thẻ trên máy tính vẫn cao 524 px (4.23.0: 550), tức 1,3 thẻ mỗi màn hình. Bản này đưa cơ chế thu gọn đã dùng trên
+iPad từ 4.22.0 sang máy tính. Trong lúc chờ CI của bản này, một lượt chạy hỏng đã lộ ra một lỗi có từ 4.22.0 trong
+bản Safari (mục Sửa).
+
+**Kênh ổn định của bản Safari:** 4.24.1 · bản dựng `faaa9f1384d6` (3.288.238 byte, SHA-256 `c6292589…54f7` — đủ
+trong `safari/dist/phien-ban.json`), đưa lên ngày 30/11/2026 sau khi CI đạt 8/8 việc ở cả hai lượt chạy trên
+`7393a2d` (bài đầu-cuối 98/98 ở cả hai lượt; bài đo bảng trên CI chạy đúng bản dựng này: 31/31 phép kiểm, 100 lượt
+đo, 0 vi phạm). Tệp phát hành trùng từng byte với tệp bài đầu-cuối đã chạy tại chỗ. Dấu trang đã cài không đổi; máy
+đang dùng 4.23.0 hoặc 4.24.0 được **hỏi trước** và giữ bản đang dùng để quay về — cả hai đường nâng cấp đã thử với
+đúng tệp đã phát hành (`tools/test/fixtures/cuibap-4.23.0-dae03b85bb4d.js.gz`, `cuibap-4.24.0-645c660e5b8e.js.gz`).
+4.24.0 nằm trên kênh ổn định khoảng ba giờ (`fd9309c` → commit phát hành này).
+
+### Đổi
+
+- **Trang Tìm gói thầu trên máy tính, mật độ "Gọn" (mặc định):** thẻ thu gọn còn hàng trạng thái · mã · nhãn hạn
+  đóng thầu, tên gói, giá · chủ đầu tư · địa điểm, điểm phù hợp, một nhãn ưu tiên (nhãn cảnh báo trước) và ô **+N**
+  (hai nhãn khi cửa sổ từ 1600 px), cùng hàng nút Theo dõi · E-HSMT · Xem e-GP · Hồ sơ quyết định · **Chi tiết**.
+  Bấm **Chi tiết** hoặc ô **+N** thì thẻ đó mở đủ nhãn, checklist hồ sơ, phần giải thích điểm, nút Khung BPTC; thẻ
+  đã mở giữ nguyên khi danh sách vẽ lại.
+- **Nút mật độ ở góc trên** nay có thêm nghĩa trên trang này: **Gọn** = thẻ thu gọn, **Thoáng** = thẻ đầy đủ như các
+  bản trước. Lựa chọn được nhớ. Việc ẩn/hiện do `theme.css` làm theo `<html data-density>`, không phải vẽ lại.
+- `search.js`: mọi máy nhận cùng một mã thẻ (nhãn đã đánh dấu, ô +N, nút Chi tiết); trước đây chỉ máy cảm ứng.
+
+### Sửa
+
+- **Bản Safari, Safari đời cũ (không có Navigation API): vòng lặp "chạm → trang tự tải lại".** Khi trang e-GP dựng
+  trong khung ẩn tự "nhảy ra", cả trang muasamcong bị tải lại; một dấu trong `sessionStorage` cho lần chạm kế tiếp
+  biết để vào chế độ hạn chế thay vì thử khung lần nữa. Từ 4.22.0 dấu đó bị gỡ **ngay** khi phép dò báo khung dùng
+  được — nhưng lệnh chuyển trang của khung chỉ có hiệu lực khi trang mới về tới, có khi cả giây sau. Nếu thứ tự là
+  "dò được → trang bị tải lại" thì dấu đã mất, lần chạm sau lại thử khung, lại bị tải lại. Nay dò được (hoặc dò thất
+  bại) rồi vẫn **giữ dấu 20 giây**; trang còn sống qua quãng đó mới gỡ (`safari/src/90-main.js`, `settleBootFlag`).
+  Cái giá: trên Safari đời cũ, tự tải lại trang trong 20 giây đầu rồi chạm lại thì lần đó vào chế độ hạn chế (có lời
+  báo; lần chạm sau trở lại bình thường).
+  - *Phát hiện:* CI ngày 30/11/2026 — cùng commit `37f7088`, một lượt chạy đạt, một lượt hỏng đúng kịch bản này.
+    Không coi là "lỗi ngẫu nhiên": tái hiện tại chỗ khi máy bận 2/5 lần; sau khi sửa 8/8 đạt.
+  - *Phạm vi thực tế:* chỉ xảy ra khi trang muasamcong có mã chống nhúng khung **và** Safari không có Navigation
+    API. Trang muasamcong hiện nay cho dựng trong khung (bản Safari đang chạy ở chế độ đầy đủ trên iPad thật), nên
+    người dùng chưa gặp; đây là sửa cho đường dự phòng.
+  - `tools/test/mock-egp.mjs` có thêm `bustslow=N` để dựng đúng thứ tự gây lỗi một cách tất định; bài đầu-cuối thêm
+    hai bước (thứ tự gây lỗi; và "trang bình thường thì dấu tự gỡ, không nhận nhầm"). Tắt bản sửa thì bước mới hỏng.
+
+### Số đo (Chromium với tiện ích thật, e-GP giả lập, trang Tìm gói thầu)
+
+| Cửa sổ | 4.23.0 | 4.24.0 | 4.24.1 · Gọn | 4.24.1 · Thoáng |
+|---|---|---|---|---|
+| 1366×768 — chiều cao thẻ (trung vị) | 550 px | 524 px | **187 px** | 557 px |
+| 1366×768 — thẻ mỗi màn hình | 1,4 | 1,3 | **3,5** | 1,2 |
+| 1920×1080 — chiều cao thẻ | 487 px | 426 px | **187 px** | — |
+| 1920×1080 — thẻ mỗi màn hình | 2,2 | 2,3 | **5,1** | — |
+
+1280×720 ở mật độ Gọn: 3,3 thẻ mỗi màn hình.
+
+### Không đổi
+
+- Giao diện trên máy cảm ứng (iPad, iPhone, máy tính bảng): như 4.24.0. Mọi quy tắc thu gọn mới đều mang
+  `:not([data-touch])`; có bài kiểm giữ ranh giới đó.
+- Trang Kho gói đã lưu trên máy tính: thẻ ở đó có bảng quyết định (trạng thái, người phụ trách, ghi chú) dùng để
+  làm việc, nên chưa thu gọn.
+
+### Kiểm thử
+
+Bài mới `tools/test/the-gon.mjs` (có trên CI, việc Chromium): đo ở 1366, 1280, 1920 px; bấm Chi tiết, ô +N; chuyển
+Gọn/Thoáng; nhớ lựa chọn sau khi tải lại — 7/7. `tests/the-gon-may-tinh-4241` (5 bài).
+
+Chạy lại tại chỗ ngày 30/11/2026 (e-GP giả lập), sau bản sửa cho bản Safari: `npm test` 1.046 bài — 1.034 đạt, 0
+hỏng, 12 chỉ chạy trên Windows; bản CRLF; 4 múi giờ; bản Safari đầu-cuối 21 kịch bản, **98/98** (thêm hai bước cho
+đường dự phòng); kịch bản vừa sửa chạy 8 lần liền khi máy bận: 8/8; bài đo bảng 46/46 · 150 lượt đo · 0 vi phạm;
+Chromium: nạp 27 trang, chụp và đo ở 1366 và 1920 px, thẻ thu gọn 7/7, tìm gói dưới e-GP khó tính và khi bị cắt 6 yêu
+cầu đầu, kết quả tức thì, nhãn Mới/Đổi, tab mở sẵn — đều đạt. Bài mới: `tests/safari-dau-thu-khung-4241` (3 bài).
+Trước khi phát hành: thêm kịch bản nâng cấp từ đúng tệp 4.24.0 (bài đầu-cuối thành 22 kịch bản); bốn kịch bản nâng cấp
+32/32; với tệp phát hành đã nằm trong `safari/dist`: các kịch bản 1, 8, 11, 12, 16–19 đạt 57/57.
+
+## [4.24.0] — 2026-11-30
+
+**Giao diện mới trên máy tính và iPad, logo công ty của người dùng trong khung, mở bằng một chạm.** Ngày 30/11/2026
+chủ phần mềm báo bản Safari chạy ổn định và tìm nhanh, nhưng mỗi lần mở phải bấm nhiều bước, và muốn giao diện
+chuyên nghiệp hơn, có logo công ty. Hướng dẫn, số đo trước/sau và mười ý tưởng của tổ kỹ sư: `HUONG-DAN-4.24.0.md`.
+
+**Kênh ổn định của bản Safari:** 4.24.0 · bản dựng `645c660e5b8e` (3.282.711 byte, SHA-256 `cf601b1b…cd00` — đủ
+trong `safari/dist/phien-ban.json`), đưa lên ngày 30/11/2026 sau khi mọi phép kiểm tại chỗ và CI đạt (9/9 việc ở cả
+hai lượt chạy trên `d87f85b`; bài đo bảng trên CI chạy đúng bản dựng này: 31/31 phép kiểm, 100 lượt đo, 0 vi phạm).
+Tệp phát hành trùng từng byte với tệp mà bài đầu-cuối 96/96 đã chạy. Dấu trang đã cài không đổi; máy đang dùng
+4.23.0 được **hỏi trước** khi cập nhật và giữ 4.23.0 để quay về — bước nâng cấp này đã thử với đúng tệp 4.23.0
+đang phát hành.
+
+### Thêm
+
+- **Trang chủ "Hôm nay"** (`home.html`, `lib/home-summary.js`, lệnh `HOME_SUMMARY`): gói sắp đóng thầu (gói đang theo
+  dõi hoặc đạt ngưỡng đứng trước), gói mới ghi nhận 3 ngày qua, bộ săn (lượt tới, bộ đang lỗi), bốn ô số liệu. Lấy
+  từ dữ liệu đã có trên máy bằng một lệnh chỉ đọc trả vài KB — không gọi e-GP khi mở. Ô tìm nhanh và các bộ tìm
+  kiếm đã lưu trao tiêu chí cho trang Tìm gói thầu rồi **chạy luôn** (trước: bộ đã lưu chỉ điền tiêu chí). Chạm vào
+  ô tìm nhanh thì trang tra cứu e-GP được mở sẵn ở nền. Bản Safari mở vào trang này; **Tuỳ chọn → Trang mở đầu**
+  cho chọn lại "Tìm gói thầu". Máy tính: nút **Hôm nay** ở cửa sổ bật lên.
+- **Logo và tên công ty của người dùng** (`lib/company-brand.js`): hiện ở đầu thanh điều hướng, trang chủ, cửa sổ
+  bật lên, đầu bản In / Lưu PDF, màn chờ của bản Safari. Mục nạp logo ở Cấu hình có từ trước nhưng logo chỉ làm
+  hình chìm, và hình chìm đã tắt từ 4.18.0 — nạp xong không thấy logo ở đâu. Nay Cấu hình có thêm ô tên công ty và
+  phần xem thử; logo được cắt lề trống, tạo ảnh nhỏ cho khung; một bản sao nhỏ trong `localStorage` để vẽ ngay
+  khi mở trang. Lưu trên máy, không nằm trong sao lưu hay tệp chẩn đoán; chỉ nhận ảnh điểm (PNG/JPEG/WEBP). Kho mã
+  không mang logo của công ty nào.
+- **Dải điều hướng hẹp**: cửa sổ rộng 720–1179 px (iPad cầm dọc) thu thanh trái thành dải 88 px gồm bảy trang dùng
+  hằng ngày; nút "Tất cả" mở toàn bộ danh mục dạng ngăn kéo.
+- Bản Safari: mục **Mở bằng một chạm** trong Tuỳ chọn (bật thanh Mục ưa thích của Safari để dấu trang nằm sẵn dưới
+  thanh địa chỉ).
+- `tools/test/ui-shots.mjs` ghi lại **phần tử** có tương phản kém (trước chỉ đếm).
+
+### Đổi
+
+- **Khung sáng** (`theme.css`, mục "HỆ THIẾT KẾ 2.0"): thanh điều hướng nền trắng, mục đang xem tô nhạt màu thương
+  hiệu; **một thanh tiêu đề dính cho mọi trang** (thanh đường dẫn của các trang đời mới được đưa ra ngoài `<main>`);
+  khối giới thiệu lớn ở đầu trang chỉ còn một dòng dẫn, trang Tìm gói thầu bỏ hẳn.
+- **Thẻ gói thầu**: hạn đóng thầu lên hàng đầu của thẻ thành nhãn màu (đỏ trong ngày · vàng dưới 3 ngày · xanh còn
+  thời gian) kèm giờ đóng chính xác; hàng số liệu còn giá · chủ đầu tư · địa điểm; điểm phù hợp thu gọn; nút thao
+  tác có viền. Máy tính bảng: thẻ thu gọn hiện **một** nhãn (trước là ba) và ô +N, cùng hàng với nút.
+- **Biểu mẫu tìm**: Tỉnh/thành và Loại gói thầu lên hàng đầu. Ở bố cục bốn cột (cửa sổ từ 1151 px) ô Chủ đầu tư
+  rộng gấp đôi: dòng chú thích của ô này còn hai dòng thay vì bốn, không còn khoảng trống dưới các ô bên cạnh, nút
+  "Tìm gói thầu" lên cao thêm chừng 45 px ở 1366×768.
+- **Cửa sổ bật lên**: tên và dòng phụ ở đầu cửa sổ luôn một dòng (dòng phụ rút còn "Radar đấu thầu & thị trường";
+  có tên công ty thì là "Giáo Sư Cùi Bắp").
+- Giao diện tối của bản Safari: thanh trái (nay nền sáng) tối theo trang như mọi bề mặt; logo công ty nằm trên ô
+  nền trắng. Thanh trên cùng của lớp vỏ dùng bảng màu sáng/tối chung, mang tên công ty.
+
+### Số đo (nhân Safari, iPad Pro 13 inch cầm dọc 1032×1244, mức phóng 110%, dữ liệu giống thật)
+
+| | 4.23.0 | 4.24.0 |
+|---|---|---|
+| Bề rộng phần nội dung | 781 | 935 điểm |
+| Đáy nút "Tìm gói thầu" | 1165 | 986 / 1244 |
+| Chiều cao thẻ gói (trung vị) | 464 | 287 điểm |
+| Thẻ gói trên một màn hình | 2,5 | 3,7 |
+| Bảng phải cuộn ngang / 50 | 16 | 13 |
+| Chạm dấu trang → màn hình đầu | 0,33 | 0,32 giây |
+| Chuyển trang | 0,05 | 0,05 giây |
+
+Thời gian khởi động và chuyển trang **không đổi** (đã dưới nửa giây trong phòng thử); cái bớt đi là số lần chạm và
+cuộn.
+
+### Sửa
+
+- Ba nhãn còn màu của bảng cũ, tương phản 2,85–4,15:1 (nhãn số trang, nhãn "Lịch sử tra cứu", nhãn nhóm trong cửa
+  sổ bật lên) nay đạt chuẩn.
+- Bài đầu-cuối của bản Safari tự hỏng vào các ngày 1–9 hằng tháng (mẫu kiểm giờ đóng thầu chỉ nhận ngày hai chữ
+  số) — sửa mẫu.
+- Tài liệu của 4.23.0 ghi bài đầu-cuối của bản Safari có 89 phép kiểm; nhật ký CI của chính bản đó là 88/88. Con số
+  trong tài liệu lệch một đơn vị (đếm sai khi viết), không có phép kiểm nào bị bỏ — đã sửa ở ba nơi ghi.
+- Lỗi của chính bản này, bài đầu-cuối bắt được trước khi phát hành: dấu mặc định ở đầu thanh điều hướng bị tải từ
+  máy chủ e-GP trong bản Safari khi chưa nạp logo (đường dẫn ảnh ghép từ biến nên bộ dựng không đổi được) — nay
+  viết nguyên văn.
+
+### Kiểm thử (30/11/2026, phòng thử, e-GP giả lập)
+
+`npm test` 1.038 bài: 1.026 đạt, 0 hỏng, 12 bỏ qua (chỉ chạy trên Windows). Bản Safari đầu-cuối trong WebKitGTK
+2.52.6: 21 kịch bản, 96/96 — thêm kịch bản nâng cấp từ đúng tệp 4.23.0 đang phát hành
+(`tools/test/fixtures/cuibap-4.23.0-dae03b85bb4d.js.gz`, SHA-256 của tệp gốc `12e024f1…347f`). Bài đo bảng: 46/46 phép kiểm, 150 lượt đo ở ba cỡ máy, 0 vi phạm. Chromium: nạp 27 trang
+không lỗi; chụp và đo 27 trang ở 1366 và 1920 px không tràn ngang; 23 bước của bộ tra cứu đều đạt. Bài mới:
+`tests/thuong-hieu-424`, `tests/trang-chu-424`, `tests/khung-giao-dien-424` (31 bài).
+
+### Chưa kiểm
+
+4.24.0 chưa chạy trên iPad thật hay muasamcong thật. Tên tiếng Việt của thiết lập "Show Favorites Bar" chưa xác
+minh. Giao diện tối làm nhạt màu logo (giới hạn của cách đảo màu cả khung). Chưa thử Cốc Cốc, Edge, máy Mac.
+
+## [4.23.0] — 2026-11-21
+
+**Hai lỗi người dùng thấy trên iPad thật, sửa ở mọi màn hình.** Ngày 21/11/2026 chủ phần mềm gửi hai ảnh chụp bản
+4.22.0 trên iPad: cột tên nhà thầu bị bóp còn 2–3 chữ cái mỗi dòng trong khi cột số phình ra, và ô Tỉnh/thành phố
+không gợi ý được "Đồng Nai". Hướng dẫn: `HUONG-DAN-4.23.0.md`. Nguyên nhân, vì sao phòng thử để lọt, đánh giá ưu
+nhược sau khi chạy thử lại: `BAO-CAO-THAM-DINH-SAFARI.md`, mục 10.
+
+**Kênh ổn định của bản Safari:** 4.23.0 · bản dựng `dae03b85bb4d` (3.208.761 byte, SHA-256 `12e024f1…347f` — đủ
+trong `safari/dist/phien-ban.json`), đưa lên ngày 21/11/2026 sau khi mọi phép kiểm tại chỗ và CI đạt (8/8 việc ở cả
+hai lượt chạy trên `e5f13a3`; bài đo bảng trên CI chạy đúng bản dựng này: 31/31 phép kiểm, 100 lượt đo, 0 vi phạm).
+Dấu trang đã cài không đổi; máy đang dùng 4.22.0 được **hỏi trước** khi cập nhật và giữ 4.22.0 để quay về.
+
+### Sửa lỗi
+
+- **Bảng bị bóp cột tên (lỗi do 4.22.0 gây ra).** Bản 4.22.0 thêm `overflow-wrap:anywhere` cho mọi ô bảng trên máy
+  cảm ứng; bề rộng tối thiểu của ô chữ thành một ký tự, nên bảng không vừa màn hình thì trình duyệt ép đúng cột
+  tên (59 px cho tên 39 ký tự → 13 dòng) còn các cột số `nowrap` giữ nguyên ("16 / 0" chiếm 157 px). Nay:
+  - `lib/table-fit.js` — **bộ dàn cột dùng chung cho mọi bảng**: đo bề rộng thật của nội dung và tiêu đề, chia
+    cột (số rộng bằng số; tiêu đề dài xuống hai dòng; cột tên khoảng 40% khung, tối đa 340 px), dồn chỗ thừa cho
+    cột chữ. Bảng không vừa thì cuộn ngang trong khung riêng (`.table-scroll`), **ghim cột tên**, mép phải mờ
+    dần, có dòng nhắc. Tự dàn lại khi bảng đổi nội dung, khung đổi bề rộng, phông chữ nạp xong, đổi Gọn/Thoáng.
+  - Bề rộng đặt trên **ô** của một hàng, không dùng `<col>`: khi trang phóng bằng `zoom` (110% mặc định trên
+    iPad), nhân Safari không nhân mức phóng cho bề rộng của `<col>` (120 px hiện ra 127 px thay vì 132 px).
+  - Ô bảng chỉ còn `overflow-wrap:break-word`; bỏ mẹo `display:block` cho bảng dưới 700 px của 4.22.0.
+- **Ô Tỉnh/thành phố không gợi ý được Đồng Nai.** Danh mục không cũ (lấy từ e-GP, đã có "Thành phố Đồng Nai");
+  lỗi ở `<datalist>` của trình duyệt: iPad chỉ hiện 3 gợi ý trên thanh bàn phím và không hiểu gõ không dấu. Nay:
+  - `lib/suggest.js` + `lib/province-names.js` — **ô gợi ý riêng** cho mọi ô tỉnh/thành (11 màn hình) và ô
+    Xã/phường / Ban QLDA: bỏ dấu, bỏ "tỉnh / thành phố / tp", chữ cái đầu (`hcm`, `brvt`), tên gọi khác, **29 tên
+    tỉnh đã sáp nhập** (Nghị quyết 202/2025/QH15) trỏ về đơn vị hiện hành kèm ghi chú, sửa lỗi gõ nhầm một ký
+    tự. Dòng cao 48 px trên máy cảm ứng; danh sách tự tránh bàn phím ảo và thanh tiêu đề dính.
+  - Tên cũ còn trong danh mục e-GP (trạng thái 0) hiện ở cuối, ghi rõ "chỉ có hồ sơ đăng trước 1/7/2025".
+  - "Tìm bằng câu thường" hiểu tên tỉnh cũ: "ở Bình Thuận" → điền *Tỉnh Lâm Đồng* và nói lý do.
+  - Danh mục tỉnh/thành nhớ **7 ngày** thay vì 30 (năm 2026 có ba tỉnh thành thành phố trực thuộc trung ương).
+
+### Thêm
+
+- **Sắp xếp theo cột** ở mọi bảng danh sách (`lib/table-sort.js`): chạm tiêu đề cột; số kiểu Việt Nam
+  (`12.480.335.000 đ`, `13,8%`, `1,25 tỷ`), ngày, chữ; ô trống luôn ở cuối.
+- **Chế độ thẻ trên điện thoại**: khung hẹp hơn 430 px và bảng danh sách không vừa thì mỗi dòng thành một thẻ
+  (nhãn cột trên giá trị, cột tên làm tiêu đề thẻ), có ô "Sắp xếp theo". Bảng so sánh vẫn là bảng, ghim cột
+  "Tiêu chí".
+- **Biểu mẫu theo chỗ thật** (`<html data-room>` do `shell.js` ghi từ bề rộng của `<main>`): iPad 12,9" cầm dọc
+  rơi vào khe giữa các mốc bố cục cũ nên biểu mẫu bốn cột bị chật; nay hai cột, ô số liệu 2×2.
+
+### Sửa thêm trong vòng rà bằng dữ liệu giống thật
+
+- Bảng "Gói đã trúng": mã TBMT và hai nút xếp dọc trong ô (cột từ 487 px còn khoảng 180 px); nút "Tải hồ sơ"
+  (cần cầu nối Windows) ẩn trên bản Safari.
+- Bề rộng tác giả ghi cứng trên ô (`width:34%`) không còn thắng phần chia cột.
+- iPhone: ô số liệu tổng hợp không còn đẩy trang rộng hơn màn hình khi con số dài (trước: tràn 18–61 px ở 4
+  màn hình); dòng nhắc "vuốt ngang" được xuống dòng.
+- Danh sách gợi ý rộng tối thiểu 300 px khi ô nhập hẹp; cuộn tức thì khi cần chỗ (trang đặt cuộn mượt làm phép
+  tính chỗ trống bị sớm, danh sách nằm ngoài màn hình); **đóng ngay khi con trỏ sang ô khác** (bản đầu nán 160 ms,
+  che nút "Tìm gói thầu" — bài đo "kết quả tức thì" bắt được: thẻ đầu tiên từ 0,20 giây thành 1,06 giây); trên
+  máy cảm ứng, chọn xong thì bàn phím hạ xuống và danh sách tính lại vị trí khi bàn phím ảo trượt lên.
+- Cột chia sát nội dung được cộng 0,75 px dự phòng và bảng tính cả hai viền dọc của chính nó (trước: tiêu đề "Số
+  gói" rớt hai dòng vì hụt chưa tới 1 px; bảng "vừa khung" rộng hơn khung 2 px).
+- Tiêu đề cột rất dài (bảng so sánh: cả tên gói) không còn kéo mỗi cột lên 473–605 px trên điện thoại.
+- Cột chữ chứa một từ không ngắt được (tên tệp, đường dẫn): bề rộng thật thành mức sàn, bảng tự vào khung cuộn.
+
+### Kiểm thử
+
+- **`tools/test/bang-doc-duoc.mjs` (mới, chạy trên CI)** — nạp dữ liệu giống thật (`MOCK_CHAOS=real`,
+  `tools/test/mock-real.mjs`: tên công ty 40–70 ký tự, số tiền 13 chữ số, 34 tỉnh thành + 34 tên cũ, 168 gói, 150
+  kết quả, 72 kế hoạch) rồi đo từng bảng trên từng màn hình bằng nhân Safari. Kết quả: **46 phép kiểm, 150 lượt đo bảng, 0 vi phạm** ở ba cỡ máy — iPad Pro 13" trong Safari cầm dọc (1032×1244, đúng máy của anh), xoay ngang (1376×900) và iPhone (390×844); mỗi cỡ 35 màn hình, 50 bảng. Cỡ iPad
+  lấy từ chính ảnh của người dùng (2064×2752 điểm ảnh, Safari chiếm 132 điểm); phép kiểm bàn phím ảo mô phỏng vùng
+  nhìn còn 841 điểm như trong ảnh.
+  **Đối chứng:** cùng bài đo chạy trên tệp 4.22.0 đã phát hành (`--goi tools/test/fixtures/cuibap-4.22.0-081028c6ffac.js.gz`)
+  ra **61 vi phạm** trên 49 bảng ở cỡ iPad đó (cột "Nhà thầu" 61 px, tên 67 ký tự thành 25 dòng, ô dài nhất 105 dòng).
+- `tools/test/safari-app.mjs`: kịch bản nâng cấp nay chạy cho cả hai bản đã phát hành (4.21.0 và **4.22.0**, mẫu thử
+  `tools/test/fixtures/cuibap-4.22.0-081028c6ffac.js.gz`) — 20 kịch bản, 88 phép kiểm.
+- `npm test`: 995 đạt / 1007 (12 bỏ qua theo nền tảng); thêm `tests/bang-doc-duoc-423.test.mjs` (20),
+  `tests/goi-y-tinh-423.test.mjs` (17), `tests/sap-xep-bang-423.test.mjs` (6), `tests/dong-bo-phien-ban-423.test.mjs` (1).
+- **CI bắt hai thiếu sót của khâu chuẩn bị** ở lần đẩy đầu (`7bf181b`), đều không phải lỗi phần mềm: lõi app di
+  động chưa được đồng bộ theo số phiên bản mới (`mobile-app/scripts/sync-core.mjs`), và một bài kiểm thử mới so
+  chuỗi hai dòng mà không đưa CRLF về LF nên đỏ trên Windows. Đã sửa ở `4d4dac5`; `npm test` nay tự kiểm chuyện
+  đồng bộ phiên bản.
+- Chromium + e-GP giả lập khó tính: 21/21 kịch bản.
+- **Chưa kiểm được:** iPad thật, bàn phím ảo thật, trang muasamcong thật.
+
+## [4.22.0] — 2026-11-11
+
+**Bản Safari thành phần mềm của iPad thật sự, và tám tính năng mới không cần máy chủ.** Làm theo bản thẩm định
+ngày 11/11/2026 (9 nhược điểm, 10 tính năng đề xuất). Hướng dẫn: `HUONG-DAN-4.22.0.md`. Thẩm định lại sau khi
+làm: `BAO-CAO-THAM-DINH-SAFARI.md`, mục "Thẩm định lại sau 4.22.0".
+
+**Kênh ổn định của bản Safari:** 4.22.0 · bản dựng `081028c6ffac` (3.111.915 byte, SHA-256 `ebd91d78…0b9d` — đủ
+trong `safari/dist/phien-ban.json`), đưa lên ngày 11/11/2026 sau khi mọi phép kiểm tại chỗ và CI đạt. Dấu trang đã
+cài không đổi; máy đang dùng 4.21.0 được hỏi trước khi cập nhật.
+
+### Sửa lỗi
+- **Thao tác lùi của Safari làm trắng màn hình.** Mỗi lần đổi màn hình, lớp vỏ thêm một mục vào lịch sử của tab
+  (27 lần đổi: 4 → 31 mục); lùi một bước thì khung giao diện về `about:blank`. Nay khung dùng
+  `location.replace`, và thao tác lùi được bắt thành "về màn hình trước của Cùi Bắp".
+- **Link điện thoại (Chrome trên máy tính): lỗi ghép địa chỉ cố định hiện rồi tự mất.** Trang tự làm mới 2 giây
+  một lần và nhịp làm mới ghi đè dòng "Mã ghép nối không đúng" (đo: hiện 1,78 giây; có lượt mất gần như ngay).
+  Lỗi có từ 4.21.0, bộ kiểm thử trên GitHub bắt được. Nay dòng báo lỗi giữ tới lần bấm "Ghép nối" kế tiếp; các
+  dòng trạng thái chỉ ghi lại khi nội dung đổi (trình đọc màn hình không bị đọc lặp).
+- **Trang Đối thủ: lời báo đi trước danh sách.** Sau "Kiểm tra ngay trên e-GP", dòng "7 gói mới" hiện trước còn
+  danh sách "Động thái mới" tới sau một lượt hỏi tiện ích; trên máy chậm có lúc thấy lời báo mà chưa thấy gói
+  (CI đỏ 1/2 lượt). Nay vẽ danh sách xong mới hiện lời báo, cùng một nhịp.
+
+### Bản Safari
+- **Phát hành an toàn**: `safari/dist/cuibap.js` là bản ỔN ĐỊNH, chỉ đổi bằng `node safari/build.mjs
+  --phat-hanh`. Có bản mới thì **hỏi trước**; "Để sau" 3 ngày; quay về bản trước và ghim; lần mở dở dang thì
+  hỏi thử lại hay dùng bản kia; tuỳ chọn tự cập nhật.
+- **Màn cảm ứng**: mọi chỗ bấm từ 44 px; thẻ gói thu gọn (iPad 521 → 360 px, iPhone 842 → 470 px), 20 gói một
+  trang, nút "Chi tiết"; giờ đóng thầu ghi trên thẻ; chú thích rê chuột thành chạm để mở. Mọi kiểu nằm sau
+  `html[data-touch]` nên giao diện máy tính không đổi.
+- **Tuỳ chọn**: cỡ hiển thị A−/A+ (90–145%), giao diện tối (đảo màu trên khung + bảng màu tối tính ngược), giữ
+  máy thức (Wake Lock), phiên bản.
+- Ẩn mục chỉ dùng được trên máy tính (Link điện thoại, cầu nối Windows, nút E-HSMT), đổi câu chữ viết cho
+  Chrome, bỏ gợi ý phím tắt.
+- Thẻ Kho gói và thẻ Kế hoạch dùng bộ biểu tượng nét thay emoji (emoji đổi màu lạ khi bật giao diện tối).
+
+### Tính năng mới (Chrome và Safari)
+- **Tìm bằng câu thường** (`lib/nl-query.js`): câu nói → từ khoá, giá, tỉnh, loại gói, chủ đầu tư, hạn đóng
+  thầu. Làm bằng luật, không AI; chỉ điền tiêu chí, người dùng bấm mới tìm.
+- **Sao lưu tự động lên Telegram** (`lib/telegram-backup.js`, `lib/runtime-backup.js`): mỗi ngày một tệp an
+  toàn (không token); dữ liệu không đổi thì không gửi; nhập lại được cả `.json` và `.json.gz`.
+- **Theo dõi đối thủ** (`lib/rival-watch.js`, `lib/runtime-rivals.js`): danh sách mã số thuế; báo gói mới dự /
+  mới trúng; tra e-GP có hạn mức (mỗi đối thủ một lần/ngày, mỗi lượt 5), dừng khi bận, khi khoá, khi e-GP đổi
+  cấu trúc.
+- **Gói lặp lại hằng năm** (`lib/recurring.js`, `forecast.html`): cùng chủ đầu tư, tên chỉ khác năm; kỳ dự kiến
+  suy từ các năm trước.
+- **Hồ sơ quyết định** (`brief.html`): thông tin gói; **cạnh tranh theo lịch sử** (`lib/competition.js` — dưới 5
+  mẫu không đưa trung vị, không gọi là xác suất); **đọc E-HSMT bằng AI qua cầu nối không cần khoá API**
+  (`lib/hsmt-ai.js`: soạn câu lệnh, đọc câu trả lời JSON, bảng đối chiếu với năng lực công ty kèm câu trích).
+- **In / Lưu PDF** (`lib/print.js`): Chrome mở hộp thoại in; bản Safari mở bản chụp đứng riêng ở tab mới.
+- **Nhóm chat của phòng**: tin nghiệp vụ gửi thêm vào một nhóm Telegram; tin riêng tư thì không.
+- **Năng lực công ty** thêm mã số thuế, doanh thu bình quân, nguồn lực tài chính.
+
+### Chưa làm (thiếu điều kiện, ghi rõ trong hướng dẫn)
+AI gọi thẳng trong phần mềm (cần khoá API trả phí); email tự động, nhiều tài khoản, app màn hình chính có đồng
+bộ (cần máy chủ / token Cloudflare); chạy nền và thông báo của iPad (cần tiện ích Safari chính thức: máy Mac +
+tài khoản Apple Developer); báo hợp đồng sắp hết hạn (không có dữ liệu thời hạn).
+
+### Kiểm thử
+- `npm test`: 951 bài đạt, 12 bài chỉ chạy trên Windows (thêm 9 tệp `*-422.test.mjs`).
+- **Chốt mức Safari tối thiểu (16.4)**: `tools/test/cu-phap-safari.mjs` (CI) phân tích mọi tệp JS được gói, tệp
+  gói và bản ổn định ở mức ES2023; `tests/safari-toi-thieu-422.test.mjs` cấm hàm và tính năng CSS chỉ có ở
+  Safari mới hơn. Soát tĩnh — không thay được việc chạy trên máy 16.4 thật.
+- `tests/link-dien-thoai-422.test.mjs` chạy đúng `phone.js` trong trang giả: gõ sai mã ghép nối, năm nhịp làm
+  mới, dòng báo lỗi còn nguyên. `tools/test/phone-relay.mjs` 9/9, `phone-link.mjs` 7/7.
+- Chạy cả 19 kịch bản Safari ở chế độ "mọi lượt đọc chậm thêm 0,35 giây" (tìm lỗi thứ tự hiển thị): 80/80; năm
+  kịch bản mới nhất với mọi lệnh chậm thêm 0,25 giây: 39/39.
+- `tools/test/ui-shots.mjs`: lỗi "Target crashed" lúc nạp dữ liệu là trình duyệt thử nghiệm tự sập ở một tab
+  e-GP giả lập (SEGV; 8/24 vòng với 4.22.0, 5/24 với 4.21.0), không phải trang của tiện ích. Kịch bản bỏ qua
+  đúng lỗi đó, đếm và ghi vào `bao-cao.json`; trang đang chụp mà sập thì vẫn hỏng như thường.
+- `tools/test/safari-app.mjs`: 19 kịch bản, 80 phép kiểm trong WebKit 2.52.6 ở cỡ iPad và iPhone, e-GP giả
+  lập — thêm: thao tác lùi; nâng cấp từ đúng bản 4.21.0 đã phát hành trước đó; tuỳ chọn; màn cảm ứng; các tính năng
+  mới (kể cả gửi tệp sao lưu rồi nhập lại chính tệp đó, và nội dung bản in).
+- Chưa kiểm được trên iPad thật và muasamcong thật: xem mục F của hướng dẫn.
+
+## [4.21.0 · bản Safari] — 2026-11-10
+
+**Giáo Sư Cùi Bắp chạy thẳng trên Safari của iPad / iPhone — không cần máy tính, không quét mã, không cài app.**
+Tiện ích Chrome không đổi (vẫn 4.21.0, không phải cài lại gì trên máy tính). Thêm thư mục `safari/`: một dấu
+trang (bookmarklet) nạp toàn bộ tiện ích vào tab muasamcong đang mở. Hướng dẫn: `HUONG-DAN-SAFARI-IPAD.md`.
+Thẩm định: `BAO-CAO-THAM-DINH-SAFARI.md`. Kỹ thuật: `safari/README.md`.
+
+### Có gì
+- **`safari/dist/cuibap.js`** — một tệp duy nhất gói nguyên văn tiện ích (118 mô-đun, 23 trang, phông, biểu
+  tượng) cùng lớp mô phỏng `chrome.*`. Dấu trang tải tệp này từ kho GitHub rồi chạy trong trang muasamcong:
+  - `background.js` chạy trong một khung ẩn; 23 trang giao diện chạy trong khung nhìn thấy;
+  - trang tra cứu và trang chi tiết **thật** của e-GP được dựng trong khung ẩn ("tab ảo"), có `page-hook.js` và
+    `content.js` **nguyên văn** — mọi yêu cầu vẫn do chính trang e-GP phát đi, kèm mã reCAPTCHA của nó.
+- **Dấu trang** (`safari/dist/dau-trang.txt`): một dòng, chỉ ký tự ASCII. Luôn hỏi bản mới nhất; mất mạng tới
+  GitHub thì chạy bản dự phòng đã cất trong IndexedDB; nhánh phát triển không còn thì lấy ở `main`.
+- **Thanh trên cùng** của bản Safari: quay lại, trạng thái nối e-GP, **chuông thông báo** (thay thông báo của hệ
+  điều hành), xem trang e-GP đang điều khiển, **Chẩn đoán** (có nút chép để gửi người bảo trì), Ẩn.
+- **Ba tầng dự phòng** khi e-GP tự chuyển trang: bắt lệnh chuyển trang bằng Navigation API (Safari 26.2+) →
+  bám theo khung tự chuyển (Safari cũ) → chế độ hạn chế dùng chính trang đang mở.
+- Chốt: một tab chạy một lúc; trang muasamcong không tự chuyển trang được khi Cùi Bắp đang hiện; e-GP trả tệp
+  thì lưu tệp; địa chỉ cũ `mpi` được đổi về tên miền của tab.
+
+### Kiểm thử
+- `tools/test/safari-app.mjs`: chạy **đúng mã dấu trang** trong WebKit (nhân Safari) cỡ iPad 1024×1366 và iPhone
+  390×844 — 14 kịch bản, 41 phép kiểm. Số liệu tìm gói trùng **từng mã TBMT** với tiện ích Chrome thật.
+- `tests/safari-ban-dung.test.mjs`: 24 bài — tệp dựng khớp mã nguồn, `content.js`/`page-hook.js` nguyên văn,
+  mã dấu trang an toàn và chạy đúng trong 10 tình huống, hàm phân loại địa chỉ không nhận tên miền giả.
+- CI: job Linux kiểm `safari/dist` khớp mã nguồn; job app chạy bài WebKit (bắt buộc có WebKit).
+
+### Giới hạn — nói thẳng
+- **Chưa chạy trên iPad thật và chưa chạy với trang muasamcong thật.** Mọi kết quả ở trên là với nhân Safari
+  trên Linux và trang e-GP giả lập.
+- Không có: Tải E-HSMT bằng một nút và Link điện thoại (cần cầu nối trên Windows); chạy nền khi đóng tab;
+  thông báo đẩy của hệ điều hành.
+- Phải chạm dấu trang sau mỗi lần tải lại trang. Dữ liệu nằm trong Safari, cùng nguồn với trang e-GP; Safari có
+  thể dọn dữ liệu của trang lâu không mở.
+
+## [4.21.0] — 2026-11-09
+
+**App "Cùi Bắp" trên iPhone và iPad, địa chỉ cố định.** Biểu tượng trên màn hình chính, quét mã một lần cho
+mỗi máy; máy tính công ty khởi động lại thì app tự tìm lại máy tính. Hướng dẫn: `HUONG-DAN-4.21.0.md`. Giao
+thức: mục "Địa chỉ cố định" trong `native-agent/DIEN-THOAI-GIAO-THUC.md`. Triển khai: `relay/README.md`.
+
+### Có gì
+- **Địa chỉ cố định** `https://thau.<tên>.workers.dev`: một Cloudflare Worker (`relay/src/worker.js`) chạy
+  trên tài khoản Cloudflare miễn phí của chủ phần mềm.
+  - Phát giao diện iPhone/iPad, nên app mở được cả khi máy tính công ty đang tắt.
+  - Giữ "con trỏ" tới đường hầm `….trycloudflare.com` hiện tại của máy tính, chuyển `/api/*` tới đúng đường
+    hầm đó.
+  - Máy tính hay Chrome khởi động lại thì đường hầm đổi; tiện ích tự đăng ký đường hầm mới, thử lại sau 1, 2,
+    5, 10, 30 phút nếu lỗi. Điện thoại không phải quét lại mã.
+- **Ghép nối một lần** ở **Hệ thống › Link điện thoại**, mục "Địa chỉ cố định — không phải quét lại mã":
+  nhập địa chỉ và mã ghép nối 8 ký tự, bấm Ghép nối. Mã QR trên trang chuyển sang địa chỉ cố định. Có nút Bỏ
+  ghép.
+- **App trên màn hình chính** (ứng dụng web cài được):
+  - Tab Thông tin có mục "Cài thành app trên màn hình chính", hướng dẫn từng bước cho iPhone và iPad. Khoá
+    được gắn tạm vào địa chỉ trong lúc "Thêm vào MH chính", rồi gỡ ra.
+  - Mục "Dán link kết nối" cho biểu tượng đã cài mà chưa có khoá.
+  - `sw.js` giữ vỏ app và tệp tĩnh. Mất mạng vẫn mở được, xem được kết quả gần nhất và gói theo dõi. Lệnh
+    `/api/` và `/_gscb/` không bao giờ lưu đệm.
+- **iPad**: bố cục 2 cột (tiêu chí bên trái, danh sách bên phải) khi màn hình rộng từ 900 điểm; trang chi
+  tiết và các tab căn giữa trên máy tính bảng. **iPhone**: tìm xong tự cuộn tới kết quả.
+- Báo trạng thái rõ: máy tính tắt (kèm "lần cuối thấy máy tính" theo giờ Việt Nam), khoá đã cũ, máy tính
+  chưa báo địa chỉ, mất mạng. Mở lại app từ nền thì tự kiểm lại kết nối.
+- `relay/trien-khai.mjs`: dựng giao diện, tạo kho KV, đăng ký tên workers.dev, triển khai Worker, sinh mã
+  ghép nối và in ra **một lần**.
+
+### Sửa lỗi (thấy trên ảnh chụp iPhone thật với e-GP thật, bản 4.20.0)
+- Thẻ kết quả hiện **"0 đ – 0 đ"** khi không nhập khoảng giá. Nguyên nhân: bản lưu lượt tra đổi ô giá trống
+  thành chuỗi `"0"`. Nay giá chỉ hiện khi lớn hơn 0, sửa ở cả tiện ích lẫn app.
+- Địa điểm lặp **"Tỉnh Lâm Đồng; Tỉnh Lâm Đồng"**: gộp trùng, giữ thứ tự.
+- Tab Thông tin trên Safari luôn ghi **"bản 1.0.0"**, vì bản web không có `Constants.expoConfig` nên rơi về số
+  dự phòng. Nay lấy từ một hằng số (`src/core/version.js`); bài kiểm thử chặn lệch với `app.json`.
+- Trang Link điện thoại ghi "khoá … không gửi lên máy chủ nào", rồi "không gửi lên Cloudflare". Câu này **chưa
+  đúng**: điện thoại gửi khoá kèm mỗi lệnh, đi ngang Cloudflare tới máy tính. Đã sửa câu chữ cho đúng.
+- Đã ghép địa chỉ cố định mà trang vẫn hướng dẫn "link đổi khi khởi động lại" và "không cần Thêm vào MH chính".
+  Nay hướng dẫn đổi theo chế độ, mục Telegram ghi rõ không cần nữa. Bài đầu-cuối kiểm cả hai chế độ.
+
+### An toàn
+- Mã ghép nối 8 ký tự (bảng chữ Crockford: chữ O và số 0 như nhau). Worker chỉ giữ SHA-256 của mã, dưới
+  dạng bí mật. Sai 20 lần trong một giờ thì khoá ghép nối một giờ.
+- Lúc ghép, tiện ích sinh cặp khoá ECDSA P-256. Khoá riêng nằm trong `chrome.storage.local`, không rời máy
+  tính; trang Link điện thoại không bao giờ nhận khoá riêng.
+- Đăng ký đường hầm phải có chữ ký ECDSA của máy tính đã ghép, đồng hồ lệch không quá ±15 phút, không nhận
+  bản cũ hơn con trỏ hiện tại (chống phát lại). Chỉ nhận `https://<tên>.trycloudflare.com`, trừ
+  `api.trycloudflare.com`.
+- Con trỏ còn mang `keySig` = HMAC-SHA256 (khoá điện thoại, địa chỉ đường hầm, thời điểm), do máy tính ký.
+  Điện thoại tự kiểm `keySig`, rồi gửi lệnh kèm `X-GSCB-Target`. Worker chỉ chuyển tiếp khi đích trùng con
+  trỏ hiện tại, nên không thành máy chuyển tiếp mở. Kẻ sửa được kho KV cũng không lừa được điện thoại gửi
+  lệnh tới máy lạ, vì không có khoá điện thoại để ký con trỏ.
+- Nói thẳng: Worker chạy trên tài khoản của chủ phần mềm và thấy lệnh đi qua, gồm cả tiêu đề `X-GSCB-Key`.
+  Ở 4.20.0, đường hầm trycloudflare cũng kết thúc TLS tại Cloudflare. Giữ kín mật khẩu tài khoản Cloudflare
+  như giữ kín khoá.
+- Trang tĩnh có CSP `script-src 'self'`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`. Thân lệnh tối đa
+  64 KB.
+
+### Kiểm thử
+- `tests/relay-421.test.mjs`, 7 bài. Chạy chính mã Worker trong Node với kho KV giả:
+  - trang tĩnh và CSP;
+  - ghép nối: mã sai, khoá sau 20 lần;
+  - đăng ký: chữ ký sai, đồng hồ lệch, phát lại, địa chỉ lạ;
+  - chuyển tiếp chỉ tới đường hầm hiện tại; báo máy tính tắt;
+  - **runtime thật của tiện ích** ghép và đăng ký qua Worker, điện thoại tự kiểm chữ ký;
+  - nhận diện link trực tiếp và mất mạng.
+- `tools/test/phone-relay.mjs`, đầu-cuối, 9/9. Chrome thật nạp tiện ích, native messaging thật khởi động cầu
+  nối, Worker chạy giả lập trên https, e-GP giả lập:
+  - ghép nối, từ chối mã sai;
+  - điện thoại tra qua địa chỉ cố định (115 gói), chỉ nói chuyện với địa chỉ cố định;
+  - máy tính "khởi động lại" sang đường hầm mới: điện thoại tự nối lại, không quét mã;
+  - máy tính tắt rồi bật lại; đổi khoá thì khoá cũ hết hiệu lực;
+  - **WebKit 2.52.6, nhân của Safari**, cỡ iPhone 390×844 và iPad Pro 1024×1366: tìm gói, tự cuộn tới kết
+    quả trên iPhone, 2 cột trên iPad;
+  - không trang nào ra e-GP thật.
+- CI Linux chạy thêm bài đầu-cuối này, cài `webkit2gtk-driver`, lưu ảnh chụp iPhone/iPad.
+
+### Giới hạn
+- **Chưa chạy trên iPhone hay iPad thật qua địa chỉ cố định.** Phần link trực tiếp 4.20.0 đã chạy thật trên
+  iPhone với e-GP thật (Lâm Đồng, xây lắp, 124 gói).
+- Vỏ Safari thật (nút Chia sẻ, "Thêm vào MH chính", vuốt cuộn) không giả lập được.
+- Cần tài khoản Cloudflare miễn phí và một lần triển khai. Gói miễn phí: 100.000 lượt gọi mỗi ngày.
+- Máy tính công ty vẫn là máy tra e-GP. Tắt hẳn thì không tra mới được.
+- Chưa có thông báo đẩy; gói mới vẫn báo qua Telegram. Chưa lên App Store.
+
+## [4.20.0] — 2026-11-08
+
+**Link điện thoại.** iPhone tra gói thầu bằng Safari, không cài gì: máy tính công ty (Chrome + tiện ích)
+làm máy tra e-GP. Hướng dẫn: `HUONG-DAN-4.20.0.md`. Giao thức: `native-agent/DIEN-THOAI-GIAO-THUC.md`.
+
+### Có gì
+- Trang mới **Hệ thống › Link điện thoại**: bật/tắt, mã QR (quét bằng Camera iPhone), đổi khoá, và tuỳ
+  chọn **gửi link mới qua Telegram** khi link đổi.
+- Cầu nối mới `GiaoSuCuiBap.DienThoai.exe` (C# 5, .NET Framework có sẵn trong Windows, không thư viện ngoài):
+  - Chrome khởi động tệp này qua native messaging `vn.giaosucuibap.dienthoai`.
+  - Phục vụ giao diện iPhone và API ở `127.0.0.1`, cổng ngẫu nhiên; ra Internet qua **cloudflared**
+    (đường hầm `https://….trycloudflare.com` của Cloudflare).
+  - Tắt link hoặc tắt Chrome thì tệp thoát, cloudflared thoát theo. Kể cả khi tệp bị tắt ngang, job tự huỷ
+    của Windows vẫn đóng cloudflared.
+- Lệnh tìm từ điện thoại chạy **đúng luồng Tìm gói thầu** của tiện ích (`startTbmtSearch`):
+  - cùng hàng đợi, cùng khoá chống chạy chồng;
+  - bị chặn khi đang khoá chỉnh sửa hoặc khi e-GP đổi cấu trúc;
+  - mỗi lúc một lượt điện thoại, tối đa 15 phút, bấm Dừng từ điện thoại được.
+- Giao diện iPhone là bản web của `mobile-app` ở chế độ máy tính công ty (`EXPO_PUBLIC_GSCB_MODE=remote`):
+  - Tìm gói, kết quả, chi tiết, theo dõi.
+  - **Thêm vào Lịch iPhone**: tệp `.ics` có 3 lời nhắc, trước 72 giờ, 24 giờ và 3 giờ.
+  - Mở lại link là thấy lượt tra gần nhất.
+- Tệp cài một lần `native-agent/BAT-LINK-DIEN-THOAI.bat` (gỡ: `GO-LINK-DIEN-THOAI.bat`), không cần quyền
+  Administrator. Tệp tự làm ba việc:
+  - chép cầu nối và giao diện vào `%LOCALAPPDATA%\GiaoSuCuiBap\DienThoai`;
+  - tải cloudflared **2026.10.7**, chỉ nhận đúng 55.390.512 byte và SHA-256 `2493dbc1…1343`, rồi in chữ ký
+    số Cloudflare, Inc.;
+  - đăng ký với Chrome (HKCU).
+
+### An toàn
+- Khoá ngẫu nhiên 192 bit, chỉ nằm sau dấu `#` của link, nên không gửi lên máy chủ nào.
+- Mọi lệnh API đòi tiêu đề `X-GSCB-Key`, so khớp trong thời gian không đổi. API không mở CORS.
+- Trang HTML có CSP `script-src 'self'` và `frame-ancestors 'none'`.
+- Chặn đường dẫn `..`, `\`, `:`, `//`. Giới hạn phần đầu 16 KB, thân 64 KB.
+- Tiêu chí từ điện thoại chỉ giữ 9 trường đã biết, mỗi trường tối đa 500 ký tự (lọc ở cả cầu nối lẫn tiện ích).
+- Link qua Telegram chỉ gửi vào **chat riêng** (Chat ID số dương), tắt xem trước link. Gửi lỗi thì tự thử lại
+  sau 10 phút, không thành tin rác mỗi phút.
+
+### Kiểm thử
+- `tests/dien-thoai-host-420.test.mjs`: 7 bài cho máy phục vụ, đóng vai Chrome (khung native messaging) và
+  vai điện thoại (HTTP). Chạy trên .NET Framework thật ở CI Windows và dưới Mono ở CI Linux. Các bài kiểm:
+  - từ chối mã tiện ích lạ, khoá sai dạng;
+  - lọc tiêu chí, lượt chồng trả BUSY, tiến độ, kết quả, Dừng;
+  - CSP, ứng dụng một trang, chặn leo thư mục;
+  - tệp `.ics`, yêu cầu quá cỡ, thân chunked.
+- `tests/phone-link-420.test.mjs`: 14 bài.
+  - Phần thuần: khoá, link, lọc tiêu chí, kết quả gửi điện thoại, tin Telegram.
+  - Runtime với cổng native và kho giả: tìm, chặn, PC_BUSY, quá giờ, đổi khoá, nối lại, Telegram đúng một lần.
+  - Hợp đồng ba phía: mã tiện ích suy từ khoá manifest, tên cầu nối, tiêu đề khoá, danh sách tiêu chí C#.
+  - Tệp cài: chỉ chữ ASCII, ghim cloudflared khớp tài liệu, `.bat` xuống dòng CRLF.
+  - Trên Windows của CI: **cài thật** (tải cloudflared, kiểm mã băm và chữ ký số, HKCU, tệp kê khai, cài
+    lại, từ chối tệp bị sửa, gỡ sạch).
+- `tools/test/phone-link.mjs` (đầu-cuối, 7/7): Chrome thật nạp tiện ích, native messaging thật khởi động cầu
+  nối, tiện ích tra e-GP giả lập, rồi trang điện thoại cỡ iPhone:
+  - tìm ra 115 gói khớp;
+  - Lịch `.ics`;
+  - đổi khoá thì link cũ hết hiệu lực;
+  - tắt link thì cầu nối dừng;
+  - không trang nào ra e-GP thật.
+  Bài đầu-cuối bắt được và đã sửa một lỗi thật: quét mã QR mới (chỉ khác phần `#k=`) thì Safari không tải
+  lại trang, nên điện thoại vẫn giữ khoá cũ.
+- `tools/test/phone-tunnel-live.mjs`, mạng thật trên CI Windows:
+  - cloudflared mở đường hầm `trycloudflare.com`;
+  - gọi từ Internet: có khoá và thiếu khoá, lệnh tìm đi vòng về qua đường hầm;
+  - giết ngang cầu nối thì cloudflared chết theo.
+  Bài này phụ thuộc dịch vụ miễn phí của Cloudflare nên không chặn CI.
+
+### Giới hạn
+- **Chưa chạy trên iPhone thật và e-GP thật.**
+- TryCloudflare là dịch vụ thử nghiệm miễn phí, không cam kết thời gian hoạt động.
+- Link đổi khi máy tính hoặc Chrome khởi động lại.
+- Mạng chặn cổng 7844 của Cloudflare thì đường hầm không lên.
+
+## [App di động 1.0.0 — thử nghiệm] — 2026-11-08
+
+App iPhone/Android đầu tiên, thư mục `mobile-app/` (Expo SDK 58, React Native). Hướng dẫn: `HUONG-DAN-APP-IPHONE.md`.
+
+### Có gì
+- **Tìm gói thầu (TBMT)** theo tỉnh, loại gói, từ khoá, khoảng giá, chủ đầu tư (nhiều CĐT), bắt buộc/loại trừ.
+- **Chi tiết gói**: điểm phù hợp kèm lý do, đối chiếu từng tiêu chí, mở trang e-GP, chia sẻ (Zalo…).
+- **Theo dõi & nhắc hạn**: 3 lời nhắc hẹn sẵn trên điện thoại (còn 3 ngày / 24 giờ / 3 giờ), kêu cả khi app
+  đóng; tra lại thấy gói gia hạn thì tự hẹn lại theo hạn mới.
+- Lịch sử 10 lượt tra, dùng lại tiêu chí một chạm. Dữ liệu chỉ lưu trên điện thoại.
+
+### Cách làm — không viết lại lõi
+- App dùng **nguyên văn** các tệp đã kiểm thử của tiện ích: 13 tệp `lib/` (dựng truy vấn e-GP, chuẩn hoá,
+  chấm điểm, lọc tiêu chí cứng, đối soát độ phủ) và `page-hook.js` + `content.js` (tiêm vào trang e-GP mở
+  trong khung trình duyệt nhúng của app, qua một lớp đệm thay `chrome.runtime`). `scripts/sync-core.mjs`
+  chép lại; bài kiểm thử chặn hai bên lệch nhau.
+- Mọi yêu cầu tìm kiếm do chính trang e-GP phát đi; app không tự gọi máy chủ e-GP.
+
+### Kiểm thử
+- 29 bài đơn vị (giao thức, đối soát, đường hỏng, lưu trữ, nhắc hạn, định dạng giờ VN).
+- 7 kịch bản cầu nối trên Chromium thật với e-GP giả lập (gồm chế độ "khó tính": mạng rớt 25%, trang tự
+  tải danh sách, bỏ qua thao tác lúc bận; bấm Dừng giữa chừng; nhiều chủ đầu tư).
+- Đóng gói thử cho iOS (Hermes) và web; chụp 7 màn hình cỡ iPhone, 0 lỗi console.
+- **Chưa** chạy trên iPhone thật và **chưa** chạy với e-GP thật — xem `HUONG-DAN-APP-IPHONE.md`.
+- `expo install --check`: mọi thư viện khớp SDK 58. `expo-doctor` 19/20 — mục còn lại cần mạng tới danh bạ
+  thư viện React Native. Đã sửa lỗi cấu hình doctor bắt được: SDK 58 bỏ khóa `splash` cấp trên cùng → chuyển
+  sang plugin `expo-splash-screen`.
+
+### Bản thử cho iPhone qua Expo Go
+- Quy trình GitHub `app-ban-thu.yml`: khi kho có bí mật `EXPO_TOKEN` (mã tài khoản Expo do chủ phần mềm tự
+  thêm), mỗi lần mã app đổi sẽ kiểm thử, đăng bản thử (EAS Update, nhánh `thu-nghiem`, iOS) rồi in mã QR mở
+  bằng Expo Go. Chưa có bí mật thì bỏ qua, không báo lỗi.
+- `runtimeVersion` theo chính sách `sdkVersion` (= `exposdk:58.0.0`), vì Expo Go chỉ nạp bản cập nhật cùng SDK.
+
+### Sửa an toàn cho bộ kiểm thử tiện ích
+- 24 kịch bản `tools/test/*.mjs` dùng `--no-proxy-server` để chặn proxy. Trên máy có proxy hệ thống (đã
+  gặp ở môi trường phát triển), Chromium bỏ qua cờ này cùng lệnh trỏ tên miền về e-GP giả lập — trang mở
+  ra là **e-GP thật**. Đổi sang `--proxy-server=direct:// --proxy-bypass-list=*` (đã kiểm: trỏ tên miền
+  hoạt động trở lại). Kịch bản cầu nối của app còn chặn cứng ở tầng trình duyệt: yêu cầu tới e-GP chỉ được
+  phục vụ từ máy giả lập, mọi tên miền khác bị huỷ, và bài thử tự dừng nếu trang đầu tiên không phải bản
+  giả lập.
+
+## [4.19.0] — 2026-11-06
+
+Khắc phục các điểm yếu nêu trong báo cáo thẩm định 4.18.0. Báo cáo mới: `BAO-CAO-THAM-DINH-4.19.0.md`.
+
+### Trạm săn — chạy cả khi đóng Chrome, lượt lỡ giờ được chạy bù
+- **Sửa lỗi thật:** trang Bộ săn ghi "máy tắt thì chạy bù khi mở lại", nhưng mỗi lần Chrome khởi động
+  `ensureHuntAlarms()` xoá báo thức và đặt lại vào lần tới — lượt 06:05 lỡ khi máy tắt mất hẳn. Nay
+  lượt lỡ giờ được chạy bù khoảng 2 phút sau khi Chrome chạy lại (mỗi bộ cách nhau 1 phút), không chạy
+  bù cho giờ chưa từng hẹn (bộ săn mới tạo / vừa bật lại / vừa đổi giờ), không chạy trùng khi lượt đúng
+  giờ đã chạy (`lib/station.js`, kiểm thử ở 4 múi giờ).
+- Nhịp tim 30 phút ghi các khoảng máy/Chrome không chạy; Telegram báo "máy tắt từ … đến …, đang chạy bù
+  bộ săn …" đúng một lần.
+- Quyền `background` là **tuỳ chọn**: người dùng tự bật ở trang Bộ săn để Chrome chạy tiếp khi đóng cửa sổ.
+- `native-agent/BAT-TRAM-SAN.bat` + `tram-san.ps1`: tác vụ Task Scheduler cho tài khoản đang dùng — mở
+  Chrome chạy nền khi đăng nhập Windows và đánh thức máy (WakeToRun) trước giờ săn 3 phút. Đăng ký/gỡ thật
+  trên Windows trong CI.
+
+### Không để hỏng âm thầm (phụ thuộc giao diện e-GP)
+- Bộ săn lỗi → Telegram ngay lần đầu; hồi phục → Telegram; không nhắn lặp.
+- Dải cảnh báo trên các trang tra cứu khi tiện ích đã tự dừng vì e-GP đổi cấu trúc, hoặc bộ săn đang lỗi.
+- **Chẩn đoán › Kiểm chứng toàn trình trên e-GP thật** (một chạm, chạy trên máy người dùng): Tìm gói →
+  Kế hoạch (danh sách + trang chi tiết) → Mở thầu (đọc biên bản) → kiểm tra cấu trúc 25 mã; xuất tệp
+  bằng chứng có SHA-256, không chứa tên gói/nhà thầu/giá. Chỉ ĐẠT khi dữ liệu về thật.
+
+### Kho lịch sử biên bản mở thầu
+- Phân tích › **Kho lịch sử**: nạp dần biên bản của các gói đã có kết quả — từng tháng của tỉnh + lĩnh
+  vực, rồi toàn bộ lịch sử 4 năm của các chủ đầu tư đang theo dõi. Chạy ban đêm, tiếp tục được khi tắt
+  máy, luôn nhường lượt tra cứu của người dùng, giờ bộ săn và giờ canary; chờ 2 giờ sau lượt soi biên bản
+  của người dùng để không thay mất kết quả đang xem. Bảng độ phủ ghi rõ biên bản đọc đủ / thiếu / chưa đọc
+  được và tháng chạm giới hạn 2.000 dòng của e-GP.
+
+### Gói cài có lại cầu nối E-HSMT
+- CI Windows biên dịch `NativeHost.cs`, chạy bộ kiểm thử trên đúng tệp đó, rồi giữ tệp (artifact + nhật ký
+  base64 kèm SHA-256). `tools/release/lay-cau-noi-tu-ci.mjs` chỉ nhận tệp khớp mã băm, độ dài, chữ ký MZ.
+
+### Kiến trúc
+- `lib/runtime-telegram.js` (gửi tin, dò Chat ID, đẩy gói mới) tách khỏi `background.js`.
+- `lib/message-registry.js` — mỗi lệnh đúng một chủ; `lib/handlers/` (tự động hoá 15 lệnh, điều hướng 13,
+  tra cứu kho 4). `background.js` 4.394 → 4.120 dòng; khối switch 126 → 94 nhánh.
+
+### Kiểm thử
+- 836 bài đơn vị (825 đạt trên Linux, 11 chỉ chạy trên Windows), 4 múi giờ; CI Chromium thêm 3 kịch bản
+  (trạm săn, nút kiểm chứng, kho lịch sử).
+- Tự rà trước phát hành, đã sửa: lượt kiểm chứng lấy từ bộ nhớ đệm 2 phút không còn được tính là đã hỏi e-GP
+  (chờ đệm hết hạn rồi hỏi lại); kho lịch sử tự tạm dừng khi người dùng bấm Dừng lượt của kho.
+
+## [4.18.0] — 2026-11-06
+
+### Giao diện mới — đo được, không cảm tính
+Đo bằng `tools/test/ui-shots.mjs` trên 23 trang ở 1366×768 (có dữ liệu thật từ e-GP giả lập):
+
+| Chỉ số | 4.17.3 | 4.18.0 |
+|---|---|---|
+| Khối chữ nhỏ hơn 12px | 57,9% (cửa sổ bật lên: cỡ giữa 9px) | 0% trên mọi trang tiện ích |
+| Khối chữ không đạt tương phản WCAG 2.1 AA | 14,3% | 0,1% (6/5.738) |
+| Kiểu khung trang | 2 (thanh trái / đầu trang tối) | 1 |
+| Tràn ngang, ô vượt khung, lỗi trang | 0 | 0 |
+
+- `theme.css` — hệ thống thiết kế nạp sau cùng trên mọi trang: bảng màu xanh ngọc đậm, 4 tầng chữ đều
+  ≥ 4,5:1, thang cỡ chữ (chữ thân 15px), nút, ô nhập, bảng, thẻ gói, thông báo thống nhất.
+- Phông **Be Vietnam Pro** đủ 400/500/600/700 (SIL OFL 1.1, tách bảng mã tiếng Việt / Latin / Latin mở rộng,
+  woff2) thay 2 tệp TTF — gói nhẹ hơn 68 KB.
+- Toàn bộ 320 khai báo cỡ chữ cũ được quy đổi theo một bảng duy nhất (7–8px→12, 9→12,5, 10→13, 11→13,5,
+  12→14, 13→14,5, 14–20px +1); có bài kiểm thử chặn cỡ chữ dưới 12px quay lại.
+- `shell.js`: **một khung cho mọi trang** — 13 trang đầu trang tối được tự chuyển vào khung có thanh trái.
+  Điều hướng nhóm theo công việc (Tra cứu e-GP · Theo dõi · Phân tích thị trường · Năng lực công ty · Hệ thống);
+  ba trang tra cứu e-GP trước đây nằm trong "Nâng cao" nay ở ngay đầu. Bỏ thanh 4 bước trùng lặp. Màn hình
+  hẹp: thanh trái thành ngăn kéo.
+- Cửa sổ bật lên: không còn bị chèn thanh 4 bước (bị bóp chữ) và dòng "Đến nội dung chính" lộ ra.
+- Emoji trên nút, thẻ chuyển tab, tiêu đề → bộ biểu tượng SVG chung. Đoạn giải thích dài thu vào
+  "Cách tra cứu và phạm vi dữ liệu".
+
+### Kỹ năng mới — Tìm nhanh (Ctrl K)
+- `lib/quick-find-core.js` + `lib/quick-find.js`: gõ mã TBMT/KHLCNT → khớp chính xác trong kho trên máy
+  và lệnh tra mã đó trên e-GP; gõ chữ (không dấu) → gói trong kho có đủ mọi từ, gói còn hạn trước;
+  gõ tên trang → chuyển trang. Nền: thông điệp `QUICK_FIND` chỉ đọc kho, trả ≤ 8 gói, không có trong
+  danh sách thông điệp trang e-GP được gửi.
+- `search.html?q=IB…&run=1` (từ Tìm nhanh): chỉ giữ đúng mã làm tiêu chí rồi tìm ngay.
+
+### Tăng tốc — kết quả tức thì từ kho
+- Bấm *Tìm gói thầu* với tiêu chí mới: trong lúc e-GP chưa trả trang nào, hiện ngay các gói đã lưu
+  khớp tiêu chí — lọc bằng **đúng cổng tiêu chí** của lượt mới (`passesHardFilter`). Dải xanh ghi rõ là
+  dữ liệu đã lưu, có thể cũ; **khoá Xuất Excel và Lịch đóng thầu** cho tới khi dữ liệu e-GP về.
+- Đo trên Chromium, e-GP giả lập chậm (`tools/test/instant-results.mjs`, 3 lần mỗi bản):
+  thẻ gói đầu tiên **8,26 giây → 0,22 giây** (trung vị; từng lần 8,25/8,28/8,26 và 0,22/0,22/0,20);
+  thời gian e-GP trả đủ dữ liệu không đổi (16,6 giây so với 16,7 giây).
+
+### Sửa lỗi
+- *Mở thầu · Chờ kết quả*: ô "Số gói tối đa sẽ đọc" hiện **trống** khi mở lại lượt có số gói ngoài danh sách
+  chọn (bộ săn, bản cũ, kịch bản), và lượt sau âm thầm dùng 150. Nay thêm đúng giá trị đó vào ô chọn.
+- Thanh trái: nhóm tự mở vì chứa trang đang xem không còn bị ghi nhớ sang mọi trang khác.
+- *Tìm gói thầu*: lượt **đang chạy** chưa có kết quả bị ô phạm vi gọi là "bản lưu cũ chưa lưu riêng giá"
+  (có từ trước); trong lúc hiện danh sách tạm, dòng đếm và dòng chất lượng dữ liệu mô tả kho chứ không phải
+  lượt đang tìm. Nay mỗi dòng ghi đúng nguồn của nó.
+
+### Kiểm thử
+- 16 bài mới (`tests/giao-dien-418.test.mjs`, `tests/tim-nhanh-418.test.mjs`) — đỏ toàn bộ trên 4.17.3.
+- Kịch bản Chromium mới: `ui-shots.mjs` (chặn khi chữ < 12px hoặc tương phản kém vượt 1%),
+  `instant-results.mjs`; CI chạy cả hai.
+
+**Chưa xác nhận được:** chưa chạy trên e-GP thật (môi trường phát triển bị chặn truy cập).
+
+## [4.17.3] — 2026-10-20
+
+### Sửa lại cho đúng nguyên nhân thật — dựa trên bản tác giả 4.17.1 đã chạy trên e-GP thật
+Người dùng gửi bản tác giả 4.17.1 (cùng ngày). page-hook của bản đó **chỉ nhận mảng
+một phần tử** — y như 4.17.1 của nhánh này — mà vẫn đọc đủ 156/156 bản ghi trên
+`muasamcong.mof.gov.vn` (theo báo cáo kèm bản đó). Vậy yêu cầu tìm kiếm CHÍNH của e-GP
+mới **không đổi dạng**; chẩn đoán "e-GP đổi dạng yêu cầu" ở 4.17.2 không trúng nguyên nhân.
+Khác biệt thật nằm ở hai chỗ:
+
+- **Yêu cầu phụ của trang** (không mang `query`) bị tính là "e-GP đổi cấu trúc" và làm
+  dừng cả lượt. Nay page-hook gắn nhãn `side`, content.js bỏ qua hoàn toàn — như bản tác giả.
+- **Thời gian chờ quá ngắn** cho trang e-GP mới (luồng chính bận): chờ xác nhận giao tiêu
+  chí ~2 → ~5 giây (bản tác giả: 5 giây); chờ trang phát yêu cầu sau thao tác 5 → 8 giây
+  (bản tác giả: 20 giây cho một thao tác — nhánh này thao tác lại tối đa 4 lần).
+- **Bỏ** việc gắn tiêu chí vào mảng NHIỀU truy vấn (thêm ở 4.17.2): đó thường là yêu cầu đếm
+  của trang. Trên máy giả lập có yêu cầu đếm gộp, 4.17.2 hỏng "trang trả về không đúng thứ tự";
+  4.17.3 đạt.
+- Không còn dừng giữa chừng khi gặp yêu cầu có `query` mà không gắn được: thử đủ các cách thao
+  tác, không lần nào được mới kết luận (vẫn kèm "dạng yêu cầu").
+- Giữ các dạng phòng xa của 4.17.2 (đối tượng có `query`, JSON lồng, Blob/ArrayBuffer, phản hồi
+  bọc `data`) — chúng không chạm yêu cầu phụ.
+- Máy giả lập thêm `sidemulti` (yêu cầu đếm gộp) và `slowfire=N` (trang phát yêu cầu chậm);
+  CI chạy 8 tổ hợp.
+
+**Vẫn chưa xác nhận trên e-GP thật** từ môi trường này; bằng chứng trang thật là của bản tác giả
+(tệp bằng chứng không có trong gói nhận được nên không đối chiếu được mã băm).
+
+## [4.17.2] — 2026-10-20
+
+### Sửa lỗi "e-GP đã gửi yêu cầu tìm kiếm theo một cấu trúc tiện ích không nhận ra"
+Người dùng gặp ở "Gói đang chờ kết quả" (Tỉnh Lâm Đồng, 15 ngày) ngay sau khi e-GP
+chuyển sang `muasamcong.mof.gov.vn`. Nguyên nhân: `page-hook.js` chỉ gắn được tiêu
+chí vào **đúng một dạng** thân yêu cầu tìm kiếm — chuỗi JSON của mảng một phần tử —
+và `content.js` dừng cả lượt ngay lần đầu thấy một yêu cầu khác dạng.
+
+- `page-hook.js` nhận thêm: đối tượng không bọc mảng; mảng nhiều truy vấn (gắn vào
+  tất cả, phản hồi dạng mảng lấy phần tử đầu); JSON mã hoá hai lần; thân **Blob /
+  ArrayBuffer / Uint8Array** gửi bằng XHR hoặc fetch (bản cũ biến Blob thành `"{}"`);
+  phản hồi bọc thêm lớp `{data:{page}}`. Dạng mới **bắt buộc** đã có sẵn `query`
+  dạng mảng — yêu cầu phụ (đếm, gợi ý) không bị nhét tiêu chí, tránh đọc nhầm danh
+  sách mặc định thành kết quả.
+- `content.js`: một yêu cầu khác dạng (có thể là yêu cầu phụ của trang) không còn
+  làm hỏng cả lượt — thử lại bằng thao tác khác; lặp lại lần thứ hai mới kết luận.
+- Khi vẫn không gắn được, câu báo lỗi ghi **dạng yêu cầu** (chỉ tên trường và kiểu,
+  không có giá trị), ví dụ `dạng yêu cầu: Blob → đối tượng {pageSize,query[1]}`,
+  và nói rõ đây không phải kết quả rỗng — một ảnh chụp đủ để sửa đúng chỗ.
+- Máy e-GP giả lập thêm chế độ `shape=obj|multi|double|blob|form`, `side`, `wrap`;
+  CI chạy "Gói đang chờ kết quả" với 7 dạng. Bản 4.17.1 hỏng 6/7 (đúng câu lỗi
+  người dùng gặp), bản 4.17.2 đạt 7/7.
+- 12 bài kiểm thử mới (`tests/cau-truc-moi-4172.test.mjs`), đỏ 11/12 trên 4.17.1.
+
+**Chưa xác nhận được:** chưa thấy tận mắt yêu cầu của trang e-GP mới (môi trường
+phát triển bị chặn truy cập). Nếu e-GP dùng một dạng ngoài các dạng trên, lỗi sẽ
+hiện kèm "dạng yêu cầu: …" để sửa trong một lần.
+
+## [4.17.1] — 2026-10-19
+
+### e-GP đổi địa chỉ sang Bộ Tài chính
+Hệ thống mạng đấu thầu quốc gia chuyển từ `muasamcong.mpi.gov.vn` sang
+**`muasamcong.mof.gov.vn`** (cùng phần mềm EGP_v2.0, cùng cấu trúc đường dẫn —
+xác minh qua chỉ mục tìm kiếm công khai; môi trường phát triển không truy cập
+trực tiếp được trang này).
+
+- `lib/egp-host.js`: một nơi duy nhất giữ hai địa chỉ. Đường dẫn phần mềm **tự
+  tạo** (mở trang tra cứu, trang chi tiết, danh mục địa bàn, tab mở sẵn) dùng
+  địa chỉ **mới**; mọi chỗ **kiểm tra** nhận **cả hai** địa chỉ, nên tab đang mở
+  ở địa chỉ cũ, kho gói đã lưu và dữ liệu tham chiếu cũ vẫn dùng được. Liên kết cũ
+  khi đưa ra cho người dùng bấm được đổi sang địa chỉ mới. Không nhận tên miền
+  giả/lồng (`…mof.gov.vn.evil.com`), http, cổng lạ.
+- `manifest.json`: thêm đúng `https://muasamcong.mof.gov.vn/*` vào quyền và chỗ
+  chạy tiện ích, cùng phạm vi như địa chỉ cũ. Không thêm quyền nào khác.
+- Kịch bản thử trình duyệt chặn cả hai tên miền về máy giả lập; các kịch bản kiểm
+  tra trực tiếp trên e-GP thật (`tests/live-*`…) chuyển sang địa chỉ mới.
+- 8 bài kiểm thử mới (`tests/dia-chi-moi-4171.test.mjs`), đỏ 7/8 trên 4.17.0.
+
+**Chưa xác nhận được:** chưa chạy trên trang `muasamcong.mof.gov.vn` thật. Nếu
+địa chỉ mới đổi cả đường dẫn dịch vụ (`/o/egp-portal-contractor-selection-v2/…`),
+kiểm tra cấu trúc e-GP ở Chẩn đoán sẽ báo ĐỎ và phần mềm tự dừng quét.
+
+## [4.17.0] — 2026-10-08
+
+Mười hạng mục nâng cấp theo kế hoạch sau 4.16.1. Mỗi hạng mục có bài kiểm thử
+đỏ trên mã cũ / xanh trên mã mới, và — khi đo được — số đo trước/sau trên
+Chromium thật với máy chủ e-GP giả lập. **Không chạm e-GP thật** khi kiểm thử.
+
+### Nhanh hơn
+1. **Tab e-GP mở sẵn** (`lib/runtime-query.js` · `prewarm`). Mở màn hình tra cứu
+   là mở sẵn trang tra cứu e-GP ở tab nền; không gửi tiêu chí, không bấm gì, không
+   bao giờ điều hướng tab của người dùng; chỉ một tab; chống Chrome cho tab ngủ.
+   Tắt được ở Cấu hình. Đo (trang tải chậm 4 s, chờ nhập 6 s): lượt đầu
+   **11,8 s → 5,9 s**, luôn đúng 1 tab e-GP. Mức lợi trên e-GP thật phụ thuộc thời
+   gian tải trang thật — chưa đo được.
+3. **Quét nhanh phần mới cho Bộ săn TBMT** (`lib/delta-scan.js`). Chỉ hỏi gói đăng
+   từ lần trước (lùi 1 ngày). Người dùng chủ động bật. Vì bộ lọc ngày đăng **chưa
+   được đo trên e-GP thật cho TBMT**: mỗi 24 giờ vẫn quét đầy đủ; e-GP bỏ qua bộ lọc
+   hoặc lọc sai thì **tự tắt** và nói lý do; lượt nhanh trả 0 gói khi chưa kiểm
+   chứng thì quét đầy đủ ngay. Đo: 1 trang thay vì 3; hai tình huống e-GP bỏ qua /
+   lọc sai đều bị phát hiện.
+4. **Hiện ngay kết quả lượt trước, nhãn Mới/Đổi** (`lib/run-baseline.js`). Tìm lại
+   cùng tiêu chí: hiện ngay kết quả lượt trước (ghi rõ "có thể đã cũ") trong lúc
+   chờ e-GP. Xong thì gắn "Mới" (chỉ khi cả hai lượt đã tải đủ) / "Đổi" (kèm trường
+   đổi), so bằng ảnh chụp dữ liệu từng lượt.
+
+### Ổn định và đo được
+2. **Sổ giai đoạn + bảng "Độ ổn định tra cứu e-GP"** ở Chẩn đoán (`lib/run-trace.js`):
+   tỉ lệ lỗi, trung vị/p95, hỏng ở giai đoạn nào, theo chức năng. Chỉ số và nhãn,
+   không lưu tiêu chí hay dữ liệu gói.
+5. **Tự chạy lại khi hỏng trước trang đầu** (`lib/run-retry.js`): rớt kết nối ở
+   trang đầu → gửi lại có giãn cách (0,8 s, 1,6 s); vẫn hỏng trước khi có dữ liệu →
+   tải lại trang e-GP, chạy lại đúng tiêu chí một lần. Không chạy lại khi đã có dữ
+   liệu, sai cấu trúc, HTTP 4xx/429, người dùng dừng. Đo (e-GP cắt 6 yêu cầu đầu):
+   4.16.1 **hỏng sau 0,7 s**; 4.17.0 **thành công 137/137 sau 9,5 s**.
+6. **CI GitHub Actions** (`.github/workflows/kiem-thu.yml`): Linux (bộ kiểm thử, 4
+   múi giờ, bản CRLF), Windows (biên dịch cầu nối E-HSMT từ mã nguồn, chạy cả các
+   bài chỉ chạy được trên Windows — 0 bài bỏ qua), Chromium + e-GP giả lập khó tính
+   (mọi kịch bản ở trên).
+7. **Kiểm tra cấu trúc e-GP hằng đêm** (tùy chọn) và **nhắn Telegram khi chuyển
+   ĐỎ / hồi phục** (`lib/live-canary.js`). Không nhắn lặp; "chưa xác định" không
+   báo động.
+
+### Hiểu thị trường
+8. **Chỉ số minh bạch tham khảo** (`lib/transparency.js`): hình thức lựa chọn, qua
+   mạng, thời gian mời thầu so với mốc tham chiếu, số nhà thầu dự, giảm giá. Trên
+   thẻ gói, danh sách nhà thầu trúng thầu và Excel. Thiếu dữ liệu không bị trừ
+   điểm. Không phải kết luận vi phạm. Mốc 18/9 ngày là mốc tham chiếu — người viết
+   không chắc tuyệt đối điều kiện áp dụng, cần đối chiếu Luật Đấu thầu 2023.
+9. **Soi quan hệ chủ đầu tư – nhà thầu** (`lib/relations.js`): ít cạnh tranh, chỉ
+   1 nhà thầu, nhãn "Cần xem", đối tác liên danh thường xuyên. Tỉ trọng chỉ tính
+   theo đúng phạm vi dữ liệu đã tải.
+10. **Bản tin sáng qua Telegram** (`lib/morning-bulletin.js`): một tin mỗi ngày (mặc
+    định 07:00 giờ VN, tắt sẵn): gói mới 24 giờ, gói theo dõi sắp đóng ≤3 ngày, tình
+    trạng hệ thống. Kiểm đầu cuối với Telegram giả.
+
+### Sửa lỗi phát hiện trong quá trình làm
+- 8 kịch bản thử trình duyệt trong `tools/test` **không chặn tên miền e-GP** — với
+  tab mở sẵn, chúng sẽ gọi e-GP thật. Đã chặn hết, có bài canh gác.
+- Ô "Giờ" của lịch kiểm tra nhận 0–23 nhưng lõi âm thầm đổi giờ ngoài 0–4 thành
+  2 giờ sáng. Nay ô chỉ nhận 0–4 và nói rõ.
+- Bộ lọc tín hiệu từ trang e-GP làm rơi trường mới; "không đo được" bị ghi 0 ms;
+  bản tin bị cắt nhiều tin do đường dẫn dài; lưu Cấu hình gửi bù trùng "Gửi thử";
+  một bài kiểm thử phụ thuộc kiểu xuống dòng (đỏ trên Windows). Tất cả đã sửa kèm
+  bài kiểm thử.
+
+### Chưa làm được / cần biết
+- **Cổng phát hành của tác giả** (`tools/check-live-evidence.py`) vẫn chặn vì bằng
+  chứng kiểm tra trực tiếp trên e-GP thật là của mã nguồn cũ. Tôi không được chạy
+  trên e-GP thật và **không làm giả** bằng chứng đó. Cần chạy `tests/live-*.mjs`
+  trên máy có mạng tới e-GP trước khi coi là phát hành chính thức.
+- Lợi ích tốc độ thật trên e-GP (tab mở sẵn, quét nhanh) chưa đo được trên e-GP thật.
+
+## [4.16.1] — 2026-10-07
+
+Nhận bản **4.16.0 của tác giả** làm nền (các bản 4.13–4.16 do tác giả phát hành
+riêng; xem `BAO-CAO-SUA-LOI-4.16.0.md` và các tệp `HUONG-DAN-*`). Kho mã chuyển
+sang đúng bố cục của tác giả: tiện ích nằm trong `GiaoSuCuiBap/`, kiểm thử và
+công cụ ở ngoài.
+
+### Sửa lỗi chập chờn "e-GP chưa trả dữ liệu cho lượt tra cứu"
+
+Người dùng gặp ở màn hình *Gói đang chờ kết quả*, lúc được lúc mất. Nguyên nhân:
+trang tra cứu e-GP tự tải danh sách mặc định khi mở; tiện ích đổi ô số bản ghi
+đúng lúc trang còn bận, giao diện e-GP bỏ qua, không yêu cầu nào được gửi, tiện ích
+chờ 25 giây rồi đổ lỗi cho e-GP.
+
+Tái hiện trên máy chủ giả lập có chế độ "e-GP khó tính" (`MOCK_CHAOS`): bản gốc
+0/6 (Gói đang chờ kết quả) và 0/4 (Tìm gói thầu), lượt nào cũng đúng câu lỗi.
+Bản sửa 10/10, 8/8, 7/7 (Kế hoạch), và 24/24 khi thêm 20% kết nối bị cắt. Mọi
+lượt đạt đều được tự kiểm là thật sự hỏi e-GP, không trúng bộ nhớ đệm.
+
+- `page-hook.js` báo `EGP_SEARCH_ACTIVITY` (số yêu cầu e-GP đang bay, gồm cả yêu
+  cầu e-GP tự phát), `KQLCNT_REQUEST_SENT` (yêu cầu mang tiêu chí đã rời trình
+  duyệt) và `KQLCNT_REQUEST_REJECTED` (e-GP gửi yêu cầu dạng lạ, không gắn được
+  tiêu chí).
+- `content.js`: khởi động trang đầu và sang trang sau đều **bắt tay có xác nhận**
+  — chờ trang rảnh, thao tác, thấy yêu cầu đi rồi mới tính hạn chờ phản hồi (45
+  giây); bị bỏ qua thì làm lại (tối đa 4 lần, luân phiên ba cách).
+- Rớt kết nối / hết hạn / 5xx ở một trang: tự đọc lại tối đa 3 lần, đi thẳng tới
+  đúng trang đích theo trang e-GP đang mở (cách cũ "lùi rồi tiến" lệch trang khi
+  chính bước lùi cũng rớt).
+- Phản hồi XHR không còn bị khối `catch` rỗng nuốt khi đọc nội dung ném lỗi.
+- Mỗi kiểu thất bại có câu báo riêng; câu lỗi không còn hiện hai lần ở màn hình
+  Gói đang chờ kết quả.
+
+### Khác
+
+- Chốt hoà theo mã gói khi sắp xếp: kết quả lặp lại được bất kể thứ tự dữ liệu về.
+- Bỏ mặc định phiên bản ghim cứng `'4.15.0'` trong `lib/live-canary.js`.
+- Bài kiểm phiên bản đổi từ ghim `'4.16.0'` sang bất biến manifest = version_name
+  = package.json.
+- 10 bài cầu nối Windows bỏ qua kèm lý do trên hệ điều hành khác thay vì báo đỏ giả.
+
+### Kiểm thử
+
+666 bài: 656 đạt, 0 đỏ, 10 bỏ qua (cần Windows). 108 ca múi giờ đạt. Chromium: 23
+trang nạp 0 lỗi; kịch bản mới `tools/test/bidopen-scan.mjs`, `tbmt-search.mjs`,
+`plan-lookup.mjs`.
+
+**Chưa chạy trên e-GP thật.** Cổng `tools/check-live-evidence.py` của tác giả chặn
+bản này ("Unit source mismatch") cho tới khi chạy lại bộ kiểm trực tiếp — đúng như
+thiết kế. Không đóng gói `evidence/` của 4.16.0.
+
+## [4.12.0] — 2026-09-24
+
+Nhận bản **4.11.0 của tác giả** làm nền (bản này khác hẳn bản 4.11.0 của nhánh:
+tác giả đã tự làm cả nhóm B2 — tách service worker, chỉ mục, cache truy vấn,
+một tab e-GP dùng lại — và cả B3 — cầu nối E-HSMT qua native messaging). Bản
+4.12.0 giữ nguyên những phần đó và bổ sung bốn việc.
+
+Bộ kiểm thử: **474 bài, xanh trên cả 4 múi giờ.** Mỗi thay đổi dưới đây đều đã
+kiểm bằng cách hoàn tác mã nguồn và xác nhận bài thử báo đỏ.
+
+### Nhanh hơn 4,2–4,7 lần ở mọi cỡ kho
+
+Đo có mốc đối chiếu (trung vị 7 lượt, bỏ lượt khởi động), trên chính bản của
+tác giả và bản này:
+
+| Thao tác | Kho | Bản tác giả | Bản này | Nhanh gấp |
+|---|---|---|---|---|
+| Gõ một phím vào ô tìm | 3.000 | 322 ms | **77 ms** | 4,2× |
+| Đổi bộ lọc điểm | 3.000 | 85 ms | **19 ms** | 4,5× |
+| Gõ một phím vào ô tìm | 20.000 | 2.374 ms | **506 ms** | 4,7× |
+| Đổi bộ lọc điểm | 20.000 | 649 ms | **137 ms** | 4,7× |
+
+Nút thắt **không** nằm ở chỗ ai cũng đoán. Tách từng phần trên kho 20.000 gói:
+lọc theo chữ chỉ tốn **1 ms**, chọn qua chỉ mục **0–2 ms**, chấm cổng lọc
+186 ms — còn **phép sắp xếp tốn 2.198 ms**.
+
+Nguyên nhân: `compareTenders` gọi `decisionRank`, mà hàm này gọi `statusOf` và
+`daysToClose` — cả hai phân tích chuỗi ngày. Sắp n phần tử cần ~n·log₂n phép so
+sánh, mỗi phép chạy chúng hai lần: ~570.000 lần phân tích ngày cho **một** lần
+sắp, và nó chạy lại mỗi lần gõ phím.
+
+Sửa: tính khoá sắp xếp một lần cho mỗi dòng rồi so sánh trên số đã tính. Kèm
+theo, chuỗi tìm kiếm đã chuẩn hoá được nhớ lại trên bản ghi bằng thuộc tính
+**không liệt kê được** — nên nó vô hình với `JSON.stringify`, với bản sao lưu,
+với tệp Excel và với mốc phiên bản kết quả.
+
+`tests/toc-do-sap-xep.test.js` khoá lại điều quan trọng nhất: **thứ tự phải
+trùng khớp hoàn toàn** thứ tự cũ, trên cả 4 kiểu sắp. Tối ưu kiểu này chỉ đúng
+khi mọi khoá chỉ phụ thuộc vào chính dòng đó; sai một chỗ là thứ tự đổi âm thầm.
+
+### Kết quả tra cứu nay LẶP LẠI ĐƯỢC
+
+Hai gói bằng điểm, bằng hạng, bằng giá thì trước đây đứng theo thứ tự chúng
+tình cờ nằm trong kho — hai lần tra cùng tiêu chí có thể cho hai bảng khác thứ
+tự. In ra hai lần, so hai tờ, thấy lệch, và không có cách nào biết bên nào
+đúng. Nay chốt hoà bằng khoá gói, thứ tự cố định.
+
+### Bảng Excel: kẻ ô, đậm, nghiêng, màu theo kết luận
+
+`lib/xlsx.js` trước đây khai `<borders count="1">` với một khung **rỗng**,
+không có font nghiêng, không có màu nền. Nay:
+
+- **Kẻ khung từng ô** bằng nét xám nhạt — bảng 24 cột không kẻ thì in ra không
+  dò được hàng. Ô thiếu giá vẫn có khung và vẫn **trống**, không thành "0 đ".
+- **Màu nền mang đúng ba kết luận** của cổng lọc: xanh nhạt *Khớp*, vàng nhạt
+  *Chưa đủ dữ liệu*, đỏ nhạt *Ngoài tiêu chí*. Không có kết luận thì chỉ kẻ dải
+  chẵn/lẻ — tô màu khi không có căn cứ là nói một kết luận không tồn tại.
+- **Đậm** tên gói, giá gói, cột đối chiếu; **nghiêng xám** lý do đối chiếu.
+- **Dải đầu bảng** hai dòng gộp ô: tên báo cáo, phạm vi lọc, mạch đối soát
+  e-GP, thời điểm xuất. Người nhận file không ngồi cạnh người xuất file.
+
+Quan trọng hơn cách hiển thị: **bảng kiểu nay sinh ra bằng mã từ một danh sách
+duy nhất**. Trước đây chỉ số kiểu và các `<xf>` được gõ tay ở hai chỗ cách nhau
+150 dòng; lệch một ô là cả bảng sai kiểu — tiền thành ngày, chữ thành phần trăm
+— mà tệp vẫn mở được nên không ai thấy ngay.
+
+### Bộ icon: một dáng duy nhất ở mọi cỡ
+
+Bộ cũ là **ba cái dấu khác nhau**: 16/32px vòng tròn + dấu tích; 48px thêm vạch
+ngắm và khung tài liệu chen chúc; 128px một cảnh radar khác hẳn. Người dùng
+nhận ra phần mềm bằng cái dấu trên thanh công cụ.
+
+`tools/make-icons.mjs` sinh cả bộ từ một nguồn, giản lược dần mà **không đổi
+dáng**: vòng radar + dấu tích giữ nguyên ở mọi cỡ; vạch ngắm thêm từ 48px; khung
+tài liệu, vòng ngoài và chấm quét chỉ ở 128px. Nét khai riêng theo từng cỡ, vì ở
+16px một nét 4/128 chỉ còn nửa điểm ảnh và biến thành vệt xám.
+
+### Sửa lỗi
+
+- **`Failed to fetch` hiện thẳng ra màn hình.** Chụp màn hình bản 4.11.0 thì
+  dưới ô *Xã / Phường* hiện đúng hai chữ đó: tiếng Anh, không nói cái gì hỏng,
+  không nói phải làm sao. Tệ hơn: ô chọn xã im lặng ngừng hoạt động, nên người
+  dùng vẫn bấm tìm và vẫn nhận kết quả — chỉ là kết quả **không hề lọc theo
+  xã**, mà trông vẫn bình thường. Nay mỗi câu lỗi nói đủ ba điều: hỏng ở đâu,
+  tiêu chí xã đang **chưa được áp dụng**, và phải làm gì tiếp.
+- **Mã loại gói không tồn tại bị hiểu là "không lọc gì".** Một mã gõ sai
+  (`TV_DESING`), một bộ săn lưu từ bản cũ, hay một hằng số đổi tên đều rơi về
+  chuỗi rỗng, và người dùng thấy bộ lọc đang bật mà nhận về toàn bộ gói thầu.
+  Nay `isUnknownCategory()` phân biệt "không chọn" với "mã không hiểu".
+- **Màn hình kế hoạch không được truyền danh mục địa bàn**, nên mọi tiêu chí xã
+  đều rơi vào "Chưa đủ dữ liệu" — bộ lọc xã ở đó chưa bao giờ dùng được.
+- **Gói con của kế hoạch mượn được tên xã của kế hoạch mẹ.** `wards` bị bỏ sót
+  trong danh sách xoá khi gói con đã khai địa bàn riêng.
+- **Câu "chính xác tuyệt đối" quay lại `winners.js`.** Xem mục 4.11.0 của nhánh
+  về lý do đây là chuyện có hại thật, không phải chuyện câu chữ.
+- **Giá lẻ và giá chẵn khác độ đậm** trong cùng một cột Excel.
+- **Phiên bản ghim cứng `'4.11.0'`** làm mặc định trong `lib/live-canary.js`.
+  Bằng chứng canary chỉ có nghĩa khi gắn đúng phiên bản đã chạy nó; một số ghim
+  cứng sẽ lặng lẽ cũ đi sau mỗi lần nâng bản.
+
+### Khớp xã: nhận lại chứng cứ bằng chữ, nhưng có điều kiện
+
+Bản 4.11.0 bỏ hẳn chuỗi địa điểm, chỉ tính mã. Đúng về nguyên tắc, nhưng rất
+nhiều hồ sơ e-GP ghi địa bàn bằng chữ mà không kèm mã — chọn xã xong là gần như
+toàn bộ rơi vào "Chưa đủ dữ liệu", và bộ lọc xã hoá ra vô dụng.
+
+Nay chứng cứ chữ được nhận lại, với điều kiện chặt: chuỗi phải nêu tên xã, **và**
+hồ sơ phải có thêm chứng cứ tỉnh thuộc phạm vi đã chọn — mã tỉnh (chắc chắn) hoặc
+tên tỉnh trong chuỗi. Nêu mỗi tên xã trần thì không đủ, vì "Đức Trọng" có ở nhiều
+tỉnh. Kết luận này mang lý do riêng `ward-text` để phân biệt với `ward-code`.
+
+Chữ chỉ đủ để **công nhận**, không đủ để **loại bỏ**: chuỗi nêu một xã khác
+trong cùng tỉnh vẫn là "Chưa đủ dữ liệu", vì địa chỉ chủ đầu tư không phải địa
+điểm thi công.
+
+### Phép thử của nhánh phải cập nhật theo
+
+21 bài đỏ khi hợp nhất. Không bài nào là lỗi sản phẩm — tác giả đã đổi hợp đồng
+theo hướng chặt hơn, và bài thử đang khoá hành vi cũ:
+
+- **Tên gói không còn quyết định lĩnh vực gói thầu.** Chỉ trường e-GP khai mới
+  tính; viết tắt trong tên (TVGS, TVTK) vẫn phân nhánh tư vấn nhưng không tự
+  nâng một gói chưa khai lên thành "Tư vấn". Đã kiểm: gói đó **không biến mất**,
+  nó vào nhóm "Chưa đủ dữ liệu".
+- **Xã nhận dạng bằng CẶP (mã xã, mã tỉnh cha)**, không phải mã trần.
+- **`host_permissions` thu hẹp**: bỏ `http://localhost:1234/*`, chuyển sang
+  `nativeMessaging`. Bài thử ghim cứng danh sách cũ nay đổi thành "không được
+  **nới rộng**" — ghim cứng thì một lần thu hẹp hợp lệ cũng báo đỏ, và người sửa
+  sẽ quen tay cập nhật fixture cho xong, để lần nới rộng thật sau đó lọt luôn.
+- Bài kiểm Excel ghim `s="2"` đổi thành đọc ngược `styles.xml` và kiểm **ý
+  nghĩa** kiểu ô.
+
+## [4.11.0] — 2026-09-14
+
+Nhận bản **4.10.1** của tác giả làm nền, rồi làm tiếp nhóm **B1 — Chính xác hơn nữa**.
+
+Bộ kiểm thử: **453 bài, xanh trên cả 4 múi giờ** (UTC, Asia/Ho_Chi_Minh,
+America/New_York, Pacific/Auckland). Mỗi mục dưới đây đều đã được kiểm bằng cách
+hoàn tác mã nguồn và xác nhận bài thử báo đỏ — một bài thử chưa từng đỏ thì chưa
+chứng minh được điều gì.
+
+### Khớp xã theo MÃ, không chỉ theo chữ *(B1.3)*
+
+`lib/area-match.js` thêm lớp đối chiếu theo `parentCode`. Trước đây tiêu chí
+"Đức Trọng" khớp bằng cụm chữ, nên một xã trùng tên ở tỉnh khác cũng lọt vào —
+và người dùng không có cách nào biết. Nay:
+
+1. Hai bên đều có mã → kết luận dứt khoát theo mã.
+2. Chỉ một bên có mã → đối chiếu tên, có giới hạn theo mã tỉnh.
+3. Không đủ căn cứ → **`Chưa đủ dữ liệu`**, giữ lại cho người dùng tự xét, chứ
+   không âm thầm vứt đi.
+
+`tests/ward-code.test.js` — 14 bài. Hoàn tác về khớp chữ làm đỏ 2 bài.
+
+### Canary sống — đối chứng với e-GP thật *(B1.1)*
+
+Toàn bộ 453 bài hiện chạy trên dữ liệu tự dựng. Chúng chứng minh phần mềm không
+tự hỏng, và **chỉ vậy**. Chúng không biết e-GP vừa đổi tên một trường hay vừa bỏ
+một mã tỉnh — đúng những thứ làm phần mềm trả kết quả thiếu mà vẫn xanh hết.
+
+`lib/canary-live.js` lấp chỗ đó, canh ba thứ: **trường biến mất**, **mã biến
+mất**, và **mã địa bàn trôi** (Lâm Đồng phải giữ cả `68` lẫn `703` — mất `703`
+là bỏ sót lặng lẽ toàn bộ hồ sơ trước 1/7/2025).
+
+Node không có token của trang e-GP nên không gọi được endpoint tìm kiếm. Vì vậy
+chia đôi: chạy thật trong tiện ích (**Chẩn đoán → "Chạy canary sống"**, sau 22h),
+ghi ra `canary-result.json`; `npm test` đọc tệp đó và **chặn bản dựng** nếu đỏ
+hoặc quá 10 ngày. Chưa chạy lần nào thì chỉ cảnh báo to — chặn ở đó thì không ai
+cài được lần đầu và người ta sẽ học cách bỏ qua bài thử.
+
+`tests/canary-live.test.js` (17 bài) + `tests/canary-gate.test.js` (2 bài).
+
+**Còn dở, nói rõ:** danh sách mới có 9 mã, trong đó 4 mã đã đọc được trên e-GP
+thật (`source:'observed'`), 5 mã mới lấy từ kết quả tìm kiếm chưa mở chi tiết
+(`source:'candidate'`). Yêu cầu là 20–30 mã. Phần tra từng mã **chưa tự động**;
+màn hình Chẩn đoán ghi thẳng `0/9 — chưa tự động` chứ không báo đạt.
+
+### Một cửa duy nhất cho lọc, thống kê và xuất *(B1.4)*
+
+Bản 4.10.1 đã gom về một cửa: `passesHardFilter()` chấm từng bản ghi trước khi
+lưu. `tests/mot-cua-duy-nhat.test.js` (11 bài) khoá lại điều đó, và bài quan
+trọng nhất **cắt đúng hàm `exportCsv` trong `background.js` ra chạy thật** với
+danh sách khoá y hệt cái màn hình gửi sang, trên 7 tổ hợp bộ lọc. Chèn thử một
+bộ lọc điểm riêng vào đường xuất → bài này đỏ ngay.
+
+Kèm theo: mọi lý do loại trừ phát ra đều phải có nhãn tiếng Việt; cổng phải
+thuần (đảo thứ tự chấm vẫn ra cùng kết quả, không sửa dữ liệu gốc); gói thiếu
+giá vẫn phải có trong tệp với ô giá **trống**, không phải "0 đ".
+
+### Bỏ chữ "tuyệt đối" khỏi giao diện *(B1.5)*
+
+Dữ liệu nằm ở một hệ thống bên ngoài mà phần mềm này không kiểm soát. Hứa "chính
+xác tuyệt đối" với người đi đấu thầu là có hại thật: họ sẽ thôi đối chiếu lại
+với e-GP, và một lần bỏ sót sẽ không ai phát hiện. Đã bỏ lời hứa còn sót trong
+`winners.js`. `tests/khong-hua-tuyet-doi.test.js` quét chuỗi người-dùng-đọc và
+chặn 5 mẫu hứa hẹn, kèm phép tự kiểm để bộ mẫu không xanh một cách vô nghĩa.
+
+### Loại gói theo `investField` *(B1.2)* — đã đúng sẵn
+
+Kiểm lại `matchesTenderCategory`: nó đã đọc `tenderFieldOf(record)` trước, tên
+gói chỉ dùng phụ để phân nhánh tư vấn. Không sửa gì.
+
+## [4.10.1] — 2026-09-14 · của tác giả
+
+Hợp nhất nguyên trạng. Những thay đổi đáng kể nhất, đã kiểm chứng lại:
+
+- **Cổng ba trạng thái** `Khớp / Chưa đủ dữ liệu / Ngoài tiêu chí` cùng 26 lý do
+  loại trừ đặt tên rõ ràng (`lib/hard-filter.js`, `lib/match-gate.js`).
+- **Đối soát số lượng trên thông báo kết thúc**: *"e-GP báo 137 · đã tải 137 ·
+  khớp 123 · ngoài tiêu chí 14 · trang 3/3"*.
+- **Bỏ hẳn bộ lọc ngày gửi lên máy chủ ở màn hình kế hoạch.** Máy chủ chỉ lọc
+  được ngày ĐĂNG TẢI còn người dùng chọn ngày PHÊ DUYỆT; nới biên 30 ngày chỉ
+  che được phần lớn độ lệch, kế hoạch phê duyệt tháng 6 mà tháng 8 mới đăng vẫn
+  bị mất. Bỏ hẳn thì chậm hơn, đổi lại không bỏ sót.
+- **Thiếu ngày phê duyệt thì GIỮ LẠI**, không lấy ngày đăng tải thay thế — lấy
+  mốc khác thay vào là trả lời một câu hỏi khác rồi dán nhãn câu hỏi đã hỏi.
+- **Từ chối chạy khi chưa tra được danh mục địa bàn**, thay vì âm thầm bỏ tiêu
+  chí tỉnh rồi tìm toàn quốc.
+- Bộ kiểm thử `node:vm` nạp thẳng `background.js` với `chrome` API giả lập.
+
+### Phép thử của nhánh này phải cập nhật theo
+
+Bốn bài về bộ lọc ngày KHLCNT đang khoá lại hành vi CŨ (nới biên máy chủ, lùi về
+ngày đăng tải). Hành vi mới đúng hơn, nên sửa bài chứ không sửa mã.
+
+Hai bài an toàn neo vào chuỗi mã nguồn cũng vỡ, **không phải vì mất điều kiện an
+toàn nào** mà vì mốc cắt đoạn và danh sách khoá đã đổi hợp lệ. Đã viết lại theo
+hướng kiểm *tính chất*: `PLAN_KEYS` nay được kiểm là danh sách trắng đóng không
+chứa `url`/`method`/`headers`/`token`, thay cho việc ghim cứng đúng ba phần tử —
+cách cũ khiến một bổ sung hợp lệ cũng báo đỏ, và người sửa sẽ học cách nới nó ra
+cho xong, mất luôn tác dụng bảo vệ.
+
+## [4.9.2] — 2026-09-11
+
+Sửa cửa sổ popup bị bóp hẹp và nội dung nhảy loạn.
+
+### Sửa lỗi
+
+- **Bấm vào biểu tượng tiện ích thì popup hiện ra hẹp như sợi chỉ**, chữ vỡ
+  dòng từng từ, nội dung nhảy loạn *"như tự động chạy"*.
+
+  Thủ phạm là một khai báo CSS duy nhất: `body{max-width:100vw}`.
+
+  Cửa sổ popup của Chrome **tự co theo nội dung**, nên `100vw` tạo ra một vòng
+  lặp tự bóp:
+
+  > thân co lại → cửa sổ co theo → `100vw` nhỏ đi → thân co tiếp
+
+  Đo được trước khi sửa: cửa sổ 320px → thân 320px; 240px → 240px; 200px →
+  200px. Sau khi sửa, thân giữ nguyên **420px** ở mọi bề rộng cửa sổ.
+
+  Thêm một cái bẫy nữa của `100vw`: nó **tính cả thanh cuộn dọc**. Ở cửa sổ
+  420px, thân là 420px trong khi vùng nhìn thấy chỉ 405px — dư đúng 15px, đủ
+  để đẻ ra một thanh cuộn **ngang** mà không ai cần. Đúng thanh cuộn thấy trong
+  ảnh người dùng gửi.
+
+  Popup của Chrome cho phép tới 800px nên 420px luôn vừa; nay chốt cứng bằng số
+  và chặn tràn ngang, không dùng đơn vị nào phụ thuộc khung nhìn.
+
+- **"Nhảy loạn như tự động chạy" không phải lỗi riêng.** Đã đo: nạp sẵn 3000
+  gói — đúng lượng dữ liệu trên máy người dùng — rồi theo dõi kích thước mỗi
+  180ms trong 2,5 giây. Kết quả `420x821`, **không đổi lần nào**. Cảm giác
+  "đang tự chạy" chính là trình duyệt đo đi đo lại trong lúc vòng lặp co bóp
+  chạy; hết vòng lặp thì hết nhảy.
+
+### Kiểm thử
+
+- `tools/test/popup-size.mjs` — khoá hai mặt: thân **không được co** theo cửa
+  sổ dù hẹp đến đâu, và ở bề rộng Chrome thật sự cấp cho popup thì **không
+  sinh thanh cuộn ngang**. Đã thử khôi phục `max-width:100vw`: ba dòng đầu báo
+  `✗ BỊ BÓP` ngay.
+- `tools/test/popup-jump.mjs` — nạp 3000 gói rồi đo kích thước liên tục.
+
+### Ghi chú
+
+Các chỗ `calc(100vw - N)` còn lại trong `workspace.css` nằm trên hộp thoại và
+khay nổi của **trang lớn**, không phải trên `body` của một cửa sổ tự co, nên
+không dính vòng lặp này. Đã rà và giữ nguyên.
+
+## [4.9.1] — 2026-09-11
+
+Sửa lỗi gói **chỉ định thầu** bấm vào ra trang trắng, và mở đường về kế hoạch.
+
+### Sửa lỗi
+
+- **Mã gói hiển thị sai: `IB2600501375-null` thay vì `IB2600501375-00`.**
+
+  e-GP trả về nguyên văn **chuỗi ký tự `'null'`** cho `notifyVersion` của gói
+  chỉ định thầu — loại không đi qua bước mở thầu nên thiếu hẳn nhiều trường.
+  `cleanText('null')` trả lại `'null'`, một chuỗi *có nội dung*, nên phép chống
+  đỡ `|| '00'` không bao giờ chạy.
+
+  Từ một chỗ nhận nhầm "không có dữ liệu" thành "dữ liệu", hỏng theo dây chuyền:
+  mã hiển thị sai → khoá chống trùng sai → **tham số link tra cứu mang chữ
+  `null`** → bấm vào thì e-GP mở ra trang trắng trơn, mọi ô đều rỗng.
+
+  Nay `cleanText()` coi `'null'` / `'undefined'` / `'NaN'` là **rỗng**. Không
+  trường nào của e-GP có giá trị thật đúng bằng mấy chữ đó.
+
+- **Nút "Tải hồ sơ" cũng hỏng theo, cùng một gốc.** Nó mở chính link đó rồi chờ
+  trang tự gọi endpoint tệp đính kèm; trang trắng thì không có gì để chờ.
+
+- **Tham số thiếu trong link để rỗng thay vì ghi `undefined`.** Link do chính
+  e-GP sinh ra ghi `bidOpenId=undefined`, không phải `bidOpenId=`. Gói chỉ định
+  thầu thiếu cả loạt trường như vậy, nên đây đúng là ca hay gặp. Đã thống nhất
+  theo quy ước của e-GP.
+
+- **Một bản ghi mang hai giá trị phiên bản khác nhau** — trường `version` ghi
+  `'1'` trong khi mã đầy đủ ghi `-01`, nên khoá chống trùng có thể lệch giữa
+  hai lần đọc cùng một gói. Ba màn hình nay dùng chung `normalizeVersion()`.
+
+### Tính năng mới
+
+- **Nút "📋 Xem KHLCNT" trên mỗi gói đã trúng thầu.** Mở thẳng Kế hoạch lựa
+  chọn nhà thầu sinh ra gói đó, điền sẵn mã kế hoạch và **bỏ giới hạn thời
+  gian** (kế hoạch có thể duyệt từ lâu, mốc mặc định 3 tháng sẽ cắt mất).
+
+  Đây là đường vòng **có chủ ý**. Bản ghi KQLCNT chỉ có `planNo`, không có id
+  nội bộ của kế hoạch, mà thiếu id thì trang chi tiết e-GP lại trắng — đúng thứ
+  đang phải chữa. Nên đi qua luồng tìm kiếm KHLCNT đã chạy được, chắc ăn hơn.
+
+- **Báo lỗi tải hồ sơ nói rõ ba khả năng** thay vì một câu chung chung, và với
+  gói không qua mạng thì chỉ thẳng sang nút "Xem KHLCNT".
+
+### Kiểm thử
+
+- `tests/chi-dinh-thau.test.js` — 7 bài dựng lại đúng bản ghi trong ảnh người
+  dùng gửi (`IB2600501375`, `notifyVersion: 'null'`), chốt rằng mã ra đúng
+  `IB2600501375-00`, link không còn chữ `null`, và **gói qua mạng bình thường
+  không bị đụng tới**. Đã thử khôi phục `cleanText` cũ: 5/7 bài báo đỏ.
+- `tools/test/plan-link.mjs` — chạy toàn trình trong Chromium: từ thẻ gói trúng
+  thầu bấm "Xem KHLCNT" → mở đúng `plans.html?planNo=…`, ô từ khoá điền sẵn mã
+  kế hoạch, mốc thời gian về "không giới hạn". `LỖI (0)`.
+- Tổng: **144 → 151 bài**, đạt hết ở bốn múi giờ.
+
+### Còn chưa xác nhận được
+
+- Đã sửa **nguyên nhân làm hỏng link** (kiểm chứng được: mã khớp đúng e-GP,
+  link sạch chữ `null`). Nhưng **chưa xác nhận được** trang chi tiết KQLCNT của
+  e-GP có dựng ra nội dung cho gói chỉ định thầu hay không — việc đó cần máy
+  chủ thật. Nếu e-GP vẫn trả trang trắng thì đó là phía e-GP, và nút
+  "Xem KHLCNT" là đường đi vòng đã chuẩn bị sẵn cho tình huống đó.
+
+## [4.9.0] — 2026-09-11
+
+Hợp nhất bản 4.8.0 của tác giả vào nhánh này, và sửa hai lỗi lọc ngày mà bản
+4.8.0 mang theo — cả hai đều **vô hình trên máy đặt giờ Việt Nam**.
+
+### Nhận từ 4.8.0
+
+Bản 4.8.0 được xây trên chính mã 4.2.0 của nhánh này và là một bản mở rộng
+thật, không phải nhánh song song. Đã chạy lại toàn bộ kịch bản hồi quy của
+nhánh này trên nó: **đạt hết**. Những chỗ 4.8.0 làm tốt hơn, giữ nguyên:
+
+- **Đọc biên bản mở thầu** viết lại tốt hơn bản 4.2.0 ở bốn điểm:
+  ba đồng hồ độc lập (tải trang 45 giây / chờ dữ liệu 25 giây, tự gia hạn mỗi
+  lần e-GP trả lời / trần tuyệt đối 90 giây không gia hạn được); đọc hai gói
+  song song thay vì tuần tự; **chứng thực bảng trước khi nhận** — phải biết
+  loại biên bản, đã xác minh mốc giá, và số nhà thầu đọc được khớp số e-GP công
+  bố, nếu không thì ghi rõ là chưa đủ; và quan trọng nhất, dùng `chrome.alarms`
+  làm chốt canh. Bản 4.2.0 chỉ dùng `setTimeout`, thứ **chết theo service
+  worker** khi Chrome cho worker ngủ — một lỗi MV3 thật của bản 4.2.0.
+- **Bỏ bộ lọc ngày gửi lên máy chủ ở màn hình mở thầu.** Bản 4.2.0 gửi range
+  trên `publicDateKqmt`. Nhưng đó là ngày ĐĂNG biên bản: gói IB2600486024 đăng
+  26/8/2026 mà mở thật 5/9/2026. Lọc máy chủ bằng ngày đăng là cắt mất gói vừa
+  mở — bỏ sót, thứ tệ nhất. 4.8.0 bỏ hẳn lớp đó và đối chiếu
+  `bidRealityOpenDate` tại chỗ. Một lớp đúng hơn hai lớp có một lớp nói sai.
+- **`statusOf()` tính lại vòng đời mỗi lần đọc** thay vì tin trường `status` đã
+  lưu. Trường đó không bao giờ là tín hiệu riêng từ e-GP — chính phần mềm gán
+  nó lúc quét — nên "ưu tiên giá trị đã lưu" chỉ có tác dụng đóng băng một kết
+  quả cũ: gói quét tuần trước vẫn hiện ĐANG MỞ dù đã hết hạn từ lâu.
+- **Nhãn độ đầy đủ dữ liệu nói đúng việc hơn**: "Đủ trường chính" thay cho "Dữ
+  liệu tốt". Phần mềm đếm được trường nào có nguồn, nó không phán xét được dữ
+  liệu tốt hay xấu.
+- Mười vòng tính năng 4.3–4.8: chọn loại gói thầu, bộ săn tự động theo giờ,
+  theo dõi chủ đầu tư, năng lực công ty, checklist HSDT, hợp đồng tương tự,
+  ma trận HĐ×HSMT, đối thủ địa bàn, bản đồ Leaflet, nhật ký điều chỉnh, duyệt
+  Go nhiều bước, đồng bộ JSON qua USB có HMAC, và chế độ chỉ xem.
+
+### Sửa lỗi
+
+- **Bộ lọc ngày loại oan bản ghi, không báo gì.** `parseDate()` neo mốc e-GP
+  vào giờ Việt Nam (đúng), nhưng `parseDayMs()` lại dựng biên khoảng bằng **giờ
+  máy**. Hai cách neo khác nhau cho cùng khái niệm "ngày", lệch nhau đúng 7
+  tiếng:
+
+  > Kế hoạch phê duyệt 01/06/2026 lúc 05:00 giờ Việt Nam → `2026-05-31T22:00Z`.
+  > Biên dưới của "từ ngày 01/06" trên máy UTC → `2026-06-01T00:00Z`.
+  > 22:00 ngày 31/05 < 00:00 ngày 01/06 → **kế hoạch biến mất khỏi kết quả.**
+
+- **`firstStampMs()` ném đi toàn bộ việc neo giờ** — nó dùng thẳng
+  `new Date(raw)` thay vì `parseDate()`, đúng tại chỗ mọi bộ lọc khoảng ngày so
+  sánh. e-GP thường trả chuỗi không kèm múi giờ (`'2026-03-31T23:59:00'`), mà
+  `new Date()` hiểu chuỗi đó theo giờ máy. Gói mở thầu tối muộn ngày cuối khoảng
+  rơi ra ngoài.
+
+  Cả hai nay dùng chung hằng số `VN_UTC_OFFSET_HOURS` khai báo một chỗ duy nhất.
+
+- **Cảnh báo "Đã quá hạn" không đời nào chạy được.** Điều kiện sinh ra nó đòi
+  gói đang MỞ và số ngày còn lại < 0 — nhưng ngày còn lại < 0 thì vòng đời đã
+  là ĐÃ ĐÓNG. Bỏ hẳn nhánh chết thay vì để đó.
+- **Bản ghi rỗng được cộng 16 điểm tin cậy.** `bidStatus()` trả `PLAN` cho mọi
+  bản ghi thiếu mã TBMT, kể cả bản ghi trống trơn, rồi `dataConfidence()` miễn
+  cho "kế hoạch" khoản thiếu hạn nộp. Nay phải **có mã kế hoạch** mới được miễn.
+- Bỏ ba tham chiếu ảnh trong `vendor/leaflet.css` trỏ tới tệp không có trong
+  gói. Bản đồ chỉ dùng `circleMarker`, không dùng `L.marker` hay
+  `control.layers`, nên ba ảnh đó vĩnh viễn không hiển thị — giữ lại chỉ là
+  ship sẵn ba yêu cầu tải hỏng.
+
+### Kiểm thử
+
+Bản 4.8.0 gửi kèm 3 tệp kiểm thử và **không có** bộ chạy trong trình duyệt.
+Nhánh này khôi phục lại toàn bộ: **144 bài**, gồm cả 21 bài của 4.8.0 và bộ
+kịch bản Chromium + máy chủ e-GP giả lập ở `tools/`.
+
+- `tests/timezone.test.js` — chạy lại đúng kịch bản đã làm lộ hai lỗi trên.
+- `npm run test:tz` chạy toàn bộ ở **bốn múi giờ**. Đây không phải cẩn thận
+  thừa: bản lỗi **đạt hết 5/5** khi chạy ở giờ Việt Nam. Chạy một múi giờ là tự
+  bịt mắt trước cả một lớp lỗi im lặng.
+- Bài kiểm thử múi giờ đầu tiên tôi viết **cũng bỏ sót** lỗi `firstStampMs`, vì
+  nó dựng dữ liệu mẫu bằng `parseDate()` nên chuỗi nào cũng có hậu tố `Z` — mà
+  `Z` thì `new Date()` cũng hiểu đúng. Đã viết lại bằng nguyên dạng chuỗi e-GP
+  trả về.
+- Mọi bài sửa đều đã thử phá lại mã nguồn để chắc chắn nó báo đỏ thật.
+
+### Còn chưa xác nhận được
+
+- Mọi phép đo vẫn trên **e-GP giả lập**. Chưa có lượt canary trên máy chủ thật.
+- Không kiểm chứng được con số "161/161 đạt" trong báo cáo 4.8.0: gói không kèm
+  bộ kiểm thử tương ứng.
+- `market.html` tải ảnh bản đồ từ `tile.openstreetmap.org`. Mỗi lần mở **Soi
+  địa bàn**, trình duyệt để lộ cho bên thứ ba biết đang xem vùng bản đồ nào.
+  Không nghiêm trọng, nhưng ngược với tinh thần "dữ liệu nằm tại máy" của phần
+  còn lại, và người dùng nên biết.
+
+## [4.2.0] — 2026-09-03
+
+Lọc theo ngày cho màn hình **Kế hoạch lựa chọn nhà thầu**.
+
+### Tính năng mới
+
+- **Chọn khoảng thời gian khi tra KHLCNT.** Trước đây màn hình này tra không
+  giới hạn thời gian, nên kế hoạch phê duyệt từ **2025** nằm lẫn với kế hoạch
+  2026 — người dùng phải tự nhặt bằng mắt. Nay có ô *"Kế hoạch phê duyệt
+  trong"*: 30 ngày / **3 tháng (mặc định)** / 6 tháng / 12 tháng / không giới
+  hạn / **tự chọn Từ ngày – Đến ngày**.
+
+  Mốc đối chiếu là **ngày phê duyệt** (`decisionDate`), đúng ngày in trên mỗi
+  thẻ kết quả, chứ không phải ngày đăng tải. Kế hoạch không có ngày phê duyệt
+  thì lùi về ngày đăng tải; kế hoạch **không có mốc nào thì được giữ lại** —
+  loại bỏ là bịa ra kết luận từ chỗ không có dữ liệu.
+
+  Lọc theo ngày còn thu hẹp phạm vi rất nhiều: cùng một lần tra Lâm Đồng, mốc
+  3 tháng cắt bớt một nửa số kế hoạch phải xét, nên ít chạm trần 40 trang hơn.
+
+### Chi tiết kỹ thuật
+
+- Lọc **hai lớp**, đúng cách đã dùng ở màn hình mở thầu:
+  1. **Máy chủ** — filter `range` trên `publicDate`, **đã nới biên 30 ngày**.
+     Nới biên là bắt buộc: máy chủ soi ngày *đăng tải*, lớp tại chỗ soi ngày
+     *phê duyệt*, hai mốc lệch nhau vài ngày. Không nới thì máy chủ cắt mất
+     kế hoạch mà lớp tại chỗ lẽ ra giữ — tức là **bỏ sót**.
+  2. **Tại chỗ** — `khlcntInDateRange()`. Đây mới là thứ quyết định. Chưa có
+     phép đo nào chứng minh e-GP lọc được `range` trên bản ghi
+     `es-plan-project-p`; nếu nó bỏ qua lặng lẽ như vẫn thường thế, kết quả
+     vẫn đúng.
+- Gom `parseDayMs` / `dateRangeFrom` / `firstStampMs` / `padRange` về
+  `lib/core.js` để hai màn hình dùng chung một chỗ, không lệch nhau được nữa.
+
+### Sửa lỗi
+
+- **`fromDate is not defined` — bộ lọc ngày làm chết cả lượt tra.**
+  `startPlanLookup()` đọc `fromDate`/`toDate` mà quên khai báo. Bắt được nhờ
+  chạy thật trên Chromium; phép thử đơn vị không đụng tới `background.js` nên
+  không thấy.
+- **Mốc sẵn (30/90/180/365 ngày) không lọc gì cả.** Giao diện gửi `days` lên
+  nhưng tầng nền không nhận, không một lời báo lỗi — chọn "3 tháng gần đây"
+  mà vẫn ra kế hoạch 2025.
+
+### Kiểm thử
+
+- `tests/khlcnt-date-range.test.js` — 15 bài, dùng đúng hai kế hoạch trong ảnh
+  người dùng gửi (`PL2500319720` phải bị loại, `PL2600286616` phải được giữ),
+  cùng các bài cho nới biên máy chủ và cho `parseDayMs` từ chối ngày không tồn
+  tại thay vì để JavaScript cuộn sang ngày khác.
+- `tests/ui-payload-contract.test.js` — 5 bài đối chiếu **trang giao diện gửi
+  gì** với **tầng nền đọc gì**. Chặn đúng hai lỗi ở trên mà không cần Chromium.
+  Đã thử bỏ `days` đi để chắc chắn phép thử báo đỏ thật.
+- `tools/test/plans-e2e.mjs` — chạy toàn trình trên e-GP giả lập. Máy chủ giả
+  lập **cố tình bỏ qua** bộ lọc thời gian, đúng như e-GP thật bỏ qua lặng lẽ
+  filter nó không hiểu; nhờ vậy phép thử chứng minh được công đầu thuộc về lớp
+  lọc tại chỗ. Kết quả: không lọc → 5 kế hoạch 2025 lẫn vào; lọc → **0**.
+- `tools/test/plans-ui.mjs` — kiểm khối ngày trên `plans.html` bằng Chromium.
+- Tổng: **93 → 113 bài, đạt hết**.
+
+### Còn chưa làm được
+
+- Chưa xác nhận được trên e-GP **thật** rằng máy chủ có lọc `range` trên
+  `es-plan-project-p` hay không. Chỉ ảnh hưởng tốc độ, không ảnh hưởng kết quả.
+
+## [4.1.1] — 2026-09-02
+
+Tăng tốc đọc biên bản mở thầu và sửa nhãn trạng thái nói sai.
+
+### Sửa lỗi
+
+- **Đọc biên bản rất chậm.** Vòng lặp chờ MỘT hạn duy nhất 20 giây cho mỗi gói.
+  Gói có dữ liệu trả lời sau 2–3 giây nên không sao; nhưng gói mà e-GP **không
+  phát request nhà thầu** thì vòng lặp nằm chết đủ 20 giây rồi mới sang gói kế.
+  Với 150 gói mà 30 gói không có dữ liệu, riêng phần nằm chờ vô ích đã là 10 phút.
+
+  Nay tách làm hai mốc: `BBMT_SETTLE_MS` bắt đầu đếm **sau khi trang đã tải
+  xong** (request nhà thầu luôn phát trong hoặc ngay sau lúc tải), còn hạn 20
+  giây chỉ còn là trần tuyệt đối phòng trang không bao giờ tải xong. Nghỉ giữa
+  hai gói giảm 700 → 450 ms.
+
+  Đo trên e-GP giả lập, 8 gói với 4 gói không trả dữ liệu:
+
+  | | Trước | Sau |
+  |---|---|---|
+  | Tổng thời gian | 86,1 giây | **19,7 giây** |
+  | Trung bình | 10,8 giây/gói | **2,5 giây/gói** |
+
+  Nhanh gấp **4,4 lần**. Ước tính 150 gói: khoảng 27 phút → khoảng 6 phút.
+
+- **Gói đã đọc xong vẫn hiện "Chưa đọc".** Một lần đọc có **ba** kết cục nhưng
+  giao diện chỉ có hai nhãn, và cả hai đều nói sai:
+  - e-GP trả bảng **rỗng** → hiện *"Chưa đọc biên bản gói này"*, y hệt gói còn
+    chưa tới lượt. Đây là lý do người dùng thấy gói số 1 ghi "chưa đọc" trong
+    khi gói số 3 đã có bảng, và tưởng phần mềm trả kết quả lộn xộn — thực ra
+    thứ tự đọc vẫn đúng, chỉ là nhãn nói sai.
+  - **hết hạn chờ** → hiện *"e-GP không trả dữ liệu"*, một kết luận về e-GP mà
+    ta không có cơ sở đưa ra. Hết hạn chờ chỉ có nghĩa là chưa biết.
+
+  Nay tách rõ bốn trạng thái `PENDING` / `OK` / `EMPTY` / `TIMEOUT`, mỗi trạng
+  thái một câu nói đúng việc đã xảy ra. Thông báo kết thúc cũng đếm riêng gói
+  chưa có nhà thầu dự và gói hết hạn chờ, kèm gợi ý quét lại.
+
+### Kiểm thử
+
+- Bổ sung 5 bài cho bốn trạng thái đọc, gồm bài chốt rằng **bảng rỗng không bao
+  giờ bị coi là chưa đọc**, và bài đọc được dữ liệu lưu từ bản cũ chưa có
+  `readState`.
+- `tools/test/speed.mjs` đo thời gian đọc trên e-GP giả lập; máy chủ giả lập
+  nay dựng cả trang chi tiết biên bản, trong đó **một phần gói cố tình không
+  phát request nhà thầu** — đúng tình huống làm bản cũ nằm chết.
+
+### Kết quả
+
+`npm test`: 89/89 → **93/93 đạt**.
+
+### Ghi chú
+
+Không tăng tốc bằng cách mở nhiều tab song song. Toàn bộ thiết kế là chạy bằng
+chính giao diện e-GP ở nhịp một người dùng bấm chuột; bắn song song đổi lấy vài
+phút bằng rủi ro bị khoá truy cập, một cái giá không đáng.
+
+### Hạn chế còn lại
+
+- Lượt quét sau vẫn đọc lại các gói mà lần trước e-GP trả bảng rỗng. Kho quan
+  sát chỉ ghi gói đọc được nhà thầu, nên chưa phân biệt được "đã hỏi rồi, không
+  có ai dự" với "chưa hỏi". Sửa đúng cần thêm một khoá lưu trữ riêng.
+
+## [4.1.0] — 2026-09-02
+
+Sửa lỗi bộ lọc thời gian ở màn hình **Gói đang chờ kết quả**, và bổ sung chọn
+khoảng ngày theo yêu cầu người dùng.
+
+### Sửa lỗi
+
+- **Bộ lọc thời gian không có tác dụng.** Người dùng chọn "Mở thầu trong vòng
+  15 ngày" (tháng 9/2026) nhưng nhận về gói mở thầu tháng 4–5 năm **2023**.
+
+  Nguyên nhân: truy vấn lọc bằng `searchType:'greater_equal'` với chuỗi ISO
+  trong `fieldValues`. e-GP **không hiểu dạng này và bỏ qua lặng lẽ** — không
+  báo lỗi, chỉ trả về mọi gói từ trước tới nay. Dạng đã được đo là chạy đúng
+  (ghi trong `lib/kqlcnt.js`) là `searchType:'range'` với `from`/`to` là **số
+  epoch mili-giây**.
+
+  Ngoài ra `days` và `fromYear/toYear` cùng đẩy filter lên một trường, nên máy
+  chủ nhận hai điều kiện chồng nhau.
+
+  Sửa ở hai lớp, vì máy chủ nuốt lỗi thay vì báo nên lớp máy chủ không đủ tin:
+  1. truy vấn gửi lên đúng định dạng, gộp về **một** filter `range`;
+  2. dữ liệu tải về được **lọc lại tại chỗ** — đây mới là thứ bảo đảm kết quả
+     nằm đúng khoảng, bất kể máy chủ làm gì. Cùng cách `lib/khlcnt.js` đã dùng
+     cho xã/phường. Số gói bị loại được báo ngay trên thanh tiến trình.
+- **Khoảng giá gói thầu cũng dính đúng lỗi đó** trên cùng màn hình: hai filter
+  `greater_equal`/`less_equal` chồng lên `bidPrice`. Gộp về một filter `range`
+  với `from`/`to` là số, đúng dạng bắt được từ request do chính e-GP dựng.
+- **Ngày không tồn tại bị JavaScript cuộn sang ngày khác.** `2026-13-45` thành
+  14/02/2027, `31/02` thành 03/03 — người dùng sẽ nhận kết quả của một khoảng
+  họ không hề chọn. Nay đối chiếu lại cả ba thành phần sau khi dựng `Date`.
+
+### Thêm mới
+
+- Ô **Từ ngày / Đến ngày** ở màn hình Gói đang chờ kết quả. Chọn
+  "Tự chọn khoảng ngày…" trong ô *Mở thầu trong khoảng* để hiện, và hai ô được
+  gợi ý sẵn 30 ngày gần đây. Bỏ trống một đầu thì đầu đó không giới hạn; chọn
+  ngược từ/đến thì tự hoán đổi.
+- Thêm hai mốc nhanh **6 tháng** và **1 năm gần đây**.
+- Thứ tự ưu tiên khi có nhiều cách chọn: khoảng ngày → khoảng năm → N ngày gần
+  đây.
+
+### Kiểm thử
+
+- Thêm `tests/bbmt-date-range.test.js` (19 bài): định dạng filter gửi lên, quy
+  đổi lựa chọn thành khoảng, biên của khoảng, ngày không hợp lệ, khoảng giá, và
+  lớp lọc tại chỗ — trong đó có bài dùng **đúng bốn gói năm 2023 từ ảnh chụp
+  màn hình người dùng gửi** làm dữ liệu kiểm tra.
+- Gói thiếu mốc thời gian được **giữ lại** kèm ghi chú, không loại — loại bỏ sẽ
+  là bịa ra kết luận từ chỗ không có dữ liệu.
+
+### Kết quả
+
+`npm test`: 70/70 → **89/89 đạt**. Khối chọn ngày đã chạy thử trong Chromium: 0 lỗi.
+
+### Hạn chế còn lại
+
+- Trường đã đo được là lọc `range` chắc chắn đúng là `publicDate`. Chưa có phép
+  đo nào chứng minh `publicDateKqmt` cũng vậy. Vì thế lớp lọc tại chỗ là bắt
+  buộc, không phải phòng xa. Cần canary trên e-GP thật để biết máy chủ có lọc
+  sẵn hay không — nếu không, lượt quét sẽ chậm hơn nhưng **kết quả vẫn đúng**.
+
+## [4.0.3] — 2026-09-02
+
+Dọn tài liệu và chặn một lớp sai sót lặp lại. Không thay đổi hành vi phần mềm.
+
+### Sửa lỗi
+
+- README công bố số phiên bản lệch với `manifest.json`. Đã xảy ra **hai lần**
+  liên tiếp khi bump phiên bản, và lần trước còn kéo theo hai câu sai sự thật
+  nằm cạnh số hiệu cũ. Nay README nói đúng phiên bản đang cài.
+- Các bước cài đặt trong README không còn gắn cứng số phiên bản, nên lần bump
+  sau không phải sửa lại.
+
+### Kiểm thử
+
+- Thêm `tests/version-consistency.test.js` (6 bài): `manifest.json`,
+  `package.json` và tiêu đề README phải cùng một số hiệu; CHANGELOG phải có mục
+  cho phiên bản hiện tại và đặt nó lên đầu; các bước cài đặt không được nhắc số
+  phiên bản cụ thể.
+
+### Kết quả
+
+`npm test`: 64/64 → **70/70 đạt**.
+
+## [4.0.2] — 2026-09-02
+
+Bản vá sau khi chạy 4.0.1 **thật trong Chromium**. 4.0.1 đạt 57/57 kiểm thử tự
+động nhưng vẫn còn một lỗi cùng gốc với lỗi nó vừa sửa, vì lỗi này chỉ lộ ra
+khi nạp tiện ích vào trình duyệt.
+
+### Sửa lỗi
+
+- **Đang mở sẵn một trang e-GP khác thì không quét được gói nào.** 4.0.1 đã
+  sửa route mặc định (`EGP_DEFAULT_URL`), nhưng `prepareScanTabFor()` vẫn tái
+  dùng tab e-GP đang mở **nguyên trạng** khi chưa có bộ lọc. Người dùng đang
+  xem trang chủ e-GP rồi bấm "Quét e-GP ngay" sẽ nhận nguyên văn
+  `Could not establish connection. Receiving end does not exist.` và 0 gói.
+  Đo trong Chromium: 4.0.1 = `ERROR`, 0 gói; sau khi sửa = `SUCCESS`, 137 gói.
+  - `lib/core.js` thêm `EGP_SCAN_PAGE`, `hasContentScript()`, `scanTargetUrl()`
+    làm nguồn sự thật duy nhất về phạm vi content script.
+  - `prepareScanTabFor()` điều hướng tab về trang tìm kiếm khi tab hiện tại
+    nằm ngoài phạm vi đó, thay vì dùng lại.
+
+### Kiểm thử
+
+- Thêm `tests/content-script-scope.test.js` (7 bài): dịch chính
+  `content_scripts.matches` trong `manifest.json` sang RegExp rồi đối chiếu với
+  `hasContentScript()`, nên manifest và phần nền không thể lệch nhau lần nữa.
+  Có bài chốt riêng rằng `background.js` không được viết tay URL trang chủ e-GP.
+- `tests/background-security.test.js` kiểm thêm cả đường thứ hai, không chỉ
+  route mặc định.
+- `tests/structure.test.js` bỏ qua `tools/`, `scripts/`, `test/`, `dist/` khi
+  soi tài nguyên và script inline — các thư mục này không được đóng gói.
+- Thêm `tools/test/`: máy chủ e-GP giả lập trả đúng hình dạng dữ liệu thật,
+  cùng bốn kịch bản chạy trong Chromium — nạp tiện ích, người dùng mới, đang mở
+  sẵn trang e-GP khác, và toàn trình. Chạy được **mà không đụng vào máy chủ
+  e-GP thật**.
+- Thêm `tools/pack.mjs` đóng gói `.zip` cài được, dùng chung danh sách loại trừ
+  với `tests/structure.test.js`.
+
+### Kết quả đo được
+
+| | 4.0.1 | 4.0.2 |
+|---|---|---|
+| `npm test` | 57/57 đạt | **64/64 đạt** |
+| Nạp 16 trang trong Chromium | 0 lỗi | 0 lỗi |
+| Người dùng mới bấm Quét | `SUCCESS`, 137 gói | `SUCCESS`, 137 gói |
+| Đang mở trang chủ e-GP rồi bấm Quét | `ERROR`, **0 gói** | **`SUCCESS`, 137 gói** |
+
+### Hạn chế còn lại
+
+- Bản giả lập dựng lại đúng hình dạng dữ liệu e-GP nhưng **không** dựng lại
+  reCAPTCHA v3, trạng thái phiên hay thay đổi giao diện tương lai. Vẫn cần
+  canary trên e-GP thật trước khi triển khai rộng.
+
+## [4.0.1] — 2026-09-02
+
+4.0.1 là bản hợp nhất chọn lọc sau khi đối chiếu 4.0.0 với 3.9.2. Mục tiêu là giữ lớp quyết định, bảo mật và độ tin cậy của 4.0, đồng thời phục hồi các thao tác nghiệp vụ mà 3.9.2 làm tốt hơn. Bản này **không** đưa trở lại cơ chế phát lại nguyên request/header/body cũ có thể chứa token, CAPTCHA, CSRF hoặc dữ liệu phiên.
+
+### Khôi phục và hoàn thiện nghiệp vụ
+
+- Khôi phục liên kết bấm được thật trong báo cáo XLSX bằng phần tử hyperlink và tệp quan hệ OOXML; chỉ tạo liên kết cho URL HTTP(S) hợp lệ.
+- Khôi phục mặc định **20 trang mỗi lượt quét**, cho phép chọn 1–40 trang và giải thích rõ rằng hạ giới hạn có thể bỏ sót cơ hội.
+- Khi nâng từ cấu hình mặc định 5 trang của nhánh 4.0.0, tự chuyển về 20 trang; các giá trị tuỳ chỉnh khác của người dùng được giữ nguyên.
+- Khôi phục bộ lọc **Chỉ gói đạt ngưỡng** trên Dashboard đầy đủ.
+- Khôi phục nút xoá từng gói khỏi dữ liệu cục bộ, kèm xác nhận trước khi xoá.
+
+### Dữ liệu một phần và thông báo
+
+- Lượt quét `PARTIAL` được chốt là **Hoàn tất một phần**, không bị nâng sai thành `SUCCESS`.
+- Lượt `PARTIAL` vẫn chạy thông báo Desktop, cảnh báo gói điểm cao, Telegram và xuất báo cáo di động nếu người dùng đã bật các đầu ra tương ứng.
+- Thông báo Desktop/Telegram của lượt `PARTIAL` ghi rõ dữ liệu chưa đầy đủ và yêu cầu kiểm tra phạm vi còn thiếu.
+- Sau một lượt `PARTIAL`, quét khi khởi động có thời gian chờ hai giờ để tránh lặp request mỗi lần mở Chrome; lượt `SUCCESS` vẫn dùng cửa sổ 18 giờ.
+
+### An toàn và độ tin cậy
+
+- Sao lưu an toàn chuyển sang danh sách trắng dữ liệu được phép xuất, loại queue/request lồng, cache và log tích hợp không cần thiết.
+- Loại bỏ đường xuất full backup chứa bí mật tích hợp; người dùng phải cấu hình lại Telegram thủ công sau khi nhập.
+- Backup an toàn giữ năm mốc Radar gần nhất mỗi gói và bỏ các trường dẫn xuất có thể tính lại để tệp kho tối đa nằm trong giới hạn nhập 30 MB; dữ liệu đang dùng vẫn giữ tối đa 20 mốc.
+- Template/request e-GP được scrub cả khi nâng cấp, xuất và nhập; token, CAPTCHA, cookie, header xác thực và dữ liệu phiên không được dùng lại.
+- Nhập backup giữ đúng các trạng thái kết thúc như `PARTIAL` và `TIMEOUT`; trạng thái không hợp lệ được xử lý fail-closed thay vì giả thành công.
+- Giữ các lớp bảo vệ của 4.0.0: URL/endpoint allowlist, request sanitization, cô lập job/tab, timeout/reconcile, CSP, import không tự bật Telegram hoặc lịch tự động, chuẩn hoá tiền/ngày/từ khoá và sửa tổng hợp liên danh/HHI.
+- Nhận active run/lookup bằng claim nguyên tử trong storage để hai thao tác khởi chạy gần nhau không cùng chiếm một job.
+- Phân trang chỉ chuyển tiếp sau ACK; trang chưa được xác nhận sẽ retry, còn trang lặp theo `jobId + pageIndex` được xử lý idempotent.
+- Timeout chuyển thành lease theo `lastProgressAt` và chỉ gia hạn sau khi trang đã được ghi nhận bền vững.
+- Đối soát khi service worker khởi động lạnh; coordinator BBMT chi tiết mất khỏi RAM được chốt an toàn thay vì treo giả.
+- Sửa route e-GP mặc định để luôn mở đúng trang tìm kiếm lựa chọn nhà thầu có content bridge.
+
+### Kiểm thử phát hành
+
+- Kiểm tra workbook có quan hệ hyperlink ngoài đúng chuẩn, không chỉ tô xanh/gạch chân chuỗi URL.
+- Kiểm tra mặc định/migration 20 trang, lọc đạt ngưỡng, xoá từng gói và hành vi `PARTIAL` trong các đường thông báo/startup.
+- Kiểm tra claim nguyên tử, ACK/retry, chống ghi trùng trang, gia hạn lease, cold-start reconcile và route e-GP mặc định.
+- Kết quả QA cuối: **57/57 kiểm thử tự động đạt, 0 lỗi, 0 bỏ qua**.
+
+### Hạn chế đã biết
+
+- Chưa chạy E2E bằng Chrome/Chromium thật hoặc đối chiếu trực tiếp phiên e-GP đang vận hành trong môi trường đóng gói; cần pilot/canary trước khi triển khai rộng.
+- Luồng quét chi tiết BBMT kết thúc an toàn nếu service worker bị dọn, nhưng chưa tự tiếp tục từ đúng cursor; người dùng cần chạy lại.
+- Không có OpenAI/AI tạo sinh trong phiên bản này. Nếu bổ sung, API key phải nằm ở backend có kiểm soát quyền, redaction, quota/chi phí và audit; không đặt key trong extension trình duyệt.
+
+## [4.0.0] — 2026-09-02
+
+Phiên bản 4.0.0 là đợt nâng cấp về quy trình ra quyết định, độ tin cậy dữ liệu, an toàn tích hợp và khả năng kiểm thử. Phần mềm vẫn cần canary trực tiếp trên e-GP trước khi triển khai rộng.
+
+### Thêm mới
+
+- Dashboard điều hành gồm:
+  - số cơ hội đang mở;
+  - số cơ hội phù hợp;
+  - số cơ hội khẩn cấp còn tối đa 3 ngày và đạt ngưỡng điểm;
+  - số cơ hội đang ở pipeline hoạt động;
+  - thẻ cơ hội ưu tiên số 1;
+  - bộ lọc, sắp xếp và phân trang 80 kết quả/lần.
+- Pipeline Go/No-Go với sáu trạng thái:
+  - `NEW` — Mới phát hiện;
+  - `REVIEW` — Đang sàng lọc;
+  - `GO` — Quyết định dự thầu;
+  - `BID` — Đang lập HSDT;
+  - `SUBMITTED` — Đã nộp;
+  - `NO_GO` — Không tham gia.
+- Lưu người phụ trách, ghi chú nội bộ, thời điểm cập nhật và giữ lại dữ liệu quyết định qua các lần quét.
+- Radar thay đổi cho giá gói thầu, hạn đóng thầu, tên gói, địa điểm và chủ đầu tư; giữ tối đa 20 thay đổi gần nhất cho mỗi cơ hội.
+- Chỉ số độ đầy đủ dữ liệu dựa trên các trường có thể kiểm tra: mã, tên, giá, hạn/trạng thái kế hoạch, địa điểm, đơn vị và liên kết chính thức.
+- Nhãn dữ liệu: **Dữ liệu tốt**, **Dữ liệu khá**, **Cần xác minh**.
+- Cảnh báo có thể kiểm chứng: gần hạn, thiếu trường, trúng từ khoá loại trừ và thiếu liên kết chính thức.
+- Khuyến nghị hành động tiếp theo theo loại dữ liệu, thời hạn và điểm sàng lọc.
+- Các cột quyết định, người phụ trách, ghi chú và lịch sử thay đổi trong báo cáo Excel.
+- Bộ nhận diện mới gồm logo SVG/PNG và icon Chrome ở các kích thước tiêu chuẩn.
+- Màn hình onboarding giải thích giới hạn của điểm số, độ đầy đủ dữ liệu và yêu cầu kiểm tra nguồn trước quyết định GO.
+- Bộ kiểm thử tự động bằng Node.js cho logic nghiệp vụ, manifest/CSP, import/cú pháp, tài nguyên, Excel và liên danh.
+
+### Thay đổi
+
+- Thu hẹp phạm vi content script từ mọi trang e-GP xuống đúng các trang lựa chọn nhà thầu.
+- Thay cơ chế phát lại nguyên request cũ bằng quy trình:
+  1. trích xuất truy vấn công khai;
+  2. loại bỏ token/CAPTCHA/CSRF/phiên và header nhạy cảm;
+  3. mở trang e-GP;
+  4. để chính trang tạo phiên bảo mật hiện hành;
+  5. chỉ chấp nhận endpoint nằm trong allowlist chính xác.
+- Chỉ chấp nhận URL nguồn HTTPS thuộc chính xác miền `muasamcong.mpi.gov.vn`.
+- Xếp mọi TBMT đang mở (`OPEN`) trước KHLCNT (`PLAN`) trong thứ tự ưu tiên.
+- Watchlist tự động theo các trạng thái pipeline đang hoạt động.
+- Radar chỉ tạo thay đổi khi cả giá trị cũ và mới đều tồn tại, giảm báo nhầm khi một lần lấy DOM bị thiếu trường.
+- Mỗi tác vụ được gắn mã công việc và tab riêng; đóng/huỷ một tab không dừng tác vụ ở tab khác.
+- Đánh dấu rõ kết quả phân trang chưa đầy đủ do giới hạn, timeout hoặc huỷ.
+- Tệp nhập được giới hạn 15 MB, chuẩn hoá dữ liệu, giới hạn độ dài/số lượng mảng và vô hiệu tích hợp ngoài sau khôi phục.
+- Thêm Content Security Policy chặt hơn: chỉ chạy script nội bộ, chặn object, base URI và nhúng frame.
+- Khi Chrome hỗ trợ, `chrome.storage.local` chỉ cho trusted contexts truy cập.
+- Cập nhật giao diện desktop/mobile, khả năng đọc, trạng thái nút và hiển thị tiến trình.
+
+### Sửa lỗi
+
+- Sửa đếm trùng từ khoá lồng nhau, ví dụ cụm “kênh mương” không còn đồng thời cộng thêm “kênh” nếu cùng một vị trí khớp.
+- Sửa phân tách tiền Việt/Anh và số thập phân, gồm các dạng như `3,5 tỷ` và `1.234,56 tỷ`.
+- Từ chối ngày không tồn tại như `31/02/2026` thay vì âm thầm chuẩn hoá sang ngày khác.
+- Tránh nhận URL HTTP, miền giả mạo gần giống hoặc `javascript:` làm liên kết nguồn.
+- Cải thiện nhận diện kết quả trúng thầu theo trạng thái ba giá trị `true/false/null`; không còn coi các từ chung như “đạt” hoặc chỉ có con số là bằng chứng thắng thầu.
+- Sửa phân tích liên danh:
+  - đếm mỗi gói thầu một lần;
+  - không ánh xạ mảng mã số thuế và mảng tên theo vị trí;
+  - chỉ dùng tên đã xác minh từ gói độc lập có đúng một mã số thuế;
+  - tách giá trị độc lập và liên danh;
+  - chỉ tính HHI trên giá trị độc lập, không nhân toàn bộ giá gói cho từng thành viên liên danh.
+- Áp dụng cùng cách xử lý liên danh cho hồ sơ chủ đầu tư.
+- Giữ cấu trúc dòng tốt hơn khi đọc DOM và kiểm tra đúng trạng thái hiển thị/disabled của nút.
+- Tự đối soát và dọn tác vụ mồ côi sau timeout hoặc khi tab đã đóng.
+
+### An toàn và quyền riêng tư
+
+- Allowlist endpoint chỉ cho phép đúng đường dẫn tìm kiếm lựa chọn nhà thầu và đúng phương thức/body dự kiến.
+- Loại sâu các trường có tên liên quan đến token, CAPTCHA, CSRF/XSRF, JWT, session, authorization, signature, secret, cookie và password.
+- Chỉ chuyển tiếp các header an toàn cần thiết.
+- **Sao lưu an toàn** loại Bot Token và Chat ID Telegram.
+- **Sao lưu đầy đủ** hiển thị cảnh báo vì có thể chứa bí mật.
+- Tệp chẩn đoán che thông tin nhạy cảm và chỉ lưu hình dạng endpoint, không lưu giá trị nghiệp vụ chi tiết.
+- Nhập bản sao lưu luôn xoá bí mật Telegram và tắt Telegram, quét tự động, quét lúc khởi động, xuất tự động.
+- Khôi phục cài đặt gốc yêu cầu xác nhận hai lần và xoá storage/lịch.
+
+### Kiểm thử
+
+- Bổ sung `npm test` với Node.js 20+.
+- Kiểm tra chuẩn hoá văn bản, tiền, ngày, URL, ID và request template.
+- Kiểm tra redaction, pipeline, xếp hạng, độ đầy đủ, cảnh báo, Radar, hành động tiếp theo và lọc dữ liệu.
+- Kiểm tra manifest, CSP, public key, kích thước icon, cú pháp/import JavaScript, tài nguyên, ID HTML trùng và inline script.
+- Kiểm tra xuất XLSX.
+- Kiểm tra riêng logic liên danh, chống ánh xạ tên theo vị trí và chống nhân trùng giá trị/HHI.
+- Kết quả tại thời điểm bàn giao: **44/44 kiểm thử tự động đạt**, gồm kiểm tra hồi quy đường xuất/nhập/migration backup.
+
+### Hạn chế đã biết
+
+- Bộ kiểm thử tự động không chứng minh tương thích trực tiếp với mọi trạng thái phiên, CAPTCHA hoặc thay đổi tương lai của e-GP.
+- Chưa có kiểm thử end-to-end được duy trì trên môi trường e-GP thật.
+- Môi trường bàn giao không có Chromium/Chrome nhị phân; chưa chạy được E2E giao diện thật trong lần đóng gói này.
+- Quét chi tiết BBMT có timeout bền để không treo, nhưng chưa resume cursor sau khi service worker bị dọn; cần chạy lại tác vụ.
+- Chưa có đồng bộ đội nhóm, phân quyền hay mã hoá đầu-cuối cho dữ liệu cục bộ.
+- Chưa có parser E-HSMT sinh ma trận tuân thủ kèm trích dẫn tệp/trang.
+- Không có OpenAI/AI tạo sinh trong phiên bản này; điểm số là logic xác định cục bộ.
+- Phân tích thị trường phụ thuộc vào phạm vi và độ đầy đủ của dữ liệu đã thu thập.
+- Telegram và Agent localhost là tích hợp ngoài tuỳ chọn, cần người dùng tự đánh giá rủi ro.
+
+## [3.9.2] — Mốc đối chiếu cho 4.0.1
+
+### Điểm được giữ lại trong 4.0.1
+
+- Báo cáo XLSX có liên kết nguồn bấm được.
+- Giới hạn quét mặc định 20 trang, phù hợp hơn cho lượt rà soát rộng.
+- Dashboard có bộ lọc chỉ hiển thị gói đạt ngưỡng và thao tác xoá từng gói.
+- Bộ nghiệp vụ rộng gồm TBMT, KHLCNT, kết quả, mở thầu, địa bàn, nhà thầu, chủ đầu tư, lịch quét, Telegram và xuất báo cáo.
+
+### Điểm không được hợp nhất nguyên trạng
+
+- Không giữ cơ chế phát lại nguyên request đã bắt vì có thể mang token/CAPTCHA/CSRF/header phiên hết hạn và mở rộng bề mặt rò rỉ.
+- Không đánh đổi pipeline Go/No-Go, Radar, độ đầy đủ dữ liệu, trạng thái `PARTIAL`, cô lập job/tab, sửa liên danh/HHI hoặc quy trình backup/import an toàn của nhánh 4.0.
+
+## [3.9.1] — Mốc nền trước 4.0
+
+### Điểm mạnh
+
+- Có bộ tính năng rộng cho nghiệp vụ Việt Nam: TBMT, KHLCNT, kết quả theo mã số thuế, mở thầu/giảm giá và quét địa bàn.
+- Có hồ sơ nhà thầu 360, chủ đầu tư, phân tích, bộ lọc lưu, lịch chạy, thông báo Desktop/Telegram và xuất Excel.
+- Lấy dữ liệu từ e-GP chính thức và lưu cục bộ, không phụ thuộc máy chủ của nhà phát triển.
+- Hữu ích cho doanh nghiệp xây dựng cần gom nhiều công đoạn tra cứu vào một công cụ.
+
+### Vấn đề được xác định
+
+- Dashboard thiên về danh sách hơn là buồng lái ra quyết định.
+- Chưa có pipeline Go/No-Go, người phụ trách, ghi chú nội bộ và lịch sử thay đổi có cấu trúc.
+- Chưa phân biệt rõ độ đầy đủ dữ liệu với điểm phù hợp; chưa có cảnh báo nguồn/thiếu trường minh bạch.
+- Chuẩn hoá tiền/ngày/từ khoá còn trường hợp biên dễ sai.
+- Cơ chế phát lại URL/body/header đã bắt có thể hỏng khi token/CAPTCHA/CSRF hết hạn và làm tăng bề mặt tin cậy.
+- Content script chạy trên phạm vi e-GP rộng hơn nhu cầu.
+- Tác vụ song song và huỷ/đóng tab chưa được cô lập chắc chắn.
+- Sao lưu/nhập có thể mang theo bí mật và tự động hoá ngoài ý muốn.
+- Phân tích liên danh có nguy cơ nhân trùng giá trị và ghép tên/mã theo vị trí.
+- Chưa có bộ kiểm thử hồi quy tự động đủ để chặn lỗi trước phát hành.
+
+Các điểm trên là cơ sở của thiết kế 4.0.0; không phải tuyên bố rằng toàn bộ rủi ro đã được loại bỏ.
