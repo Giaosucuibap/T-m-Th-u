@@ -132,7 +132,6 @@ test('lớp vỏ Safari: không luật đổi chữ nào bị bộ lọc nhanh c
 test('lớp vỏ Safari: câu viết cho Chrome được đổi cho đúng; câu không liên quan giữ nguyên', () => {
   assert.equal(wording('Quét mỗi ngày khi Chrome đang hoạt động'), 'Quét mỗi ngày khi Cùi Bắp đang mở');
   assert.equal(wording('Quét bù khi mở Chrome nếu hơn 18 giờ chưa thành công'), 'Quét bù khi mở Cùi Bắp nếu hơn 18 giờ chưa thành công');
-  assert.equal(wording('Cảnh báo trên máy tính và Telegram'), 'Cảnh báo trong Cùi Bắp và Telegram');
   assert.equal(wording('Dữ liệu chính được xử lý và lưu trong Chrome trên máy này.'), 'Dữ liệu chính được xử lý và lưu trong Safari trên máy này.');
   assert.equal(wording('Đã lưu bộ săn và đăng ký lịch Chrome.'), 'Đã lưu bộ săn và đặt lịch.');
   // Từ 4.25.6 hai ô quét tự động tắt sẵn trên Safari, nên câu giải thích lịch chạy phải nói đúng việc đó (trước chỉ đổi chữ "Chrome").

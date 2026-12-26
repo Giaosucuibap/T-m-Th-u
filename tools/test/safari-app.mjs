@@ -1119,8 +1119,8 @@ numbered('MÀN CẢM ỨNG — các trang của phần mềm: chỗ bấm từ 4
         assert.deepEqual([hunts.station, hunts.phone, hunts.chrome, hunts.kbd], [false, 0, 0, 0], hunts.text);
         assert.match(hunts.text, /Cùi Bắp cần đang mở trên Safari/);
         await s.open('options.html');
-        const options = await s.ui('const t = D.querySelector("main").innerText; return { chrome: (t.match(/Chrome/g) || []).length, has: /khi Cùi Bắp đang mở/.test(t), head: /Cảnh báo trong Cùi Bắp và Telegram/.test(t) };');
-        assert.deepEqual(options, { chrome: 0, has: true, head: true });
+        const options = await s.ui('const t = D.querySelector("main").innerText; return { chrome: (t.match(/Chrome/g) || []).length, has: /khi Cùi Bắp đang mở/.test(t), telegram: /Dán Bot Token vào đây rồi bấm Nối/.test(t) && /Nhắn cho bot để tìm/.test(t) };');
+        assert.deepEqual(options, { chrome: 0, has: true, telegram: true });
         await s.open('diagnostics.html');
         assert.equal(await s.ui('const el = D.querySelector(\'section[aria-labelledby="native-title"]\'); return !!el && el.getBoundingClientRect().height > 0'), false, 'mục cầu nối tải E-HSMT (Windows) không hiện');
         await s.open('dashboard.html');

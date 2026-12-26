@@ -131,7 +131,6 @@ const SAFARI_WORDS = [
   [/Đang đọc tối đa hai biên bản cùng lúc trên các tab e-GP\. Giữ các tab đó mở;/g, 'Đang đọc từng biên bản một, và chờ khi anh đang bấm để màn hình không khựng. Giữ Cùi Bắp mở;'],
   [/Khi tôi đã chọn tiêu chí, mở sẵn trang e-GP ở tab nền để lượt đầu nhanh hơn \(chưa chọn gì thì không mở\)/g, 'Mở sẵn trang e-GP (chỉ có tác dụng trên máy tính — ở đây trang e-GP chỉ mở khi anh bấm tra cứu)'],
   [/Đã lưu bộ săn và đăng ký lịch Chrome\./g, 'Đã lưu bộ săn và đặt lịch.'],
-  [/Cảnh báo trên máy tính và Telegram/g, 'Cảnh báo trong Cùi Bắp và Telegram'],
   [/thông báo trên máy\b/g, 'thông báo ở chuông'],
   [/khi Chrome đang (hoạt động|chạy)/g, 'khi Cùi Bắp đang mở'],
   [/khi mở Chrome/g, 'khi mở Cùi Bắp'],
