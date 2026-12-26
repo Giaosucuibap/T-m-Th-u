@@ -33,6 +33,7 @@ const BACKOFF_MIN=[1,3,10,20,30,60];
 const LATE_MS=15*60_000;
 
 export const BLOCKED_TEXT='Mạng của máy này không tới được Telegram (api.telegram.org). Nhà mạng ở Việt Nam chặn Telegram từ giữa năm 2025; ứng dụng trên điện thoại có thể vẫn chạy nhờ proxy đặt riêng trong ứng dụng, còn phần mềm này thì không đi theo proxy đó. Thử đổi sang mạng khác rồi bấm lại.';
+export const NOT_TELEGRAM_TEXT='Có gì đó chặn giữa đường: câu trả lời nhận được không phải của Telegram (tường lửa công ty, trang đăng nhập Wi-Fi…). Thử đổi sang mạng khác rồi bấm lại.';
 export const OFFLINE_TEXT='Máy đang mất mạng nên chưa gửi được Telegram.';
 export const BLIND_TEXT='Đã chuyển tới Telegram, nhưng trình duyệt này không cho đọc câu trả lời. Mở Telegram xem tin đã tới chưa.';
 
@@ -95,10 +96,13 @@ export const KIND_LABEL=Object.freeze({test:'Gửi thử',matches:'Gói mới',s
   'plan-hunt':'Bộ săn kế hoạch','word-hunt':'Bộ săn theo từ','hunt-health':'Tình trạng bộ săn',follow:'Gói theo dõi',results:'Kết quả tìm',answer:'Trả lời câu hỏi','phone-link':'Link điện thoại',document:'Tệp'});
 
 const chatName=chat=>[chat.title,chat.first_name,chat.last_name].filter(Boolean).join(' ')||chat.username||'(không tên)';
-/** Cuộc trò chuyện trong một cập nhật: tin nhắn, bài trong kênh, hoặc bot vừa được thêm vào nhóm. */
+/**
+ * Cuộc trò chuyện trong một cập nhật: tin nhắn, bài trong kênh, hoặc bot vừa được thêm vào nhóm.
+ * `start`: mã đi kèm nút "Mở bot của tôi" ở trang Cấu hình (tg://…&start=mã). Có đúng mã thì chắc chắn là người đang ngồi trước máy, không phải người lạ tình cờ gặp bot.
+ */
 export function chatOf(update){
-  const chat=(update?.message||update?.channel_post||update?.edited_message||update?.callback_query?.message||update?.my_chat_member)?.chat;
-  return chat?{id:String(chat.id),name:chatName(chat),type:chat.type}:null;
+  const chat=(update?.message||update?.channel_post||update?.edited_message||update?.callback_query?.message||update?.my_chat_member)?.chat,start=String(update?.message?.text||'').match(/^\/start(?:@\w+)?\s+([\w-]{4,64})$/)?.[1];
+  return chat?{id:String(chat.id),name:chatName(chat),type:chat.type,...(start?{start}:{})}:null;
 }
 
 /** Phần có trạng thái: nhật ký gửi (kho), mạng (fetch), chế độ khoá. */
@@ -133,7 +137,9 @@ async function callTelegram(token,method,payload,{timeoutMs=SEND_TIMEOUT_MS,sign
 }
 /** Câu trả lời của Telegram → dùng được hay không, có nên thử lại không. */
 function verdict({httpOk,status,data}){
-  if(httpOk&&data.ok!==false)return {ok:true,result:data.result??null};
+  if(httpOk&&data?.ok===true)return {ok:true,result:data.result??null};
+  // Telegram lúc nào cũng trả {ok:…}. Không có chữ đó mà vẫn "200" là trang của tường lửa hay của Wi-Fi công cộng: tin CHƯA đi, đừng báo là đã gửi.
+  if(httpOk&&data?.ok!==false)return {ok:false,status,description:'',retry:true,network:true,reason:'blocked',message:NOT_TELEGRAM_TEXT};
   const more=data?.parameters||{};
   return {ok:false,status,description:String(data?.description||''),wait:Number(more.retry_after)||0,moved:more.migrate_to_chat_id?String(more.migrate_to_chat_id):'',retry:status===429||status>=500,message:telegramError(status,data?.description)};
 }
@@ -353,7 +359,7 @@ async function telegramDetectChatId(token){
   const upd=await ask(String(token).trim(),'getUpdates',{offset:-50,limit:50});
   if(!upd.ok)return {ok:false,botName:who.botName,username:who.username,message:upd.message,...(upd.reason?{reason:upd.reason}:{})};
   const seen=new Map();
-  for(const update of Array.isArray(upd.result)?upd.result:[]){const chat=chatOf(update);if(chat&&!seen.has(chat.id))seen.set(chat.id,chat);}
+  for(const update of Array.isArray(upd.result)?upd.result:[]){const chat=chatOf(update);if(chat)seen.set(chat.id,{...seen.get(chat.id),...chat});}
   const chats=[...seen.values()];
   if(!chats.length)return {ok:false,empty:true,botName:who.botName,username:who.username,
     message:`Chưa thấy tin nhắn nào. Mở Telegram, tìm ${who.botName}, bấm START và nhắn một câu bất kỳ, rồi bấm lại nút này.`};

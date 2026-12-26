@@ -755,10 +755,10 @@ numbered('Thao tác LÙI của Safari (vuốt từ mép trái, nút ‹) — tr�
    4.24.0 (phát hành 30/11/2026, vài giờ trước 4.24.1), 4.24.1 — bản trên kênh ổn định cho tới khi 4.25.0 thay nó — và
    4.25.0 (phát hành 01/12/2026, trên kênh ổn định cho tới khi 4.25.1 thay nó), 4.25.1 và 4.25.2 (19/12/2026), 4.25.3
    (22/12/2026 — trên kênh ổn định vài giờ, cho tới khi 4.25.4 thay nó), 4.25.4 (22/12/2026), 4.25.5 (sáng 23/12/2026),
-   4.25.6 (24/12/2026) và 4.26.0 (25/12/2026).
+   4.25.6 (24/12/2026), 4.26.0, 4.27.0 và 4.28.0 (25/12/2026) — bản chạy trên iPad của người dùng cho tới khi 4.29.0 thay nó.
    Mỗi lần phát hành, thêm tệp vừa bị thay vào tools/test/fixtures (gzip -9 -n của safari/dist/cuibap.js TRƯỚC khi
    chạy --phat-hanh). */
-for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz', 'cuibap-4.25.4-381d0a67f1e2.js.gz', 'cuibap-4.25.5-d4bc3ea4a26f.js.gz', 'cuibap-4.25.6-5a2601bbbdd6.js.gz', 'cuibap-4.26.0-4934a264b33c.js.gz', 'cuibap-4.27.0-b43c3040f890.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
+for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz', 'cuibap-4.25.4-381d0a67f1e2.js.gz', 'cuibap-4.25.5-d4bc3ea4a26f.js.gz', 'cuibap-4.25.6-5a2601bbbdd6.js.gz', 'cuibap-4.26.0-4934a264b33c.js.gz', 'cuibap-4.27.0-b43c3040f890.js.gz', 'cuibap-4.28.0-74deaa3a9ddb.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
   const OLD = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'tools/test/fixtures', FIXTURE))).toString('utf8');
   const oldInfo = bundleInfo(OLD), newInfo = { version: PACK.version, build: PACK.build };
   const V = oldInfo.version, VR = V.replace(/\./g, '\\.');
@@ -793,6 +793,9 @@ for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028
       assert.deepEqual(await running().then((r) => [r.version, r.build]), [oldInfo.version, oldInfo.build]);
       assertFullRun(facts(await s.tbmt()));
       await s.until(async () => (await slotBuild('js')) === oldInfo.build, 10000, `bản ${V} cất chính nó vào ngăn js`);
+      // Người dùng đã nối Telegram và có bộ săn từ trước: xem lại ở bước cập nhật bên dưới.
+      assert.equal((await s.send('UPDATE_SETTINGS', { telegramEnabled: true, telegramBotToken: '7123456789:AAHcua-ban-cu', telegramChatId: '555666777' }))?.ok, true);
+      assert.equal((await s.send('SAVE_HUNT', { name: 'Bộ săn từ bản cũ', kind: 'tbmt', enabled: false, telegram: true, times: '06:05', criteria: { province: 'Lâm Đồng', keyword: 'thủy lợi' } }))?.ok, true);
     });
 
     await step('Có bản mới trên kho: lần chạm kế tiếp HỎI trước (không tự đổi như trước), nút đủ lớn, có ghi chú phát hành', async () => {
@@ -837,6 +840,7 @@ for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028
       // CŨ, và chốt chuyển trang của bản cũ chặn mọi lệnh tải lại khi giao diện đang hiện — bản mới phải ẩn giao diện đó
       // trước rồi mới tải lại, nếu không lời báo "Trang sẽ tự tải lại" hiện mãi mà trang đứng yên.
       await s.wk.exec('window.__GSCB_OPTS__.noReload = false; window.__truocKhiTaiLai = 1; return true;');
+      const telegrams = () => (s.mockLog().match(/\[mock\] TELEGRAM "/g) || []).length, told = telegrams();
       await accept();
       await s.until(async () => (await meta('phat-hanh'))?.dung?.build === newInfo.build, 10000, 'đã ghi lựa chọn');
       if (pill) {
@@ -854,6 +858,9 @@ for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028
       assert.deepEqual([await slotBuild('dung'), await slotBuild('truoc')], [newInfo.build, oldInfo.build]);
       const runs = (await s.send('GET_SEARCH_STATE', {}))?.runs || [];
       assert.ok(runs.some((run) => run.status === 'SUCCESS' && run.matchCount === 115), `lịch sử lượt tìm của bản ${V} còn nguyên trong bản mới`);
+      // 4.29.0: Telegram đã nối thì vẫn nối, bộ săn cũ giữ đúng loại; cập nhật xong không nhắn dồn; việc nhận câu hỏi không tự bật.
+      const tg = await s.send('TELEGRAM_STATUS'), kept = (await s.send('GET_STATE')).hunts.find((hunt) => hunt.name === 'Bộ săn từ bản cũ');
+      assert.deepEqual([tg.configured, tg.enabled, tg.outbox.waiting, tg.bot.wanted, kept?.kind, kept?.telegram], [true, true, 0, false, 'tbmt', true]); assert.equal(telegrams(), told, 'cập nhật xong tự nhắn Telegram');
       assert.match(await s.diagnostics(), new RegExp(`Phát hành: chính bản này · bản trước ${VR} \\(${oldInfo.build}\\) · hỏi trước khi cập nhật`));
       assert.deepEqual((await s.state()).errors, []);
     });
@@ -2472,8 +2479,8 @@ numbered('TÌM RỒI GỬI TELEGRAM — nối ba bước, gửi kết quả kèm
     await step('Cấu hình: dán token, bấm Nối, bấm START trong Telegram là xong; nút mở bot đưa thẳng sang ứng dụng Telegram, trang ở yên; đủ chỗ chạm, không tràn', async () => {
       await s.open('options.html'); await mock(s, 'telegram/setup', { token: TOKEN, chats: [] }); assert.equal(await s.ui('return D.getElementById("tg-state").textContent;'), 'Chưa nối'); await s.ui('D.getElementById("telegram").scrollIntoView({ block: "start", behavior: "instant" }); return true;'); await sleep(300); await s.wk.screenshot(path.join(OUT, 'telegram-ipad-noi.png')); await fits(s, 'Cấu hình chưa nối');
       await type(s, 'telegramBotToken', TOKEN); await press(s, '#tg-connect'); await tgMsg(s, '/@ThauGiaBot.*START/');
-      assert.deepEqual(await s.ui('const a = D.getElementById("tg-open"); let kept = null; const see = (e) => { kept = !e.defaultPrevented; e.preventDefault(); }; W.addEventListener("click", see); a.click(); W.removeEventListener("click", see); return [a.getAttribute("href").split("&")[0], a.offsetHeight >= 44, kept];'), ['tg://resolve?domain=ThauGiaBot', true, true]);
-      await mock(s, 'telegram/say', { text: '/start', chat: ME }); assert.match(await tgMsg(s, '/^Xong/'), /Đã gửi một tin vào chat “Người dùng thử”/); assert.equal((await phone(s)).sent.length, 1); const st = await s.send('TELEGRAM_STATUS'); assert.deepEqual([st.configured, st.enabled], [true, true]);
+      assert.deepEqual(await s.ui('const a = D.getElementById("tg-open"); let kept = null; const see = (e) => { kept = !e.defaultPrevented; e.preventDefault(); }; W.addEventListener("click", see); a.click(); W.removeEventListener("click", see); return [a.getAttribute("href").replace(/[0-9a-f]{12}$/, ""), a.offsetHeight >= 44, kept];'), ['tg://resolve?domain=ThauGiaBot&start=cb', true, true]);
+      const code = await s.ui('return D.getElementById("tg-open").getAttribute("href").split("start=")[1];'); await mock(s, 'telegram/say', { text: `/start ${code}`, chat: ME }); assert.match(await tgMsg(s, '/^Xong/'), /Đã gửi một tin vào chat “Người dùng thử”/); assert.equal((await phone(s)).sent.length, 1); const st = await s.send('TELEGRAM_STATUS'); assert.deepEqual([st.configured, st.enabled], [true, true]);
       assert.doesNotMatch(s.mockLog(), /TELEGRAM (?:TỆP )?HỎI TRƯỚC/, 'có lệnh phải "hỏi trước": trang web gọi Telegram sẽ hỏng');
     });
     await step('Tìm “hồ chứa” rồi chạm Gửi Telegram: đủ 13 gói đang hiện trong một tin; nhiều gói thì kèm tệp Excel', async () => {

@@ -111,10 +111,19 @@ test('đang chặn mà có tin nghiệp vụ: bản cho nhóm cũng nằm chờ;
   const l = line({ settings: { telegramGroupChatId: '-1001234567890' } }); l.tg.setMode('blocked'); await l.rt.sendTelegram(l.s.settings, 'x', { kind: 'bulletin' }); assert.deepEqual(l.box[OUTBOX_KEY].map((one) => one.kind), ['bulletin', 'bulletin-nhom']);
   l.tg.setMode(''); l.s.settings.telegramEnabled = false; l.after(HOUR); await l.rt.flush({ all: true }); assert.equal(l.tg.sent.length, 0); l.s.settings.telegramEnabled = true; l.after(OUTBOX_KEEP_MS); await l.rt.flush({ all: true }); assert.equal(l.tg.sent.length, 0); assert.equal(l.box[OUTBOX_KEY].length, 0); assert.match(l.s.telegramLog[0].message, /Bỏ 2 tin quá hai ngày/);
 });
+test('tường lửa trả một trang web thay cho Telegram (mã 200): không được báo là đã gửi, tin vẫn nằm chờ', async () => {
+  const one = line(); one.tg.setMode('portal'); const out = await one.rt.sendTelegram(one.s.settings, 'Gói mới', { kind: 'matches' });
+  assert.equal(out.ok, false); assert.equal(out.queued, true); assert.match(out.message, /không phải của Telegram.*Tin được giữ lại/); assert.equal(one.box[OUTBOX_KEY].length, 1); assert.match((await one.rt.telegramWho(one.tg.token)).message, /tường lửa/);
+  one.tg.setMode(''); assert.equal((await one.rt.flush({ all: true })).sent, 1); assert.equal(one.tg.sent.length, 1);
+});
 test('mạng im lặng không trả lời: không đứng chờ mãi', async () => {
   const l = line({ tg: { ...createTelegram(), fetch: (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })))) } });
   const real = globalThis.setTimeout; globalThis.setTimeout = (fn, ms, ...rest) => real(fn, Math.min(ms, 5), ...rest);
   try { const out = await l.rt.sendTelegram(l.s.settings, 'x'); assert.equal(out.reason, 'blocked'); } finally { globalThis.setTimeout = real; }
+});
+test('dò Chat ID: người bấm START từ nút của phần mềm mang theo mã, người lạ thì không; nhắn thêm câu khác thì mã vẫn còn', async () => {
+  const one = line(); one.tg.say('/start', { chat: 111222333 }); one.tg.say('/start cb0123456789ab', { chat: 555666777 }); one.tg.say('alo', { chat: 555666777 }); one.tg.say('/start cb<x>', { chat: 444555666 });
+  const { chats } = await one.rt.telegramDetectChatId(one.tg.token); assert.deepEqual(chats.map((chat) => [chat.id, chat.start || '']), [['111222333', ''], ['555666777', 'cb0123456789ab'], ['444555666', '']]);
 });
 test('dò Chat ID: thấy cả nhóm vừa thêm bot vào dù chưa ai nhắn gì; hỏi bot là ai', async () => {
   const l = line(); assert.deepEqual(await l.rt.telegramWho(l.tg.token), { ok: true, username: 'ThauGiaBot', botName: '@ThauGiaBot', name: 'Bot đấu thầu thử' }); const none = await l.rt.telegramDetectChatId(l.tg.token); assert.deepEqual([none.ok, none.empty], [false, true]);

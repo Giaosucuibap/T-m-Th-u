@@ -27,7 +27,7 @@ import { parseMoney } from './lib/core.js';
 import { buildKhlcntDetailUrl } from './lib/khlcnt.js';
 import { icon } from './lib/icons.js';
 import { pageSize, TOUCH, PLATFORM } from './lib/device.js';
-import { placedText } from './lib/telegram-cards.js';
+import { placedText, tellsWhat } from './lib/telegram-cards.js';
 import { pagedList } from './lib/paged-list.js';
 import { enterToSearch } from './lib/enter-search.js';
 
@@ -467,10 +467,12 @@ $('tele').addEventListener('click', async () => {
 function paintDaily() {
   const c = JOB?.criteria || {}, price = VIEW.minPrice && VIEW.maxPrice ? `, giá ${moneyShort(VIEW.minPrice)} đến ${moneyShort(VIEW.maxPrice)}` : VIEW.minPrice ? `, giá từ ${moneyShort(VIEW.minPrice)}` : VIEW.maxPrice ? `, giá đến ${moneyShort(VIEW.maxPrice)}` : '';
   $('daily-title').textContent = `Tự tìm ${placedText(`“${(c.phrases || []).join(', ')}”`, c.province)}${price} mỗi ngày`;
+  $('daily-what').textContent = `Đến giờ, phần mềm tìm lại đúng như vừa rồi và chỉ nhắn khi ${tellsWhat($('daily-open').checked ? 'chua' : '')}. Các gói đang hiện coi như bạn đã biết.`;
   $('daily-note').textContent = `${PLATFORM === 'safari' ? 'Trên iPad, iPhone lịch chỉ chạy khi Cùi Bắp đang mở và màn hình đang sáng' : 'Máy phải đang bật và Chrome đang chạy, không cần mở cửa sổ này'}; lỡ giờ thì chạy bù khi mở lại.${STATUS && !(STATUS.configured && STATUS.enabled) ? ' Chưa bật Telegram: lịch vẫn chạy nhưng kết quả chỉ nằm trong phần mềm.' : ''}`;
 }
 function openDaily(on) { $('daily').hidden = !on; $('hunt').setAttribute('aria-expanded', String(on)); if (on) paintDaily(); }
 $('hunt').addEventListener('click', async () => { const on = $('daily').hidden; tell(''); openDaily(on); if (!on) return; $('daily-open').checked = JOB?.criteria?.results === false || VIEW.side === 'chua'; await loadStatus(); paintDaily(); $('daily').scrollIntoView?.({ block: 'nearest', behavior: 'instant' }); });
+$('daily-open').addEventListener('change', paintDaily);
 $('daily-close').addEventListener('click', () => { openDaily(false); $('hunt').focus(); });
 $('daily-save').addEventListener('click', async () => {
   const times = [$('daily-1').value, $('daily-2').value].filter(Boolean).join(','); if (!times) { $('daily-1').focus(); return; }

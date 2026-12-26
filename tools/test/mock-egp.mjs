@@ -414,6 +414,7 @@ const server = https.createServer(
           reply = telegramOnly && token !== telegramOnly ? { status: 401, body: { ok: false, error_code: 401, description: 'Unauthorized' } } : await telegramBot(token).handle(token, toBot[2], params);
         } catch (error) { reply = { status: 400, body: { ok: false, error_code: 400, description: `Bad Request: ${error.message}` } }; }
         if (res.destroyed) return;
+        if (telegramMode === 'portal') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'access-control-allow-origin': '*' }); res.end('<html><body>Trang này bị chặn theo chính sách của công ty.</body></html>'); return; }
         // blind: tin đã tới nhưng trình duyệt không cho trang web đọc câu trả lời (không có tiêu đề cho phép CORS).
         res.writeHead(reply.status, { 'content-type': 'application/json', ...(telegramMode === 'blind' ? {} : { 'access-control-allow-origin': '*' }) });
         res.end(JSON.stringify(reply.body));

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { DEFAULT_SETTINGS } from '../GiaoSuCuiBap/lib/core.js';
 import { HUNT_KINDS, FOLLOW_HUNT_ID } from '../GiaoSuCuiBap/lib/hunts.js';
 import { buildHomeSummary } from '../GiaoSuCuiBap/lib/home-summary.js';
+import { huntMessages, tellsWhat } from '../GiaoSuCuiBap/lib/telegram-cards.js';
 
 const file = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), read = (name) => file(`GiaoSuCuiBap/${name}`);
 const pages = fs.readdirSync(new URL('../GiaoSuCuiBap/', import.meta.url)).filter((name) => name.endsWith('.html'));
@@ -29,6 +30,11 @@ test('Cấu hình: ba bước nối, mã bí mật không hiện ra; nhận câu
   for (const text of [html, js, read('discover.js'), read('hunts.html')]) assert.doesNotMatch(text, /(?:t|telegram)\.me\//, 'nhà mạng chặn cả trang t.me: phải mở bằng tg://');
   assert.match(html, /href="tg:\/\/resolve\?domain=BotFather"/); assert.match(js, /tg:\/\/resolve\?domain=\$\{encodeURIComponent\(who\.username\)\}/); assert.match(html, /Nhà mạng ở Việt Nam chặn Telegram/);
   assert.match(file('safari/src/50-ui.js'), /\^\(\?:blob\|data\|mailto\|tel\|tg\):/, 'bản Safari để hệ điều hành mở ứng dụng'); assert.match(file('ios-app/CuiBap/ShellViewController.swift'), /tg/);
+});
+
+test('nối bot: chỉ nối thẳng khi START mang đúng mã của lần nối này; còn lại phải hỏi, kể cả khi chỉ có một người', () => {
+  const js = read('options.js'); assert.match(js, /crypto\.getRandomValues/); assert.match(js, /&start=\$\{code\}/); assert.match(js, /const mine = code && chats\.find\(\(chat\) => chat\.start === code\); if \(mine\) return finishConnect\(token, mine\);/);
+  assert.equal((js.match(/finishConnect\(token, /g) || []).length, 3, 'định nghĩa, nối bằng mã, và nối khi người dùng bấm chọn'); assert.match(js, /Đúng là bạn thì bấm để nhận tin ở đó/);
 });
 
 test('Bộ săn: mỗi loại một biểu mẫu đúng các ô nó dùng, loại nào cũng có lời giải thích', () => {
@@ -54,6 +60,12 @@ test('trang tìm: ba nút dưới kết quả, câu trả lời hiện ngay dư�
   assert.deepEqual([...row.matchAll(/id="(\w+)"/g)].map((one) => one[1]), ['tele', 'hunt', 'excel']); assert.match(html, /id="told"[^>]*role="status"/); assert.match(js, /box\.scrollIntoView\?\.\(\{ block: 'nearest'/);
   assert.match(js, /SAVE_DISCOVER_DAILY', \{ times, onlyOpen: \$\('daily-open'\)\.checked, minPrice: VIEW\.minPrice, maxPrice: VIEW\.maxPrice \}/);
   assert.match(js, /if \(busy && !OTHER\) void loadFollows\(\)/, 'bot hoặc bộ săn vừa xong thì xem lại danh sách theo dõi');
+});
+
+test('chỉ báo gói chưa mở thầu thì không hứa báo kết quả: khung đặt lịch, tin lượt đầu, câu trả lời của bot dùng chung một câu', () => {
+  assert.equal(tellsWhat('chua'), 'có gói mới hoặc đổi hạn nộp'); assert.equal(tellsWhat(''), 'có gói mới, đổi hạn nộp hoặc vừa có kết quả');
+  const hunt = (side) => ({ name: 'Hồ chứa', times: ['06:30'], criteria: { keyword: 'hồ chứa', province: 'Tỉnh Lâm Đồng', side } }), pack = { id: 'TB:1', name: 'Sửa chữa hồ A', stage: 'OPEN', side: 'chua', closeDate: '2027-01-05T02:00:00Z', relevance: {} }, first = (side) => huntMessages({ hunt: hunt(side), first: true, packs: [pack], now: Date.parse('2026-12-26T01:00:00Z'), labels: {}, order: [] }).join('\n');
+  assert.match(first('chua'), /chỉ nhắn khi có gói mới hoặc đổi hạn nộp\./); assert.match(first(''), /hoặc vừa có kết quả\./); assert.match(read('discover.js'), /tellsWhat\(\$\('daily-open'\)\.checked \? 'chua' : ''\)/); assert.match(read('lib/runtime-bot.js'), /tellsWhat\(session\.side === 'chua' \? 'chua' : ''\)/);
 });
 
 test('trang Hôm nay gọi đúng tên từng loại bộ săn', () => {

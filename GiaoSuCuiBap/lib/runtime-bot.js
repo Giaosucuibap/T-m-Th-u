@@ -14,7 +14,7 @@
  *    · Người đang ngồi trước máy bấm tìm thì câu hỏi từ Telegram nhường, chờ xong mới chạy.
  * ========================================================================== */
 import { readMessage, scopeOf, helpText, BOT_COMMANDS, HELLO_TEXT, EMPTY_TEXT, UNKNOWN_TEXT } from './bot-ask.js';
-import { esc, provinceShort, placedText, packCard, joinBlocks, numbered, followCard, countText, clockText, plainText } from './telegram-cards.js';
+import { esc, provinceShort, placedText, tellsWhat, packCard, joinBlocks, numbered, followCard, countText, clockText, plainText } from './telegram-cards.js';
 import { filterPackages, sortPackages, SIDE_LABEL } from './packages.js';
 import { followNews, liveFollows, stageNow } from './follow.js';
 import { huntLabel } from './hunts.js';
@@ -73,7 +73,7 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
       const token = String(s.telegramBotToken).trim(); let bot = await read();
       if (!bot.ready || bot.token !== mark(token)) { if (!(await begin(token))) { fails++; if (await pause(fails)) continue; return; } bot = await read(); }
       void pump();
-      control = new AbortController();
+      control = new AbortController(); const asked = now();
       const out = await telegram.ask(token, 'getUpdates', { offset: bot.offset, limit: 30, timeout: POLL_SECONDS, allowed_updates: ['message', 'callback_query', 'my_chat_member', 'channel_post'] }, { timeoutMs: (POLL_SECONDS + 4) * 1000, signal: control.signal });
       if (halted) return;
       if (out.blind) { await note('unreadable', 'Trình duyệt này không cho phần mềm đọc tin gửi tới bot. Bật ở máy tính chạy Chrome thì nhận được.'); await alarms.clear(LISTEN_ALARM); return; }
@@ -84,7 +84,10 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
         if (await pause(out.status === 409 ? Math.max(fails, 3) : fails, out.wait)) continue; return;
       }
       fails = 0;
-      if (Array.isArray(out.result) && out.result.length) await receive(out.result, s); else if (now() - Date.parse(bot.status.at || 0) > 60_000 || bot.status.state !== 'listening') await note('listening');
+      if (Array.isArray(out.result) && out.result.length) { await receive(out.result, s); continue; }
+      if (now() - Date.parse(bot.status.at || 0) > 60_000 || bot.status.state !== 'listening') await note('listening');
+      // Telegram giữ câu hỏi tới khi có tin hoặc hết giờ. Trả rỗng ngay lập tức là có gì không ổn: nghỉ một nhịp, đừng hỏi dồn.
+      if (now() - asked < 1_000 && !(await pause(0))) return;
     }
   }
   const mark = (token) => token.slice(0, 12);
@@ -258,12 +261,14 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
   }
   /** Biến một câu hỏi thành bộ săn chạy mỗi sáng. Kết quả vừa xem được ghi luôn vào sổ "đã báo", nên sáng mai chỉ nhắn cái mới. */
   async function everyDay(session, ask) {
-    const c = session.criteria, place = provinceShort(c.province) || 'cả nước', name = `${c.words} · ${place}`.slice(0, 70);
-    const out = await hunts.save({ name, kind: 'words', enabled: true, telegram: true, telegramChatId: ask.group ? ask.chat : '', times: ['06:30'], criteria: { keyword: c.words, province: c.province || '', category: c.category || '', days: c.days ?? 365, side: session.side === 'chua' ? 'chua' : '', minPrice: c.view?.minPrice || 0, maxPrice: c.view?.maxPrice || 0 } });
+    const c = session.criteria, place = provinceShort(c.province) || 'cả nước', name = `${c.words} · ${place}`.slice(0, 70), where = ask.group ? ask.chat : '';
+    const twin = ((await hunts.list?.()) || []).find((hunt) => hunt.kind === 'words' && hunt.criteria?.keyword === c.words && (hunt.criteria.province || '') === (c.province || '') && (hunt.criteria.category || '') === (c.category || '') && (hunt.telegramChatId || '') === where);
+    if (twin?.enabled && twin.telegram) return { ok: true, text: `Lịch này có rồi: <b>${esc((twin.times || []).join(', '))}</b> mỗi ngày tự tìm ${esc(placedText(`“${c.words}”`, c.province))}. Đổi giờ hoặc xoá ở trang Bộ săn.` };
+    const out = await hunts.save({ ...(twin ? { id: twin.id } : {}), name, kind: 'words', enabled: true, telegram: true, telegramChatId: where, times: ['06:30'], criteria: { keyword: c.words, province: c.province || '', category: c.category || '', days: c.days ?? 365, side: session.side === 'chua' ? 'chua' : '', minPrice: c.view?.minPrice || 0, maxPrice: c.view?.maxPrice || 0 } });
     if (!out?.ok) return { ok: false, message: out?.message || 'Chưa lưu được.' };
     // Đang giữ đủ mọi gói của câu hỏi thì mới ghi sổ sẵn được; thiếu thì để lượt chạy đầu gửi một tin tổng quan.
     if (session.total <= session.packs.length) await hunts.prime?.(out.hunts?.[0]?.id, session.packs);
-    return { ok: true, text: `✅ Từ mai, <b>06:30</b> mỗi ngày máy tự tìm ${esc(placedText(`“${c.words}”`, c.province))} và chỉ nhắn khi có gói mới, đổi hạn nộp hoặc có kết quả.\n<i>Máy phải đang bật và mở phần mềm; lỡ giờ thì chạy bù khi mở lại. Đổi giờ hoặc xoá ở trang Bộ săn.</i>` };
+    return { ok: true, text: `✅ Từ mai, <b>06:30</b> mỗi ngày máy tự tìm ${esc(placedText(`“${c.words}”`, c.province))} và chỉ nhắn khi ${tellsWhat(session.side === 'chua' ? 'chua' : '')}.\n<i>Máy phải đang bật và mở phần mềm; lỡ giờ thì chạy bù khi mở lại. Đổi giờ hoặc xoá ở trang Bộ săn.</i>` };
   }
 
   /* ------------------------------------------------------------------ các lệnh trả lời ngay --- */

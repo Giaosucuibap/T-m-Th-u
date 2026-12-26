@@ -26,7 +26,7 @@ const good = (result) => ({ status: 200, body: { ok: true, result } });
  * @param {{token?:string, username?:string, chats?:(string|number)[], pollMs?:number, log?:(line:string)=>void}} options
  *   chats: các cuộc trò chuyện đã bấm START · anyone: ai cũng nhận được, khỏi bấm START · pollMs: thay cho số giây chờ dài thật
  */
-export function createTelegram({ token = '123456:TESTTOKEN', username = 'ThauGiaBot', chats = ['555666777'], anyone = false, pollMs = 40, log = () => {} } = {}) {
+export function createTelegram({ token = '123456:TESTTOKEN', username = 'ThauGiaBot', chats = ['555666777'], anyone = false, pollMs = 1_200, log = () => {} } = {}) {
   const started = new Set(chats.map(String)), knows = (chat) => anyone || started.has(String(chat)), sent = [], files = [], answers = [], deleted = [], calls = [], messages = new Map(); let updates = [], updateId = 1000, messageId = 10, mode = '', waiter = null, commands = [], closed = false, failNext = [];
   const people = { 555666777: { id: 555666777, first_name: 'Người dùng thử', type: 'private' } };
   const chatInfo = (id) => people[id] || (String(id).startsWith('-') ? { id: Number(id), title: `Nhóm ${id}`, type: 'supergroup' } : { id: Number(id), first_name: `Người ${id}`, type: 'private' });
@@ -62,10 +62,11 @@ export function createTelegram({ token = '123456:TESTTOKEN', username = 'ThauGia
     if (failNext.length && failNext[0].method === method) { const { status, description, parameters } = failNext.shift(); return fail(status, description, parameters); }
     return api[method] ? api[method](params) : fail(404, 'Not Found');
   }
-  /** Thay cho fetch của trình duyệt. mode: '' bình thường · 'blocked' nhà mạng chặn · 'blind' tới nơi nhưng không cho đọc trả lời (CORS). */
+  /** Thay cho fetch của trình duyệt. mode: '' bình thường · 'blocked' nhà mạng chặn · 'blind' tới nơi nhưng không cho đọc trả lời (CORS) · 'portal' tường lửa trả một trang web thay cho Telegram. */
   async function fetch(url, init = {}) {
     const { pathname } = new URL(url), [, given, method] = decodeURIComponent(pathname).match(/^\/bot([^/]+)\/(\w+)$/) || [];
     if (mode === 'blocked') throw new TypeError('Failed to fetch');
+    if (mode === 'portal') { calls.push({ method, params: {} }); return { ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token < in JSON'); } }; }
     if (init.mode === 'no-cors') return { ok: false, status: 0, type: 'opaque', json: async () => { throw Error('opaque'); } };
     if (init.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     const params = typeof init.body === 'string' ? JSON.parse(init.body) : init.body?.entries ? Object.fromEntries(await Promise.all([...init.body.entries()].map(async ([key, value]) => [key, typeof value === 'object' ? { name: value.name, bytes: Buffer.from(await value.arrayBuffer()), size: value.size } : value]))) : {};

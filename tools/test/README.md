@@ -366,7 +366,7 @@ Kịch bản đóng vai người dùng Telegram và e-GP của ngày hôm sau qu
 |---|---|
 | `/__mock/telegram/setup` | `{token, chats}`: chỉ còn một token đúng, chỉ các chat này đã bấm START |
 | `/__mock/telegram/say`, `/press` | nhắn cho bot; bấm một nút dưới tin nhắn |
-| `/__mock/telegram/mode` | `blocked` nhà mạng chặn (đứt kết nối) · `blind` tới nơi nhưng trang web không được đọc trả lời · rỗng là bình thường |
+| `/__mock/telegram/mode` | `blocked` nhà mạng chặn (đứt kết nối) · `blind` tới nơi nhưng trang web không được đọc trả lời · `portal` tường lửa trả một trang web thay cho Telegram · rỗng là bình thường |
 | `/__mock/telegram/state` | mọi tin, tệp, câu trả lời nút bấm đã nhận |
 | `/__mock/goiy/moi-thau`, `/gia-han`, `/co-ket-qua` | một gói vừa có thông báo mời thầu, được gia hạn, vừa có đơn vị trúng |
 

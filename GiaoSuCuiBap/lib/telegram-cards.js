@@ -145,6 +145,8 @@ export function countText(packs) {
 
 /* ------------------------------------------------------------------ tin của bộ săn, của gói theo dõi --- */
 /** Một tin liệt kê tối đa chừng này gói; nhiều hơn thì nói còn bao nhiêu và chỉ chỗ xem. */
+/** Bộ săn này nhắn khi nào: chỉ theo dõi gói chưa mở thầu thì đừng hứa báo kết quả. */
+export const tellsWhat = (side) => (side === 'chua' ? 'có gói mới hoặc đổi hạn nộp' : 'có gói mới, đổi hạn nộp hoặc vừa có kết quả');
 export const NEWS_MAX = 20;
 const DUE_NOTE = (before, pack) => `Hạn cũ ${clockText(before)}, hạn mới ${clockText(pack.closeDate)}`;
 /**
@@ -157,7 +159,7 @@ export function huntMessages({ hunt, news = [], first = false, packs = [], parti
   if (first) {
     const groups = sideGroups(packs, 6);
     return listMessages({ title: `✅ <b>Đã bật tự tìm: ${esc(hunt.name)}</b>`, now, groups, foot,
-      lines: [`${esc(scope)}${times ? `, chạy lúc ${esc(times)} mỗi ngày` : ''}.`, packs.length ? `Hiện có ${countText(packs)}. Từ lượt sau chỉ nhắn khi có gói mới, đổi hạn nộp hoặc có kết quả.` : 'Hiện chưa có gói nào. Có gói mới là nhắn.'] });
+      lines: [`${esc(scope)}${times ? `, chạy lúc ${esc(times)} mỗi ngày` : ''}.`, packs.length ? `Hiện có ${countText(packs)}. Từ lượt sau chỉ nhắn khi ${tellsWhat(hunt.criteria?.side)}.` : 'Hiện chưa có gói nào. Có gói mới là nhắn.'] });
   }
   const shown = news.slice(0, NEWS_MAX), notes = new Map(news.filter((one) => one.type === 'due' && one.before?.closeDate).map((one) => [one.pack.id, DUE_NOTE(one.before.closeDate, one.pack)]));
   const groups = order.map((type) => ({ label: labels[type], packs: shown.filter((one) => one.type === type).map((one) => one.pack), total: news.filter((one) => one.type === type).length, notes }));

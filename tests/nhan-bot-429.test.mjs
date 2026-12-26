@@ -43,6 +43,8 @@ test('mọi nút dưới tin nhắn: xem tiếp, chỉ gói đã mở, theo dõi
   const da = await press(reply, 'Đã mở', /Dưới đây|1\. (?:🔵|🏆)/); assert.doesNotMatch(da.text, /🟢|🟡/); const followed = await press(more, '🔔 7'); assert.match(followed.text, /^Đã theo dõi/); assert.match((await press(more, '🔔 7')).text, /đang được theo dõi rồi/); assert.equal(h.state.follows.length, 1); assert.ok(more.text.includes(h.state.follows[0].notifyNo), 'đúng gói số 7');
   await press(reply, 'Tự báo', /Từ mai, 06:30/); const [hunt] = h.state.hunts; assert.deepEqual([hunt.kind, hunt.telegram, hunt.times, hunt.criteria.keyword, hunt.criteria.province], ['words', true, ['06:30'], 'hồ chứa', 'Tỉnh Lâm Đồng']); assert.equal(h.state.huntMemory[hunt.id].items.length, 13, 'ghi sẵn sổ: sáng mai chỉ báo cái mới');
   tg.press(reply, 'Tệp Excel'); await until(() => tg.files.length, 'tệp Excel'); assert.match(tg.files[0].name, /^Tim-goi-thau-.*\.xlsx$/); assert.equal(tg.files[0].bytes.subarray(0, 2).toString(), 'PK'); assert.match(tg.files[0].caption, /13 gói, lấy từ e-GP lúc/);
+  // Bấm "Tự báo mỗi ngày" lần nữa, hoặc hỏi lại đúng câu đó rồi bấm: vẫn chỉ một lịch, và nói là đã có.
+  await press(reply, 'Tự báo', /Lịch này có rồi: 06:30 mỗi ngày/); assert.equal(h.state.hunts.length, 1);
   // Kết quả quá cũ, máy không còn giữ.
   h.set({ telegramBotSessions: [] }); const old = await press(reply, 'Xem tiếp'); assert.deepEqual([old.alert, /cũ quá/.test(old.text)], [true, true]); await end();
 });
@@ -78,6 +80,9 @@ test('/dung dừng lượt đang tìm; không có gì chạy thì nói vậy', a
 test('máy khác cũng đang nhận tin của bot: nói rõ, không giành giật liên tục; bot nối webhook, token sai cũng nói đúng', async () => {
   const { h, tg, ready, until, end } = await start(); await ready(); tg.failNext('getUpdates', 409, 'Conflict: terminated by other getUpdates request; make sure that only one bot instance is running'); await until(() => h.state.telegramBot.status.state === 'conflict', 'báo có máy khác'); assert.match(h.state.telegramBot.status.message, /Chỉ bật ở một máy/); const count = tg.calls.length; await rest(150); assert.ok(tg.calls.length - count < 3, 'nghỉ rồi mới thử lại'); await end();
   const bad = await start({ settings: { telegramBotToken: '1:sai' }, tg: createTelegram({ token: '2:dung' }) }); await rest(80); assert.equal(bad.h.state.telegramBot?.ready ?? false, false); await bad.end();
+});
+test('có gì đó trả lời ngay lập tức mà rỗng (không chờ dài như Telegram): nghỉ một nhịp, không hỏi dồn hàng trăm câu', async () => {
+  const { tg, ready, ask, end } = await start({ tg: createTelegram({ token: '777:NHANH', pollMs: 1 }) }); await ready(); const before = tg.calls.length; await rest(400); assert.ok(tg.calls.length - before <= 2, `${tg.calls.length - before} câu trong 0,4 giây`); assert.ok(await ask('/giup', /Nhắn vài chữ/)); await end();
 });
 test('trình duyệt không cho đọc tin (bản Safari bị chặn CORS): nói rõ và chỉ sang máy tính, không quay vòng', async () => {
   const tg = createTelegram({ token: '888:T' }); tg.setMode('blind'); const { h, until, end } = await start({ tg }); await until(() => h.state.telegramBot?.status.state === 'unreadable', 'báo không đọc được'); await end();
