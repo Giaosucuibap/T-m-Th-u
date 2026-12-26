@@ -48,7 +48,16 @@ máy tính.
 ### Kiểm thử
 
 - Đơn vị và tích hợp: 1.427 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
-- Kết quả chạy trên trình duyệt ghi khi phát hành.
+- Safari đầu-cuối: 279/279 bước (47 kịch bản) ở cả hai lượt CI, có nâng cấp từ đúng tệp 4.28.0 đã phát hành và mười bốn bản trước đó. Kịch bản Telegram thử cả hai trường hợp: đọc được và không đọc được câu trả lời
+  của Telegram.
+- Chromium: trang tìm rồi gửi Telegram 21/21 bước, trang tìm gói 19/19; 5.250 khối chữ không khối nào dưới 4,5:1.
+- Phần nền của Chrome vẫn nhận và trả lời câu hỏi từ bot sau 105 giây không mở trang nào của phần mềm.
+
+**Kênh ổn định của bản Safari:** 4.29.0 · bản dựng `c242a51b155d`.
+- Tệp phát hành: 5.280.172 byte, SHA-256 `c19df67c…cbf89`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên sáng 26/12/2026 (giờ Việt Nam), sau khi CI đạt trên `10d4458`: Linux, Windows, Chromium, Safari, app di động mỗi loại hai lượt; máy mô phỏng iPad một lượt (lượt kia GitHub không có máy Mac nhận việc).
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.28.0 có sẵn dữ liệu, chép đè 4.29.0 rồi bấm nạp lại ở `chrome://extensions`: 11/11 bước đạt, kho gói, bộ săn, tiêu chí, cấu hình, gói đang theo dõi giữ nguyên, không tự
+  nhắn gì sau khi nâng cấp.
 
 ## [4.28.0] — 2026-12-25
 
