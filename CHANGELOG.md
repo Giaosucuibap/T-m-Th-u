@@ -44,9 +44,15 @@ hai trường hợp. Chưa chạy trên e-GP thật, Telegram thật, iPad thậ
 ### Kiểm thử
 
 - Đơn vị và tích hợp: 1.469 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
-- Safari đầu-cuối: 297/297 bước (49 kịch bản), có nâng cấp từ đúng tệp 4.29.0 đã phát hành và mười lăm bản trước đó.
+- Safari đầu-cuối: 297/297 bước (49 kịch bản) ở cả hai lượt CI, có nâng cấp từ đúng tệp 4.29.0 đã phát hành và mười lăm bản trước đó.
 - Chromium: kịch bản năng lực nhà thầu 12/12 bước, bấm thật từ thẻ bộ săn tới tệp Excel và tin Telegram; các kịch bản cũ chạy lại đủ.
 - Sổ đầy (60 nhà thầu, 9.000 gói, 175 nhà thầu trên bảng): chấm lại mất khoảng 0,1 giây trên máy thử.
+
+**Kênh ổn định của bản Safari:** 4.30.0 · bản dựng `fe80a792fe5a`.
+- Tệp phát hành: 5.453.111 byte, SHA-256 `05ab2d87…2299a`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên tối 26/12/2026 (giờ Việt Nam), sau khi CI đạt trên `2f16221`: Linux, Windows, Chromium, Safari, app di động mỗi loại hai lượt; máy mô phỏng iPad một lượt (lượt kia GitHub không có máy Mac nhận việc).
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.29.0 có sẵn dữ liệu, chép đè 4.30.0 rồi bấm nạp lại ở `chrome://extensions`: 12/12 bước đạt, kho gói, bộ săn, tiêu chí, cấu hình, gói đang theo dõi giữ nguyên, không tự
+  nhắn gì sau khi nâng cấp.
 
 ## [4.29.0] — 2026-12-26
 

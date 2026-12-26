@@ -37,7 +37,7 @@ Nên chọn **5 năm gần đây** ở ô Thời gian. Tìm 1 năm thì nhà th�
 
 ## C. Đọc bảng theo thứ tự này
 
-**1. Ghi cỡ gói mình nhắm.** Ô **Chấm cho gói** chọn một gói chưa mở thầu vừa tìm thấy, hoặc gõ thẳng số tỷ vào ô **Giá gói**. Phần mềm tính ra mức hợp đồng tương tự phải có: gói 15 tỷ, tỷ lệ 50% thì cần một hợp đồng cùng hạng mục từ 7,5 tỷ. Tỷ lệ 50% là mức [Báo Đấu thầu](https://baodauthau.vn/trao-doi-nghiep-vu-ngay-3092026-tieu-chi-hop-dong-tuong-tu-post208649.html) dẫn là thông thường theo Thông tư 79/2025, có nơi 40%. Số đúng nằm trong E-HSMT của gói, đổi được từ 40% đến 80%.
+**1. Ghi cỡ gói mình nhắm.** Ô **Chấm cho gói** chọn một gói chưa mở thầu vừa tìm thấy, hoặc gõ thẳng số tỷ vào ô **Giá gói**. Phần mềm tính ra mức hợp đồng tương tự phải có: gói 15 tỷ, tỷ lệ 50% thì cần một hợp đồng cùng hạng mục từ 7,5 tỷ. Tỷ lệ 50% là mức [Báo Đấu thầu](https://baodauthau.vn/trao-doi-nghiep-vu-ngay-3092026-tieu-chi-hop-dong-tuong-tu-post208649.html) dẫn là thông thường theo Thông tư 79/2025; việc đặc thù hoặc địa bàn thiếu nhà thầu thì 40% đến 50%. Số đúng nằm trong E-HSMT của gói, trên bảng đổi được từ 40% đến 80%.
 
 **2. Bấm "Đọc đủ hồ sơ".** Lúc mới mở, điểm chỉ dựa trên các gói vừa tìm thấy nên thẻ ghi **Tạm tính**: người hiện hai gói có khi đã làm hai mươi. Bấm nút này thì phần mềm hỏi e-GP theo mã số thuế từng nhà thầu, lấy mọi gói xây lắp họ trúng trong 5 năm, kể cả gói liên danh và gói ngoài lượt tìm. Mỗi lần đọc tối đa 20 nhà thầu. Hồ sơ đọc rồi nằm trên máy, lần sau khỏi đọc lại; quá 30 ngày thì phần mềm mời đọc lại.
 
