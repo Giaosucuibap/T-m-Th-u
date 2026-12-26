@@ -48,6 +48,8 @@ console.log(`  theo dõi: ${sap.bidName} (đóng ${sap.closeDate})`);
 // 2. Cấu hình Telegram giả + bật bản tin trên giao diện thật.
 await page.reload(); await page.waitForTimeout(1200);
 await page.fill('#telegramBotToken', '123456:TEST-ONLY');
+// Người điền tay (không dùng ba bước nối của 4.29.0) mở mục "Điền tay, gửi thử, kiểm tra" rồi ghi Chat ID.
+await page.click('#telegramHelp > summary');
 await page.fill('#telegramChatId', '99999');
 await page.check('#telegramEnabled');
 await page.check('#telegramMorningBulletin');
