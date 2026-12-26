@@ -66,12 +66,12 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
     return { ok: true, on: true };
   }
   async function run() {
-    let fails = 0;
+    let fails = 0; const opened = now();
     for (;;) {
       const s = await readSettings();
       if (halted || !usable(s)) { if (!halted) await note('off'); return; }
       const token = String(s.telegramBotToken).trim(); let bot = await read();
-      if (!bot.ready || bot.token !== mark(token)) { if (!(await begin(token))) { fails++; if (await pause(fails)) continue; return; } bot = await read(); }
+      if (!bot.ready || bot.token !== mark(token)) { if (!(await begin(token, opened))) { fails++; if (await pause(fails)) continue; return; } bot = await read(); }
       void pump();
       control = new AbortController(); const asked = now();
       const out = await telegram.ask(token, 'getUpdates', { offset: bot.offset, limit: 30, timeout: POLL_SECONDS, allowed_updates: ['message', 'callback_query', 'my_chat_member', 'channel_post'] }, { timeoutMs: (POLL_SECONDS + 4) * 1000, signal: control.signal });
@@ -93,13 +93,16 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
   const mark = (token) => token.slice(0, 12);
   /** Nghỉ rồi thử lại. Nghỉ lâu hơn 20 giây thì thoát vòng: báo thức mỗi phút sẽ gọi lại, khỏi giữ phần nền thức vô ích. Trả false khi đã thoát. */
   async function pause(fails, wait = 0) { const ms = Math.max(wait * 1000, Math.min(60_000, 2_000 * 2 ** Math.min(fails, 5))); if (ms > 20_000) return false; await new Promise((resolve) => { const nap = setTimeout(resolve, ms); wakeUp = () => { clearTimeout(nap); resolve(); }; }); wakeUp = null; return !halted; }
-  /** Lần đầu bật trên máy này (hoặc vừa đổi bot): bỏ qua các tin cũ, những câu nhắn lúc cài đặt không phải câu hỏi. Đặt luôn thực đơn lệnh. */
-  async function begin(token) {
+  /**
+   * Lần đầu bật trên máy này (hoặc vừa đổi bot): bỏ qua các tin cũ, những câu nhắn lúc cài đặt không phải câu hỏi. Đặt luôn thực đơn lệnh.
+   * Tin nhắn SAU lúc bật thì phải giữ, dù máy còn đang nối: mạng chậm mất vài giây, người dùng bật xong là nhắn thử ngay (giờ của tin tính theo giây chẵn nên nới hai giây).
+   */
+  async function begin(token, opened) {
     const me = await telegram.ask(token, 'getMe', {}, { timeoutMs: 15_000 });
     if (!me.ok || me.blind) { await note(me.blind ? 'unreadable' : me.reason || 'error', me.message); return false; }
-    const last = await telegram.ask(token, 'getUpdates', { offset: -1, limit: 1, timeout: 0 });
+    const last = await telegram.ask(token, 'getUpdates', { offset: -30, limit: 30, timeout: 0 });
     if (!last.ok) { await note(last.status === 409 ? 'conflict' : last.reason || 'error', last.message); return false; }
-    const id = Number(last.result?.[0]?.update_id);
+    const held = Array.isArray(last.result) ? last.result : [], fresh = held.find((update) => Number(update.message?.date) * 1000 >= opened - 2_000), id = fresh ? Number(fresh.update_id) - 1 : Number(held.at(-1)?.update_id);
     await telegram.ask(token, 'setMyCommands', { commands: BOT_COMMANDS });
     await change((bot) => ({ ...bot, ready: true, token: mark(token), username: me.result?.username || '', offset: Number.isFinite(id) ? id + 1 : bot.token === mark(token) ? bot.offset : 0, status: { state: 'listening', at: new Date(now()).toISOString(), message: '' } }));
     return true;

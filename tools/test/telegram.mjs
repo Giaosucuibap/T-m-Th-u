@@ -118,6 +118,12 @@ await step('Ba bước: dán token → nhận ra bot → bấm START từ nút c
   await open('options.html'); assert.match(await text('#tg-state'), /^Đang bật/); assert.equal(await page.isChecked('#telegramEnabled'), true); assert.equal(await page.isChecked('#telegramListen'), false, 'nhận câu hỏi mặc định tắt'); await shot('1-noi-xong');
 });
 
+await step('Thêm bot vào nhóm của phòng: bấm Dò Chat ID, chọn tên nhóm là số tự điền vào ô nhóm, bấm Lưu ngay tại đó', async () => {
+  const GROUP = -1001234567890; await mock('telegram/say', { text: 'chào cả phòng', chat: GROUP }); await open('options.html'); await page.click('#telegramHelp > summary'); await page.click('#telegramDetect'); await page.locator('#tgMsg .pick', { hasText: 'Nhóm' }).click();
+  assert.deepEqual([await page.inputValue('#telegramGroupChatId'), await page.inputValue('#telegramChatId')], [String(GROUP), String(ME)]); await page.locator('#tgMsg button[type=submit]').click(); await until(() => /^Đã lưu$/.test(document.querySelector('#tgMsg button[type=submit]')?.textContent || ''), 'nút lưu trả lời tại chỗ', 5000);
+  assert.equal((await send('GET_PRIVATE_SETTINGS')).settings.telegramGroupChatId, String(GROUP)); await send('UPDATE_SETTINGS', { telegramGroupChatId: '' });
+});
+
 console.log('■ Gửi kết quả tìm');
 await step('Tìm “hồ chứa” ở Lâm Đồng rồi bấm Gửi Telegram: đủ 13 gói đang hiện, có tình trạng, hạn nộp, giá, chủ đầu tư, tên gói bấm mở được e-GP', async () => {
   await open('discover.html'); assert.equal(await search('hồ chứa'), '13 gói thầu: 6 chưa mở, 7 đã mở');
@@ -164,6 +170,9 @@ await step('Theo dõi gói Sông Lúa, bật tự kiểm tra mỗi ngày: có đ
   await mock('goiy/co-ket-qua'); const from = await count(), hunt = await runHunt('Các gói đang theo dõi'); assert.equal(hunt.kind, 'follow'); const one = await arrives(from, /Sông Lúa/, 'gói theo dõi có kết quả'); assert.match(one.text, /Công ty Cổ phần Thủy lợi Miền Cao/); assert.match(one.text, /59,8 tỷ/);
 });
 
+await step('Lọc tới mức không còn gói nào rồi bấm gửi: nói là danh sách trống, không bày nút kiểm tra đường truyền', async () => {
+  await open('discover.html'); await finished(); await page.fill('#quick', 'không có gói nào tên như vầy'); await page.waitForTimeout(500); await page.click('#tele'); assert.match(await told(), /^Không có gói nào trong danh sách đang hiện\./); assert.equal(await page.locator('#told a, #told button').count(), 0); await page.fill('#quick', ''); await page.waitForTimeout(400);
+});
 await step('Mạng chặn kiểu im lặng: năm giây chưa xong là chỉ luôn cách chép dán, chép được đúng danh sách; khoảng 12 giây thì kết luận là mạng chặn', async () => {
   await open('discover.html'); await finished(); await mock('telegram/mode', { mode: 'silent' }); const t = Date.now(); await page.click('#tele'); await until(() => /Vẫn đang gửi.*Cần ngay thì bấm Chép danh sách/.test(document.getElementById('told').textContent), 'lời chỉ đường khác', 8000); const hint = Date.now() - t; await shot('5a-dang-gui-cham');
   await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { window.__chep = text; }; }); await page.click('#told [data-other]'); await until(() => /Đã chép, dán vào Telegram hoặc Zalo/.test(document.getElementById('told').textContent), 'đã chép', 4000);

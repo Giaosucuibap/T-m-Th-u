@@ -199,8 +199,9 @@ async function finishConnect(token, chat) {
   const saved = await msg('UPDATE_SETTINGS', { ...cfg, telegramEnabled: true });
   if (!saved?.ok) { tgSay(esc(saved?.message || 'Chưa lưu được.'), 'error'); return false; }
   $('telegramChatId').value = cfg.telegramChatId; $('telegramEnabled').checked = true; delete $('tg-steps').dataset.open;
+  await loadTelegramState();                                                                                   // ba bước thu lại trước, rồi mới báo: báo trước thì câu báo trôi khỏi màn hình
   tgSay(`<p>${sent.blind ? esc(sent.message) : `Xong. Đã gửi một tin vào ${chat.name ? `chat “${esc(chat.name)}”` : 'Telegram'}, mở ra xem.`} Từ giờ có gói mới là nhắn, và mỗi lần tìm xong có nút Gửi Telegram.</p><p><a class="btn light sm" href="discover.html">Về trang tìm theo từ gợi ý</a></p>`, 'ok');
-  await loadTelegramState(); tgShow(); loadLog(); void loadBackupStatus(); return true;                       // ba bước vừa thu lại, câu báo có thể đã trôi lên khỏi màn hình
+  loadLog(); void loadBackupStatus(); return true;
 }
 /**
  * Mở bot bằng nút của trang này thì tin START mang theo mã: đúng mã là nối luôn. Tự tìm bot rồi bấm START thì không có mã, nên đưa tên ra cho người dùng bấm: bot mới lập vẫn có
@@ -245,19 +246,21 @@ $('tg-connect').onclick = async () => {
 window.addEventListener('pagehide', stopWaiting);
 $('tg-again').onclick = () => { $('tg-steps').dataset.open = '1'; $('tg-steps').hidden = false; $('tg-again').hidden = true; $('telegramBotToken').focus(); };
 
-/** Dò Chat ID cho người muốn điền tay: đọc các cuộc trò chuyện gần đây của bot. */
+/** Nhóm (số âm) thì điền vào ô nhóm khi đã có chat riêng, khỏi chép tay dãy số; còn lại điền vào ô chat riêng rồi gửi thử. */
+function fillChat({ id, name }) {
+  const own = $('telegramChatId').value.trim(), group = String(id).startsWith('-') && own && own !== String(id); $(group ? 'telegramGroupChatId' : 'telegramChatId').value = id;
+  return tgSay(group ? `<p>Đã điền Chat ID của nhóm <b>${esc(name)}</b>.</p><p><button class="btn sm" type="submit">Lưu cấu hình</button></p>` : `Đã điền Chat ID <b>${esc(id)}</b> (${esc(name)}). Bấm <b>Gửi thử</b>, nhận được tin thì bấm <b>Lưu cấu hình</b>.`, 'ok');
+}
+/** Dò Chat ID cho người muốn điền tay, hoặc vừa thêm bot vào nhóm: đọc các cuộc trò chuyện gần đây của bot. */
 $('telegramDetect').onclick = async () => {
   tgNear('telegramDetect'); const token = $('telegramBotToken').value.trim();
   if (!token) return tgSay('Dán <b>Bot Token</b> trước đã.', 'error');
   tgSay('Đang hỏi Telegram…');
   const r = await msg('TELEGRAM_DETECT_CHAT', { token });
   if (!r?.ok) return tgProblem(r);
-  if (r.chats.length === 1) {
-    $('telegramChatId').value = r.chats[0].id;
-    return tgSay(`Đã điền Chat ID <b>${esc(r.chats[0].id)}</b> (${esc(r.chats[0].name)}). Bấm <b>Gửi thử</b>, nhận được tin thì bấm <b>Lưu cấu hình</b>.`, 'ok');
-  }
+  if (r.chats.length === 1) return fillChat(r.chats[0]);
   tgSay(`<p>Bot ${esc(r.botName)} thấy ${r.chats.length} cuộc trò chuyện, chọn nơi muốn nhận tin:</p><p>${r.chats.map((c) => `<button type="button" class="btn light sm pick" data-id="${esc(c.id)}">${esc(c.name)} · ${esc(c.id)}</button>`).join(' ')}</p>`);
-  $('tgMsg').querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => { $('telegramChatId').value = b.dataset.id; tgSay(`Đã chọn Chat ID <b>${esc(b.dataset.id)}</b>. Bấm <b>Gửi thử</b> rồi <b>Lưu cấu hình</b>.`, 'ok'); }));
+  $('tgMsg').querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => fillChat(r.chats.find((c) => String(c.id) === b.dataset.id))));
   return undefined;
 };
 

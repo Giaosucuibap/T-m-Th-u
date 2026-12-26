@@ -31,7 +31,7 @@ test('Cấu hình: ba bước nối, mã bí mật không hiện ra; nhận câu
   assert.match(html, /href="tg:\/\/resolve\?domain=BotFather"/); assert.match(js, /tg:\/\/resolve\?domain=\$\{encodeURIComponent\(who\.username\)\}/); assert.match(html, /Nhà mạng trong nước chặn Telegram/);
   // Thử đường truyền là việc đầu tiên: nút nằm trước ba bước, không giấu trong mục gập; câu trả lời hiện ngay dưới chỗ vừa bấm, khuất thì cuộn tới.
   assert.ok(html.indexOf('id="tg-check"') < html.indexOf('id="tg-steps"') && html.indexOf('id="tg-why"') < html.indexOf('id="tg-check"')); assert.doesNotMatch(html.match(/<details id="telegramHelp"[\s\S]*?<\/details>/)[0], /tg-check/);
-  for (const near of ['tg-tools', 'tg-steps', 'telegramTest', 'telegramDetect', 'tg-outbox']) assert.ok(js.includes(`tgNear('${near}')`), near); assert.match(js, /await loadTelegramState\(\); tgShow\(\);/, 'nối xong thì ba bước thu lại, câu "Xong" không được trôi khỏi màn hình');
+  for (const near of ['tg-tools', 'tg-steps', 'telegramTest', 'telegramDetect', 'tg-outbox']) assert.ok(js.includes(`tgNear('${near}')`), near); const finish = js.match(/async function finishConnect\([\s\S]*?\n\}/)[0]; assert.ok(finish.indexOf('await loadTelegramState()') > 0 && finish.indexOf('await loadTelegramState()') < finish.indexOf('Xong. Đã gửi'), 'ba bước thu lại rồi mới báo "Xong", không thì câu báo trôi khỏi màn hình');
   assert.match(file('safari/src/50-ui.js'), /\^\(\?:blob\|data\|mailto\|tel\|tg\):/, 'bản Safari để hệ điều hành mở ứng dụng'); assert.match(file('ios-app/CuiBap/ShellViewController.swift'), /tg/);
 });
 
@@ -54,6 +54,12 @@ test('trang khác dẫn tới mục Telegram: giữ đúng mục trong lúc tran
   assert.match(read('options.html'), /<main[\s>]/);
 });
 
+test('dò Chat ID: tên nhóm thì điền vào ô nhóm, tên người thì điền vào ô chat riêng', () => {
+  const js = read('options.js'), body = js.match(/function fillChat\([\s\S]*?\n\}/)[0]; assert.equal((js.match(/fillChat\(/g) || []).length, 3);
+  const run = (own, chat) => { const box = { telegramChatId: { value: own }, telegramGroupChatId: { value: '' } }, said = []; Function('$', 'tgSay', 'esc', `${body}; fillChat(${JSON.stringify(chat)});`)((id) => box[id], (html) => said.push(html), String); return [box.telegramChatId.value, box.telegramGroupChatId.value, /type="submit"/.test(said[0])]; };
+  assert.deepEqual(run('555666777', { id: '-1001', name: 'Phòng đấu thầu' }), ['555666777', '-1001', true]); assert.deepEqual(run('', { id: '-1001', name: 'Phòng đấu thầu' }), ['-1001', '', false], 'chưa có chat riêng thì nhóm là nơi nhận chính'); assert.deepEqual(run('1', { id: '555666777', name: 'Tôi' }), ['555666777', '', false]);
+});
+
 test('dán cả tin của BotFather vào ô token: chỉ lấy đúng mã', () => {
   const js = read('options.js'), at = js.match(/text\.match\((\/.+?\/)\)\?\.\[1\]/)[1], find = (text) => text.match(new RegExp(at.slice(1, -1)))?.[1] || '', token = '7123456789:AAHb2c_d-E5f6G7h8I9j0K1l2M3n4O5p6Q7';
   for (const text of [token, `Done! Use this token to access the HTTP API:\n${token}\nKeep your token secure and store it safely`, `  ${token}  `, `"${token}"`]) assert.equal(find(text), token, text);
@@ -61,7 +67,7 @@ test('dán cả tin của BotFather vào ô token: chỉ lấy đúng mã', () =
 });
 
 test('chưa nối hoặc mạng chặn: có ngay đường khác là bảng chia sẻ của iPad, hoặc chép dán trên máy tính; chữ phải soạn sẵn trước cú chạm', () => {
-  const js = read('discover.js'); assert.match(js, /data-other>\$\{TOUCH \? 'Chia sẻ danh sách' : 'Chép danh sách'\}/); assert.match(js, /\[reply\?\.needsSetup \? 'connect' : 'check', \.\.\.\(SHARE \? \['other'\] : \[\]\)\]/);
+  const js = read('discover.js'); assert.match(js, /data-other>\$\{TOUCH \? 'Chia sẻ danh sách' : 'Chép danh sách'\}/); assert.match(js, /\[reply\?\.needsSetup \? 'connect' : reply\?\.reason !== undefined \? 'check' : '', SHARE \? 'other' : ''\]\.filter\(Boolean\)/);
   const click = js.match(/\$\('told'\)\.addEventListener\('click'[\s\S]*?\n\}\);/)[0]; assert.ok(click.indexOf('await') === click.indexOf('await sendText(SHARE)'), 'chờ việc khác trước khi mở bảng chia sẻ là Safari không cho mở nữa'); assert.match(js, /\}, 5000\);\n\s+const reply = await send\('DISCOVER_TO_TELEGRAM'/);
 });
 

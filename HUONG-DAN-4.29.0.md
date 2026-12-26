@@ -33,6 +33,7 @@ Phần mềm tự nhận ra anh, gửi một tin chào và bật luôn. Không p
 
 - **Thử đường truyền trước:** nút **Kiểm tra đường tới Telegram** ở ngay đầu mục, chưa có bot vẫn thử được. Báo "Mạng của máy này không tới được Telegram" nghĩa là mạng đang dùng chặn, không phải anh nhập sai. Đổi sang mạng khác rồi bấm lại.
 - iPad và máy tính là hai nơi riêng: nối ở máy nào thì máy đó gửi được. Dùng chung một bot cho cả hai cũng được. Nối máy thứ hai mà nó cứ báo đang chờ thì xem tin bot vừa nhắn, trong đó có cách làm tiếp.
+- **Muốn cả phòng cùng nhận:** thêm bot vào nhóm Telegram của phòng, mở **Điền tay, gửi thử**, bấm **Dò Chat ID**, chạm tên nhóm rồi bấm **Lưu cấu hình**. Nhóm nhận gói mới, tin gói đang theo dõi, bản tin sáng, nhắc hạn nộp.
 - Bot Token như chìa khoá của bot. Đừng gửi cho ai, kể cả cho em. Lộ thì vào BotFather gõ `/revoke` để lấy cái mới.
 
 ---
@@ -115,4 +116,4 @@ Em chưa có cách thử với Telegram thật, e-GP thật. Anh làm giúp, ch�
 3. Tìm `hồ chứa` ở Lâm Đồng, chạm **Gửi Telegram**. So vài gói với e-GP: hạn nộp, giá, mã.
 4. Ở máy tính, bật **Nhận câu hỏi từ Telegram**, nhắn `hồ chứa Lâm Đồng` từ điện thoại.
 
-Phép thử 1 báo mạng chặn ở mọi nơi anh hay dùng thì Telegram không hợp. Khi đó em làm thêm đường gửi qua **Zalo Bot**.
+Phép thử 1 báo mạng chặn ở mọi nơi anh hay dùng thì chỉ còn gửi tay bằng **Chia sẻ danh sách**, phần tự nhắn không chạy được. Khi đó em làm thêm đường gửi qua **Zalo Bot**.

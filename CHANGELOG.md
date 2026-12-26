@@ -16,7 +16,7 @@ Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi B�
 - **Nhắn cho bot để tìm** (`lib/bot-ask.js`, `lib/runtime-bot.js`), mặc định tắt. Nhắn "hồ chứa Lâm Đồng", dán mã hoặc cả tin nhắn thì bot tìm rồi trả lời, có nút theo dõi từng gói, xem tiếp, tự báo mỗi ngày, tệp
   Excel. Có lệnh /mo, /ketqua, /theodoi, /homnay, /bosan, /dung. Chỉ chat và nhóm đã khai được trả lời.
 - **Nối Telegram theo ba bước** ở Cấu hình: dán token, bấm Nối, bấm START. Phần mềm tự nhận chat, gửi tin thử rồi bật luôn; không phải chép Chat ID, không phải bấm Lưu.
-  Chép cả tin của BotFather cũng được, phần mềm tự lấy đúng mã. Sang ứng dụng Telegram lâu rồi mới quay lại vẫn nhận ra.
+  Muốn cả phòng cùng nhận thì thêm bot vào nhóm, bấm Dò Chat ID rồi chạm tên nhóm. Chép cả tin của BotFather cũng được, phần mềm tự lấy đúng mã. Sang ứng dụng Telegram lâu rồi mới quay lại vẫn nhận ra.
 - **Tin không mất khi mất đường** (`lib/runtime-telegram.js`). Tin được ghi sổ trước khi gửi; hỏng vì đường truyền thì giữ tối đa hai ngày và tự gửi lại. Nút **Kiểm tra đường tới Telegram** phân biệt máy mất mạng, mạng
   chặn Telegram, tường lửa trả trang khác, và trình duyệt không cho đọc câu trả lời; chưa có bot vẫn thử được.
 - **Chia sẻ danh sách** (máy tính: **Chép danh sách**) hiện ra khi chưa nối bot hoặc gửi quá năm giây chưa xong. Cùng nội dung, vừa một tin nhắn; người dùng chọn Telegram hay Zalo trong bảng chia sẻ của iPad. Đường này
@@ -45,7 +45,7 @@ Safari có được đọc câu trả lời của Telegram hay không thì tài 
 
 ### Kiểm thử
 
-- Đơn vị và tích hợp: 1.422 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
+- Đơn vị và tích hợp: 1.424 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
 - Kết quả chạy trên trình duyệt ghi khi phát hành.
 
 ## [4.28.0] — 2026-12-25
