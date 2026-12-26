@@ -20,6 +20,12 @@ import { agentDownloadUrl, looksLikeFileId, safeDownloadName, AGENT_MISSING_MESS
 export const DOWNLOAD_FOLDER = 'GiaoSuCuiBap/HoSo';
 /** Agent trả trang báo lỗi: Chrome vẫn ghi thành tệp, nhưng kiểu nội dung là chữ. */
 const ERROR_MIME = /^(?:text\/|application\/(?:json|xml|problem\+json))/i, TINY = 200, NAME_MAX = 140;
+/**
+ * Chrome đang bật "Hỏi vị trí lưu từng tệp trước khi tải xuống": mỗi lượt tải của tiện ích cũng bật một hộp Lưu, dù đã xin `saveAs: false`. Đo trên Chromium 158 (27/12/2026):
+ * lượt tải có mã ngay, nhận đủ byte, nhưng đứng ở `in_progress` với `filename` rỗng cho tới khi người dùng bấm Lưu; bấm Huỷ thì thành `USER_CANCELED`. Lượt tải không bị hỏi
+ * thì `filename` có ngay từ nhịp đầu, kể cả khi Agent trả thân tệp chậm. Phần mềm không tắt hộp đó được, chỉ nhận ra và nói cách tắt.
+ */
+export const ASK_ADVICE = 'Chrome đang hỏi chỗ lưu cho từng tệp. Muốn tệp tự vào thư mục HoSo mà không bị hỏi: mở chrome://settings/downloads rồi tắt mục “Hỏi vị trí lưu từng tệp trước khi tải xuống” (Ask where to save each file before downloading).';
 
 /** Chrome ngắt lượt tải: nói đúng chỗ hỏng thay vì đổ hết cho Agent. Mã của Chrome đi kèm để chẩn đoán. */
 export function whyInterrupted(error) {
@@ -50,17 +56,28 @@ export const plainName = (name) => chromeName(chromeName(name).normalize('NFD').
  * @param {{downloads:object, wait?:(ms:number)=>Promise<void>, now?:()=>number, limits?:{settle?:number, poll?:number}}} deps downloads: `chrome.downloads`
  */
 export function createChromeAgent({ downloads, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), now = Date.now, limits = {} }) {
-  const max = { settle: 120_000, poll: 400, ...limits }, quiet = (work) => Promise.resolve().then(work).catch(() => {});
-  /** Chờ một lượt tải ngã ngũ. Quá hạn mà Chrome vẫn đang tải thì trả `pending`: Chrome tải tiếp, không coi là hỏng. */
+  const max = { settle: 120_000, poll: 400, ask: 2_000, ...limits }, quiet = (work) => Promise.resolve().then(work).catch(() => {});
+  /**
+   * Chờ một lượt tải ngã ngũ. Quá hạn mà Chrome vẫn đang tải thì trả `pending`: Chrome tải tiếp, không coi là hỏng.
+   * `prompted`: Chrome đã bật hộp hỏi chỗ lưu cho lượt này (đang tải mà quá `ask` mili giây vẫn chưa có tên tệp đích).
+   */
   async function settle(id) {
+    let blank = null, prompted = false; const mark = () => (prompted ? { prompted: true } : {});
     for (const end = now() + max.settle; ;) {
       const [item] = await downloads.search({ id }); if (!item) return { ok: false, code: 'LOST', message: 'Chrome không tìm thấy lượt tải.' };
-      if (item.state === 'complete') return { ok: true, bytes: Number(item.fileSize) || 0, filename: item.filename || '', mime: item.mime || '' };
+      if (item.state === 'complete') return { ok: true, bytes: Number(item.fileSize) || 0, filename: item.filename || '', mime: item.mime || '', ...mark() };
       // Lượt hỏng để lại một dòng "Không tải được" trong danh sách tải xuống của Chrome: xoá dòng đó, lỗi đã báo ở phần mềm rồi.
-      if (item.state === 'interrupted') { await quiet(() => downloads.erase({ id })); return { ok: false, ...whyInterrupted(item.error) }; }
+      if (item.state === 'interrupted') {
+        await quiet(() => downloads.erase({ id })); const why = whyInterrupted(item.error);
+        return { ok: false, ...why, ...(prompted && why.code === 'CANCELLED' ? { message: 'Đã bấm Huỷ ở hộp hỏi chỗ lưu của Chrome, tệp chưa được lưu.' } : {}), ...mark() };
+      }
       // Chrome coi tệp là loại cần hỏi lại (nén, lạ): chờ người dùng bấm "Giữ" ở ô tải xuống.
-      if (item.danger && !['safe', 'accepted'].includes(item.danger)) return { ok: true, pending: true, held: true, filename: item.filename || '', message: 'Chrome đang hỏi có giữ tệp này không: bấm Giữ ở ô tải xuống của Chrome.' };
-      if (now() >= end) return { ok: true, pending: true, filename: item.filename || '', message: 'Tệp lớn, Chrome còn đang tải.' };
+      if (item.danger && !['safe', 'accepted'].includes(item.danger)) return { ok: true, pending: true, held: true, filename: item.filename || '', message: 'Chrome đang hỏi có giữ tệp này không: bấm Giữ ở ô tải xuống của Chrome.', ...mark() };
+      if (item.filename) blank = null; else { blank ??= now(); if (now() - blank >= max.ask) prompted = true; }
+      if (now() >= end) {
+        return prompted && !item.filename ? { ok: false, code: 'ASKING', prompted: true, message: 'Chrome đang hỏi chỗ lưu cho tệp này mà chưa được trả lời. Tìm hộp lưu tệp của Chrome (có thể nằm sau cửa sổ khác) rồi bấm Lưu.' }
+          : { ok: true, pending: true, filename: item.filename || '', message: 'Tệp lớn, Chrome còn đang tải.', ...mark() };
+      }
       await wait(max.poll);
     }
   }
@@ -94,10 +111,13 @@ export function createChromeAgent({ downloads, wait = (ms) => new Promise((resol
       results.push({ ...file, ...(await one(file, file.notifyNo || payload.notifyNo || '')) });
       // Agent không chạy thì tệp nào cũng hỏng như nhau: thôi, khỏi để Chrome báo lỗi chục lần.
       if (results.at(-1).code === 'AGENT_UNREACHABLE') { for (const rest of files.slice(results.length)) results.push({ ...rest, ok: false, code: 'SKIPPED', message: 'Chưa thử vì không liên lạc được phần mềm hỗ trợ e-GP.' }); break; }
+      // Chrome hỏi chỗ lưu mà người dùng bấm Huỷ hoặc không trả lời: đừng bật thêm hộp cho các tệp sau.
+      if (results.at(-1).prompted && !results.at(-1).ok) { for (const rest of files.slice(results.length)) results.push({ ...rest, ok: false, code: 'SKIPPED', message: 'Chưa thử vì Chrome đang hỏi chỗ lưu của tệp trước.' }); break; }
     }
     const done = results.filter((item) => item.ok), failed = results.filter((item) => !item.ok).map((item) => ({ file: item.fileName || item.fileId || '', code: item.code || '', message: item.message })), where = folderOf(done.find((item) => item.filename)?.filename);
-    return { ok: results.length > 0 && !failed.length, transport: 'chrome', results, downloaded: done.length, failed, folder: where,
-      message: results.length ? `Đã tải ${done.length}/${results.length} tệp${where ? ` vào ${where}` : ''}.${failed.length ? ` ${failed[0].message}` : ''}` : 'Không có tệp đính kèm để tải.' };
+    const prompted = results.some((item) => item.prompted);
+    return { ok: results.length > 0 && !failed.length, transport: 'chrome', results, downloaded: done.length, failed, folder: where, ...(prompted ? { prompted: true } : {}),
+      message: results.length ? `Đã tải ${done.length}/${results.length} tệp${where ? ` vào ${where}` : ''}.${failed.length ? ` ${failed[0].message}` : ''}${prompted ? ` ${ASK_ADVICE}` : ''}` : 'Không có tệp đính kèm để tải.' };
   }
   /** Ghi một tệp do phần mềm tự dựng (bảng kê các báo cáo đã tải, dạng `data:`) vào cùng thư mục. Xong thì xoá dòng của nó khỏi danh sách tải xuống của Chrome; tệp vẫn còn trên đĩa. */
   async function saveData(name, dataUrl) {

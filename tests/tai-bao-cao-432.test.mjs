@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { extractAttachments, classifyAttachment, resultFiles, isResultField, carriesResult, mergeAttachments, agentDownloadUrl, RESULT_STEP } from '../GiaoSuCuiBap/lib/attachments.js';
-import { createChromeAgent, chromeName, plainName, whyInterrupted, folderOf, DOWNLOAD_FOLDER } from '../GiaoSuCuiBap/lib/chrome-agent.js';
+import { createChromeAgent, chromeName, plainName, whyInterrupted, folderOf, DOWNLOAD_FOLDER, ASK_ADVICE } from '../GiaoSuCuiBap/lib/chrome-agent.js';
 import { createReportsRuntime, indexBook, INDEX_NAME, REPORT_KEY, REPORTS_KEPT, NO_AGENT_TEXT } from '../GiaoSuCuiBap/lib/runtime-reports.js';
 import { reportsHandlers } from '../GiaoSuCuiBap/lib/handlers/reports.js';
 import { packageCard, actButton } from '../GiaoSuCuiBap/lib/packages-view.js';
@@ -153,6 +153,48 @@ test('Bảng kê ghi cạnh các tệp rồi rút khỏi danh sách tải xuốn
   assert.deepEqual(await kept.agent.show(99), { ok: true, fallback: true }); assert.deepEqual(await kept.agent.show(null), { ok: true, fallback: true }); assert.equal(kept.downloads.calls.folder, 2);
 });
 
+/* ------------------------------------------------------------------ Chrome đang bật "hỏi vị trí lưu từng tệp" --- */
+/** Bộ tải với đồng hồ giả: mỗi lần chờ là đúng bấy nhiêu mili giây. */
+const timed = (plan, limits = {}) => { let clock = 0; const downloads = fakeDownloads(plan); return { downloads, agent: createChromeAgent({ downloads, wait: async (ms) => { clock += ms; }, now: () => clock, limits: { settle: 120_000, poll: 400, ...limits } }) }; };
+/** Đúng những gì đo được trên Chromium 158 khi hộp Lưu của Chrome đang mở: đã nhận đủ byte, vẫn `in_progress`, chưa có tên tệp đích. */
+const blank = { state: 'in_progress', filename: '', bytesReceived: 48_213, totalBytes: 48_213, danger: 'safe' };
+
+test('Chrome hỏi chỗ lưu từng tệp: người dùng bấm Lưu thì tệp vẫn về, kèm lời chỉ cách tắt; lượt tải thường chưa kịp có tên tệp trong một hai nhịp thì không coi là bị hỏi', async () => {
+  // Tám nhịp 400 ms chưa có tên tệp đích (hơn 3 giây), rồi người dùng bấm Lưu, vào một thư mục khác thư mục phần mềm xin.
+  const { agent: chrome } = timed((options) => [...Array(8).fill(blank), done(nameOf(options), { filename: `D:\\Ho so thau\\${nameOf(options)}` })]);
+  const got = await chrome.downloadAttachments({ notifyNo: NO, files: two });
+  assert.equal(got.ok, true); assert.equal(got.downloaded, 2); assert.equal(got.prompted, true); assert.equal(got.folder, 'D:\\Ho so thau', 'thư mục báo ra phải là thư mục người dùng chọn trong hộp Lưu');
+  assert.ok(got.message.endsWith(ASK_ADVICE)); assert.match(ASK_ADVICE, /chrome:\/\/settings\/downloads/); assert.match(ASK_ADVICE, /Hỏi vị trí lưu từng tệp trước khi tải xuống/); assert.match(ASK_ADVICE, /Ask where to save each file before downloading/);
+  assert.deepEqual(got.results.map((item) => [item.ok, item.prompted, item.pending]), [[true, true, false], [true, true, false]]);
+  const quick = await timed((options) => [blank, blank, { state: 'in_progress', filename: `C:\\dl\\GiaoSuCuiBap\\HoSo\\${nameOf(options)}` }, done(nameOf(options))]).agent.downloadAttachments({ notifyNo: NO, files: two });
+  assert.equal(quick.ok, true); assert.equal(quick.prompted, undefined); assert.doesNotMatch(quick.message, /hỏi chỗ lưu/);
+  // Tên tệp đích mất rồi lại có (không phải hộp Lưu): đồng hồ đếm lại từ đầu, không cộng dồn.
+  const flicker = await timed((options) => [blank, blank, blank, { state: 'in_progress', filename: 'C:\\dl\\a.pdf' }, blank, blank, blank, done(nameOf(options))]).agent.downloadAttachments({ notifyNo: NO, files: two.slice(0, 1) });
+  assert.equal(flicker.prompted, undefined);
+});
+test('Bị hỏi chỗ lưu mà bấm Huỷ, hoặc không trả lời: nói đúng chuyện đó, không bật thêm hộp cho các tệp sau, không báo nhầm là tệp lớn', async () => {
+  const cancelled = timed(() => [...Array(8).fill(blank), { state: 'interrupted', error: 'USER_CANCELED', filename: '' }]);
+  const no = await cancelled.agent.downloadAttachments({ notifyNo: NO, files: [...two, { fileId: uuid(11), fileName: 'phu-luc.pdf' }] });
+  assert.equal(no.ok, false); assert.equal(no.prompted, true); assert.deepEqual(no.results.map((item) => item.code), ['CANCELLED', 'SKIPPED', 'SKIPPED']);
+  assert.equal(cancelled.downloads.calls.download.length, 1, 'đã bấm Huỷ mà còn bật hộp cho tệp sau'); assert.match(no.failed[0].message, /^Đã bấm Huỷ ở hộp hỏi chỗ lưu của Chrome, tệp chưa được lưu\.$/); assert.match(no.failed[1].message, /Chrome đang hỏi chỗ lưu của tệp trước/);
+  assert.ok(no.message.endsWith(ASK_ADVICE)); assert.deepEqual(cancelled.downloads.calls.erase, [1]);
+  // Huỷ một lượt tải KHÔNG bị hỏi (bấm dấu X ở ô tải xuống của Chrome): vẫn là câu cũ, và tệp sau vẫn được thử.
+  const plain = timed((options, nth) => (nth === 1 ? [{ state: 'in_progress', filename: 'C:\\dl\\a.pdf' }, { state: 'interrupted', error: 'USER_CANCELED' }] : [done(nameOf(options))]));
+  const other = await plain.agent.downloadAttachments({ notifyNo: NO, files: two });
+  assert.deepEqual(other.results.map((item) => item.code || 'ok'), ['CANCELLED', 'ok']); assert.equal(other.prompted, undefined); assert.match(other.failed[0].message, /^Lượt tải bị huỷ \(USER_CANCELED\)\.$/);
+  // Không ai trả lời hộp Lưu cho tới hết hạn chờ.
+  const silent = timed(() => [blank], { settle: 6_000 }), idle = await silent.agent.downloadAttachments({ notifyNo: NO, files: two });
+  assert.equal(idle.ok, false); assert.equal(idle.prompted, true); assert.deepEqual(idle.results.map((item) => [item.code, item.pending]), [['ASKING', false], ['SKIPPED', undefined]]);
+  assert.match(idle.failed[0].message, /chưa được trả lời/); assert.doesNotMatch(idle.message, /Tệp lớn/); assert.equal(silent.downloads.calls.download.length, 1);
+  assert.deepEqual(silent.downloads.calls.erase, [], 'hộp Lưu còn mở: để nguyên lượt tải, người dùng bấm Lưu sau vẫn được');
+  // Tệp lớn thật (đã có tên tệp đích) hết hạn chờ thì vẫn là "còn đang tải", không phải bị hỏi.
+  const big = await timed(() => [{ state: 'in_progress', filename: 'C:\\dl\\GiaoSuCuiBap\\HoSo\\a.zip' }], { settle: 6_000 }).agent.downloadAttachments({ notifyNo: NO, files: two.slice(0, 1) });
+  assert.deepEqual([big.ok, big.results[0].pending, big.prompted], [true, true, undefined]); assert.match(big.results[0].message, /còn đang tải/);
+  // Bảng kê là một lượt tải như mọi tệp, cũng bị hỏi.
+  const sheet = await timed(() => [...Array(8).fill(blank), done('00.xlsx')]).agent.saveData(INDEX_NAME, 'data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,UEs=');
+  assert.deepEqual([sheet.ok, sheet.prompted], [true, true]);
+});
+
 /* ------------------------------------------------------------------ phần chạy ở nền --- */
 function bench({ entries = {}, arrive = null, results = null, shared = false, limits = { polls: 6, poll: 0, page: 10 } } = {}) {
   const data = {}, attachments = structuredClone(entries), calls = { tabs: [], closed: [], download: [], index: [], show: [] }; let clock = Date.parse('2026-12-27T02:00:00Z'), open = 0, most = 0, asked = 0;
@@ -221,6 +263,17 @@ test('Agent không chạy thì không ghi sổ và báo để dừng cả loạt
   assert.deepEqual([got.ok, got.partial, got.downloaded, got.total, got.failed.length], [true, true, 1, 2, 1]); assert.match(got.message, /1 tệp chưa tải được: .*SERVER_FAILED/); assert.equal(half.data[REPORT_KEY][NO].files.length, 1);
   const other = bench({ entries: stored(resultPayload()), results: (payload) => payload.files.map((file) => ({ ...file, ok: false, code: 'AGENT_REFUSED', message: 'Phần mềm hỗ trợ e-GP từ chối tệp này (SERVER_FORBIDDEN).' })) });
   const refused = await other.runtime.fetch(ask); assert.deepEqual([refused.ok, refused.code, refused.agentDown], [false, 'AGENT_REFUSED', false]);
+});
+test('Chrome hỏi chỗ lưu từng tệp: tải được thì vẫn ghi sổ, câu báo kèm cách tắt và cờ `prompted` để trang dừng việc tải cả loạt; bấm Huỷ thì không ghi sổ', async () => {
+  const saved = bench({ entries: stored(resultPayload()), results: (payload) => payload.files.map((file, i) => ({ ...file, ok: true, prompted: true, bytes: 9000 + i, filename: `D:\\Ho so thau\\${NO}_${file.fileName}`, downloadId: 20 + i, pending: false })) });
+  const got = await saved.runtime.fetch(ask);
+  assert.deepEqual([got.ok, got.prompted, got.downloaded, got.folder], [true, true, 2, 'D:\\Ho so thau']); assert.ok(got.message.endsWith(ASK_ADVICE)); assert.match(got.message, /^Đã tải 2\/2 tệp của IB2600810005 vào D:\\Ho so thau\./);
+  assert.equal(saved.data[REPORT_KEY][NO].folder, 'D:\\Ho so thau'); assert.equal(saved.calls.index.length, 1);
+  const cancelled = bench({ entries: stored(resultPayload()), results: (payload) => payload.files.map((file, i) => ({ ...file, ok: false, ...(i ? { code: 'SKIPPED', message: 'Chưa thử vì Chrome đang hỏi chỗ lưu của tệp trước.' } : { code: 'CANCELLED', prompted: true, message: 'Đã bấm Huỷ ở hộp hỏi chỗ lưu của Chrome, tệp chưa được lưu.' }) })) });
+  const no = await cancelled.runtime.fetch(ask);
+  assert.deepEqual([no.ok, no.code, no.prompted, no.agentDown], [false, 'CANCELLED', true, false]); assert.equal(no.message, `Đã bấm Huỷ ở hộp hỏi chỗ lưu của Chrome, tệp chưa được lưu. ${ASK_ADVICE}`);
+  assert.equal(cancelled.data[REPORT_KEY], undefined); assert.equal(cancelled.calls.index.length, 0);
+  const usual = await bench({ entries: stored(resultPayload()) }).runtime.fetch(ask); assert.equal(usual.prompted, undefined); assert.doesNotMatch(usual.message, /hỏi chỗ lưu/);
 });
 test('Gói chỉ đăng quyết định phê duyệt: tải quyết định và nói rõ là không có báo cáo đánh giá', async () => {
   const { runtime } = bench({ entries: stored(resultPayload({ reports: [] })) });
@@ -296,4 +349,8 @@ test('Thẻ gói đã có kết quả có nút Báo cáo đánh giá; trang có 
   assert.match(page, /<dialog id="cloud"/); for (const word of ['Google Drive', 'iCloud Drive', 'OneDrive', 'NOI-THU-MUC-DAM-MAY.bat', '00 Danh sách báo cáo đã tải.xlsx']) assert.ok(page.includes(word), word);
   assert.match(js, /awarded = \(pack\) => pack\.stage === 'DONE' && Boolean\(pack\.url && pack\.notifyNo\)/, 'chỉ gói đã có kết quả, có trang trên e-GP');
   assert.match(js, /report: \(one\) => REPORTS\.press\(reportOf\(one\)\)/);
+  // Chrome hỏi chỗ lưu từng tệp: dòng báo có nút mở đúng trang cài đặt, và việc tải cả loạt dừng ngay ở gói đầu.
+  const panel = read('lib/reports-panel.js');
+  assert.match(panel, /data-act="report-settings">Mở cài đặt tải xuống</); assert.match(panel, /if \(reply\?\.prompted\) \{ prompted = true; halted = /);
+  assert.match(js, /'report-settings': \(\) => downloadSettings\(\)/); assert.match(js, /chrome\.tabs\.create\(\{ url: 'chrome:\/\/settings\/downloads' \}\)/); assert.match(js, /\[data-settings\]/);
 });

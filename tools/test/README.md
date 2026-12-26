@@ -465,11 +465,12 @@ trả lời thật mà tác giả ghi ở đầu `lib/attachments.js`; Agent th�
 
 Agent giả đổi được cách trả lời theo từng mã tệp (`agent.modes.set(fileId, 'html' | '403' | '500' | 'cut' | 'slow' | 'empty')`), và tắt hẳn được (`agent.stop()`).
 
-Kịch bản có ba phần. `BCDG_PHAN=BC` chạy riêng phần B và C.
+Kịch bản có bốn phần. `BCDG_PHAN=BC` chạy riêng phần B và C.
 
 - **Phần A**, qua Playwright: bấm thật trên trang Tìm theo từ gợi ý. Playwright tự đổi chỗ lưu và tên của mọi tệp tải về, nên phần này không kiểm được tên tệp trên đĩa.
 - **Phần B**, mở Chrome thẳng rồi nói chuyện qua cổng gỡ lỗi, bảng mã UTF-8 như Windows: tệp phải nằm đúng `Tải xuống/GiaoSuCuiBap/HoSo`, đúng tên, đúng nội dung, có bảng kê Excel, tải lại thì ghi đè.
 - **Phần C**, như B nhưng để bảng mã POSIX: Chrome trên Linux khi đó từ chối mọi tên tệp có dấu ("Invalid filename"), phần mềm phải tải lại bằng tên không dấu. Lỗi này lộ ra đúng nhờ phần B chạy lần đầu trên máy để POSIX.
+- **Phần D**, như B nhưng bật mục "Hỏi vị trí lưu từng tệp trước khi tải xuống" của Chrome. Đo ngày 27/12/2026 trên Chromium 158: khi đó mỗi lượt tải của tiện ích bật một hộp Lưu dù đã xin `saveAs: false`; lượt tải có mã ngay, nhận đủ byte, nhưng đứng ở `in_progress` với `filename` rỗng tới khi người dùng trả lời. Bài thử không bấm được vào hộp thoại của hệ điều hành, nên nó đóng vai người dùng bấm Huỷ bằng `chrome.downloads.cancel`: phần mềm phải nói đúng chuyện đó kèm cách tắt, không bật hộp cho tệp thứ hai, dừng việc tải cả loạt ở gói đầu, và nút **Mở cài đặt tải xuống** phải mở đúng `chrome://settings/downloads`. Nhánh người dùng bấm Lưu chưa thử được trên trình duyệt thật; nó được kiểm bằng `chrome.downloads` giả ở `tests/tai-bao-cao-432.test.mjs`.
 
 Chrome chỉ đi xem một tệp đã tải còn hay mất mỗi 10 giây một lần (giới hạn của `chrome.downloads.search`), nên bước "xoá tệp rồi bấm lại" chờ 10,5 giây trước khi bấm.
 

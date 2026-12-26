@@ -12,6 +12,10 @@
  *            hộp "Xem trên iPad", cửa sổ hẹp.
  *    PHẦN B  Chrome chạy thẳng, KHÔNG qua Playwright (Playwright tự đổi chỗ lưu và tên của mọi tệp tải về): tệp nằm đúng Tải xuống/GiaoSuCuiBap/HoSo với đúng tên, đúng nội dung;
  *            tên có ký tự ẩn, tên rất dài vẫn lưu được; tải lại thì ghi đè; bảng kê Excel nằm cạnh; Agent tắt thì không để lại gì.
+ *    PHẦN C  Chrome chạy thẳng trên máy để bảng mã POSIX: Chrome từ chối tên tệp có dấu, phần mềm thử lại bằng tên không dấu.
+ *    PHẦN D  Chrome chạy thẳng, đang bật "Hỏi vị trí lưu từng tệp trước khi tải xuống": mỗi tệp bật một hộp Lưu. Người dùng bấm Huỷ (bài thử huỷ bằng lệnh của Chrome, vì không
+ *            bấm được vào hộp thoại của hệ điều hành): nói đúng chuyện đó kèm cách tắt, không bật hộp cho tệp sau, tải cả loạt dừng ở gói đầu, nút mở đúng trang cài đặt.
+ *            Nhánh người dùng bấm Lưu chưa thử được trên trình duyệt thật; nó được kiểm bằng chrome.downloads giả ở tests/tai-bao-cao-432.test.mjs.
  *
  *  MOCK_CHAOS=autoload,goiy,history=1,firms=1,ketqua=150 node tools/test/mock-egp.mjs &   (cổng MOCK_PORT, mặc định 9443; MOCK_LOG để đếm)
  *  xvfb-run -a node tools/test/bao-cao-danh-gia.mjs <thư-mục-tiện-ích> [thư-mục-ảnh]        (cổng 1234 phải đang trống)
@@ -51,7 +55,7 @@ function bookText(file) {
 /* ================================================================== PHẦN A — giao diện thật qua Playwright === */
 const UD = fs.mkdtempSync(path.join(os.tmpdir(), 'gscb-bao-cao-'));
 /* Bảng mã UTF-8 như Windows, để tên tệp có dấu được Chrome nhận ngay; máy để POSIX thì Chrome từ chối tên có dấu, chuyện đó thử riêng ở phần C. */
-const UTF8 = { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' }, PARTS = process.env.BCDG_PHAN || 'ABC';
+const UTF8 = { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' }, PARTS = process.env.BCDG_PHAN || 'ABCD';
 const ctx = await chromium.launchPersistentContext(UD, { headless: false, viewport: { width: 1366, height: 860 }, acceptDownloads: true, args: FLAGS, env: UTF8 });
 const first = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 15000 });
 const ID = new URL(first.url()).host, page = await ctx.newPage(), errors = [];
@@ -218,10 +222,11 @@ const pack = (n, extra = {}) => ({ notifyNo: `IB26008100${n}`, detailUrl: `${EGP
  * Mở Chrome thẳng với bảng mã `lang`, thư mục Tải xuống riêng, rồi giao cho `work` các hàm: tell (gửi lệnh cho nền từ một trang của tiện ích), run (chạy mã trong trang đó),
  * setKind (đổi kiểu trang kết quả của một gói), home (thư mục GiaoSuCuiBap/HoSo thật trên đĩa), listed (các tệp đang có trong đó).
  */
-async function direct(lang, work) {
+async function direct(lang, work, { ask = false } = {}) {
   const ud = fs.mkdtempSync(path.join(os.tmpdir(), 'gscb-bao-cao-b-')), dl = path.join(ud, 'Tai xuong'), home = path.join(dl, 'GiaoSuCuiBap', 'HoSo'); let socket = null;
   fs.mkdirSync(path.join(ud, 'Default'), { recursive: true }); fs.mkdirSync(dl, { recursive: true });
-  fs.writeFileSync(path.join(ud, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: dl, prompt_for_download: false, directory_upgrade: true } }));
+  // `ask`: mục "Hỏi vị trí lưu từng tệp trước khi tải xuống" trong cài đặt Tải xuống của Chrome.
+  fs.writeFileSync(path.join(ud, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: dl, prompt_for_download: ask, directory_upgrade: true } }));
   const chrome = spawn(chromium.executablePath(), [`--user-data-dir=${ud}`, '--remote-debugging-port=0', ...QUIET, ...FLAGS, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, LANG: lang, LC_ALL: lang } });
   let noise = ''; chrome.stderr.on('data', (chunk) => { noise = (noise + chunk).slice(-3000); }); let gone = null; chrome.on('exit', (code, signal) => { gone = `${code ?? signal}`; });
   try {
@@ -240,7 +245,7 @@ async function direct(lang, work) {
     await call('Page.navigate', { url: `chrome-extension://${ID}/privacy.html` });
     let ready = false; for (let i = 0; i < 100 && !ready; i++) { ready = await run('typeof chrome !== "undefined" && Boolean(chrome.runtime?.id)').catch(() => false); if (!ready) await pause(100); }
     assert.ok(ready, `trang mở thẳng không phải trang của tiện ích: ${await run('location.href').catch(() => '?')}`);
-    await work({ run, home, tell: (type, payload = {}) => run(`chrome.runtime.sendMessage(${JSON.stringify({ type, payload })})`), listed: () => (fs.existsSync(home) ? fs.readdirSync(home).sort() : []),
+    await work({ run, call, home, targets: () => http('/json/list'), tell: (type, payload = {}) => run(`chrome.runtime.sendMessage(${JSON.stringify({ type, payload })})`), listed: () => (fs.existsSync(home) ? fs.readdirSync(home).sort() : []),
       /** Gọi từ trong Chrome, nơi đã tin chứng chỉ của máy chủ thử. */
       setKind: (no, name) => run(`fetch(${JSON.stringify(`${EGP}/__mock/ket-qua-kieu?no=${no}&kieu=${name}`)}).then(() => true)`) });
   } catch (error) { failures.push(`Mở Chrome thẳng (${lang})`); console.log(`  HỎNG Mở Chrome thẳng (${lang})\n       ${String(error?.stack || error).split('\n').slice(0, 6).join('\n       ')}`); }
@@ -288,6 +293,46 @@ if (PARTS.includes('C')) await direct('C', async ({ tell, setKind, home, listed 
     assert.ok(files.every((name) => !/[^\x20-\x7e]/.test(name))); assert.equal(got.folder, home); return files.map((name) => (name.length > 50 ? `${name.slice(0, 47)}…` : name)).join(' | ');
   });
 });
+console.log('■ PHẦN D — Chrome đang bật “Hỏi vị trí lưu từng tệp trước khi tải xuống”: mỗi tệp bật một hộp Lưu');
+if (!agent.running()) await agent.start();
+if (PARTS.includes('D')) await direct('C.UTF-8', async ({ tell, run, call, targets, listed }) => {
+  const wait = async (expression, what, ms = 40000) => { for (const t = Date.now(); ;) { const value = await run(expression).catch(() => null); if (value) return value; if (Date.now() - t > ms) throw new Error(`Quá ${ms} ms chờ: ${what}`); await pause(150); } };
+  /**
+   * Việc của người dùng bấm Huỷ ở hộp Lưu. Bài thử không bấm được vào hộp thoại của hệ điều hành, nên chờ tới khi có một lượt tải đứng yên chưa có tên tệp đích quá 2,6 giây
+   * (dấu hiệu hộp Lưu đang mở, đo ngày 27/12/2026) rồi huỷ lượt đó bằng lệnh của Chrome. Trả về số byte đã nhận lúc đó.
+   */
+  const cancelWhenAsked = () => run(`(async () => { for (let i = 0; i < 200; i++) { const [it] = (await chrome.downloads.search({ state: 'in_progress' })).filter((one) => !one.filename);
+    if (it) { await new Promise((next) => setTimeout(next, 2600)); const [still] = await chrome.downloads.search({ id: it.id }); if (still && still.state === 'in_progress' && !still.filename) { await chrome.downloads.cancel(it.id); return { got: still.bytesReceived, total: still.totalBytes }; } }
+    await new Promise((next) => setTimeout(next, 150)); } return null; })()`);
+  await stepB('Lệnh tải: Chrome hỏi chỗ lưu, người dùng bấm Huỷ. Nói đúng chuyện đó kèm cách tắt, không bật hộp cho tệp thứ hai, không ghi sổ, không để lại gì', async () => {
+    const one = pack('05'); await run(`fetch(${JSON.stringify(`${EGP}/__mock/ket-qua-kieu?no=${one.notifyNo}&kieu=du`)}).then(() => true)`); const before = agent.log.length;
+    const [got, asked] = await Promise.all([tell('FETCH_REPORTS', one), cancelWhenAsked()]);
+    assert.ok(asked, 'không thấy lượt tải nào đứng chờ hộp Lưu'); assert.equal(asked.got, asked.total, 'lúc hộp Lưu mở, Chrome đã nhận đủ byte của tệp');
+    assert.deepEqual([got.ok, got.code, got.prompted], [false, 'CANCELLED', true], got.message); assert.match(got.message, /^Đã bấm Huỷ ở hộp hỏi chỗ lưu của Chrome, tệp chưa được lưu\. Chrome đang hỏi chỗ lưu cho từng tệp\./); assert.match(got.message, /chrome:\/\/settings\/downloads/);
+    assert.equal(agent.log.length, before + 1, 'tệp thứ hai vẫn bị xin tải dù tệp đầu đã bị huỷ ở hộp Lưu'); await pause(400);
+    assert.deepEqual(listed().filter((name) => name.startsWith(one.notifyNo)), []); assert.deepEqual(await run('chrome.downloads.search({}).then((list) => list.map((item) => item.state))'), []);
+    assert.equal((await tell('GET_REPORTS', { nos: [one.notifyNo] })).total, 0); return `hộp Lưu mở khi Chrome đã nhận ${asked.got}/${asked.total} byte`;
+  });
+  await stepB('Trên trang: tải cả loạt dừng ngay ở gói đầu, nói rõ vì Chrome hỏi chỗ lưu; thẻ và dòng báo chung đều có nút Mở cài đặt tải xuống; nút đó mở đúng trang cài đặt của Chrome', async () => {
+    await run('location.assign("discover.html"), true'); await wait('document.readyState === "complete" && Boolean(document.getElementById("go")) && location.pathname.endsWith("/discover.html")', 'trang Tìm theo từ gợi ý'); await pause(600);
+    const type = async (selector, words) => { await run(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.focus(); el.select(); return true; })()`); await call('Input.insertText', { text: words }); await pause(120); };
+    await type('#words', 'hồ chứa, kè, cống'); await type('#province', 'Tỉnh Lâm Đồng'); for (const kind of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type: kind, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await run('document.getElementById("go").click(), true'); await wait('(() => { const title = document.getElementById("result-title").textContent; return document.getElementById("run").hidden && !document.getElementById("go").disabled && /^\\d+ gói (thầu:|khớp)/.test(title); })()', 'lượt tìm xong', 90000);
+    await run(`document.querySelector('#sides [data-side="da"][data-stage="DONE"]').click(), true`); await wait('!document.getElementById("reports").hidden', 'nút tải cả loạt', 10000);
+    const first = await run(`[...document.querySelectorAll('#groups .pk-card, #packs .pk-card')].find((el) => el.querySelector('[data-act="report"]')).dataset.pack.replace(/^TB:/, '')`), seen = visits(), calls = agent.log.length;
+    await run('document.getElementById("reports").click(), true'); const asked = await cancelWhenAsked(); assert.ok(asked, 'không thấy lượt tải nào đứng chờ hộp Lưu');
+    const said = await wait('(() => { const text = document.getElementById("told").textContent; return /Dừng giữa chừng/.test(text) ? text : ""; })()', 'dừng cả loạt', 60000);
+    assert.match(said, /^Chưa tải được gói nào\..*Dừng giữa chừng: Chrome đang hỏi chỗ lưu cho từng tệp/); assert.match(said, /Hỏi vị trí lưu từng tệp trước khi tải xuống/);
+    assert.equal(visits() - seen, 1, 'bị hỏi chỗ lưu mà vẫn mở trang kết quả của gói sau'); assert.equal(agent.log.length - calls, 1);
+    const card = `[data-pack="TB:${first}"]`, note = await run(`document.querySelector('${card} [data-report-note] p').textContent`); assert.match(note, /^Đã bấm Huỷ ở hộp hỏi chỗ lưu của Chrome/);
+    assert.equal(await run(`Boolean(document.querySelector('${card} [data-act="report-settings"]')) && Boolean(document.querySelector('#told [data-settings]'))`), true, 'thiếu nút mở cài đặt tải xuống');
+    const faces = await run(`[...document.querySelectorAll('[data-act="report"]')].map((el) => el.innerText.trim())`); assert.ok(faces.every((face) => face === 'Báo cáo đánh giá'), `còn thẻ kẹt: ${faces}`);
+    assert.match(await run('document.getElementById("reports").innerText.trim()'), /^Tải báo cáo đánh giá \(\d+ gói\)$/);
+    await run(`document.querySelector('#told [data-settings]').click(), true`); let opened = '';
+    for (let i = 0; i < 40 && !opened; i++) { opened = (await targets()).map((one) => one.url).find((url) => url.startsWith('chrome://settings/downloads')) || ''; if (!opened) await pause(150); }
+    assert.ok(opened, `không mở trang cài đặt: ${(await targets()).map((one) => one.url).join(' | ')}`); return opened;
+  });
+}, { ask: true });
 await agent.stop();
 console.log(failures.length ? `\nHỎNG ${failures.length}/${passed + failures.length} bước: ${failures.join(' · ')}` : `\nĐẠT ${passed}/${passed} bước.`);
 process.exit(failures.length ? 1 : 0);

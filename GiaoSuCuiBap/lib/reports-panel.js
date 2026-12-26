@@ -32,7 +32,7 @@ export function reportsPanel({ send, list, button = null, dialog = null, tell = 
   const ask = (pack, extra = {}) => send('FETCH_REPORTS', { notifyNo: pack.no, detailUrl: pack.url, name: pack.title, investor: pack.investor, winner: pack.winner, winningPrice: pack.winningPrice, awardDate: pack.awardDate, ...extra });
 
   /* ------------------------------------------------------------------ vẽ --- */
-  const noteHtml = (note) => `<div class="dc-told notice ${note.tone} pk-told" role="status" data-report-note><p>${esc(note.text)}</p>${note.folder ? '<button type="button" class="btn light sm" data-act="report-folder">Mở thư mục</button>' : ''}${note.cloud ? '<button type="button" class="btn light sm" data-act="report-cloud">Xem trên iPad</button>' : ''}</div>`;
+  const noteHtml = (note) => `<div class="dc-told notice ${note.tone} pk-told" role="status" data-report-note><p>${esc(note.text)}</p>${note.folder ? '<button type="button" class="btn light sm" data-act="report-folder">Mở thư mục</button>' : ''}${note.cloud ? '<button type="button" class="btn light sm" data-act="report-cloud">Xem trên iPad</button>' : ''}${note.settings ? '<button type="button" class="btn light sm" data-act="report-settings">Mở cài đặt tải xuống</button>' : ''}</div>`;
   /** Nút và dòng báo trên thẻ của một gói: {button, note}. Nút đang bận vẫn nhận tiêu điểm (aria-disabled), để bàn phím không bị hất ra ngoài thẻ. */
   function card(pack) {
     const entry = book[pack.no], note = notes.get(pack.no);
@@ -70,8 +70,9 @@ export function reportsPanel({ send, list, button = null, dialog = null, tell = 
   /** Trang vừa vẽ xong danh sách: có gói mới thì hỏi nền các gói đó đã tải chưa. */
   function sync() { if (keyNow() !== asked) void refresh(); else paintButton(); }
   function took(pack, reply) {
-    if (reply?.ok) { mine[pack.no] = book[pack.no] = reply.entry; folder = reply.folder || folder; notes.set(pack.no, { text: reply.message, tone: reply.partial ? 'warn' : 'ok', folder: true, cloud: true }); }
-    else notes.set(pack.no, { text: reply?.message || 'Chưa tải được báo cáo.', tone: reply?.code === 'NO_AGENT' ? 'info' : 'warn', cloud: reply?.code === 'NO_AGENT' });
+    // `prompted`: Chrome hỏi chỗ lưu cho từng tệp. Dòng báo có sẵn cách tắt; thêm nút mở đúng trang cài đặt đó.
+    if (reply?.ok) { mine[pack.no] = book[pack.no] = reply.entry; folder = reply.folder || folder; notes.set(pack.no, { text: reply.message, tone: reply.partial || reply.prompted ? 'warn' : 'ok', folder: true, cloud: true, settings: Boolean(reply.prompted) }); }
+    else notes.set(pack.no, { text: reply?.message || 'Chưa tải được báo cáo.', tone: reply?.code === 'NO_AGENT' ? 'info' : 'warn', cloud: reply?.code === 'NO_AGENT', settings: Boolean(reply?.prompted) });
   }
   async function fetchOne(pack, extra = {}) {
     busy.add(pack.no); notes.set(pack.no, { text: `Đang mở trang kết quả của ${pack.no} để lấy danh sách tệp, rồi tải về máy.`, tone: 'info' }); patch(pack);
@@ -104,7 +105,7 @@ export function reportsPanel({ send, list, button = null, dialog = null, tell = 
     const rows = packs().filter((pack) => !got(pack.no)).slice(0, BATCH), rest = packs().filter((pack) => !got(pack.no)).length - rows.length;
     if (!rows.length) { await openFolder(); return; }
     run = { at: 0, total: rows.length, stop: false }; for (const pack of rows) { waiting.add(pack.no); notes.delete(pack.no); patch(pack); }
-    const done = [], none = [], failed = []; let halted = '', silent = 0;
+    const done = [], none = [], failed = []; let halted = '', silent = 0, prompted = false;
     for (const pack of rows) {
       if (run.stop) break;
       run.at += 1; waiting.delete(pack.no); busy.add(pack.no); patch(pack); tell(`Đang tải báo cáo gói ${run.at}/${run.total}: ${pack.title || pack.no}`, 'info', [], true);
@@ -112,6 +113,8 @@ export function reportsPanel({ send, list, button = null, dialog = null, tell = 
       if (reply?.ok) { mine[pack.no] = book[pack.no] = reply.entry; folder = reply.folder || folder; done.push(reply); }
       else { took(pack, reply); (reply?.code === 'NO_FILES' ? none : failed).push(reply); }
       patch(pack);
+      // Chrome hỏi chỗ lưu cho từng tệp: cả loạt sẽ là hàng chục hộp Lưu. Dừng ở gói này, chỉ cách tắt.
+      if (reply?.prompted) { prompted = true; halted = 'Chrome đang hỏi chỗ lưu cho từng tệp, tải cả loạt sẽ phải bấm Lưu hàng chục lần. Mở chrome://settings/downloads, tắt mục “Hỏi vị trí lưu từng tệp trước khi tải xuống” rồi bấm lại.'; break; }
       // Agent không chạy, phần mềm đang khoá, e-GP đổi cấu trúc: gói sau cũng hỏng y như vậy, thôi luôn.
       if (!reply?.ok && reply?.code !== 'NO_FILES' && (reply?.agentDown || !reply?.code)) { halted = reply?.message || 'Chưa tải được.'; break; }
       // e-GP im lặng ba gói liền (mỗi gói chờ tới gần một phút): dừng, kẻo cả loạt mất hàng chục phút mà không được gì.
@@ -124,7 +127,7 @@ export function reportsPanel({ send, list, button = null, dialog = null, tell = 
     const withReport = done.filter((reply) => reply.reports > 0).length, more = rest + left.length;
     const parts = [done.length ? `Đã tải tệp của ${done.length}/${rows.length} gói vào ${folder || PLACE}: ${withReport} gói có báo cáo đánh giá${done.length > withReport ? `, ${done.length - withReport} gói chủ đầu tư chỉ đăng quyết định phê duyệt` : ''}.` : 'Chưa tải được gói nào.',
       none.length ? `${none.length} gói trang kết quả chưa có tệp.` : '', halted ? `Dừng giữa chừng: ${halted}` : failed.length ? `${failed.length} gói chưa tải được: ${failed[0]?.message || ''}` : '', stopped ? 'Đã dừng theo yêu cầu.' : '', more > 0 && !halted ? `Còn ${more} gói, bấm lần nữa để tải tiếp.` : ''].filter(Boolean);
-    tell(parts.join(' '), done.length && !failed.length && !halted ? 'ok' : 'warn', done.length ? ['folder', 'cloud'] : []);
+    tell(parts.join(' '), done.length && !failed.length && !halted ? 'ok' : 'warn', [...(done.length ? ['folder', 'cloud'] : []), ...(prompted ? ['settings'] : [])]);
   }
 
   /* ------------------------------------------------------------------ hộp "Xem trên iPad" --- */

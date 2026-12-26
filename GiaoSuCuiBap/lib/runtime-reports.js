@@ -11,7 +11,7 @@
  *  iPad, iPhone: e-GP chỉ phát tệp qua Agent chạy trên Windows, nên ở đó lệnh tải trả lời ngay là không làm được, không mở trang nào.
  * ========================================================================== */
 import { isEgpUrl } from './egp-host.js';
-import { folderOf } from './chrome-agent.js';
+import { folderOf, ASK_ADVICE } from './chrome-agent.js';
 import { resultFiles, RESULT_STEP } from './attachments.js';
 import { buildXlsx, xlsxDataUrl } from './xlsx.js';
 
@@ -83,7 +83,9 @@ export function createReportsRuntime({ store, withLock, tabs, waitForTab, known,
         : !isEgpUrl(url) ? `Gói ${no} chưa có đường dẫn trang kết quả trên e-GP.` : `e-GP chưa trả lời khi mở trang kết quả của ${no} (mạng chậm, hoặc trang đòi đăng nhập). Thử lại sau; hoặc bấm Mở e-GP trên thẻ, chờ trang hiện các tệp kết quả, rồi quay lại bấm nút này lần nữa.` };
       const got = await download({ notifyNo: no, files: files.map((file) => ({ ...file, notifyNo: no })) }), results = got.results || [], done = results.filter((item) => item.ok), failed = results.filter((item) => !item.ok);
       const folder = got.folder || folderOf(done.find((item) => item.filename)?.filename), down = failed.some((item) => AGENT_DOWN.has(item.code));
-      if (!done.length) return { ok: false, code: down ? 'AGENT_DOWN' : failed[0]?.code || 'FAILED', agentDown: down, notifyNo: no, downloaded: 0, total: files.length, transport: got.transport || '', message: failed[0]?.message || got.message || 'Chưa tải được tệp nào.' };
+      // Chrome bật hộp hỏi chỗ lưu cho từng tệp: tải được hay không cũng nói cách tắt, và trang dừng việc tải cả loạt.
+      const prompted = Boolean(got.prompted) || results.some((item) => item.prompted), ask = prompted ? { prompted: true } : {};
+      if (!done.length) return { ok: false, code: down ? 'AGENT_DOWN' : failed[0]?.code || 'FAILED', agentDown: down, notifyNo: no, downloaded: 0, total: files.length, transport: got.transport || '', ...ask, message: `${failed[0]?.message || got.message || 'Chưa tải được tệp nào.'}${prompted ? ` ${ASK_ADVICE}` : ''}` };
       const entry = { no, ...(failed.length ? { partial: true } : {}), name: short(name, 300), investor: short(investor, 200), winner: short(winner, 200), winningPrice: Number(winningPrice) > 0 ? Number(winningPrice) : null, awardDate: when(awardDate), url: isEgpUrl(url) ? url.slice(0, 2000) : '', at: stamp(), folder, transport: got.transport || '',
         files: done.map((item) => ({ fileName: short(item.fileName, 300), saved: String(item.filename || '').split(/[\\/]/).pop() || short(item.fileName, 300), kind: item.kind || 'KHAC', label: item.label || '', bytes: Number(item.bytes) || 0, path: String(item.filename || ''), downloadId: Number.isInteger(item.downloadId) ? item.downloadId : null, pending: Boolean(item.pending) })) };
       const all = await withLock(async () => {
@@ -93,8 +95,8 @@ export function createReportsRuntime({ store, withLock, tabs, waitForTab, known,
       });
       const index = more ? null : await writeIndex(all), reports = entry.files.filter((file) => file.kind === 'BCDG').length;
       const notes = [failed.length ? `${failed.length} tệp chưa tải được: ${failed[0].message}` : '', reports ? '' : 'Gói này chủ đầu tư chỉ đăng quyết định phê duyệt, không có tệp báo cáo đánh giá.',
-        opened && !answered ? 'e-GP chưa trả lời lại trang kết quả, nên đây là các tệp đã biết từ lần mở trước.' : '', entry.files.some((file) => file.pending) ? 'Có tệp lớn Chrome còn đang tải tiếp.' : ''].filter(Boolean);
-      return { ok: true, partial: failed.length > 0, notifyNo: no, downloaded: done.length, reports, total: files.length, failed: failed.map((item) => ({ file: item.fileName || '', code: item.code || '', message: item.message || '' })), folder, transport: entry.transport, entry, index: index ? Boolean(index.ok) : null,
+        opened && !answered ? 'e-GP chưa trả lời lại trang kết quả, nên đây là các tệp đã biết từ lần mở trước.' : '', entry.files.some((file) => file.pending) ? 'Có tệp lớn Chrome còn đang tải tiếp.' : '', prompted ? ASK_ADVICE : ''].filter(Boolean);
+      return { ok: true, partial: failed.length > 0, notifyNo: no, downloaded: done.length, reports, total: files.length, failed: failed.map((item) => ({ file: item.fileName || '', code: item.code || '', message: item.message || '' })), folder, transport: entry.transport, entry, index: index ? Boolean(index.ok) : null, ...ask,
         message: `Đã tải ${done.length}/${files.length} tệp của ${no}${folder ? ` vào ${folder}` : ''}.${notes.length ? ` ${notes.join(' ')}` : ''}` };
     });
   }

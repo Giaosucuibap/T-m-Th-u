@@ -431,7 +431,7 @@ function onResult(event) {
   if (winner) { Object.assign(VIEW, { winner, side: 'da', stage: 'DONE' }); render(); $('active').scrollIntoView?.({ block: 'start', behavior: 'instant' }); return; }
   const act = event.target.closest?.('[data-act]'), pack = act && packOf(event);
   if (pack) void { follow: toggleFollow, similar: findSimilar, project: openProject, share: shareOne, able: whoCan, firm: (one) => toFirms(() => FIRMS.onlyWinners(one)),
-    report: (one) => REPORTS.press(reportOf(one)), 'report-folder': (one) => REPORTS.folder(reportOf(one)), 'report-cloud': () => REPORTS.cloud() }[act.dataset.act]?.(pack, act);
+    report: (one) => REPORTS.press(reportOf(one)), 'report-folder': (one) => REPORTS.folder(reportOf(one)), 'report-cloud': () => REPORTS.cloud(), 'report-settings': () => downloadSettings() }[act.dataset.act]?.(pack, act);
 }
 /** Sang cách xem Nhà thầu. `aim`: việc phải làm trước khi vẽ (chấm cho gói nào, chỉ xem đơn vị nào). */
 function toFirms(aim) {
@@ -526,7 +526,10 @@ let STATUS = null;
 const loadStatus = async () => { const reply = await send('TELEGRAM_STATUS'); STATUS = reply?.ok ? reply : null; return STATUS; };
 const LINKS = { connect: '<a class="btn light sm" href="options.html#telegram">Nối Telegram</a>', check: '<a class="btn light sm" href="options.html#telegram">Kiểm tra đường tới Telegram</a>', hunts: '<a class="btn light sm" href="hunts.html">Xem ở trang Bộ săn</a>',
   other: `<button type="button" class="btn light sm" data-other>${TOUCH ? 'Chia sẻ danh sách' : 'Chép danh sách'}</button>`,
-  folder: '<button type="button" class="btn light sm" data-folder>Mở thư mục</button>', cloud: '<button type="button" class="btn light sm" data-cloud>Xem trên iPad</button>' };
+  folder: '<button type="button" class="btn light sm" data-folder>Mở thư mục</button>', cloud: '<button type="button" class="btn light sm" data-cloud>Xem trên iPad</button>',
+  settings: '<button type="button" class="btn light sm" data-settings>Mở cài đặt tải xuống</button>' };
+/** Mở trang cài đặt Tải xuống của Chrome, nơi có mục "Hỏi vị trí lưu từng tệp trước khi tải xuống" (4.32.0: mục đó bật thì mỗi tệp báo cáo bật một hộp Lưu). */
+function downloadSettings() { Promise.resolve().then(() => chrome.tabs.create({ url: 'chrome://settings/downloads' })).catch(() => tell('Mở một tab mới của Chrome, gõ chrome://settings/downloads vào thanh địa chỉ.', 'info')); }
 /** Danh sách đang hiện, soạn sẵn thành chữ. Có sẵn thì bảng chia sẻ của iPad mới mở được ngay trong cú chạm. */
 let SHARE = '';
 /** Câu trả lời cho ba nút trên hàng công cụ hiện ngay dưới nút, không phải cuộn lên đầu trang mới thấy. */
@@ -545,6 +548,7 @@ $('tele').addEventListener('click', async () => {
 $('told').addEventListener('click', async (event) => {
   if (event.target.closest?.('[data-folder]')) { void REPORTS.folder(); return; }
   if (event.target.closest?.('[data-cloud]')) { REPORTS.cloud(); return; }
+  if (event.target.closest?.('[data-settings]')) { downloadSettings(); return; }
   const button = event.target.closest?.('[data-other]'); if (!button) return; const done = await sendText(SHARE);
   if (done !== 'cancel') button.textContent = done === 'shared' ? 'Đã mở bảng chia sẻ' : done === 'copied' ? 'Đã chép, dán vào Telegram hoặc Zalo' : 'Trình duyệt không cho chép';
 });

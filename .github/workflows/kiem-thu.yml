@@ -408,7 +408,7 @@ jobs:
           xvfb-run -a node tools/test/ho-so-moi-thau.mjs "$PWD/GiaoSuCuiBap"
       # 4.32.0 — yêu cầu ngày 27/12/2026: tải báo cáo đánh giá về máy tính rồi xem trên iPad qua thư mục đám mây. Trang kết quả và Agent (cổng 1234) ở đây là GIẢ LẬP.
       # Phần B, C của kịch bản mở Chrome thẳng, không qua Playwright, để kiểm tệp rơi đúng Tải xuống/GiaoSuCuiBap/HoSo với đúng tên.
-      - name: Báo cáo đánh giá — Chrome tải qua Agent giả, Agent tắt, tệp hỏng, tải cả loạt, tệp đúng chỗ trên đĩa, tên có dấu
+      - name: Báo cáo đánh giá — Chrome tải qua Agent giả, Agent tắt, tệp hỏng, tải cả loạt, tệp đúng chỗ trên đĩa, tên có dấu, Chrome hỏi chỗ lưu
         timeout-minutes: 8
         env:
           MOCK_PORT: '9443'

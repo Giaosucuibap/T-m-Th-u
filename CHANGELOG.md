@@ -45,6 +45,9 @@ quả đều có nguyên nhân rớt thầu do không đạt… bạn hãy viế
 - **iPad, iPhone không tải thẳng được.** e-GP không phát tệp qua máy chủ web; tệp chỉ lấy được qua phần mềm Agent chạy trên Windows. Người dùng đã hỏi có cài Agent lên iPad hay viết phần mềm thay Agent được không: không cài được,
   và phần mềm này không đóng giả Agent trước máy chủ của Nhà nước.
 - Máy tính chỉ cần bật lúc bấm tải và tới khi đồng bộ xong.
+- **Chrome đang bật "Hỏi vị trí lưu từng tệp trước khi tải xuống"** thì mỗi tệp bật một hộp Lưu, dù phần mềm đã xin lưu thẳng (đo trên Chromium 158: lượt tải nhận đủ byte rồi đứng chờ, chưa có tên tệp đích). Phần mềm không tắt hộp đó
+  được. Nó nhận ra tình huống này (đang tải mà quá 2 giây chưa có tên tệp đích), chờ người dùng bấm Lưu, rồi ghi thêm vào dòng báo cách tắt kèm nút **Mở cài đặt tải xuống**. Bấm Huỷ thì nói đúng là đã bấm Huỷ và không bật hộp cho
+  tệp sau. Tải cả loạt dừng ở gói đầu, vì cả loạt sẽ là hàng chục hộp Lưu. Trước khi sửa, trường hợp này bị báo nhầm là "tệp lớn, Chrome còn đang tải" sau hai phút chờ (`lib/chrome-agent.js`).
 - Chrome chỉ đi xem một tệp đã tải còn hay mất mỗi 10 giây một lần, nên vừa xoá tệp xong mà bấm nút thì nó chưa biết.
 - Phần mềm chỉ tải, không đọc nội dung báo cáo. Bản thử bóc trang kết quả thành "ai trượt, vì sao" đã dừng theo ý người dùng.
 - Chưa gửi tệp qua Telegram: muốn vậy tiện ích phải xin thêm quyền đọc tệp từ Agent, để người dùng quyết.
@@ -58,17 +61,19 @@ các mục của Google Drive lấy từ kết quả tìm kiếm trang trợ gi�
 
 ### Kiểm thử
 
-- Đơn vị và tích hợp: 1.527 đạt, 0 hỏng (22 bỏ qua, chỉ chạy trên Windows; trong đó có 3 bài mới chạy thật tập lệnh `dam-may` bằng PowerShell); không bài nào gọi mạng. Có 30 bài mới: 25 bài cho việc nhận tệp theo
-  trường e-GP chở nó, bộ tải bằng Chrome, sổ báo cáo, bảng kê và bảng điều khiển trên trang; 5 bài cho tập lệnh nối thư mục đám mây.
+- Đơn vị và tích hợp: 1.530 đạt, 0 hỏng (22 bỏ qua, chỉ chạy trên Windows; trong đó có 3 bài mới chạy thật tập lệnh `dam-may` bằng PowerShell); không bài nào gọi mạng. Có 33 bài mới: 28 bài cho việc nhận tệp theo
+  trường e-GP chở nó, bộ tải bằng Chrome (kể cả khi Chrome hỏi chỗ lưu: bấm Lưu, bấm Huỷ, không trả lời), sổ báo cáo, bảng kê và bảng điều khiển trên trang; 5 bài cho tập lệnh nối thư mục đám mây.
 - Thử phá mã: sửa sai 17 chỗ trong mã mới, cả 17 đều bị bài kiểm bắt.
-- Chromium: kịch bản mới "Báo cáo đánh giá" 19/19 bước. Phần A bấm thật trên giao diện, 14 bước: Agent tắt, Agent bật, mở thư mục, tệp bị xoá thì tải lại, gói chỉ có quyết định, trang chưa đăng tệp, e-GP im lặng ba gói liền
+- Chromium: kịch bản mới "Báo cáo đánh giá" 21/21 bước. Phần A bấm thật trên giao diện, 14 bước: Agent tắt, Agent bật, mở thư mục, tệp bị xoá thì tải lại, gói chỉ có quyết định, trang chưa đăng tệp, e-GP im lặng ba gói liền
   thì dừng cả loạt, Agent trả trang báo lỗi, người dùng tự mở trang kết quả rồi bấm nút, tải cả loạt và dừng giữa chừng, mở lại trang, hộp "Xem trên iPad", cửa sổ hẹp 400 px. Phần B và C mở Chrome thẳng, không qua công cụ điều khiển (công cụ đó tự đổi chỗ lưu của mọi tệp
-  tải về): tệp nằm đúng `Tải xuống/GiaoSuCuiBap/HoSo`, đúng tên, đúng nội dung, tải lại thì ghi đè, bảng kê nằm cạnh; máy để bảng mã POSIX thì tệp về bằng tên không dấu. 26 kịch bản cũ chạy lại đủ.
+  tải về): tệp nằm đúng `Tải xuống/GiaoSuCuiBap/HoSo`, đúng tên, đúng nội dung, tải lại thì ghi đè, bảng kê nằm cạnh; máy để bảng mã POSIX thì tệp về bằng tên không dấu. Phần D bật mục hỏi chỗ lưu của Chrome: bài thử đóng vai người bấm Huỷ ở hộp Lưu, phần mềm nói đúng chuyện đó, không bật hộp cho tệp sau, tải cả loạt dừng ở
+  gói đầu, nút **Mở cài đặt tải xuống** mở đúng `chrome://settings/downloads`. Nhánh bấm Lưu chưa thử được trên trình duyệt thật (bài thử không bấm được vào hộp thoại của hệ điều hành), chỉ kiểm bằng `chrome.downloads` giả. 26 kịch bản cũ chạy lại đủ.
 - Safari: sáu kịch bản đụng tới phần thay đổi chạy trên máy phát triển, 58/58 bước, gồm bước mới trên iPad (nút vẫn có, chạm thì chỉ đường sang máy tính, không mở trang nào) và kịch bản nâng cấp từ đúng tệp 4.31.0 đã phát hành.
 - Bản máy tính, thử trên Chromium thật: đang dùng 4.31.0 có sẵn dữ liệu, chép đè 4.32.0 rồi bấm nạp lại ở `chrome://extensions`: 7/7 bước đạt. Dữ liệu giữ nguyên; kết quả tìm bằng bản cũ có ngay nút mới; gói mà bản cũ đã ghi
   danh sách tệp theo cách cũ (gọi `scan0012.pdf` là "Tệp khác") được bản mới đọc lại trang kết quả và nhận đúng là báo cáo đánh giá; 26 trang mở không lỗi.
-- Hai lỗi thật tìm ra lúc thử trên Chrome mở thẳng, đã sửa trước khi phát hành. Một: Chrome trên máy để bảng mã POSIX từ chối tên tệp có dấu ("Invalid filename"), hai trong ba tệp và bảng kê không về; nay phần mềm thử lại bằng tên
-  không dấu. Hai: tải được một phần thì nút vẫn ghi "Đã tải", bấm lại chỉ mở thư mục; nay nút ghi **Tải lại báo cáo**.
+- Ba lỗi thật tìm ra lúc thử trên Chrome mở thẳng, đã sửa trước khi phát hành. Một: Chrome trên máy để bảng mã POSIX từ chối tên tệp có dấu ("Invalid filename"), hai trong ba tệp và bảng kê không về; nay phần mềm thử lại bằng tên
+  không dấu. Hai: tải được một phần thì nút vẫn ghi "Đã tải", bấm lại chỉ mở thư mục; nay nút ghi **Tải lại báo cáo**. Ba: Chrome đang bật mục hỏi chỗ lưu thì lượt tải đứng chờ hộp Lưu, phần mềm chờ hai phút rồi báo nhầm "tệp lớn,
+  còn đang tải"; nay nhận ra và chỉ cách tắt (xem mục Cần biết).
 
 ## [4.31.0] — 2026-12-26
 

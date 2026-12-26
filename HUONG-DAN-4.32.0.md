@@ -64,6 +64,7 @@ Tệp đã tải mà anh xoá hay dời đi, lần sau bấm nút phần mềm t
 - Muốn dừng thì bấm lại chính nút đó (lúc này ghi **Dừng tải**). Phần mềm dừng sau gói đang tải.
 - Lọc trước rồi mới bấm thì chỉ tải những gói còn hiện: theo chủ đầu tư, năm, giá, hay bấm tên một đơn vị ở dòng "Trúng nhiều nhất" để lấy các gói đơn vị đó trúng.
 - Agent chưa chạy thì phần mềm dừng ngay ở gói đầu và nói rõ, không thử tiếp.
+- Chrome đang bật mục hỏi chỗ lưu cho từng tệp thì phần mềm cũng dừng ở gói đầu, vì cả loạt sẽ là hàng chục hộp Lưu. Cách tắt ghi ở mục G.
 - Xong hết thì nút đổi thành **Mở thư mục báo cáo**.
 
 Câu báo cuối loạt ghi bao nhiêu gói có báo cáo đánh giá, bao nhiêu gói chỉ có quyết định, bao nhiêu gói trang kết quả chưa đăng tệp.
@@ -111,6 +112,7 @@ Dòng báo trong thẻ ghi lý do. Mấy câu hay gặp:
 | e-GP chưa trả lời khi mở trang kết quả của IB… | e-GP chậm, hoặc trang đòi đăng nhập. Thử lại; hoặc bấm **Mở e-GP** trên thẻ, chờ trang hiện các tệp kết quả, rồi quay lại bấm nút lần nữa. |
 | Phần mềm hỗ trợ e-GP trả về một trang báo lỗi thay cho tệp … | Agent không đưa tệp. Bấm **Tải lại báo cáo**. Vẫn vậy thì xem đoạn dưới. |
 | Phần mềm hỗ trợ e-GP từ chối tệp này (SERVER_FORBIDDEN) | Như dòng trên. |
+| Chrome bật hộp hỏi chỗ lưu cho từng tệp; dòng báo ghi "Chrome đang hỏi chỗ lưu cho từng tệp…" | Bấm **Lưu** trong hộp thì tệp vẫn về. Muốn khỏi bị hỏi: bấm **Mở cài đặt tải xuống** ngay trong dòng báo, tắt mục *Hỏi vị trí lưu từng tệp trước khi tải xuống*. Tải cả loạt chỉ chạy tiếp khi đã tắt mục này. |
 | Đang khóa chỉnh sửa và tự động hóa … | Vào Cấu hình tắt chế độ chỉ xem. |
 
 **Nếu Agent đang chạy, bấm tên tệp trên e-GP vẫn tải được, mà bấm trong Cùi Bắp thì không:** nghĩa là Agent thật không chịu đưa tệp cho Chrome theo đường em đã làm. Anh chụp dòng báo trong thẻ gửi em, kèm cụm chữ trong ngoặc ở cuối (ví dụ `SERVER_FORBIDDEN`). Khi đó còn đường thứ hai là cầu nối riêng của Cùi Bắp, cài một lần trên máy tính; em gửi bộ cài và phần mềm tự chuyển sang dùng nó.
