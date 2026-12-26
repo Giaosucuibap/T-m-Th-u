@@ -981,7 +981,9 @@ html[data-touch] .home-shortcuts a,html[data-touch] .home-kpi{min-height:64px}
 .ws-score .score-bar{height:4px;margin-top:7px;background:var(--surface-3)}
 .ws-score .score-bar i{background:var(--brand-600)}
 .ws-result-bottom{gap:12px;margin-top:12px;padding-top:12px;border-top-color:var(--line)}
-.reason-chips{min-width:0;gap:6px}
+/* max-width: cửa sổ dưới 850 px thì hàng dưới của thẻ xếp DỌC và canh trái, khối nhãn rộng theo nội dung chứ không theo thẻ. Thêm nút "Chương III" (4.31.0) vào đầu hàng thì khối nhãn rộng
+   hơn thẻ, nhãn "+7" thò ra ngoài màn hình 18 px ở cỡ iPhone (thấy ở CI ngày 26/12/2026). Chặn theo bề rộng thẻ thì nhãn dài co lại bằng dấu … như ý ban đầu. */
+.reason-chips{min-width:0;max-width:100%;gap:6px}
 .result-links{flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .result-links button,.result-links a{min-height:36px;padding:6px 12px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--text-2);font-size:13.5px;font-weight:600}
 .result-links button:hover,.result-links a:hover{border-color:var(--brand-600);background:var(--brand-50);color:var(--brand-800);text-decoration:none}

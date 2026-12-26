@@ -673,6 +673,9 @@ numbered('Mở Cùi Bắp ở tab Safari thứ hai', async () => {
   });
 });
 
+/** Trang đang hiện tràn ngang bao nhiêu px và những phần tử nhỏ nhất thò ra ngoài mép phải (tối đa sáu); không tràn thì trả chuỗi rỗng. Để câu báo hỏng chỉ thẳng chỗ tràn. */
+const wideOf = (s) => s.ui(`const over = D.documentElement.scrollWidth - W.innerWidth; if (over <= 1) return ''; const out = (el) => el.getBoundingClientRect().right > W.innerWidth + 1, name = (el) => el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\\s+/).join('.') : '');
+  return over + 'px: ' + [...D.body.querySelectorAll('*')].filter((el) => out(el) && ![...el.children].some(out)).slice(0, 6).map((el) => { const box = el.getBoundingClientRect(); return name(el.parentElement) + ' > ' + name(el) + ' «' + String(el.innerText || el.value || '').replace(/\\s+/g, ' ').trim().slice(0, 60) + '» trái ' + Math.round(box.left) + ' rộng ' + Math.round(box.width); }).join(' | ');`);
 /* iPhone. */
 numbered('iPhone 390×844 · e-GP cấm nhúng khung + tải lại trang', async () => {
   await session({ chaos: 'xfo=1,reload', label: 'iphone', device: 'iphone' }, async (s) => {
@@ -683,7 +686,7 @@ numbered('iPhone 390×844 · e-GP cấm nhúng khung + tải lại trang', async
       const { run, shown } = await searchByUi(s);
       assertFullRun(run);
       assert.equal(shown.total, '115');
-      assert.equal(await s.ui('return D.documentElement.scrollWidth <= W.innerWidth + 1'), true, 'trang Tìm gói thầu không tràn ngang trên iPhone');
+      const wide = await wideOf(s); assert.equal(wide, '', `trang Tìm gói thầu tràn ngang trên iPhone ${wide}`);
       await s.wk.screenshot(path.join(OUT, 'iphone-tim-goi-thau.png'));
       assert.deepEqual((await s.state()).errors, []);
     });

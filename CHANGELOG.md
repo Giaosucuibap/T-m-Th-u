@@ -63,6 +63,10 @@ JSON, vẽ bằng bảng HTML, hiện tại chỗ; tệp ảnh quét; gói khôn
   khung Chương III, mã số thuế ghi từ bản cũ dùng luôn, chưa bấm thì không mở hồ sơ nào, đọc hồ sơ thì trang đang xem không bị đẩy ra sau.
 - Một bước cũ của kịch bản Safari (ô Chủ đầu tư ở trang Kế hoạch trên iPhone) một lần chỉ thấy hai Ban khi máy thử chạy ba làn cùng lúc; chạy riêng và chạy lại ba làn thì đạt. Chưa bắt được lần đo hụt đó nên chưa rõ
   nguyên nhân; bài thử nay chờ danh sách ổn định rồi mới đo, và câu báo hỏng in kèm số đo.
+- Lượt CI đầu của bản này (`259e8e9`) hỏng hai chỗ, đã sửa trước khi phát hành. Một là lỗi thật: ở cửa sổ hẹp cỡ iPhone dùng chuột, nút nhỏ **Chương III** đứng trước một nhãn dài đẩy nhãn "+7" của thẻ ra ngoài màn hình
+  18 px, vì khi hàng dưới của thẻ xếp dọc thì khối nhãn rộng theo nội dung chứ không theo thẻ. Nay khối nhãn không rộng hơn thẻ, nhãn dài co lại bằng dấu … (`theme.css`); kịch bản Chromium có thêm phép thử này với một nhãn dài.
+  Hai là lỗi của bài thử: trang Tìm gói thầu chủ ý đưa tab e-GP lên trước lúc tìm (từ 4.16.1), kịch bản mới quên bấm về lại trang kết quả nên các bước sau chạy trên một trang nằm sau, và một lượt đo ở 400 px gặp bố cục của cửa sổ
+  rộng (tràn 88 px; dựng lại được đúng con số này bằng cách giữ nguyên bố cục cũ). Bài thử nay bấm về lại trang như người dùng, chờ trang dàn lại rồi mới đo, kiểm trang đang xem còn ở phía trước, và câu báo hỏng kể phần tử nào tràn.
 
 ## [4.30.0] — 2026-12-26
 

@@ -54,6 +54,28 @@ const send = (type, payload = {}) => page.evaluate(([t, p]) => chrome.runtime.se
 const open = async (name) => { await page.goto(`chrome-extension://${ID}/${name}`); await page.waitForTimeout(500); };
 const text = (selector) => page.$eval(selector, (el) => el.innerText.replace(/\s+/g, ' ').trim());
 const log = () => (LOG && fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8') : ''), times = (re) => (log().match(re) || []).length;
+/** Trang tràn ngang bao nhiêu px; có tràn thì kể luôn những phần tử nhỏ nhất thò ra ngoài mép phải (tối đa sáu), để câu báo hỏng chỉ thẳng chỗ tràn. */
+const wide = () => page.evaluate(() => {
+  const over = document.documentElement.scrollWidth - window.innerWidth, room = document.documentElement.dataset.room, seen = document.visibilityState === 'visible' ? 'đang hiện' : 'đang bị che'; if (over <= 1) return { over, room, seen, who: '' };
+  const out = (el) => el.getBoundingClientRect().right > window.innerWidth + 1, name = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).join('.')}` : ''}`;
+  const who = [...document.body.querySelectorAll('*')].filter((el) => out(el) && ![...el.children].some(out)).slice(0, 6).map((el) => { const box = el.getBoundingClientRect(); return `${name(el.parentElement)} > ${name(el)} «${String(el.innerText || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 60)}» trái ${Math.round(box.left)} rộng ${Math.round(box.width)}`; });
+  return { over, room, seen, who: who.join(' | ') };
+});
+/** Trang đang kiểm có phải là tab đang hiện không (tab đọc hồ sơ mở ở nền, không được đẩy trang người dùng đang xem ra sau). */
+const front = () => page.evaluate(async () => (await chrome.tabs.getCurrent()).active);
+/**
+ * Đổi cỡ cửa sổ rồi chờ trang dàn lại mới đo. shell.js ghi bề rộng mới lên <html data-room> ở khung hình kế tiếp; đo sớm hơn thì gặp bố cục của cỡ trước. CI ngày 26/12/2026: một lượt đo ở 400 px
+ * khi trang còn bố cục của cửa sổ rộng, hàng thẻ "Gói thầu · Dự án, kế hoạch · Nhà thầu" tràn 88 px; lượt chạy song song và máy phát triển (trang đổi bố cục sau khoảng 40 ms) thì không.
+ * Chờ hai khung hình; còn tràn thì chờ tiếp tới bốn giây. Vẫn tràn mới là lỗi, và câu báo kể bố cục đang áp, trang có đang hiện không, phần tử nào tràn.
+ */
+async function fits(width, height) {
+  await page.setViewportSize({ width, height }); let got;
+  for (const t = Date.now(); ;) {
+    await page.evaluate(() => new Promise((next) => { requestAnimationFrame(() => requestAnimationFrame(next)); setTimeout(next, 1500); })); await page.waitForTimeout(80); got = await wide();
+    if (got.over <= 1 || Date.now() - t > 4000) break;
+  }
+  assert.ok(got.over <= 1, `${width}px tràn ngang ${got.over}px (data-room=${got.room}, trang ${got.seen}): ${got.who}`);
+}
 /** Số lần phần mềm mở trang chi tiết một gói, số lần mở trang xem hồ sơ. */
 const visits = () => [times(/\[mock\] GÓI IB/g), times(/\[mock\] XEM HỒ SƠ/g)];
 const kind = (no, name) => page.evaluate(([n, k]) => fetch(`https://muasamcong.mof.gov.vn/__mock/hsmt-kieu?no=${n}&kieu=${k}`).then(() => true), [no, name]);
@@ -87,7 +109,7 @@ await step('Tìm “hồ chứa, kè, cống”: bốn gói đang mời có khun
   assert.equal(await page.$$eval('.pk-card', (list) => list.filter((el) => !/Đang mời thầu/.test(el.querySelector('.dc-badge').textContent) && el.querySelector('[data-needs]')).length), 0); await page.waitForTimeout(1200); assert.deepEqual(visits(), [0, 0], 'mới tìm xong mà đã mở hồ sơ'); assert.ok(!(await text('#needs-bar')).includes('tự đọc'), 'chưa đọc được gói nào thì chưa mời bật tự đọc'); await shot('1-chua-doc');
 });
 await step('Bấm Đọc Chương III trên gói kè: thấy từng chặng, xong thì có đủ hợp đồng tương tự, tiền, doanh thu, bảo đảm dự thầu, câu trích nguyên văn; chỉ mở đúng một gói, không bấm nhầm nút, không để lại tab, trang đang xem không bị đẩy ra sau', async () => {
-  const open0 = tabs(), front = () => page.evaluate(async () => (await chrome.tabs.getCurrent()).active); assert.equal(await front(), true, 'trang đang xem phải ở phía trước ngay từ đầu'); await page.click(`${block(KE)} [data-nd="read"]`); await until((sel) => document.querySelectorAll(`${sel} .nd-steps li`).length === 4, 'bốn chặng', 8000, block(KE));
+  const open0 = tabs(); assert.equal(await front(), true, 'trang đang xem phải ở phía trước ngay từ đầu'); await page.click(`${block(KE)} [data-nd="read"]`); await until((sel) => document.querySelectorAll(`${sel} .nd-steps li`).length === 4, 'bốn chặng', 8000, block(KE));
   assert.equal(await front(), true, 'tab đọc hồ sơ mở ra thì trang đang xem bị đẩy ra sau'); await settled(KE); assert.equal(await front(), true, 'đọc xong thì trang đang xem phải còn ở phía trước'); const all = await text(block(KE));
   assert.match(all, /^Chưa có số liệu công ty mình để so Ghi mã số thuế công ty mình một lần là máy tự so\./); assert.match(all, /Hợp đồng tương tự từ 11,25 tỷ 1 công trình thủy lợi, cấp III trở lên, làm xong từ 01\/01\/\d{4}/); assert.match(all, /Nguồn lực tài chính 6,75 tỷ có sẵn hoặc vay được/); assert.match(all, /Doanh thu bình quân 27 tỷ bình quân 3 năm gần nhất/); assert.match(all, /Loại công trình thủy lợi Thời gian làm 300 ngày Bảo đảm dự thầu 337,5 triệu/);
   await page.click(`${block(KE)} .nd-more summary`); assert.match(await text(`${block(KE)} .nd-more blockquote`), /^Từ ngày 01 tháng 01 năm \d{4} đến thời điểm đóng thầu, nhà thầu đã hoàn thành toàn bộ hoặc hoàn thành phần lớn tối thiểu 01 công trình có: loại kết cấu: công trình thủy lợi, cấp: III trở lên có giá trị là \(V\): 11\.250\.000\.000 VND/); assert.match(await text(`${block(KE)} .nd-more`), /Từng thành viên liên danh được xét theo phần việc mình nhận làm\./);
@@ -149,11 +171,20 @@ await step('Gửi Telegram và xuất Excel: gói nào đã đọc thì kèm h�
 });
 await step('Trang Tìm gói thầu: gói đã đọc hiện sẵn yêu cầu, gói chưa đọc bấm là đọc; trang Hồ sơ quyết định của gói có luôn mục này', async () => {
   await open('search.html'); await page.fill('#province', 'Lâm Đồng'); await page.selectOption('#category', 'XL'); await page.fill('#keyword', 'kè'); await page.click('#go'); await until(() => document.querySelectorAll('#list article.ws-result').length > 0 && document.getElementById('progress').classList.contains('hidden'), 'tìm xong', 90000);
+  // Trang Tìm gói thầu chủ ý đưa tab e-GP lên trước lúc tìm (từ 4.16.1, để e-GP không bị Chrome hãm khi nằm ở nền). Người dùng bấm về lại trang kết quả; không làm bước này thì các bước sau chạy trên
+  // một trang đang nằm sau, và phép đo cỡ cửa sổ ở bước cuối gặp bố cục chưa kịp đổi (xem fits()).
+  await page.bringToFront(); assert.equal(await front(), true, 'bấm về lại trang kết quả mà trang không lên trước');
   await until((sel) => document.querySelector(sel)?.dataset.state === 'read', 'khung của gói kè', 15000, block(KE)); assert.match(await text(block(KE)), /từ 11,25 tỷ 1 công trình thủy lợi/); assert.ok(!(await page.isHidden('#needs-bar'))); assert.match(await text('#needs-bar'), /Đã đọc \d+ trong \d+ gói đang mời thầu/); const before = visits(); await page.waitForTimeout(800); assert.deepEqual(visits(), before); await shot('6-tim-goi');
   // Gói chưa đọc: thẻ thu gọn không có hàng riêng cho Chương III (vẫn ba thẻ mỗi màn hình), chỉ một nút nhỏ đứng cùng hàng nhãn. Bấm thì đọc, đọc xong khung đầy đủ hiện ở chỗ của nó.
   await send('DELETE_NEEDS', { no: KE }); await open('search.html'); const slim = `.nd-slim[data-needs="${KE}"]`; await until((sel) => document.querySelector(sel), 'nút nhỏ Chương III', 15000, slim); const card = `article.ws-result:has(${slim})`;
   assert.equal(await page.locator(`${card} section.nd`).count(), 0, 'gói chưa đọc mà đã có khung'); assert.equal(await page.$eval(slim, (el) => el.parentElement.className), 'reason-chips'); const low = await page.$eval(card, (el) => el.offsetHeight); assert.ok(low <= 215, `thẻ thu gọn cao ${low} px`);
   assert.ok(await page.$eval(card, (el) => { const chips = el.querySelector('.reason-chips').getBoundingClientRect(), links = el.querySelector('.result-links').getBoundingClientRect(); return Math.abs(chips.top - links.top) < 12 && chips.right <= links.left + 1; }), 'nút nhỏ làm hàng nhãn xuống dòng hoặc đè hàng nút'); await shot('6-tim-goi-chua-doc');
+  // Cửa sổ hẹp cỡ điện thoại, dùng chuột: hàng dưới của thẻ xếp dọc, khối nhãn rộng theo nội dung. Nút nhỏ đứng trước một nhãn dài không được đẩy khối nhãn ra ngoài thẻ: nhãn phải co lại bằng dấu …
+  // (CI 26/12/2026, Safari cỡ iPhone: nhãn "+7" thò ra ngoài màn hình 18 px). Nhãn của gói này ngắn nên bài thử đổi chữ của nó thành một câu dài.
+  const chip = `${card} .reason-chip.top:not(.reason-more)`; assert.equal(await page.locator(chip).count(), 1, 'thẻ thu gọn không có nhãn đứng đầu để thử'); const words = await page.$eval(chip, (el) => { const had = el.textContent; el.textContent = 'Hồ sơ mời thầu vừa sửa đổi lần thứ ba, thời gian chuẩn bị hồ sơ dự thầu còn rất ngắn'; return had; });
+  await fits(400, 800); const row = await page.$eval(card, (el) => { const box = (one) => one.getBoundingClientRect(), chips = el.querySelector('.reason-chips'), top = el.querySelector('.reason-chip.top:not(.reason-more)'); return { over: Math.round(box(chips).right - box(el).right), cut: top.scrollWidth > top.clientWidth, slim: Math.round(box(el.querySelector('.nd-slim')).width) }; });
+  assert.ok(row.over <= 0, `khối nhãn rộng hơn thẻ ${row.over} px`); assert.ok(row.cut, 'nhãn dài không co lại bằng dấu …'); assert.ok(row.slim >= 80, `nút nhỏ bị bóp còn ${row.slim} px`); await page.$eval(card, (el) => el.scrollIntoView({ block: 'center', behavior: 'instant' })); await shot('6-tim-goi-hep');
+  await page.$eval(chip, (el, text) => { el.textContent = text; }, words); await fits(1366, 860);
   await page.click(`${slim} button`); await until((sel) => document.querySelector(sel)?.dataset.state === 'read', 'đọc từ nút nhỏ', 60000, `section.nd[data-needs="${KE}"]`); assert.equal(await page.locator(slim).count(), 0, 'đọc xong mà còn nút nhỏ'); assert.match(await text(`section.nd[data-needs="${KE}"]`), /từ 11,25 tỷ 1 công trình thủy lợi/);
   const key = await page.$eval(`article.ws-result:has(${block(KE)})`, (el) => el.dataset.key); await open(`brief.html?key=${encodeURIComponent(key)}`); await until((sel) => document.querySelector(`#needs ${sel}`)?.dataset.state === 'read', 'mục Chương III ở hồ sơ quyết định', 15000, block(KE)); assert.match(await text('#needs'), /^Hồ sơ mời thầu đòi gì Công ty mình 9900000101: \d+ gói đã trúng trên e-GP/); assert.match(await text('#needs'), /từ 11,25 tỷ/); await shot('7-ho-so-quyet-dinh');
 });
@@ -162,8 +193,8 @@ await step('Bật “Tìm xong tự đọc 5 gói đầu”: lượt tìm sau t�
   await page.uncheck('[data-nd-auto]'); const then = visits()[0]; await search('kênh, trạm y tế'); await page.waitForTimeout(1500); assert.equal(visits()[0], then, 'đã tắt mà vẫn tự đọc'); return `tự đọc ${read} gói`;
 });
 await step('Bốn cỡ cửa sổ không tràn ngang, kể cả khi mở mọi khung và ô dán; không lỗi console; không lần nào bấm nhầm nút nộp hồ sơ, tải tệp', async () => {
-  await search('hồ chứa, kè, cống'); await until(() => document.querySelectorAll('.nd[data-state="read"]').length >= 3, 'các khung đã đọc', 15000); await page.click(`${block(KE)} [data-nd="manual"]`); await page.evaluate(() => { for (const d of document.querySelectorAll('.nd-more')) d.open = true; });
-  for (const [width, height] of [[1920, 1080], [1366, 768], [1024, 768], [720, 900], [400, 800]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(350); const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); assert.ok(over <= 1, `${width}px tràn ngang ${over}px`); await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'start' }), block(KE)); await shot(`8-${width}`); }
+  assert.equal(await front(), true, 'tự đọc xong mấy lượt thì trang đang xem phải còn ở phía trước'); await search('hồ chứa, kè, cống'); await until(() => document.querySelectorAll('.nd[data-state="read"]').length >= 3, 'các khung đã đọc', 15000); await page.click(`${block(KE)} [data-nd="manual"]`); await page.evaluate(() => { for (const d of document.querySelectorAll('.nd-more')) d.open = true; });
+  for (const [width, height] of [[1920, 1080], [1366, 768], [1024, 768], [720, 900], [400, 800]]) { await fits(width, height); await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'start' }), block(KE)); await shot(`8-${width}`); }
   assert.equal(times(/NÚT NGUY HIỂM/g), 0); assert.deepEqual(errors, []);
 });
 
