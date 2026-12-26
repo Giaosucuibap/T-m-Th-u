@@ -176,7 +176,7 @@ test('nối dây: lệnh đã đăng ký, bấm nút bị chặn khi khoá chỉ
   assert.match(bg, /register\('giu-du-lieu',safekeepingHandlers\(\{backupRuntime\}\)\)/);
   assert.match(bg, /const WRITE_TYPES=new Set\(\[[^\]]*'TELEGRAM_BACKUP_NOW'/, 'bấm nút phải bị chặn ở chế độ chỉ xem');
   assert.match(bg, /alarm\.name===DEADLINE_ALARM\)\{.{0,200}backupRuntime\.run\(\)/);
-  assert.match(bg, /onStartup\.addListener\(async\(\)=>\{[\s\S]{0,700}backupRuntime\.run\(\)/);
+  assert.match(bg, /onStartup\.addListener\(async\(\)=>\{[\s\S]{0,1000}backupRuntime\.run\(\)/);
   // Nhập bản sao lưu luôn tắt lịch gửi; lưu Cấu hình thì giữ đúng lựa chọn của người dùng.
   assert.match(bg, /out\.telegramEnabled=false;out\.telegramBackupDaily=false;/);
   assert.match(bg, /for\(const k of \[[^\]]*'telegramBackupDaily'\]\)clean\[k\]=Boolean\(raw\[k\]\)/);

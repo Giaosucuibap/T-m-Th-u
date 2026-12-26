@@ -8,6 +8,10 @@
  *  planNames giữ tên dự án theo mã kế hoạch: gói mời thầu tên chung chung thấy ở bất kỳ trang nào cũng có tên dự án nếu máy từng
  *  gặp kế hoạch của nó.
  *
+ *  LƯỢT RIÊNG (4.29.0; khởi đầu là nút "Kiểm tra ngay" của 4.28.0). Bộ săn chạy theo giờ và câu hỏi nhắn từ Telegram dùng đúng bộ máy này nhưng không được làm mất
+ *  kết quả người dùng đang xem: lượt nào mang `aside` {kind: 'follow' | 'hunt' | 'bot', id, label} thì kết quả trên màn hình được cất vào `discoverKept`, xong việc
+ *  thì giao kết quả cho nơi đã đặt lượt đó (`onAside`) rồi trả lại chỗ cũ. Người dùng bấm tìm thì lượt của bộ săn, của bot phải nhường.
+ *
  *  Từ 4.28.0 lượt tìm có cả gói đã có kết quả. Bản ghi kết quả không ghi địa bàn, nên máy dùng BẢNG MÃ CHỦ ĐẦU TƯ của tỉnh: lấy từ danh bạ đơn vị đã có
  *  (lib/runtime-directory.js) cộng với các chủ đầu tư vừa thấy trong chính lượt này; xong lượt thì ghi thêm vào danh bạ, nên càng dùng càng đủ.
  * ========================================================================== */
@@ -46,8 +50,10 @@ export function rememberPlanNames(before, plans) {
 }
 
 export function createDiscoverRuntime({ store, local, withLock, save, claim, acquire, bind, dispatch, acknowledge, setAlarm, clearAlarm, resolveProvinces, ingestTenders, newId, now = Date.now,
-  follows = null, ownersIn = async () => [], provincesOf = async () => new Map(), learnOwners = async () => {}, wardsOf = async () => [] }) {
+  follows = null, ownersIn = async () => [], provincesOf = async () => new Map(), learnOwners = async () => {}, wardsOf = async () => [], cancel = null, onAside = null }) {
   const KEY = 'discover', DATA = 'discoverData', KEPT = 'discoverKept';
+  /** Lượt này do ai đặt? null là người dùng bấm tìm. */
+  const asideOf = (job) => job?.aside || (job?.criteria?.follow ? { kind: 'follow', id: '', label: '' } : null);
   const read = async () => { const state = await store.get({ [KEY]: null, [DATA]: null, areas: null }); return { job: state[KEY], data: state[DATA]?.id === state[KEY]?.id ? state[DATA] : null, areas: state.areas }; };
   /* Gói đang mời thầu vừa thấy: gom lại, ghi vào kho trên máy MỘT lần khi xong lượt. Kho vài nghìn gói mỗi lần ghi mất cả giây trên iPad,
      ghi theo từng trang kết quả là màn hình khựng từng nhịp. */
@@ -71,29 +77,61 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     return ['plans', 'tenders', 'results'].includes(task.step) ? (task.kind === 'sharp' ? `Nhiều ${what} trùng chữ không dấu, đang hỏi lại e-GP đúng dấu “${task.phrase}”${where}…` : task.kind === 'full' ? `Đang đọc thêm ${what} có “${task.phrase}”${where}…` : task.kind === 'spread' ? `Từ “${task.of}” trùng quá nhiều chữ khác, đang hỏi thêm ${what} có “${task.phrase}”${where}…` : `Đang hỏi e-GP các ${what} có “${task.phrase}”${where}…`)
       : task.step === 'projects' ? 'Đang tìm tên dự án của các gói vừa thấy…' : task.step === 'links' ? `Đang tìm gói mời thầu của ${task.codes.length} kế hoạch vừa thấy…` : `Đang đối chiếu với danh sách gói mời thầu${where}…`; };
 
-  /** Bấm "Kiểm tra ngay" ở mục Đang theo dõi: một lượt hỏi riêng, xong thì trả lại đúng kết quả tìm đang có trên màn hình. */
+  /** Hỏi e-GP các gói đang theo dõi: nút "Kiểm tra ngay", bộ săn theo giờ, hoặc nhắn từ Telegram. */
   async function startFollow(payload) {
     const list = follows ? await follows.read() : [], queryBatch = followTasks(list);
-    if (!queryBatch.length) return { ok: false, message: list.length ? 'Các gói đang theo dõi đều đã có kết quả hoặc chưa có mã để hỏi.' : 'Chưa theo dõi gói nào.' };
-    const at = new Date(now()).toISOString(), id = newId(), { [KEY]: job, [DATA]: data } = await store.get({ [KEY]: null, [DATA]: null });
+    if (!queryBatch.length) return { ok: false, nothing: true, message: list.length ? 'Các gói đang theo dõi đều đã có kết quả hoặc chưa có mã để hỏi.' : 'Chưa theo dõi gói nào.' };
+    const at = new Date(now()).toISOString(), id = newId();
     followed = { id, list };
-    if (job && job.status !== 'RUNNING' && !job.criteria?.follow) await store.set({ [KEPT]: { job, data } });
-    return launch({ id, status: 'RUNNING', criteria: { follow: true, words: '', phrases: [], wide: [], relaxed: [], provinces: [], province: '', category: '', days: 0, follows: list.length }, phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false, counts: null, label: 'gói đang theo dõi' }, payload);
+    return launch({ id, aside: payload.aside || { kind: 'follow', id: '', label: '' }, status: 'RUNNING', criteria: { follow: true, words: '', phrases: [], wide: [], relaxed: [], provinces: [], province: '', category: '', days: 0, follows: list.length }, phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false, counts: null, label: 'gói đang theo dõi' }, payload);
   }
-  /** Xong lượt kiểm tra (kể cả bị dừng giữa chừng): ghi tin vào danh sách theo dõi, trả lại kết quả tìm trước đó. */
-  async function settleFollow(id) {
-    const { [KEY]: job, [DATA]: data, [KEPT]: kept } = await store.get({ [KEY]: null, [DATA]: null, [KEPT]: null });
-    if (job?.id !== id || !job.criteria?.follow || job.status === 'RUNNING' && !job.cancelled) return;
-    // Câu gộp hỏng nhưng đã hỏi đích danh được hết từng gói thì vẫn là kiểm tra đủ.
-    const single = job.steps.filter((step) => step.kind !== 'owners'), whole = !job.cancelled && !job.followLeft && (job.status === 'SUCCESS' && !job.partial || single.length > 0 && single.every((step) => step.status === 'OK')), news = follows ? await follows.learn(data?.id === id ? data.tenders : [], { asked: whole }).catch(() => 0) : 0;
-    await store.set({ [DATA]: kept?.data || null, [KEPT]: null, followReport: { at: new Date(now()).toISOString(), news, ok: whole, message: whole ? (news ? `Có ${news} tin mới về các gói đang theo dõi.` : 'Đã hỏi e-GP, các gói đang theo dõi chưa có gì mới.') : `Chưa kiểm tra hết: ${job.problem || job.message || 'lượt hỏi bị dừng'}` } });
+  /** Xong một lượt riêng (kể cả bị dừng giữa chừng): giao kết quả cho nơi đã đặt, rồi trả lại kết quả đang có trên màn hình. Gọi mấy lần cũng chỉ làm một lần. */
+  const settling = new Map(), yielded = new Set();
+  function settle(id) {
+    if (!settling.has(id)) settling.set(id, settleOnce(id).finally(() => settling.delete(id)));
+    return settling.get(id);
+  }
+  async function settleOnce(id) {
+    const { [KEY]: job, [DATA]: stored } = await store.get({ [KEY]: null, [DATA]: null }), aside = asideOf(job);
+    if (job?.id !== id || !aside || job.status === 'RUNNING' && !job.cancelled) return;
+    const data = stored?.id === id ? stored : { id, plans: [], tenders: [], dropped: [] };
+    let report = null;
+    if (job.criteria.follow) {
+      // Câu gộp hỏng nhưng đã hỏi đích danh được hết từng gói thì vẫn là kiểm tra đủ.
+      const single = job.steps.filter((step) => step.kind !== 'owners'), whole = !job.cancelled && !job.followLeft && (job.status === 'SUCCESS' && !job.partial || single.length > 0 && single.every((step) => step.status === 'OK')), news = follows ? await follows.learn(data.tenders, { asked: whole }).catch(() => 0) : 0;
+      report = { at: new Date(now()).toISOString(), news, ok: whole, message: whole ? (news ? `Có ${news} tin mới về các gói đang theo dõi.` : 'Đã hỏi e-GP, các gói đang theo dõi chưa có gì mới.') : `Chưa kiểm tra hết: ${job.problem || job.message || 'lượt hỏi bị dừng'}` };
+    }
+    // Nơi đặt lượt phải ghi xong phần cần nhớ trước khi trả lại chỗ: tắt máy đúng lúc này thì lần mở sau làm lại, không mất tin.
+    if (aside.kind !== 'follow' && onAside) await onAside({ job, data, packs: job.criteria.follow ? [] : packsOf(job, data), report, yielded: yielded.has(id) }).catch(() => {});
+    yielded.delete(id);
+    const { [KEPT]: kept } = await store.get({ [KEPT]: null });
+    await store.set({ [DATA]: kept?.data || null, [KEPT]: null, ...(report ? { followReport: report } : {}) });
     await save({ [KEY]: kept?.job || null });
   }
+  /** Cất kết quả đang có trên màn hình trước khi chạy một lượt riêng. */
+  async function shelve() {
+    const { [KEY]: job, [DATA]: data } = await store.get({ [KEY]: null, [DATA]: null });
+    if (job && job.status !== 'RUNNING' && !asideOf(job)) await store.set({ [KEPT]: { job, data } });
+  }
+  /** Người dùng vừa bấm tìm mà bộ săn hoặc câu hỏi từ Telegram đang chiếm lượt: dừng lượt đó, nơi đã đặt sẽ tự xếp chạy lại. */
+  async function takeTurn() {
+    const { [KEY]: job } = await store.get({ [KEY]: null }), aside = asideOf(job);
+    if (!aside || aside.kind === 'follow') return;
+    if (job.status === 'RUNNING' && !job.cancelled) { if (!cancel) return; yielded.add(job.id); await cancel(job.id); }
+    await settle(job.id);
+  }
+  /** Lượt tìm mà màn hình đang hiện, kể cả khi một lượt riêng đang chạy: tệp Excel và nút Gửi Telegram lấy từ đây. */
+  async function current() {
+    const { [KEY]: job, [DATA]: data, [KEPT]: kept } = await store.get({ [KEY]: null, [DATA]: null, [KEPT]: null }), own = asideOf(job) ? kept || {} : { job, data };
+    return { job: own.job || null, data: own.data && own.data.id === own.job?.id ? own.data : null };
+  }
+  const packsOf = (job, data) => buildPackages(buildProjects(data, job.criteria, now()), job.criteria, now());
   /** Ghi sổ, chiếm lượt, mở tab e-GP rồi gửi câu hỏi đầu tiên. */
   async function launch(job, payload) {
+    if (job.aside) await shelve(); else await takeTurn();
     job.message = say(job, 0); job.steps[0].status = 'RUN';
     const claimed = await claim(KEY, job);
-    if (!claimed.ok) return { ok: false, message: 'Đang có một lượt tra khác chạy. Chờ xong hoặc bấm Dừng rồi tìm lại.' };
+    if (!claimed.ok) return { ok: false, busy: true, message: 'Đang có một lượt tra khác chạy. Chờ xong hoặc bấm Dừng rồi tìm lại.' };
     await store.set({ [DATA]: { id: job.id, plans: [], tenders: [], dropped: [] } });
     try {
       const tab = await acquire(payload.focusTab !== false);
@@ -147,9 +185,11 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     const queryBatch = code ? codeTasks(code) : notice ? noticeTasks(notice) : firstTasks(phrases, { ...scope, locals, dateRange: criteria.dateRange });
     const owners = results && provinces.length ? (await ownersIn([...splitProvinceNames(province), ...former]).catch(() => [])).map(ownerCode).filter(Boolean).slice(0, OWNERS_PER_QUERY) : [];
     const at = new Date(now()).toISOString();
-    const job = { id: newId(), status: 'RUNNING', criteria, phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false,
+    const job = { id: newId(), ...(payload.aside ? { aside: payload.aside } : {}), status: 'RUNNING', criteria, phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false,
       results, owners, codesBroken: Boolean(memo?.broken && now() - Number(memo.at) < CODES_MEMO_MS), sharpProven: now() - Number(memo?.sharpAt || 0) < SHARP_MEMO_MS, sharpBroken: now() - Number(memo?.sharpBadAt || 0) < CODES_MEMO_MS, awardsProven: now() - Number(memo?.awardAt || 0) < SHARP_MEMO_MS, controlCode: '', counts: null,
       label: [code || notice || phrasesText(criteria), criteria.province, category && categoryLabel(category)].filter(Boolean).join(' · ') };
+    // Tỉnh, loại gói, khoảng thời gian người dùng chọn lần gần nhất: câu hỏi nhắn từ Telegram mà không ghi tỉnh thì dùng lại.
+    if (!payload.aside && !asCode) await local.set({ discoverScope: { province: criteria.province, category, days } });
     return launch(job, payload);
   }
 
@@ -357,17 +397,19 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     return outcome;
   }
 
-  /** Đưa các gói đang mời thầu vừa thấy vào kho (để mở hồ sơ, theo dõi). Không báo động, không nhắn Telegram: người dùng đang ngồi xem. */
+  /** Đưa các gói đang mời thầu vừa thấy vào kho (để mở hồ sơ, theo dõi). Không báo động: người dùng đang ngồi xem, còn bộ săn thì tự soạn tin của mình. */
   async function keepOpen(id) {
-    const { [KEY]: current } = await store.get({ [KEY]: null });
-    if (current?.id === id && current.criteria?.follow) { await settleFollow(id); return; }
+    const { [KEY]: current } = await store.get({ [KEY]: null }), aside = current?.id === id ? asideOf(current) : null;
+    if (aside && current.criteria?.follow) { await settle(id); return; }
     // Gói đang theo dõi mà lượt tìm này vừa gặp: ghi thành tin.
     if (follows) { const { data } = await read(); if (data?.id === id) await follows.learn(data.tenders.filter((row) => row.source !== 'kho')).catch(() => 0); }
     const rows = [...(openFound.get(id)?.values() || [])];
     openFound.delete(id); while (openFound.size > 3) openFound.delete(openFound.keys().next().value);
     const owners = [...(ownersFound.get(id)?.values() || [])].filter(Boolean); ownersFound.delete(id); while (ownersFound.size > 3) ownersFound.delete(ownersFound.keys().next().value);
     if (owners.length) await learnOwners(owners).catch(() => {});
-    if (rows.length && !(await ingestTenders(rows).then(() => true, () => false))) return;
+    const stored = !rows.length || (await ingestTenders(rows).then(() => true, () => false));
+    if (aside) { await settle(id); return; }
+    if (!stored) return;
     await withLock(async () => { const { job, data } = await read(); if (job?.id !== id || job.kept) return; const counts = data ? counted(job, data) : job.counts;
       await save({ [KEY]: { ...job, kept: true, counts, ...(job.cancelled && data && (data.plans.length || data.tenders.length) ? { message: `Đã dừng: giữ lại ${tally(counts)}` } : {}) } }); });
   }
@@ -430,19 +472,30 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   /** Trạng thái cho màn hình. Gửi lại dữ liệu chỉ khi sổ điều khiển đã đổi (mỗi lần lưu có một mã `_viewRevision` mới). */
   async function reply(payload = {}) {
     let { discover: job } = await store.get({ [KEY]: null });
-    // Lượt kiểm tra gói theo dõi đã xong mà chưa kịp trả lại kết quả cũ (trình duyệt tắt giữa chừng): làm nốt.
-    if (job?.criteria?.follow && job.status !== 'RUNNING') { await settleFollow(job.id); ({ discover: job } = await store.get({ [KEY]: null })); }
-    const revision = job ? job._viewRevision || job.id : 'empty';
+    // Lượt riêng đã xong mà chưa kịp trả lại kết quả cũ (trình duyệt tắt giữa chừng): làm nốt.
+    if (asideOf(job) && (job.status !== 'RUNNING' || job.cancelled)) { await settle(job.id); ({ discover: job } = await store.get({ [KEY]: null })); }
+    const revision = job ? job._viewRevision || job.id : 'empty', aside = asideOf(job);
     if (payload.revision === revision) return { ok: true, unchanged: true, revision };
+    /* Đang có lượt riêng: màn hình vẫn nhận kết quả của lượt người dùng tìm, kèm một dòng cho biết việc gì đang chạy (`other`). `have`: mã lượt màn hình đã có
+       sẵn, khỏi gửi lại cả danh sách mỗi giây. */
+    if (aside) {
+      const { [KEPT]: kept } = await store.get({ [KEPT]: null }), same = Boolean(kept?.job) && payload.have === kept.job.id;
+      return { ok: true, other: { id: job.id, kind: aside.kind, label: aside.label || '', message: job.message, startedAt: job.startedAt }, ...(same ? { same: true } : { job: viewOf(kept?.job), data: kept?.data || null }), revision };
+    }
     if (!job) return { ok: true, job: null, data: null, revision };
-    const { data } = await read(), { queryBatch, receivedPages, queryKeys, batchReceipts, finalPageReceipt, owners, ...view } = job;
-    return { ok: true, job: { ...view, tasks: queryBatch.length, ownersKnown: owners?.length || 0 }, data, revision };
+    const { data } = await read();
+    return { ok: true, job: viewOf(job), data, revision };
+  }
+  function viewOf(job) {
+    if (!job) return null;
+    const { queryBatch, receivedPages, queryKeys, batchReceipts, finalPageReceipt, owners, ...view } = job;
+    return { ...view, tasks: queryBatch.length, ownersKnown: owners?.length || 0 };
   }
   /* Gợi ý khi đang gõ: tên dự án, tên gói máy đã gặp. Gom một lần rồi dùng lại trong một phút, vì mỗi phím gõ là một lần hỏi. */
   let nameList = { at: 0, rows: [] };
   async function namesKnown() {
     if (now() - nameList.at < 60_000 && nameList.rows.length) return nameList.rows;
-    const { planNames, tenders, discoverData } = await store.get({ planNames: {}, tenders: [], [DATA]: null }), seen = new Map();
+    const { planNames, tenders } = await store.get({ planNames: {}, tenders: [] }), { data: discoverData } = await current(), seen = new Map();
     const add = (name, sub) => { const text = cleanText(name); if (text.length < 8 || isVagueTitle(text)) return; const key = nameKey(text), had = seen.get(key); if (had) { had.count++; if (!had.sub && sub) had.sub = sub; } else seen.set(key, { text, sub: sub || '', count: 1 }); };
     for (const plan of discoverData?.plans || []) add(plan.project || plan.topic, plan.investor);
     for (const t of [...(discoverData?.tenders || []).map((row) => [row.name, row.investor]), ...(tenders || []).slice(0, 4000).flatMap((t) => [[t.projectName, t.investorName], [t.bidName, t.investorName]])]) add(t[0], t[1]);
@@ -462,5 +515,5 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     return { ok: true, items: [...out, ...rows.slice(0, 7).map(({ row }) => ({ kind: 'name', text: row.text, sub: row.sub }))] };
   }
   async function clear() { await store.set({ [DATA]: null, [KEPT]: null }); await save({ [KEY]: null }); return { ok: true }; }
-  return { start, ingestPage, done, finish, stopped, keepOpen, reply, clear, suggest, stepLabel: (step) => STEP_LABEL[step] || step };
+  return { start, ingestPage, done, finish, stopped, keepOpen, reply, clear, suggest, current, packsOf, stepLabel: (step) => STEP_LABEL[step] || step };
 }

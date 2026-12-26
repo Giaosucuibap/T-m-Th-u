@@ -7,6 +7,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {nextBulletinTime, shouldSendBulletin, buildBulletin, vnDate} from '../GiaoSuCuiBap/lib/morning-bulletin.js';
+import {shownLength} from '../GiaoSuCuiBap/lib/telegram-cards.js';
+import {chunkForTelegram} from '../GiaoSuCuiBap/lib/runtime-telegram.js';
 
 const at=s=>Date.parse(s);
 const H=36e5,D=864e5;
@@ -66,7 +68,8 @@ test('nối dây: mặc định TẮT; gửi thử không chiếm suất trong n
   const {DEFAULT_SETTINGS}=await import('../GiaoSuCuiBap/lib/core.js');
   assert.equal(DEFAULT_SETTINGS.telegramMorningBulletin,false);
   const bg=fs.readFileSync(new URL('../GiaoSuCuiBap/background.js',import.meta.url),'utf8').replace(/\r\n/g,'\n');
-  assert.match(bg,/\.\.\.\(sent\?\.ok&&!force\?\{lastSentOn:vnDate\(now\)\}:\{\}\)/);
+  // 4.29.0: tin đã nằm trong sổ chờ gửi lại cũng tính là xong suất hôm nay, không thì có mạng là nhận hai bản tin.
+  assert.match(bg,/\.\.\.\(\(sent\?\.ok\|\|sent\?\.queued\)&&!force\?\{lastSentOn:vnDate\(now\)\}:\{\}\)/);
   assert.match(bg,/else if\(alarm\.name===BULLETIN_ALARM\)\{await maybeSendBulletin\(\);await ensureBulletinAlarm\(await getState\(\)\);\}/);
   assert.match(bg,/const on=s\.settings\.telegramEnabled&&s\.settings\.telegramMorningBulletin&&!s\.settings\.readOnlyMode;/);
 });
@@ -75,8 +78,10 @@ test('liên kết gọn, chỉ tới e-GP; bản tin đầy vẫn vừa MỘT ti
   const dai='https://muasamcong.mpi.gov.vn/vi/web/guest/contractor-selection?'+'p=1&'.repeat(150); // ~670 ký tự như đường dẫn e-GP thật
   const many=Array.from({length:60},(_,i)=>t(`K${i}`,{detailUrl:dai,bidName:'Thi công xây lắp kênh mương nội đồng N1, N2 xã Đơn Dương (gói số 2)',watchlisted:i<20,closeDate:new Date(NOW+(i<20?2*D:10*D)).toISOString()}));
   const b=buildBulletin({now:NOW,tenders:many,lastRun:{startedAt:new Date(NOW-H).toISOString(),status:'SUCCESS'}});
-  assert.ok(b.text.length<=3800,`dài thô ${b.text.length} — hàm gửi Telegram sẽ cắt thành nhiều tin`);
-  assert.ok(b.counts.linked>=1&&b.counts.linked<10,`gắn ${b.counts.linked} liên kết khi còn chỗ`);
+  // 4.29.0: đếm như Telegram, trên chữ hiện ra. Đường dẫn ẩn không còn chiếm chỗ nên hầu hết gói đầu bảng đều có liên kết.
+  assert.ok(shownLength(b.text)<=3800,`hiện ra ${shownLength(b.text)} ký tự`);
+  assert.equal(chunkForTelegram(b.text).length,1,'hàm gửi không cắt thành nhiều tin');
+  assert.ok(b.counts.linked>=7,`gắn ${b.counts.linked} liên kết`);
   // Đường dẫn cũ (mpi) được đổi sang địa chỉ mới (mof) — e-GP đã chuyển sang Bộ Tài chính.
   assert.match(b.text,/<a href="https:\/\/muasamcong\.mof\.gov\.vn\/[^"]*">Mở e-GP<\/a>/);
   const xau=buildBulletin({now:NOW,tenders:[t('E',{detailUrl:'javascript:alert(1)'}),t('F',{detailUrl:'https://evil.example/x'})]});

@@ -5,7 +5,7 @@
  *    observe   mọi hồ sơ máy vừa lưu ở bất kỳ trang nào (Tìm gói, bộ săn, Trúng thầu, Soi địa bàn…) được đối chiếu với danh sách;
  *    learn     kết quả của lượt tìm theo từ gợi ý, và của nút "Kiểm tra ngay" (lib/runtime-discover.js gọi).
  * ========================================================================== */
-import { safeFollows, followOf, refreshFollows, followNews, MAX_FOLLOWS } from './follow.js';
+import { safeFollows, followOf, refreshFollows, followNews, takeUntold, MAX_FOLLOWS } from './follow.js';
 import { storedTender } from './discover.js';
 import { classifyWinningResult } from './kqlcnt.js';
 
@@ -13,7 +13,8 @@ import { classifyWinningResult } from './kqlcnt.js';
 const resultRow = (row) => ({ notifyNo: row.notifyNo, version: row.version || '', planNo: row.planNo || '', name: row.bidName || '', step: 4, awarded: classifyWinningResult(row).state === 'MATCH', winner: row.winnerName || '', winningPrice: row.winningPrice ?? null, price: row.priceBasis ?? null, cut: row.discountRate ?? null,
   closeDate: row.bidCloseDate || null, publicDate: null, openDate: row.bidOpenDate || null, awardDate: row.decisionDate || row.publicDateKqlcnt || null, url: row.detailUrl || '' });
 
-export function createFollowRuntime({ store, withLock, now = Date.now }) {
+/** `onNews`: gọi sau khi vừa ghi được tin mới (nền dùng để nhắn Telegram); không chờ, không được ném lỗi. */
+export function createFollowRuntime({ store, withLock, now = Date.now, onNews = () => {} }) {
   const KEY = 'follows';
   /* Nhớ sẵn các mã đang theo dõi: mỗi lần lưu kho gọi `observe`, không theo dõi gì thì phải thoát ngay, khỏi đọc bộ nhớ. */
   let codes = null;
@@ -48,7 +49,11 @@ export function createFollowRuntime({ store, withLock, now = Date.now }) {
     if (!codes.notices.size && !codes.plans.size) return 0;
     const rows = (tenders || []).filter(wanted);
     if (!rows.length && !asked) return 0;
-    return withLock(async () => { const seen = refreshFollows(await read(), rows, { now: now(), asked }); if (seen.changed) await write(seen.follows); return seen.news; });
+    return withLock(async () => { const seen = refreshFollows(await read(), rows, { now: now(), asked }); if (seen.changed) await write(seen.follows); return seen.news; }).then((news) => { if (news) void Promise.resolve().then(onNews).catch(() => {}); return news; });
+  }
+  /** Các tin chưa nhắn đi, đánh dấu luôn là đã nhắn. `keep(rows)` ghi tin vào sổ chờ gửi trước khi dấu được lưu: tắt máy giữa chừng thì thà nhắn hai lần còn hơn mất tin. */
+  async function handOver(keep) {
+    return withLock(async () => { const taken = takeUntold(await read(), now()); if (taken.rows.length) await keep(taken.rows); if (taken.follows !== undefined) await write(taken.follows); return taken.rows.length; });
   }
   /** Gọi sau mỗi lần lưu kho. Không chờ và không ném lỗi: việc theo dõi không được làm hỏng việc lưu. */
   async function observe(patch) {
@@ -60,5 +65,5 @@ export function createFollowRuntime({ store, withLock, now = Date.now }) {
   }
   /** Danh sách bị thay từ ngoài (khôi phục sao lưu, xoá dữ liệu): lần sau đọc lại. */
   const forget = () => { codes = null; };
-  return { list, set, clearNews, learn, observe, forget, read, handlers: { FOLLOW_LIST: list, SET_FOLLOW: set, CLEAR_FOLLOW_NEWS: clearNews } };
+  return { list, set, clearNews, learn, observe, forget, read, handOver, handlers: { FOLLOW_LIST: list, SET_FOLLOW: set, CLEAR_FOLLOW_NEWS: clearNews } };
 }

@@ -3,7 +3,7 @@
  *
  *  Gói sắp mời thầu thì chưa có mã thông báo, nên trước đây không đánh dấu được: phải nhớ rồi tìm lại. Nay bấm "Theo dõi" ngay trên thẻ gói; từ đó bất cứ
  *  lượt tìm nào gặp lại gói này (đã mời thầu, đổi hạn nộp, đã mở thầu, có kết quả) thì máy ghi thành một tin. Nút "Kiểm tra ngay" hỏi e-GP đúng các gói
- *  đang theo dõi. Phần mềm không tự chạy ngầm: chỉ hỏi e-GP khi người dùng bấm.
+ *  đang theo dõi. Phần mềm chỉ hỏi e-GP khi người dùng bấm, hoặc theo giờ người dùng đã hẹn ở bộ săn "Các gói đang theo dõi" (4.29.0).
  *
  *  Gói chưa có mã được nhận ra bằng MÃ KẾ HOẠCH cộng với tên gói (hoặc số hiệu gói), giống cách ghép ở lib/discover.js.
  *
@@ -29,7 +29,7 @@ export function safeFollows(raw) {
     out.push({ ids, notifyNo: isNotice(row.notifyNo) ? row.notifyNo : '', version: text(row.version, 4), planNo: isPlanCode(row.planNo) ? row.planNo : '', planSource: text(row.planSource, 80), name: text(row.name, 400), project: text(row.project, 400), investor: text(row.investor, 200), owner: ownerCode(row.owner), location: text(row.location, 200),
       single: Boolean(row.single), stage: PACK_STAGES.includes(row.stage) ? row.stage : 'KNOWN', step: Math.max(0, Math.min(4, Math.trunc(Number(row.step)) || 0)), sure: row.sure !== false, opened: Boolean(row.opened), price: number(row.price), closeDate: stamp(row.closeDate), publicDate: stamp(row.publicDate), decisionDate: stamp(row.decisionDate), awardDate: stamp(row.awardDate),
       winner: text(row.winner, 200), winningPrice: number(row.winningPrice), cut: number(row.cut), url: /^https:\/\//.test(String(row.url || '')) ? text(row.url, 1600) : '', at: stamp(row.at), checkedAt: stamp(row.checkedAt),
-      news: (Array.isArray(row.news) ? row.news : []).filter((one) => one && typeof one === 'object' && text(one.text, 1)).slice(0, 5).map((one) => ({ at: stamp(one.at), stage: PACK_STAGES.includes(one.stage) ? one.stage : 'KNOWN', text: text(one.text, 400), seen: Boolean(one.seen) })) });
+      news: (Array.isArray(row.news) ? row.news : []).filter((one) => one && typeof one === 'object' && text(one.text, 1)).slice(0, 5).map((one) => ({ at: stamp(one.at), stage: PACK_STAGES.includes(one.stage) ? one.stage : 'KNOWN', text: text(one.text, 400), seen: Boolean(one.seen), ...(one.told === false ? { told: false } : {}) })) });
     if (out.length >= MAX_FOLLOWS) break;
   }
   return out;
@@ -66,7 +66,7 @@ export function meetFollow(entry, tender, now = Date.now()) {
   else if (FINAL.has(stage) && !FINAL.has(entry.stage)) said = stateText({ ...next });
   else if (stage === 'OPEN' && moved) said = `Đổi hạn nộp từ ${when(entry.closeDate)} sang ${when(tender.closeDate)}`;
   else if (stage === 'WAIT' && next.opened && !entry.opened && before === 'WAIT') said = 'Đã mở thầu, chờ kết quả';
-  if (said) next.news = [{ at: new Date(now).toISOString(), stage, text: said, seen: false }, ...entry.news].slice(0, 5);
+  if (said) next.news = [{ at: new Date(now).toISOString(), stage, text: said, seen: false, told: false }, ...entry.news].slice(0, 5);
   return { entry: next, fresh: Boolean(said) };
 }
 /** Đối chiếu cả danh sách với các bản ghi vừa thấy. `asked`: vừa hỏi e-GP đích danh các gói này, nên ghi luôn thời điểm kiểm tra. */
@@ -83,6 +83,20 @@ export function refreshFollows(follows, tenders, { now = Date.now(), asked = fal
 }
 /** Tin chưa xem, mới nhất trước. */
 export const followNews = (follows) => follows.flatMap((entry) => entry.news.filter((one) => !one.seen).map((one) => ({ ...one, id: entry.ids[0], name: entry.project || entry.name, notifyNo: entry.notifyNo, url: entry.url }))).sort((a, b) => Date.parse(b.at || '') - Date.parse(a.at || ''));
+
+/** Tin chưa nhắn đi (4.29.0): `told: false` chỉ có ở tin ghi từ bản này trở đi, nên nâng cấp xong không nhắn lại tin cũ. Tin quá ba ngày thì thôi. */
+const TELL_WITHIN = 3 * 86_400_000;
+/** Lấy các tin chưa nhắn và đánh dấu đã nhắn. Trả { rows: [{entry, texts}], follows }. */
+export function takeUntold(follows, now = Date.now()) {
+  const rows = []; let changed = false;
+  const next = follows.map((entry) => {
+    const fresh = entry.news.filter((one) => one.told === false); if (!fresh.length) return entry;
+    changed = true; const texts = fresh.filter((one) => now - Date.parse(one.at || '') <= TELL_WITHIN).map((one) => one.text).reverse();
+    if (texts.length) rows.push({ entry, texts });
+    return { ...entry, news: entry.news.map(({ told, ...one }) => one) };
+  });
+  return { rows, follows: changed ? next : follows };
+}
 
 /* ------------------------------------------------------------------ hỏi e-GP --- */
 /** Gói còn có thể thay đổi. Đã có kết quả hoặc đã huỷ thì thôi hỏi. */

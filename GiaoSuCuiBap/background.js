@@ -31,7 +31,11 @@ import { validateCriteria, safeSavedSearches, matchesAdditionalKeyword, matchesL
 import { safeHunts, validateHunt, huntAlarmName, parseHuntAlarm, MAX_HUNTS_ALLOWED, safeWatches } from './lib/hunts.js';
 import { wakeTimes } from './lib/station.js';
 import { createHistoryRuntime } from './lib/runtime-history.js';
-import { createTelegramRuntime } from './lib/runtime-telegram.js';
+import { createTelegramRuntime, RETRY_ALARM } from './lib/runtime-telegram.js';
+import { createBotRuntime, LISTEN_ALARM } from './lib/runtime-bot.js';
+import { followMessages } from './lib/telegram-cards.js';
+import { stageNow } from './lib/follow.js';
+import { telegramHandlers } from './lib/handlers/telegram.js';
 import { createMessageRegistry } from './lib/message-registry.js';
 import { automationHandlers } from './lib/handlers/automation.js';
 import { safekeepingHandlers } from './lib/handlers/safekeeping.js';
@@ -438,9 +442,14 @@ async function notifyHighScore(alerts){
 }
 /* TELEGRAM — đã tách sang lib/runtime-telegram.js (4.19.0). Các hàm dưới đây chỉ
    chuyển tiếp để mọi chỗ gọi cũ giữ nguyên. */
-const telegramRuntime=createTelegramRuntime({getState:(...a)=>getState(...a),save:(...a)=>save(...a),withLock:(...a)=>withLock(...a),KEYS});
+const telegramRuntime=createTelegramRuntime({getState:(...a)=>getState(...a),save:(...a)=>save(...a),withLock:(...a)=>withLock(...a),KEYS,local:chrome.storage.local,alarms:chrome.alarms,
+  // Đọc nhẹ (4.29.0): gửi một tin không phải kéo cả kho gói thầu lên.
+  readSettings:async()=>(await readSafetyState()).settings,readLog:async()=>(await appStorage.get({[KEYS.telegramLog]:[]}))[KEYS.telegramLog],
+  // Nhóm thường được Telegram nâng lên nhóm lớn thì Chat ID đổi hẳn; không ghi lại là từ đó tin vào nhóm mất im lặng.
+  moveChat:(from,to)=>withLock(async()=>{const s=await readHealthState(),same=id=>String(id||'')===String(from),settings={...s.settings};
+    for(const key of ['telegramChatId','telegramGroupChatId'])if(same(settings[key]))settings[key]=to;
+    await save({[KEYS.settings]:settings,[KEYS.hunts]:s.hunts.map(h=>same(h.telegramChatId)?{...h,telegramChatId:to}:h)});})});
 async function sendTelegram(...a){return telegramRuntime.sendTelegram(...a);}
-async function telegramDetectChatId(...a){return telegramRuntime.telegramDetectChatId(...a);}
 async function dispatchOutbound(...a){return telegramRuntime.dispatchOutbound(...a);}
 async function pushTelegramMatches(...a){return telegramRuntime.pushTelegramMatches(...a);}
 
@@ -634,12 +643,13 @@ async function maybeSendBulletin({force=false}={}){
     lastSentOn:morningBulletin.lastSentOn,now,hhmm:s.settings.morningBulletinTime,force});
   if(!decision.send)return {ok:false,skipped:decision.reason};
   const bulletin=buildBulletin({tenders:s.tenders,minScore:Number(s.settings.telegramMinScore)||70,now,
+    follows:s.follows,hunts:s.hunts,
     lastRun:(s.runs||[]).find(r=>r.mode==='form'||r.mode==='scheduled'||r.mode==='manual')||s.runs?.[0]||null,
     liveCanary:s.liveCanary,trace:summarizeTrace(runTrace,{sinceMs:7*864e5,now})});
   const sent=await sendTelegram(s.settings,bulletin.text,{kind:'bulletin',force});
-  // Gửi thử không chiếm suất của ngày; gửi hỏng thì lần sau thử lại.
+  // Gửi thử không chiếm suất của ngày; gửi hỏng thì lần sau thử lại. Đã nằm trong sổ chờ gửi lại thì coi như xong, không soạn thêm một tin nữa.
   const next={...morningBulletin,lastAttemptAt:new Date(now).toISOString(),lastResult:sent?.ok?'ok':String(sent?.message||'Không gửi được.').slice(0,300),
-    ...(sent?.ok&&!force?{lastSentOn:vnDate(now)}:{}),lastCounts:bulletin.counts};
+    ...((sent?.ok||sent?.queued)&&!force?{lastSentOn:vnDate(now)}:{}),lastCounts:bulletin.counts};
   await chrome.storage.local.set({morningBulletin:next});
   return {ok:Boolean(sent?.ok),message:sent?.ok?'Đã gửi bản tin.':next.lastResult,counts:bulletin.counts,preview:bulletin.text};
 }
@@ -663,7 +673,24 @@ async function reviewDeadlines(){
   const sent={...s.deadlineAlerts};
   const now=Date.now();
   const targets=(s.tenders||[]).filter(t=>t.watchlisted||t.decisionState&&t.decisionState!=='NEW'||Number(t.score||0)>=Number(s.settings.alertMinScore||85));
+  // Gói theo dõi ở trang Tìm theo từ gợi ý (4.29.0): trước đây sát hạn nộp mà không ai nhắc. Gói đã có trong kho và đang được nhắc thì thôi.
+  const reminded=new Set(targets.map(t=>t.notifyNo).filter(Boolean));
+  const followed=(s.follows||[]).filter(f=>f.notifyNo&&!reminded.has(f.notifyNo)&&stageNow(f,now)==='OPEN').map(f=>({key:`theo-doi:${f.notifyNo}`,notifyNo:f.notifyNo,bidName:f.project||f.name,closeDate:f.closeDate,detailUrl:f.url}));
   let changed=false;
+  for(const tender of followed){
+    sent[tender.key]=deadlineReminderState(tender,sent[tender.key]);
+    const window=shouldRemindDeadline(tender,sent,now);
+    if(!window)continue;
+    const nid=`gscb-deadline:${tender.key}:${window.key}`;
+    if(tender.detailUrl)notifUrls.set(nid,tender.detailUrl);
+    chrome.notifications.create(nid,{type:'basic',iconUrl:'icons/icon128.png',title:`Hạn nộp · ${window.label}`,message:tender.bidName.slice(0,160)}).catch(()=>{});
+    if(s.settings.telegramEnabled&&s.settings.telegramFollowNews!==false){
+      const entry=s.follows.find(f=>f.notifyNo===tender.notifyNo);
+      await telegramRuntime.postTelegram(s.settings,followMessages([{entry,texts:[window.label]}],now,{title:'⏰ <b>Gói đang theo dõi sắp đóng thầu</b>'}),{kind:'deadline'}).catch(()=>null);
+    }
+    sent[tender.key]={...(sent[tender.key]||{}),[window.key]:new Date().toISOString()};
+    changed=true;
+  }
   for(const tender of targets.slice(0,80)){
     sent[tender.key]=deadlineReminderState(tender,sent[tender.key]);
     const window=shouldRemindDeadline(tender,sent,now);
@@ -3322,7 +3349,7 @@ function importedSettings(raw={}){
   out.minPrice=Math.max(0,Math.min(1e15,Number(out.minPrice)||0));
   out.maxPrice=Math.max(out.minPrice,Math.min(1e15,Number(out.maxPrice)||Number.MAX_SAFE_INTEGER));
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(out.dailyTime)))out.dailyTime=DEFAULT_SETTINGS.dailyTime;
-  out.telegramBotToken='';out.telegramChatId='';out.telegramGroupChatId='';out.telegramEnabled=false;out.telegramBackupDaily=false;
+  out.telegramBotToken='';out.telegramChatId='';out.telegramGroupChatId='';out.telegramEnabled=false;out.telegramBackupDaily=false;out.telegramListen=false;
   out.notifyWebhook='';out.notifyEmail='';out.webhookSecret='';
   out.capability=normalizeCapability(raw.capability||{});
   out.approvalSteps=[1,2,3].includes(Number(raw.approvalSteps))?Number(raw.approvalSteps):1;
@@ -3845,11 +3872,27 @@ const liveCanaryRuntime=createLiveCanaryRuntime({automatic:()=>!sameThread(),get
   // Báo ĐỎ/hồi phục qua Telegram khi người dùng đã bật Telegram (4.17.0).
   notify:async text=>{const s=await getState();if(!s.settings.telegramEnabled||s.settings.readOnlyMode)return {ok:false,message:'Chưa bật gửi Telegram trong Cấu hình.'};return sendTelegram(s.settings,text,{kind:'canary'});}});
 const ingestRuntime=createIngestRuntime({getState:(...args)=>getState(...args),save:(...args)=>save(...args),scoredWithGate:(...args)=>scoredWithGate(...args),publicFilterCriteria:(...args)=>publicFilterCriteria(...args),KEYS,withLock,readPlanNames});
-const huntRuntime=createHuntRuntime({getState:(...args)=>getState(...args),save:(...args)=>save(...args),escapeHtml:(...args)=>escapeHtml(...args),sendTelegram:(...args)=>sendTelegram(...args),nextDailyTime:(...args)=>nextDailyTime(...args),startPlanLookup:(...args)=>startPlanLookup(...args),startTbmtSearch:(...args)=>startTbmtSearch(...args),KEYS,HUNT_RETRY_PREFIX,withLock,chrome});
+const huntRuntime=createHuntRuntime({getState:(...args)=>getState(...args),save:(...args)=>save(...args),escapeHtml:(...args)=>escapeHtml(...args),sendTelegram:(...args)=>sendTelegram(...args),nextDailyTime:(...args)=>nextDailyTime(...args),startPlanLookup:(...args)=>startPlanLookup(...args),startTbmtSearch:(...args)=>startTbmtSearch(...args),KEYS,HUNT_RETRY_PREFIX,withLock,chrome,
+  // 4.29.0 — bộ săn theo từ gợi ý và bộ săn các gói đang theo dõi.
+  startDiscover:payload=>discoverRuntime.start(payload),post:(...args)=>telegramRuntime.postTelegram(...args),local:chrome.storage.local,
+  notify:({title,message})=>chrome.notifications.create({type:'basic',iconUrl:'icons/icon128.png',title,message}).catch(()=>{})});
 const searchStateRuntime=createSearchStateRuntime({storage:appStorage});
 /* Tìm theo từ gợi ý (4.26.0): dự án → kế hoạch → gói thầu trong một tỉnh. */
-const followRuntime=createFollowRuntime({store:appStorage,withLock});
-const discoverRuntime=createDiscoverRuntime({follows:followRuntime,store:appStorage,local:chrome.storage.local,withLock,save:(...a)=>save(...a),claim:claimLookupJob,acquire:active=>ensureEgpSearchTab(active),
+const followRuntime=createFollowRuntime({store:appStorage,withLock,onNews:()=>tellFollows()});
+/** Gói đang theo dõi vừa có tin, gặp lại ở bất kỳ lượt tìm nào: nhắn Telegram một lần (4.29.0). */
+async function tellFollows(){
+  const {settings,hunts}=await readHealthState();
+  if(!settings.telegramEnabled||settings.readOnlyMode||settings.telegramFollowNews===false)return;
+  await followRuntime.handOver(async rows=>{
+    const reply=await telegramRuntime.postTelegram(settings,followMessages(rows),{kind:'follow',chatId:safeChatId(hunts.find(h=>h.kind==='follow')?.telegramChatId)});
+    if(!reply.ok)throw new Error(reply.message);        // chưa xếp được vào hàng gửi thì chưa đánh dấu là đã nhắn
+  });
+}
+const discoverRuntime=createDiscoverRuntime({follows:followRuntime,
+  // 4.29.0 — lượt của bộ săn, của câu hỏi từ Telegram: người dùng bấm tìm thì nhường; xong thì giao kết quả về đúng nơi đã đặt.
+  cancel:id=>cancelLookups('discover','Nhường cho lượt vừa bấm.',id),
+  onAside:result=>result.job.aside?.kind==='bot'?botRuntime.settleAsk(result):huntRuntime.settleWords(result),
+store:appStorage,local:chrome.storage.local,withLock,save:(...a)=>save(...a),claim:claimLookupJob,acquire:active=>ensureEgpSearchTab(active),
   bind:bindLookupTab,dispatch:dispatchBatchTask,acknowledge:acknowledgeFinalPage,newId:newLookupId,resolveProvinces:resolveProvinceCodes,
   setAlarm:id=>chrome.alarms.create(TIMEOUT_PREFIX+id,{when:Date.now()+RUN_STALE_MS}),clearAlarm:id=>chrome.alarms.clear(TIMEOUT_PREFIX+id).catch(()=>{}),
   ingestTenders:records=>ingest(records,{captureType:'discover',quiet:true}),
@@ -3886,7 +3929,20 @@ const messageRegistry=createMessageRegistry()
   // 4.24.0 — trang chủ "Hôm nay": bản tóm tắt chỉ đọc từ dữ liệu đã có trên máy.
   .register('theo-doi',followRuntime.handlers)
   .register('tong-quan',overviewHandlers({getState:(...a)=>getState(...a)}));
-const exportRuntime=createExportRuntime({readSearchState:(...args)=>searchStateRuntime.read(...args),getState:(...args)=>getState(...args),downloadData:(...args)=>downloadData(...args),downloadXlsx:(...args)=>downloadXlsx(...args),mobileHtml:(...args)=>mobileHtml(...args),getContractorProfile:(...args)=>getContractorProfile(...args),priceRow:(...args)=>priceRow(...args),sanitizedTemplateState:(...args)=>sanitizedTemplateState(...args),stamp,numOrNull,chrome});
+const exportRuntime=createExportRuntime({readDiscover:()=>discoverRuntime.current(),readSearchState:(...args)=>searchStateRuntime.read(...args),getState:(...args)=>getState(...args),downloadData:(...args)=>downloadData(...args),downloadXlsx:(...args)=>downloadXlsx(...args),mobileHtml:(...args)=>mobileHtml(...args),getContractorProfile:(...args)=>getContractorProfile(...args),priceRow:(...args)=>priceRow(...args),sanitizedTemplateState:(...args)=>sanitizedTemplateState(...args),stamp,numOrNull,chrome});
+
+/* NHẮN CHO BOT ĐỂ TÌM (4.29.0). Mặc định tắt; bật ở Cấu hình › Telegram. Xem lib/runtime-bot.js. */
+const readSettings=async()=>(await readSafetyState()).settings;
+const saveHunt=async payload=>(await messageRegistry.dispatch({type:'SAVE_HUNT',payload})).response;
+const botRuntime=createBotRuntime({local:chrome.storage.local,readSettings,telegram:telegramRuntime,alarms:chrome.alarms,follows:followRuntime,
+  discover:{start:payload=>discoverRuntime.start(payload),cancel:id=>cancelLookups('discover','Đã dừng theo yêu cầu.',id)},
+  hunts:{list:async()=>(await readHealthState()).hunts,run:id=>runHuntById(id),save:saveHunt,prime:(...a)=>huntRuntime.prime(...a)},
+  bulletin:async()=>{const s=await getState();return buildBulletin({tenders:s.tenders,follows:s.follows,hunts:s.hunts,minScore:Number(s.settings.telegramMinScore)||70,lastRun:s.runs?.[0]||null,liveCanary:s.liveCanary}).text;},
+  excel:({packs,criteria,view,partial})=>exportRuntime.packagesFile({packs,criteria,view,coverage:exportRuntime.coverageText({partial,steps:[]})}),
+  machine:sameThread()?'iPad/iPhone':'Máy tính'});
+messageRegistry.register('telegram',telegramHandlers({readSettings,readHunts:async()=>(await readHealthState()).hunts,telegram:telegramRuntime,bot:botRuntime,exporter:exportRuntime,
+  hunts:{save:saveHunt,remove:async id=>(await messageRegistry.dispatch({type:'DELETE_HUNT',payload:{id}})).response,prime:(...a)=>huntRuntime.prime(...a)},
+  saveSettings:patch=>withLock(async()=>{const {settings}=await readSafetyState();await save({[KEYS.settings]:{...settings,...patch}});})}));
 
 // 4.22.0 — sao lưu tự động lên Telegram: tệp an toàn (không token) gửi vào chính chat của người dùng.
 const backupRuntime=createBackupRuntime({getState:(...a)=>getState(...a),local:chrome.storage.local,backupObject:()=>exportRuntime.backupObject(),
@@ -3906,6 +3962,8 @@ messageRegistry.register('hieu-thi-truong',insightHandlers({rivalRuntime,hsmtRun
 void liveCanaryRuntime.hydrate().catch(()=>{});
 // Link điện thoại: service worker vừa thức dậy thì nối lại cầu nối nếu đang bật.
 void phoneRuntime.ensure().catch(()=>{});
+// Nhận câu hỏi từ Telegram: như trên. Tắt thì không gọi gì ra ngoài.
+void botRuntime.sync().catch(()=>{});
 
 chrome.runtime.onInstalled.addListener(async details=>{
   const s0=await getState();
@@ -3942,6 +4000,8 @@ chrome.runtime.onStartup.addListener(async()=>{
   void maybeSendBulletin().catch(()=>{});
   // Trạm săn: ghi khoảng Chrome/máy không chạy, xếp chạy bù lượt săn lỡ giờ, nhắn Telegram.
   void huntRuntime.heartbeat({startup:true}).catch(()=>{});
+  // Tin chưa gửi được từ lần trước (mất mạng, nhà mạng chặn): thử lại ngay.
+  void telegramRuntime.flush({all:true}).catch(()=>{});
   // Sao lưu tự động: mở máy sau hơn một ngày thì gửi bù ngay, không chờ nhịp 30 phút (bản Safari: chờ ngơi tay 5 giây).
   void waitForQuiet({quietMs:5_000,maxMs:600_000}).then(()=>backupRuntime.run()).catch(()=>{});
   if(!autoScanOn((await readSafetyState()).settings,'scanOnStartup'))return;
@@ -3959,6 +4019,9 @@ chrome.runtime.onStartup.addListener(async()=>{
 });
 chrome.alarms.onAlarm.addListener(async alarm=>{
   if(alarm.name===PHONE_ALARM){await phoneRuntime.ensure().catch(()=>{});return;}
+  // Hai việc chỉ gọi Telegram, không đụng tới trang e-GP: không phải chờ người dùng ngơi tay.
+  if(alarm.name===RETRY_ALARM){await telegramRuntime.flush().catch(()=>{});return;}
+  if(alarm.name===LISTEN_ALARM){void botRuntime.listen();return;}            // vòng nghe chạy mãi: chỉ đánh thức, không chờ
   /* 4.25.6 — bản Safari: lượt chạy theo giờ hẹn (bộ săn, quét hằng ngày, kho lịch sử, đối thủ…) mở trang e-GP chung luồng với
      giao diện, và lượt lỡ giờ nổ ngay khi vừa mở phần mềm — đúng lúc người dùng bắt đầu bấm. Chờ họ ngơi tay 20 giây (lâu nhất
      10 phút) rồi mới chạy. Hẹn giờ canh một lượt đang chạy (TIMEOUT_PREFIX) thì không được trễ. Chrome: không phải chờ. */
@@ -3967,7 +4030,7 @@ chrome.alarms.onAlarm.addListener(async alarm=>{
   if(await historyRuntime.onAlarm(alarm))return;
   if(!alarm.name.startsWith(TIMEOUT_PREFIX)&&(await readSafetyState()).settings.readOnlyMode)return;
   if(alarm.name===DAILY_ALARM){if(autoScanOn((await readSafetyState()).settings))await startScan('scheduled');}
-  else if(alarm.name===DEADLINE_ALARM){await huntRuntime.heartbeat().catch(()=>{});await reviewDeadlines();void backupRuntime.run().catch(()=>{});
+  else if(alarm.name===DEADLINE_ALARM){await huntRuntime.heartbeat().catch(()=>{});await reviewDeadlines();void telegramRuntime.flush().catch(()=>{});void backupRuntime.run().catch(()=>{});
     // Đối thủ đang theo dõi: so kho với lần xem trước; đến lượt (mỗi ngày một lần) thì tra e-GP các gói họ đã trúng.
     void rivalRuntime.evaluate().then(()=>rivalRuntime.sweep()).catch(()=>{});}
   else if(alarm.name===BULLETIN_ALARM){await maybeSendBulletin();await ensureBulletinAlarm(await getState());}
@@ -4006,7 +4069,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
     if(source==='content'&&queryRuntime.isProbeTab(sender.tab?.id)&&!['KQLCNT_RESULTS','KQLCNT_DONE','CONTENT_READY'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&!queryRuntime.isProbeTab(sender.tab?.id)&&!(bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id))&&schemaIsRed(await readSafetyState())){sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
     if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_DETECT_CHAT','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW']);
+    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW']);
     const mutating=/^(SAVE_|DELETE_|CLEAR_|SET_|IMPORT_)/.test(type)||WRITE_TYPES.has(type)||CONTENT_MESSAGE_TYPES.has(type)||type==='UPDATE_SETTINGS'||type==='APPLY_WAREHOUSE_CLEANUP'||type==='PREVIEW_WAREHOUSE_CLEANUP';
     if(mutating&&USER_RUN_TYPES.has(type)&&source!=='content'&&!(await readSafetyState()).settings.readOnlyMode)await pausePlanDetails();
     if(mutating&&(await readSafetyState()).settings.readOnlyMode){
@@ -4196,7 +4259,6 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
       case 'DELETE_TEMPLATE': sendResponse(await deleteTemplate(message.payload?.id));break;
       case 'SET_ACTIVE_TEMPLATE': sendResponse(await setActiveTemplate(message.payload?.id));break;
       case 'TELEGRAM_TEST': {const s=await getState();const cfg={...s.settings,...(message.payload||{})};sendResponse(await sendTelegram(cfg,'✅ <b>Giáo Sư Cùi Bắp</b> đã kết nối Telegram.\n\nTừ nay mỗi lượt quét tự động, gói thầu mới đạt ngưỡng sẽ được gửi vào đây.',{force:true,kind:'test'}));break;}
-      case 'TELEGRAM_DETECT_CHAT': sendResponse(await telegramDetectChatId(message.payload?.token));break;
       case 'TELEGRAM_LOG': {const s=await getState();sendResponse({ok:true,log:s.telegramLog,settings:{telegramEnabled:s.settings.telegramEnabled,telegramDailySummary:s.settings.telegramDailySummary}});break;}
       case 'CLEAR_TEMPLATE': await save({[KEYS.template]:null});sendResponse({ok:true});break;
       case 'SCAN_DONE': {
@@ -4217,7 +4279,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
             const next=String(raw[k]||'').trim().slice(0,500);
             clean[k]=/^•+$/.test(next)?String(s.settings[k]||''):next;
           }
-          for(const k of ['telegramEnabled','autoScan','scanOnStartup','autoExportMobileReport','telegramBackupDaily'])clean[k]=Boolean(raw[k]);
+          for(const k of ['telegramEnabled','telegramListen','autoScan','scanOnStartup','autoExportMobileReport','telegramBackupDaily'])clean[k]=Boolean(raw[k]);
           clean.capability=normalizeCapability(raw.capability||s.settings.capability||{});
           clean.notifyEmail=safeEmail(raw.notifyEmail);
           clean.notifyWebhook='';
@@ -4231,7 +4293,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
           await save({[KEYS.settings]:clean,[KEYS.tenders]:tenders});return clean;
         });
         if(settings.readOnlyMode){await cancelActiveRun();await cancelLookups(null,'Đã dừng khi bật khóa chỉnh sửa.');}
-        await ensureDailyAlarm();sendResponse({ok:true,settings:publicSettings(settings)});break;
+        await ensureDailyAlarm();void botRuntime.halt().then(()=>botRuntime.sync()).catch(()=>{});sendResponse({ok:true,settings:publicSettings(settings)});break;
       }
       case 'SET_WATCH': {await withLock(async()=>{const s=await getState();const tenders=s.tenders.map(t=>t.key===message.payload.key?{...t,watchlisted:Boolean(message.payload.value)}:t);await save({[KEYS.tenders]:tenders});});sendResponse({ok:true});break;}
       case 'SET_DECISION': {await withLock(async()=>{
@@ -4270,10 +4332,10 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
         });break;
       }
       case 'DELETE_TENDER': {const s=await getState();await save({[KEYS.tenders]:s.tenders.filter(t=>t.key!==message.payload.key)});sendResponse({ok:true});break;}
-      case 'CLEAR_DATA': await directoryRuntime.clear();await save({[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.discover]:null,discoverData:null,discoverKept:null,planNames:{}});sendResponse({ok:true});break;
+      case 'CLEAR_DATA': await directoryRuntime.clear();await save({[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.discover]:null,discoverData:null,discoverKept:null,telegramBotSessions:[],planNames:{}});sendResponse({ok:true});break;
       case 'FACTORY_RESET': {
         obsQueue=[];notifUrls.clear();
-        await chrome.alarms.clearAll();
+        await botRuntime.halt();await chrome.alarms.clearAll();
         await appStorage.clear();followRuntime.forget();
         await appStorage.set({[KEYS.settings]:{...DEFAULT_SETTINGS}});
         sendResponse({ok:true});
@@ -4301,7 +4363,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
           [KEYS.investorScan]:null,[KEYS.hunts]:clean.hunts,[KEYS.watchedInvestors]:clean.watchedInvestors,
           [KEYS.checklists]:clean.checklists,[KEYS.pastContracts]:clean.pastContracts,[KEYS.amendmentLog]:clean.amendmentLog,
           [KEYS.auditLog]:clean.auditLog,[KEYS.deadlineAlerts]:{},[KEYS.domSnapshots]:[],[KEYS.watchedRivals]:clean.watchedRivals,[KEYS.rivalWatch]:null,[KEYS.hsmtReads]:clean.hsmtReads,follows:clean.follows});followRuntime.forget();
-        await ensureDailyAlarm();
+        await ensureDailyAlarm();void botRuntime.sync().catch(()=>{});
         sendResponse({ok:true,imported:clean.tenders.length,
           message:`Đã nhập ${clean.tenders.length} gói. Telegram và lịch tự động đang tắt để bảo đảm an toàn.`});
         break;
@@ -4314,7 +4376,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
         break;
       }
       case 'PLAN_LOOKUP': sendResponse(await startPlanLookup(message.payload||{}));break;
-      case 'DISCOVER_START': sendResponse(await discoverRuntime.start(message.payload||{}));break;
+      case 'DISCOVER_START': {const {aside,...payload}=message.payload||{};sendResponse(await discoverRuntime.start(payload));break;}   // lượt riêng chỉ do nền đặt
       case 'GET_DISCOVER_STATE': sendResponse(await discoverRuntime.reply(message.payload||{}));break;
       case 'CANCEL_DISCOVER': sendResponse(await cancelLookups('discover'));break;
       case 'DISCOVER_SUGGEST': sendResponse(await discoverRuntime.suggest(message.payload||{}));break;

@@ -28,7 +28,7 @@ test('tin nghiệp vụ: gửi chat riêng rồi gửi thêm một bản vào nh
     assert.equal(r.ok, true); assert.equal(r.group, true);
     assert.deepEqual(h.state().telegramLog.map((x) => x.kind), [`${kind}-nhom`, kind]);
   }
-  assert.deepEqual([...GROUP_KINDS].sort(), ['bulletin', 'deadline', 'matches', 'plan-hunt', 'rival']);
+  assert.deepEqual([...GROUP_KINDS].sort(), ['bulletin', 'deadline', 'follow', 'matches', 'plan-hunt', 'rival', 'word-hunt']);
 });
 
 test('không gửi vào nhóm: tin riêng tư và hệ thống, tin thử (force), tin đã có nơi nhận riêng, nhóm trùng chat riêng, Chat ID nhóm sai', async () => {

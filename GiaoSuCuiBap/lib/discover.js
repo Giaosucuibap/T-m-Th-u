@@ -209,6 +209,8 @@ export function readAsk(typed, { exact = false, now = Date.now() } = {}) {
   return { text: rest.text, typo: whole.from ? { from: whole.from, to: whole.text } : rest.from ? { from: rest.from, to: rest.text } : null, view: remembered.view, said: remembered.said };
 }
 export const phrasesOf = (words) => readWords(words).phrases;
+/** e-GP có trả lời được câu nào trong lượt này không? Không câu nào mà vẫn có kết quả thì đó là gói lưu sẵn trong kho trên máy. */
+export const heardFrom = (job) => (job?.steps || []).some((step) => step.status === 'OK' || step.got > 0);
 /** Các cách viết khác phải tìm kèm: từ rộng hơn ("kênh mương" → kênh, mương) và chữ tắt viết đủ ra ("đường BTXM" → "đường bê tông xi măng"). */
 const alsoOf = (phrase) => { const full = spelledOut(phrase); return [...widerPhrases(phrase), ...(full ? [full] : [])]; };
 /** Từ rộng hơn tìm kèm cho các cụm này ("kênh mương" → kênh, mương), bỏ những từ người dùng đã gõ sẵn. */

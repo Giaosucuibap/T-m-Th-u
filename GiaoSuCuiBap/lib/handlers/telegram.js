@@ -1,0 +1,83 @@
+/* ============================================================================
+ *  LỆNH MẢNG TELEGRAM (4.29.0): nối bot, gửi kết quả đang xem, đặt lịch tự tìm từ kết quả đang xem, nhận câu hỏi từ Telegram.
+ *  Phần gửi ở lib/runtime-telegram.js, phần nghe ở lib/runtime-bot.js, phần soạn chữ ở lib/telegram-cards.js.
+ * ========================================================================== */
+import { listMessages, sideGroups, countText, clockText, esc, provinceShort, placedText } from '../telegram-cards.js';
+import { phrasesText } from '../discover.js';
+import { SIDE_LABEL, PACK_LABEL } from '../packages.js';
+import { FOLLOW_HUNT_ID, normalizeTime } from '../hunts.js';
+
+/** Trong tin nhắn hiện tối đa chừng này gói mỗi nhóm; nhiều hơn thì kèm tệp Excel có đủ. */
+export const SEND_EACH = 10;
+
+export function telegramHandlers({ readSettings, readHunts, telegram, bot, hunts, exporter, saveSettings, now = Date.now }) {
+  const configured = (s) => Boolean(String(s.telegramBotToken || '').trim() && String(s.telegramChatId || '').trim());
+  const NEEDS = 'Chưa nối Telegram. Mở Cấu hình, mục Telegram, làm ba bước là xong.';
+
+  /** Gửi đúng danh sách đang hiện trên màn hình: cùng bộ lọc, cùng thứ tự. */
+  async function sendShown(view = {}) {
+    const s = await readSettings(); if (!configured(s)) return { ok: false, needsSetup: true, message: NEEDS };
+    const { job, data } = await exporter.shownDiscover(); if (!job || data?.id !== job.id) return { ok: false, message: 'Chưa có kết quả tìm để gửi.' };
+    const c = job.criteria || {}, packs = exporter.shownPacks({ job, data }, view); if (!packs.length) return { ok: false, message: 'Không có gói nào trong danh sách đang hiện.' };
+    const code = c.notice || c.code, filters = [view.stage ? PACK_LABEL[view.stage] : view.side ? SIDE_LABEL[view.side] : '', view.owner, view.local, view.year ? `năm ${view.year}` : '', view.winner ? `${view.winner} trúng` : '', view.text ? `có “${view.text}”` : ''].filter(Boolean);
+    const more = packs.length > SEND_EACH * 2 || ['chua', 'da', ''].some((side) => packs.filter((pack) => pack.side === side).length > SEND_EACH);
+    const parts = listMessages({ title: `🔎 <b>${esc(code ? `Mã ${code}` : placedText(phrasesText(c), c.province))}</b>`, now: now(), groups: sideGroups(packs, SEND_EACH),
+      lines: [countText(packs), filters.length ? `Đang lọc: ${esc(filters.join(', '))}` : '', `<i>Lấy từ e-GP lúc ${clockText(job.finishedAt || job.startedAt)}</i>`],
+      foot: [job.partial ? '⚠️ Lượt tìm này lấy chưa hết, có thể còn sót.' : '', more ? 'Đủ danh sách nằm trong tệp Excel gửi kèm.' : ''].filter(Boolean) });
+    // Người dùng tự bấm nên gửi kể cả khi công tắc gửi tự động đang tắt. Mạng hỏng thì giữ lại gửi sau, trừ khi công tắc đang tắt.
+    const sent = await telegram.sendTelegram({ ...s, telegramEnabled: true }, parts, { kind: 'results', queue: Boolean(s.telegramEnabled) });
+    if (!sent.ok) return { ok: false, message: sent.message, queued: Boolean(sent.queued), reason: sent.reason || '' };
+    if (more) {
+      const file = exporter.packagesFile({ packs, criteria: c, view, coverage: exporter.coverageText(job), job }), doc = await telegram.sendTelegramDocument(s, { ...file, caption: `${packs.length} gói thầu, kèm mặt bằng giá trúng` }, { kind: 'results' });
+      if (!doc.ok) return { ok: true, count: packs.length, blind: Boolean(sent.blind), message: `Đã gửi ${packs.length} gói, nhưng tệp Excel chưa gửi được: ${doc.message}` };
+    }
+    return { ok: true, count: packs.length, blind: Boolean(sent.blind), message: sent.blind ? sent.message : more ? `Đã gửi ${packs.length} gói vào Telegram, kèm tệp Excel.` : `Đã gửi ${packs.length} gói vào Telegram.` };
+  }
+
+  /** "Tự tìm mỗi ngày" ngay trên kết quả đang xem: tạo bộ săn, ghi sẵn sổ để lần chạy đầu chỉ báo cái mới. */
+  async function daily({ times = '06:30', onlyOpen = false, name = '' } = {}) {
+    const { job, data } = await exporter.shownDiscover(), c = job?.criteria; if (!c?.phrases?.length || data?.id !== job.id) return { ok: false, message: 'Tìm một lượt theo từ gợi ý rồi mới đặt lịch được.' };
+    const place = provinceShort(c.province) || 'cả nước', s = await readSettings(), words = c.phrases.join(', '), side = onlyOpen ? 'chua' : '';
+    const twin = (await readHunts()).find((hunt) => hunt.kind === 'words' && hunt.criteria.keyword === words && hunt.criteria.province === (c.province || '') && hunt.criteria.category === (c.category || ''));
+    const reply = await hunts.save({ id: twin?.id || '', name: name || twin?.name || `${words} · ${place}`.slice(0, 70), kind: 'words', enabled: true, telegram: true, telegramChatId: twin?.telegramChatId || '', times,
+      criteria: { keyword: words, province: c.province || '', category: c.category || '', days: c.days || 0, side, minPrice: c.view?.minPrice || 0, maxPrice: c.view?.maxPrice || 0 } });
+    if (!reply?.ok) return reply;
+    if (!twin && !job.partial && c.results !== false) await hunts.prime(reply.hunts[0].id, exporter.shownPacks({ job, data }, {}));
+    const [hunt] = reply.hunts;
+    return { ok: true, hunt, updated: Boolean(twin), telegram: Boolean(configured(s) && s.telegramEnabled), message: `${twin ? 'Đã cập nhật' : 'Đã đặt'}: mỗi ngày lúc ${hunt.times.join(', ')} tự tìm ${placedText(`“${words}”`, c.province)}.` };
+  }
+
+  /** Bật, tắt việc tự kiểm tra các gói đang theo dõi theo giờ. */
+  async function followDaily({ on = true, times = '07:00' } = {}) {
+    if (!on) { const reply = await hunts.remove(FOLLOW_HUNT_ID); return { ok: Boolean(reply?.ok), message: 'Đã thôi tự kiểm tra các gói đang theo dõi.' }; }
+    const s = await readSettings(), reply = await hunts.save({ id: FOLLOW_HUNT_ID, name: 'Các gói đang theo dõi', kind: 'follow', enabled: true, telegram: true, times });
+    if (reply?.ok && s.telegramFollowNews === false) await saveSettings({ telegramFollowNews: true });
+    return reply?.ok ? { ok: true, hunt: reply.hunts[0], telegram: Boolean(configured(s) && s.telegramEnabled), message: `Đã đặt: tự kiểm tra lúc ${reply.hunts[0].times.join(', ')} mỗi ngày.` } : reply;
+  }
+
+  /** Nối Telegram: hỏi bot là ai, và máy này có tới được Telegram không. */
+  async function check({ token = '' } = {}) {
+    const s = await readSettings(), given = String(token || '').trim();
+    return telegram.telegramWho(/^•*$/.test(given) ? s.telegramBotToken : given);
+  }
+  /** Dò Chat ID. Vòng nghe của bot (nếu đang bật) phải dừng trong lúc dò, không thì hai bên tranh nhau đọc tin; tin nó đã đọc thì lấy từ sổ của nó. */
+  async function detect({ token = '' } = {}) {
+    const s = await readSettings(), given = String(token || '').trim(), use = /^•*$/.test(given) ? s.telegramBotToken : given, own = use === s.telegramBotToken;
+    await bot.halt();
+    try {
+      const found = await telegram.telegramDetectChatId(use); if (!own || (!found.ok && !found.empty)) return found;
+      const known = (await bot.status()).chats, chats = [...new Map([...(found.chats || []), ...known].map((chat) => [chat.id, chat])).values()];
+      return chats.length ? { ok: true, botName: found.botName, username: found.username, chats } : found;
+    } finally { void bot.sync(); }
+  }
+  /** Mọi điều các trang cần biết về Telegram trong một lần hỏi. */
+  async function status() {
+    const s = await readSettings(), [box, listening, list] = await Promise.all([telegram.outboxStatus(), bot.status(), readHunts()]);
+    const follow = list.find((hunt) => hunt.kind === 'follow');
+    return { ok: true, configured: configured(s), enabled: Boolean(s.telegramEnabled), readOnly: Boolean(s.readOnlyMode), outbox: box, bot: { ...listening, chats: undefined }, hunts: list.filter((hunt) => hunt.enabled && hunt.telegram).length, followDaily: follow?.enabled ? { times: follow.times, lastRunAt: follow.lastRunAt, lastMessage: follow.lastMessage } : null };
+  }
+  return {
+    TELEGRAM_CHECK: check, TELEGRAM_DETECT_CHAT: detect, TELEGRAM_STATUS: status, TELEGRAM_FLUSH: () => telegram.flush({ all: true }), CLEAR_TELEGRAM_OUTBOX: async () => { await telegram.clearOutbox(); return { ok: true }; },
+    DISCOVER_TO_TELEGRAM: sendShown, SAVE_DISCOVER_DAILY: daily, SAVE_FOLLOW_DAILY: (payload = {}) => followDaily({ ...payload, times: String(payload.times || '').split(/[,;\s]+/).map(normalizeTime).filter(Boolean).join(',') || '07:00' })
+  };
+}

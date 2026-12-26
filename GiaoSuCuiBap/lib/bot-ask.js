@@ -1,0 +1,79 @@
+/* ============================================================================
+ *  HIỂU TIN NHẮN GỬI CHO BOT (4.29.0)
+ *
+ *  Nhắn cho bot như nhắn cho người: "kè suối Đạ Hàm", "hồ chứa Lâm Đồng dưới 20 tỷ", dán một tin có mã IB…, hoặc bấm lệnh trong thực đơn. Trong chat riêng, chữ
+ *  gì cũng coi là điều cần tìm. Trong nhóm thì chỉ nhận lệnh bắt đầu bằng "/", vì người trong nhóm còn nói chuyện với nhau (và Telegram mặc định cũng chỉ chuyển
+ *  các lệnh đó cho bot).
+ *
+ *  Tệp thuần tính toán.
+ * ========================================================================== */
+import { readWords, readAsk, codeAnywhere } from './discover.js';
+import { isNamed } from './recall.js';
+import { cleanText } from './core.js';
+import { esc, provinceShort } from './telegram-cards.js';
+
+/** Thực đơn lệnh hiện khi gõ "/" trong khung chat (Telegram: tên lệnh chỉ gồm chữ thường không dấu). */
+export const BOT_COMMANDS = Object.freeze([
+  { command: 'tim', description: 'Tìm gói thầu theo vài chữ nhớ được' },
+  { command: 'mo', description: 'Chỉ tìm gói chưa mở thầu' },
+  { command: 'ketqua', description: 'Chỉ tìm gói đã có kết quả: ai trúng, giá bao nhiêu' },
+  { command: 'theodoi', description: 'Các gói đang theo dõi' },
+  { command: 'homnay', description: 'Bản tin: gói mới, gói sắp đóng thầu' },
+  { command: 'bosan', description: 'Các bộ săn và lần chạy gần nhất' },
+  { command: 'dung', description: 'Dừng lượt đang tìm' },
+  { command: 'giup', description: 'Cách dùng' }
+]);
+const COMMAND = { tim: 'search', search: 'search', mo: 'open', dangmoi: 'open', ketqua: 'done', kq: 'done', theodoi: 'follows', td: 'follows', homnay: 'today', bantin: 'today', bosan: 'hunts', san: 'hunts', dung: 'stop', stop: 'stop', giup: 'help', help: 'help', start: 'help', trogiup: 'help' };
+/** Gõ chữ thường thay cho lệnh cũng hiểu, chỉ khi cả tin nhắn đúng bằng chừng đó chữ. */
+const SPOKEN = { 'theo dõi': 'follows', 'đang theo dõi': 'follows', 'gói đang theo dõi': 'follows', 'hôm nay': 'today', 'bản tin': 'today', 'bộ săn': 'hunts', 'dừng': 'stop', 'dừng lại': 'stop', 'giúp': 'help', 'trợ giúp': 'help', 'hướng dẫn': 'help', 'help': 'help' };
+/** Lời chào, lời cảm ơn: chỉ khi CẢ tin nhắn là lời như vậy, vì "dạ hàm" gõ thiếu dấu vẫn là tên con suối. */
+const CHATTER = /^(?:(?:ok(?:e|ie|ay)?|vâng|dạ|ừ|rồi|cảm ơn|cám ơn|thanks?|thank you|xin chào|chào|hi|hello|alo|test|thử)(?:\s+(?:em|anh|chị|bạn|bot|ạ|nhé|nha|nhiều|rồi|xem|ơi|buổi sáng))*[\s.,!?]*)+$/iu;
+const NATION = /(?:^|[\s,;])(?:trên\s+|ở\s+)?(?:cả nước|toàn quốc|mọi tỉnh|tất cả các tỉnh)(?=$|[\s,;.])/giu;
+
+/**
+ * Đọc một tin nhắn. Trả null khi tin không dành cho bot (nói chuyện trong nhóm, lệnh gọi bot khác).
+ * @returns {{cmd:'search'|'follows'|'today'|'hunts'|'stop'|'help'|'hello'|'unknown', words?:string, side?:string, stage?:string, nation?:boolean}|null}
+ */
+export function readMessage(text, { username = '', group = false } = {}) {
+  const typed = cleanText(text).slice(0, 700), slash = typed.match(/^\/([a-zA-Z_0-9]{1,32})(?:@([A-Za-z0-9_]+))?(?:\s+([\s\S]*))?$/);
+  if (!typed) return null;
+  if (slash) {
+    if (slash[2] && username && slash[2].toLowerCase() !== username.toLowerCase()) return null;
+    const cmd = COMMAND[slash[1].toLowerCase()], rest = cleanText(slash[3]);
+    if (!cmd) return group && !slash[2] ? null : { cmd: 'unknown' };
+    if (!['search', 'open', 'done'].includes(cmd)) return { cmd };
+    return { cmd: 'search', side: cmd === 'open' ? 'chua' : cmd === 'done' ? 'da' : '', stage: cmd === 'done' ? 'DONE' : '', ...wordsAndPlace(rest) };
+  }
+  if (group) return null;
+  const spoken = SPOKEN[typed.normalize('NFC').toLowerCase().replace(/[.!?]+$/, '').trim()];
+  if (spoken) return { cmd: spoken };
+  if (CHATTER.test(typed.normalize('NFC'))) return { cmd: 'hello' };
+  return { cmd: 'search', side: '', stage: '', ...wordsAndPlace(typed) };
+}
+function wordsAndPlace(text) {
+  const plain = text.normalize('NFC'), words = cleanText(plain.replace(NATION, ' ')).replace(/^[\s,;]+|[\s,;]+$/g, '');
+  return { words, nation: words !== cleanText(plain) };
+}
+/**
+ * Tìm ở đâu, khi tin nhắn không ghi tỉnh? Cụm có tên riêng ("suối Đạ Hàm") thì tìm cả nước, vì chỉ có vài gói; cụm chung ("hồ chứa") thì dùng tỉnh người dùng
+ * chọn lần gần nhất, và câu trả lời phải nói rõ là đang tìm ở tỉnh đó. `last`: {province, category, days}.
+ * @returns {{province:string, category:string, days:number, borrowed:boolean}} `borrowed`: tỉnh lấy từ lần tìm trước
+ */
+export function scopeOf(words, { nation = false, last = null } = {}) {
+  const category = last?.category ?? 'XL', days = Number.isFinite(Number(last?.days)) && last?.days !== undefined ? Number(last.days) : 365, none = { province: '', category, days, borrowed: false };
+  const { plan, notice } = codeAnywhere(words);
+  if (nation || plan || notice) return none;
+  const read = readWords(readAsk(words).text, { places: true });
+  if (read.province || read.locals?.length || !read.phrases.length || read.phrases.every(isNamed) || !last?.province) return none;
+  return { ...none, province: String(last.province), borrowed: true };
+}
+
+export const HELLO_TEXT = 'Nhắn vài chữ nhớ được của công trình là tìm ngay, ví dụ: <b>hồ chứa Lâm Đồng</b>. Gõ /giup để xem cách dùng.';
+export const EMPTY_TEXT = 'Ghi thêm công trình cần tìm, ví dụ: <b>/tim hồ chứa Lâm Đồng</b>';
+export const UNKNOWN_TEXT = 'Chưa có lệnh này. Gõ /giup để xem các lệnh.';
+export function helpText({ province = '', machine = '' } = {}) {
+  return ['<b>Nhắn vài chữ nhớ được, phần mềm tìm trên e-GP rồi trả lời</b>', '',
+    '• <b>kè suối Đạ Hàm</b>: nhớ tên con suối, tên hồ là đủ', '• <b>hồ chứa Lâm Đồng dưới 20 tỷ</b>: ghi kèm được tỉnh, giá, năm', '• <b>IB2600123456</b> hoặc <b>PL2600012345</b>: dán mã, dán cả tin nhắn cũng được', '',
+    '/mo chỉ gói chưa mở thầu', '/ketqua chỉ gói đã có kết quả', '/theodoi các gói đang theo dõi', '/homnay gói mới và gói sắp đóng thầu', '/bosan các bộ săn chạy mỗi ngày', '/dung dừng lượt đang tìm', '',
+    `<i>${province ? `Không ghi tỉnh thì tìm ở ${esc(provinceShort(province))}, tỉnh chọn lần gần nhất. Muốn tìm hết thì ghi thêm “cả nước”. ` : ''}${machine ? `${esc(machine)} của bạn đang nhận câu hỏi. ` : ''}Máy tắt hoặc phần mềm đóng thì câu hỏi được trả lời khi mở lại.</i>`].join('\n');
+}

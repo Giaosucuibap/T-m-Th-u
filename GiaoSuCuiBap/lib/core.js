@@ -53,6 +53,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   morningBulletinTime: '07:00',
   // Sao lưu tự động (4.22.0): mỗi ngày gửi một tệp sao lưu an toàn vào chat Telegram. Mặc định TẮT.
   telegramBackupDaily: false,
+  // Gói đang theo dõi có tin (mời thầu, đổi hạn, có kết quả) thì nhắn (4.29.0). Chỉ có tác dụng khi telegramEnabled bật.
+  telegramFollowNews: true,
+  // Nhận câu hỏi nhắn cho bot trên máy này (4.29.0). Mặc định TẮT: mỗi bot chỉ một máy được nhận.
+  telegramListen: false,
   notifyEmail: '',
   notifyWebhook: '',
   webhookSecret: '',

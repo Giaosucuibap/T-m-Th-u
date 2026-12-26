@@ -1,10 +1,21 @@
 import { safeDeltaState } from './delta-scan.js';
 import { validateCriteria, splitProvinceNames } from './workspace.js';
 
+/** `short`: nhãn ngắn trong danh sách bộ săn và trang Hôm nay. */
 export const HUNT_KINDS = Object.freeze([
-  { value: 'tbmt', label: 'Thông báo mời thầu' },
-  { value: 'plan', label: 'Kế hoạch lựa chọn nhà thầu' }
+  { value: 'words', label: 'Theo từ gợi ý: kế hoạch, gói mời thầu, kết quả', short: 'Theo từ gợi ý' },
+  { value: 'tbmt', label: 'Thông báo mời thầu', short: 'Mời thầu' },
+  { value: 'plan', label: 'Kế hoạch lựa chọn nhà thầu', short: 'Kế hoạch' },
+  { value: 'follow', label: 'Các gói đang theo dõi', short: 'Gói theo dõi' }
 ]);
+const KINDS = new Set(HUNT_KINDS.map((kind) => kind.value));
+export const huntKind = (value) => HUNT_KINDS.find((kind) => kind.value === value) || HUNT_KINDS[1];
+/** Hai loại chạy bằng bộ máy tìm theo từ gợi ý (lib/runtime-discover.js). */
+export const isWordHunt = (hunt) => hunt?.kind === 'words' || hunt?.kind === 'follow';
+/** Bộ săn "gói đang theo dõi" chỉ cần một: tạo hay sửa ở đâu cũng là bộ này. */
+export const FOLLOW_HUNT_ID = 'goi-theo-doi';
+/** Khoảng thời gian tìm của bộ săn theo từ, theo ngày; 0 là mọi thời gian. */
+export const WORD_DAYS = Object.freeze([90, 180, 365, 730, 0]);
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_HUNTS = 12;
@@ -23,9 +34,15 @@ export function normalizeTime(value) {
 export function validateHunt(raw = {}) {
   const name = String(raw.name ?? '').trim().slice(0, 70);
   if (!name) return { ok: false, field: 'name', message: 'Đặt tên bộ săn (ví dụ: Thủy lợi Lâm Đồng).' };
-  const kind = raw.kind === 'plan' ? 'plan' : 'tbmt';
-  const criteriaResult = validateCriteria(raw.criteria || raw);
+  const kind = KINDS.has(raw.kind) ? raw.kind : 'tbmt';
+  // Bộ săn các gói đang theo dõi không có tiêu chí: danh sách theo dõi chính là tiêu chí.
+  const criteriaResult = kind === 'follow' ? { ok: true, criteria: {} } : validateCriteria(raw.criteria || raw);
   if (!criteriaResult.ok) return criteriaResult;
+  if (kind === 'words') {
+    const given = raw.criteria || raw, { keyword, province, category, minPrice, maxPrice } = criteriaResult.criteria, days = Number(given.days ?? 365);
+    if (!keyword) return { ok: false, field: 'keyword', message: 'Ghi ít nhất một từ gợi ý, ví dụ: hồ chứa, kè, kênh mương.' };
+    criteriaResult.criteria = { keyword, province, category, minPrice, maxPrice, days: WORD_DAYS.includes(days) ? days : 365, side: given.side === 'chua' ? 'chua' : '' };
+  }
   const times = [...new Set((Array.isArray(raw.times) ? raw.times : String(raw.times || '').split(/[,\n;]/))
     .map(normalizeTime).filter(Boolean))].slice(0, MAX_TIMES);
   if ((raw.times && String(raw.times).trim()) && !times.length) {
@@ -93,6 +110,8 @@ export function huntLabel(hunt) {
   if (!hunt) return '';
   const c = hunt.criteria || {};
   const places = splitProvinceNames(c.province).join(', ');
+  if (hunt.kind === 'words') return [`“${c.keyword}”`, places || 'cả nước', c.side === 'chua' ? 'chỉ gói chưa mở thầu' : 'cả gói vừa có kết quả'].filter(Boolean).join(' · ');
+  if (hunt.kind === 'follow') return 'Hỏi e-GP từng gói trong danh sách đang theo dõi';
   return [hunt.name, hunt.kind === 'plan' ? 'KHLCNT' : 'TBMT', places, c.category, c.keyword || c.mustKeywords]
     .filter(Boolean).join(' · ');
 }

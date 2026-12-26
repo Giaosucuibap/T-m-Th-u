@@ -13,7 +13,7 @@
  *  Tệp thuần tính toán: chạy ở nền, ở trang và trong bài kiểm.
  * ========================================================================== */
 import { scorer, mainOf } from './discover.js';
-import { TRADE_GROUPS, phraseHits } from './trade-words.js';
+import { TRADE_GROUPS, phraseHits, isVagueTitle } from './trade-words.js';
 import { isProvinceName } from './province-names.js';
 import { quantile } from './stats.js';
 import { moneyShort } from './nl-query.js';
@@ -155,6 +155,11 @@ export function similarAsk(pack, criteria = {}) {
 }
 
 /* ------------------------------------------------------------------ gửi cho người khác --- */
+/** Tên đọc trước và dòng phụ. Tên gói chung chung ("Gói thầu số 04: Thi công xây dựng") thì đưa tên dự án lên, vì đó mới là thứ người dùng nhớ. */
+export function titlesOf(pack) {
+  const vague = Boolean(pack.project) && isVagueTitle(pack.name);
+  return vague ? { title: pack.project, second: pack.name, label: '' } : { title: pack.name, second: pack.project, label: pack.project ? 'Dự án: ' : '' };
+}
 const STAMP = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric', hour12: false });
 const DAY = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' });
 const hourDay = (value) => { const parts = Object.fromEntries(STAMP.formatToParts(at(value)).map((part) => [part.type, part.value])); return `${parts.hour}:${parts.minute} ngày ${parts.day}/${parts.month}/${parts.year}`; };

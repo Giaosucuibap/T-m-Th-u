@@ -4,10 +4,9 @@
  *  Nhận danh sách gói từ lib/packages.js, trả chuỗi HTML an toàn. Không đụng trình duyệt nên kiểm thử được từng thẻ.
  *  Trên cùng là hai khung CHƯA MỞ THẦU và ĐÃ MỞ THẦU, vừa đếm vừa lọc; bên dưới mỗi gói một thẻ.
  * ========================================================================== */
-import { PACK_LABEL, SIDE_LABEL, similarAsk } from './packages.js';
+import { PACK_LABEL, SIDE_LABEL, similarAsk, titlesOf } from './packages.js';
 import { STAGE_TONE, fitText, day } from './discover-view.js';
 import { markHtml } from './text-match.js';
-import { isVagueTitle } from './trade-words.js';
 import { formatMoney } from './core.js';
 import { moneyShort } from './nl-query.js';
 import { deadlineInfo, safeSource } from './workspace.js';
@@ -35,11 +34,6 @@ export function sidePanels(counts, view = {}) {
 }
 
 /* ------------------------------------------------------------------ thẻ gói --- */
-/** Tên đọc trước và dòng phụ. Tên gói chung chung ("Gói thầu số 04: Thi công xây dựng") thì đưa tên dự án lên, vì đó mới là thứ người dùng nhớ. */
-export function titlesOf(pack) {
-  const vague = Boolean(pack.project) && isVagueTitle(pack.name);
-  return vague ? { title: pack.project, second: pack.name, label: '' } : { title: pack.name, second: pack.project, label: pack.project ? 'Dự án: ' : '' };
-}
 /** Dòng tình trạng: việc cần biết nhất của gói lúc này. Trả {glyph, html}. */
 export function stateLine(pack) {
   if (pack.stage === 'OPEN') return { glyph: 'clock', html: pack.closeDate ? `Nộp trước <b>${esc(hourOf(pack.closeDate))} ngày ${esc(day(pack.closeDate))}</b>${pack.publicDate ? `, đăng ${esc(day(pack.publicDate))}` : ''}` : 'e-GP chưa ghi hạn nộp' };

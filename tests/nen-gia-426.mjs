@@ -7,7 +7,12 @@ import { webcrypto } from 'node:crypto';
 import { DEFAULT_SETTINGS } from '../GiaoSuCuiBap/lib/core.js';
 
 /* Các mô-đun thật (lib/areas.js…) dùng `fetch` của Node chứ không phải của khung giả: chặn ở ĐÂY thì không bài nào lỡ gọi ra mạng được. */
-globalThis.fetch = async (url) => { throw Error(`Kiểm thử không được gọi mạng: ${String(url).slice(0, 80)}`); };
+const botServers = new Map();          // Telegram giả đang chạy, theo token (4.29.0): tools/test/mock-telegram.mjs
+globalThis.fetch = async (url, init) => {
+  const [, token] = decodeURIComponent(String(url)).match(/^https:\/\/api\.telegram\.org\/bot([^/]+)\//) || [], server = token ? botServers.get(token) : /^https:\/\/api\.telegram\.org\/$/.test(String(url)) ? [...botServers.values()].at(-1) : null;
+  if (server) return server.fetch(String(url), init);
+  throw Error(`Kiểm thử không được gọi mạng: ${String(url).slice(0, 80)}`);
+};
 
 const extension = new URL('../GiaoSuCuiBap/', import.meta.url);
 export const source = fs.readFileSync(new URL('background.js', extension), 'utf8').replace(/\r\n/g, '\n');
@@ -26,9 +31,11 @@ export const PROVINCES = [province('68', 'Tỉnh Lâm Đồng'), province('75', 
 
 /**
  * @param {{search?:(query:object,payload:object)=>object[], fail?:(payload:object,index:number)=>string|undefined, hold?:(payload:object,index:number)=>boolean, lose?:(payload:object,index:number)=>boolean|'schema', detail?:(url:URL)=>object, initial?:object, pageSize?:number}} options
+ *   telegram: Telegram giả (createTelegram); không có thì mọi lệnh gọi Telegram đều bị chặn như mọi lệnh gọi mạng khác;
  *   search: e-GP giả; fail: trả câu báo lỗi thì lượt hỏi đó hỏng; hold: true thì KHÔNG trả lời (e-GP im lặng); lose: true thì trang cuối về mà không xác nhận được là đã đủ (e-GP đổi tổng số giữa chừng), 'schema' thì báo có bản ghi sai cấu trúc; detail: nội dung trang chi tiết kế hoạch.
  */
-export async function background({ search = () => [], fail = () => '', hold = () => false, lose = () => false, detail = null, initial = {} } = {}) {
+export async function background({ search = () => [], fail = () => '', hold = () => false, lose = () => false, detail = null, initial = {}, telegram = null } = {}) {
+  if (telegram) botServers.set(telegram.token, telegram);
   let state = clone({ settings: { ...DEFAULT_SETTINGS, readOnlyMode: false }, provinceCatalog: { fetchedAt: new Date().toISOString(), provinces: PROVINCES, wardsByProvince: {} }, ...initial });
   const calls = { dispatched: [], details: [], notifications: [], told: [], downloads: [], sets: [] }, alarms = new Map(), errors = [];
   const tabs = new Map([[77, { id: 77, status: 'complete', url: 'https://muasamcong.mpi.gov.vn/web/guest/contractor-selection' }]]);
@@ -71,7 +78,9 @@ export async function background({ search = () => [], fail = () => '', hold = ()
     __egress: async (tabId, payload) => { const index = calls.dispatched.push(clone({ tabId, ...payload })) - 1; setImmediate(() => { serve(tabId, clone(payload), index).catch((error) => errors.push(error)); }); return { ok: true }; } });
   vm.runInContext(`${executable}\nensureEgpSearchTab=async()=>({id:77,status:"complete"});dispatchLookupToTab=__egress;globalThis.__flush=async()=>{await storageQueue;};globalThis.__forget=()=>pendingKqlcntDoneByTab.clear();`, context);
   await new Promise((resolve) => setImmediate(resolve)); await context.__flush();
-  return { send, serve, calls, alarms, tabs, chrome, forget: () => context.__forget(), get state() { return clone(state); }, set: (patch) => { state = { ...state, ...clone(patch) }; }, get job() { return clone(state.discover); }, get data() { return clone(state.discoverData); },
+  /** Báo thức tới giờ. */
+  const alarm = async (name) => { for (const fn of chrome.alarms.onAlarm.listeners) await fn({ name }); };
+  return { send, serve, calls, alarms, alarm, tabs, chrome, forget: () => context.__forget(), get state() { return clone(state); }, set: (patch) => { state = { ...state, ...clone(patch) }; }, get job() { return clone(state.discover); }, get data() { return clone(state.discoverData); },
     async wait(predicate, what = 'trạng thái mong đợi') { const until = Date.now() + 8000; while (!predicate()) { if (errors.length) throw errors[0]; assert.ok(Date.now() < until, `hết hạn chờ ${what}: ${JSON.stringify({ st: state.discover?.status, qi: state.discover?.qi, m: state.discover?.message, asked: calls.dispatched.length })}`); await new Promise((resolve) => setTimeout(resolve, 5)); } if (errors.length) throw errors[0]; },
     async settled() { await this.wait(() => state.discover && state.discover.status !== 'RUNNING' && (state.discover.kept || !['SUCCESS', 'PARTIAL'].includes(state.discover.status)), 'lượt tìm kết thúc'); await context.__flush(); return clone(state.discover); } };
 }
