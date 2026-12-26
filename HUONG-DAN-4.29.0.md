@@ -103,7 +103,7 @@ Dưới câu trả lời có nút **🔔 1, 2, 3…** để theo dõi gói đó,
 
 1. Mở **Cấu hình**, mục **Telegram**. Có khung vàng "Còn … tin chưa gửi được" thì đọc lý do ở đó, bấm **Gửi lại ngay**. Tin giữ tối đa hai ngày.
 2. Mở **Nhật ký gửi gần đây** xem tin nào đã đi, tin nào hỏng vì sao.
-3. Báo "Đã chuyển tới Telegram, nhưng trình duyệt này không cho đọc câu trả lời": tin thường đã tới, anh mở Telegram xem.
+3. Báo "Safari không cho đọc câu trả lời của Telegram": tin thường đã tới, anh mở Telegram xem.
 4. Đến giờ tự tìm mà e-GP không trả lời thì phần mềm nhắn **"Bộ săn lỗi"** kèm lý do, chạy lại được thì nhắn tiếp một tin báo đã bình thường. Nhờ vậy, im lặng nghĩa là đã tìm và không có gì mới.
 
 ---
@@ -113,7 +113,7 @@ Dưới câu trả lời có nút **🔔 1, 2, 3…** để theo dõi gói đó,
 Em chưa có cách thử với Telegram thật, e-GP thật. Anh làm giúp, chỗ nào khác thì chụp màn hình gửi em:
 
 1. Cấu hình → Telegram → **Kiểm tra đường tới Telegram**. Thử trên mạng công ty và trên 4G.
-2. Nối ba bước. Điện thoại nhận được tin chào.
+2. Nối ở máy tính, rồi bấm **Nối thêm máy khác** để đưa sang iPad. Cả hai lần điện thoại đều nhận được tin chào.
 3. Tìm `hồ chứa` ở Lâm Đồng, chạm **Gửi Telegram**. So vài gói với e-GP: hạn nộp, giá, mã.
 4. Ở máy tính, bật **Nhận câu hỏi từ Telegram**, nhắn `hồ chứa Lâm Đồng` từ điện thoại.
 

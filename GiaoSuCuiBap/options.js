@@ -217,6 +217,8 @@ function offerChats(token, chats, intro) {
 let link = null;
 function takeLink(text) { const read = readLink(text); if (!read.token) return false; link = read; $('telegramBotToken').value = read.token; if (read.chatId) $('telegramChatId').value = read.chatId; return true; }
 $('telegramBotToken').addEventListener('paste', (event) => { if (takeLink(event.clipboardData?.getData('text') || '')) event.preventDefault(); });
+/* Dán xong bấm Enter là muốn nối, không phải lưu cả trang cấu hình. */
+$('telegramBotToken').addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); if (!waitingFor) $('tg-connect').click(); } });
 /** Gửi được mà không đọc được câu trả lời (Safari): không tự nhận ra người bấm START, nên chỉ hai cách lấy Chat ID. */
 function askChatId(token, username) {
   $('tg-wait').textContent = 'Safari không cho tự nhận ra bạn. Làm tiếp theo chỉ dẫn ngay dưới đây.';

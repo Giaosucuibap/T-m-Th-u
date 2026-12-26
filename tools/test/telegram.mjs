@@ -95,7 +95,7 @@ await step('Chưa có bot vẫn thử được đường truyền, câu trả l�
 await step('Token sai: nói đúng chỗ sai, không bật gì; mạng chặn Telegram: nói là mạng chặn, không đổ cho token', async () => {
   await open('options.html'); await mock('telegram/setup', { token: TOKEN, chats: [] });
   assert.equal(await text('#tg-state'), 'Chưa nối'); assert.equal(await page.isVisible('#tg-again'), false, 'chưa nối thì chưa có nút Nối lại');
-  await page.fill('#telegramBotToken', '111111:SAI'); await page.click('#tg-connect'); await until(() => /Bot Token sai/.test(document.getElementById('tgMsg').textContent), 'báo token sai', 15000);
+  await page.fill('#telegramBotToken', '111111:SAI'); await page.press('#telegramBotToken', 'Enter'); await until(() => /Bot Token sai/.test(document.getElementById('tgMsg').textContent), 'báo token sai', 15000);
   await mock('telegram/mode', { mode: 'blocked' }); await page.fill('#telegramBotToken', TOKEN); await page.click('#tg-connect');
   await until(() => /không tới được Telegram/.test(document.getElementById('tgMsg').textContent), 'báo mạng chặn', 30000); assert.match(await text('#tgMsg'), /Nhà mạng trong nước chặn Telegram.*đổi sang mạng khác/);
   assert.equal((await send('TELEGRAM_STATUS')).configured, false); await mock('telegram/mode', { mode: '' });

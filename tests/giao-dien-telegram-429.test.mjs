@@ -27,7 +27,7 @@ test('Cấu hình: ba bước nối, mã bí mật không hiện ra; nhận câu
   const html = read('options.html'), js = read('options.js');
   for (const id of ['telegram', 'tg-steps', 'telegramBotToken', 'tg-connect', 'tg-open', 'tg-again', 'tg-more', 'tgMsg', 'telegramChatId', 'telegramTest', 'telegramDetect', 'tg-check', 'tg-outbox', 'telegramEnabled', 'telegramFollowNews', 'telegramListen', 'listen-state', 'telegramMorningBulletin', 'telegramDailySummary', 'telegramBackupDaily', 'telegramGroupChatId'])
     assert.equal(html.split(`id="${id}"`).length - 1, 1, id);
-  assert.equal((html.match(/<ol id="tg-steps"[\s\S]*?<\/ol>/)[0].match(/<li>/g) || []).length, 3); assert.match(html, /id="telegramBotToken" type="password" autocomplete="off"/);
+  assert.equal((html.match(/<ol id="tg-steps"[\s\S]*?<\/ol>/)[0].match(/<li>/g) || []).length, 3); assert.match(html, /id="telegramBotToken" type="password" autocomplete="off" enterkeyhint="go"/); assert.match(js, /\$\('telegramBotToken'\)\.addEventListener\('keydown'[^\n]*event\.key === 'Enter'[^\n]*\$\('tg-connect'\)\.click\(\)/, 'Enter ở ô token là nối, không phải lưu cả trang');
   assert.deepEqual([DEFAULT_SETTINGS.telegramListen, DEFAULT_SETTINGS.telegramFollowNews, DEFAULT_SETTINGS.telegramEnabled], [false, true, false]);
   for (const text of [html, js, read('discover.js'), read('hunts.html')]) assert.doesNotMatch(text, /(?:t|telegram)\.me\//, 'nhà mạng chặn cả trang t.me: phải mở bằng tg://');
   assert.match(html, /href="tg:\/\/resolve\?domain=BotFather"/); assert.match(js, /tg:\/\/resolve\?domain=\$\{encodeURIComponent\(who\.username\)\}/); assert.match(html, /Nhà mạng trong nước chặn Telegram/);
