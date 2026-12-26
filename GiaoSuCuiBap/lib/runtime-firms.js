@@ -14,6 +14,8 @@ import { normalizeTaxCodeForEgp } from './kqlcnt.js';
 
 export const BOOK_KEY = 'firmBook', QUEUE_KEY = 'firmQueue', FIRM_ALARM = 'gscb-firm-read';
 const QUEUE_MAX = 6, TRIES_MAX = 5, WAIT_MS = 60_000, OLD_MS = 2 * 86_400_000;
+/** Một tin năng lực kể tối đa chừng này gói; nhiều hơn thì mở trang xem. */
+export const WINNERS_MAX = 8;
 
 /**
  * @param {{store:object, withLock:Function, ownTax:()=>Promise<string>, observations:()=>Promise<object[]>, provincesOf:(codes:string[])=>Promise<Map<string,string[]>>, startRead:(payload:object)=>Promise<object>,
@@ -59,14 +61,21 @@ export function createFirmsRuntime({ store, withLock, ownTax, observations, prov
 
   /* ------------------------------------------------------------------ đọc bù sau bộ săn --- */
   const queue = async () => { const raw = (await store.get({ [QUEUE_KEY]: [] }))[QUEUE_KEY]; return Array.isArray(raw) ? raw.filter((one) => one && Array.isArray(one.codes) && now() - one.at < OLD_MS) : []; };
-  const write = (list) => store.set({ [QUEUE_KEY]: list });
+  /** Đổi hàng chờ trên bản MỚI NHẤT, trong khoá: mở một lượt đọc mất vài giây, trong lúc đó bộ săn khác có thể vừa xếp thêm việc. */
+  const change = (edit) => withLock(async () => { const list = edit(await queue()); await store.set({ [QUEUE_KEY]: list }); return list; });
+  /** Hai lượt liền nhau của cùng một bộ săn, lượt trước chưa kịp đọc: gộp lại, gói mới đứng trước. Thay hẳn thì các gói của lượt trước không bao giờ được nhắc tới. */
+  const joined = (had, one) => {
+    if (!had) return one;
+    const packs = one.packs || [], told = new Set(packs.map((pack) => pack.id));
+    return { ...one, codes: [...new Set([...one.codes, ...had.codes])].slice(0, FIRMS_PER_RUN), packs: [...packs, ...(had.packs || []).filter((pack) => !told.has(pack.id))].slice(0, WINNERS_MAX) };
+  };
   const fresh = (book, code) => Boolean(book[code] && !book[code].short && now() - Date.parse(book[code].at) < STALE_DAYS * 86_400_000);
   /** Xếp việc. `packs`: các gói vừa có kết quả, chỉ giữ phần cần để soạn tin. Mọi mã đều đã đọc gần đây thì soạn tin luôn, khỏi hỏi e-GP. */
   async function enqueue(entry) {
     const codes = [...new Set((entry.codes || []).map(normalizeTaxCodeForEgp).filter(Boolean))].slice(0, FIRMS_PER_RUN); if (!codes.length) return false;
     const book = await read(), left = codes.filter((code) => !fresh(book, code)), one = { ...entry, codes, at: now(), tries: 0 };
     if (!left.length) { await onRead(one); return true; }
-    await withLock(async () => { await write([...(await queue()).filter((had) => had.huntId !== entry.huntId), one].slice(-QUEUE_MAX)); });
+    await change((list) => [...list.filter((had) => had.huntId !== entry.huntId), joined(list.find((had) => had.huntId === entry.huntId), one)].slice(-QUEUE_MAX));
     await alarms.create(FIRM_ALARM, { when: now() + 5_000 });
     return true;
   }
@@ -74,15 +83,15 @@ export function createFirmsRuntime({ store, withLock, ownTax, observations, prov
   /** Lấy một việc ra làm. Máy đang bận thì một phút sau thử lại; quá năm lần thì soạn tin bằng phần đã có. */
   function pump() { return (pumping ||= next().finally(() => { pumping = null; })); }
   async function next() {
-    const [one, ...rest] = await queue(); if (!one) { await write([]); return; }
-    const book = await read(), left = one.codes.filter((code) => !fresh(book, code));
+    const [one] = await queue(); if (!one) { await change((list) => list); return; }
+    const mine = (had) => had.huntId === one.huntId && had.at === one.at, book = await read(), left = one.codes.filter((code) => !fresh(book, code));
     if (left.length && one.tries < TRIES_MAX) {
       const reply = await startRead({ firms: left, focusTab: false, aside: { kind: 'firms', id: one.huntId || '', label: one.label || '' } }).catch((error) => ({ ok: false, message: String(error?.message || error) }));
-      await write([{ ...one, tries: one.tries + 1 }, ...rest]);
+      await change((list) => list.map((had) => (mine(had) ? { ...had, tries: had.tries + 1 } : had)));
       // Bắt đầu được thì `settled` lo phần sau; báo thức này chỉ để phòng khi máy tắt giữa chừng.
       await alarms.create(FIRM_ALARM, { when: now() + (reply.ok ? 5 * WAIT_MS : WAIT_MS) }); return;
     }
-    await write(rest); await onRead(one).catch(() => {});
+    const rest = await change((list) => list.filter((had) => !mine(had))); await onRead(one).catch(() => {});
     if (rest.length) await alarms.create(FIRM_ALARM, { when: now() + 5_000 });
   }
   /** Một lượt đọc vừa xong: nếu là đọc bù cho bộ săn thì soạn tin, rồi làm việc kế tiếp. */

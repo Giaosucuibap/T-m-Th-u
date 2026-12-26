@@ -38,7 +38,8 @@ export const FIRMS_PER_QUERY = 5, FIRMS_PER_RUN = 20, FIRM_PAGES = 12;
 export const READ_YEARS = 5, STALE_DAYS = 30;
 /** Sổ trên máy giữ chừng này nhà thầu, mỗi nhà thầu chừng này gói mới nhất. */
 export const FIRMS_KEPT = 60, ROWS_KEPT = 150;
-/** Ghi chú (13) Mẫu số 3A, Thông tư 79/2025/TT-BTC: giá trị hợp đồng tương tự thường khoảng 50% giá trị xây lắp của gói đang xét. E-HSMT của từng gói mới là số đúng. */
+/** Giá trị hợp đồng tương tự thường khoảng 50% giá trị xây lắp của gói đang xét, theo các bài hướng dẫn trên Báo Đấu thầu (gần nhất 30/9/2026); chưa mở được bản gốc Thông tư 79/2025/TT-BTC
+    để đối chiếu. E-HSMT của từng gói mới là số đúng, nên màn hình cho đổi. */
 export const RATIO = 50;
 /** Dưới mức này thì gói vừa trúng có thể chưa làm xong: chưa đem ra làm hợp đồng tương tự được. */
 export const YOUNG_MONTHS = 12;

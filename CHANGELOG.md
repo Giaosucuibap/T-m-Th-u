@@ -18,8 +18,8 @@ năng này để đánh giá năng lực của các nhà thầu tương tự v�
 - **Công ty mình trong cùng bảng**, chỉ cần ghi mã số thuế một lần: đứng thứ mấy, kém người đứng đầu nhiều nhất ở mục nào, đi liên danh thì nhận được cỡ phần nào, đơn vị nào từng liên danh với mình mà đang đủ giá trị hợp đồng tương tự.
 - **So sánh** hai đến bốn nhà thầu theo từng chỉ tiêu; lọc theo hạng mục, theo nhóm, chỉ người ngang cỡ công ty mình; theo dõi một nhà thầu ngay trên thẻ.
 - **Lối vào:** nút **Năng lực nhà thầu** trên thẻ bộ săn (tự tìm trong 5 năm rồi mở bảng), nút **Ai đủ sức** trên gói chưa có kết quả, **Năng lực đơn vị trúng** trên gói đã có kết quả, khung mặt bằng giá, trang Đối thủ, Tìm nhanh.
-- **Telegram:** gửi bảng năng lực kèm tệp Excel; bộ săn thấy gói vừa có kết quả thì nhắn tin báo trước như cũ, sau đó tự đọc hồ sơ và nhắn thêm năng lực đơn vị trúng (bỏ được ở trang Bộ săn); nhắn bot
-  `/nhathau hồ chứa, đập Lâm Đồng 15 tỷ` hoặc "nhà thầu nào làm khoan phụt ở Lâm Đồng" (`lib/firms-cards.js`, `lib/bot-ask.js`).
+- **Telegram:** gửi bảng năng lực kèm tệp Excel; bộ săn thấy gói vừa có kết quả thì nhắn tin báo trước như cũ, sau đó tự đọc hồ sơ và nhắn thêm năng lực đơn vị trúng (bỏ được ở trang Bộ săn; bộ săn không báo Telegram thì không tự
+  đọc hồ sơ ai); nhắn bot `/nhathau hồ chứa, đập Lâm Đồng 15 tỷ` hoặc "nhà thầu nào làm khoan phụt ở Lâm Đồng" (`lib/firms-cards.js`, `lib/bot-ask.js`).
 - **Excel ba trang:** bảng xếp hạng, từng gói dẫn chứng, cách chấm.
 - Ô Thời gian ở trang tìm và trang Bộ săn có thêm **5 năm gần đây**.
 
@@ -43,7 +43,7 @@ hai trường hợp. Chưa chạy trên e-GP thật, Telegram thật, iPad thậ
 
 ### Kiểm thử
 
-- Đơn vị và tích hợp: 1.466 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
+- Đơn vị và tích hợp: 1.469 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
 - Safari đầu-cuối: 297/297 bước (49 kịch bản), có nâng cấp từ đúng tệp 4.29.0 đã phát hành và mười lăm bản trước đó.
 - Chromium: kịch bản năng lực nhà thầu 12/12 bước, bấm thật từ thẻ bộ săn tới tệp Excel và tin Telegram; các kịch bản cũ chạy lại đủ.
 - Sổ đầy (60 nhà thầu, 9.000 gói, 175 nhà thầu trên bảng): chấm lại mất khoảng 0,1 giây trên máy thử.

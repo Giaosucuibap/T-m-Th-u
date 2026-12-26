@@ -74,9 +74,10 @@ for (const tab of ctx.pages()) if (tab !== page && /onboarding\.html/.test(tab.u
 await page.bringToFront();
 
 console.log('■ Bảng năng lực');
-await step('Tạo bộ săn “hồ chứa, đập, khoan phụt”, mọi gói cả kết quả: ô kèm năng lực đơn vị trúng bật sẵn, chỉ canh gói chưa mở thì ô đó tự cất', async () => {
+await step('Tạo bộ săn “hồ chứa, đập, khoan phụt”, mọi gói cả kết quả: ô kèm năng lực đơn vị trúng bật sẵn; chỉ canh gói chưa mở, hoặc không báo Telegram, thì ô đó tự cất', async () => {
   await open('hunts.html'); await page.fill('#name', 'Hồ đập Lâm Đồng'); await page.fill('#words', 'hồ chứa, đập, khoan phụt'); await page.fill('#province', 'Lâm Đồng'); await page.keyboard.press('Escape'); await page.selectOption('#category', 'XL');
-  assert.equal(await page.isChecked('#firms'), true); await page.selectOption('#side', 'chua'); assert.equal(await page.isVisible('#firms'), false); await page.selectOption('#side', ''); assert.equal(await page.isVisible('#firms'), true); await page.click('#hunt-form button[type=submit]');
+  assert.equal(await page.isChecked('#firms'), true); await page.selectOption('#side', 'chua'); assert.equal(await page.isVisible('#firms'), false); await page.selectOption('#side', ''); assert.equal(await page.isVisible('#firms'), true);
+  await page.uncheck('#telegram'); assert.equal(await page.isVisible('#firms'), false); await page.check('#telegram'); assert.equal(await page.isVisible('#firms'), true); await page.click('#hunt-form button[type=submit]');
   await until(() => document.querySelector('[data-firms]'), 'nút Năng lực nhà thầu', 8000); assert.match(await text('#hunt-list .row-item'), /kèm năng lực đơn vị trúng/); await shot('1-bo-san');
 });
 await step('Bấm Năng lực nhà thầu trên bộ săn: tự tìm trong 5 năm, ra sáu nhà thầu xếp theo điểm, ghi rõ là tạm tính; chưa bấm đọc thì không hỏi hồ sơ ai', async () => {

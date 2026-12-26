@@ -13,6 +13,7 @@ import { createTelegram } from '../tools/test/mock-telegram.mjs';
 import { DEFAULT_SETTINGS } from '../GiaoSuCuiBap/lib/core.js';
 import { validateHunt, safeHunts } from '../GiaoSuCuiBap/lib/hunts.js';
 import { readMessage, readFirmsAsk, helpText, BOT_COMMANDS } from '../GiaoSuCuiBap/lib/bot-ask.js';
+import { createFirmsRuntime, WINNERS_MAX } from '../GiaoSuCuiBap/lib/runtime-firms.js';
 
 const DAY = 86_400_000, NOW = Date.now(), iso = (days) => new Date(NOW + days * DAY).toISOString(), ME = '555666777', ALARM = 'gscb-firm-read';
 const WARDS = { wardCatalog: Object.fromEntries(['68', '703', '720', '721'].map((code) => [code, { fetchedAt: new Date().toISOString(), rows: [] }])) };
@@ -46,6 +47,35 @@ test('tắt được cho từng bộ săn; chỉ canh gói chưa mở thì khôn
   assert.equal(validateHunt({ ...HUNT, criteria: { ...HUNT.criteria, side: 'chua' } }).hunt.firms, false); assert.equal(validateHunt({ ...HUNT, kind: 'tbmt', criteria: { province: 'Lâm Đồng' } }).hunt.firms, false); assert.equal(safeHunts([{ ...HUNT, id: 'a' }])[0].firms, true, 'bộ săn lưu từ bản trước: bật sẵn'); assert.equal(validateHunt({ ...HUNT, criteria: { ...HUNT.criteria, days: 1825 } }).hunt.criteria.days, 1825);
   let broken = false; const bad = await start({ fail: (payload) => (broken && payload.query.filters.some((filter) => filter.fieldName === 'winningCode') ? 'Mạng rớt.' : '') }); await bad.h.send('SAVE_HUNT', HUNT); await bad.run(); award(bad.data, 'IB2600810001', bad.data.who.caoNguyen); broken = true; assert.match((await bad.run())[0], /VỪA CÓ KẾT QUẢ/);
   assert.deepEqual(await bad.read(), [], 'chưa đọc được thì chưa nói gì'); assert.equal(bad.h.state.firmQueue.length, 1); assert.ok(bad.h.alarms.has(ALARM), 'hẹn đọc lại'); broken = false; const again = await bad.read(); assert.match(again[0], /Năng lực đơn vị vừa trúng/); bad.tg.close();
+});
+test('bộ săn không nhắn Telegram, hoặc Telegram đang tắt ở Cấu hình: không hỏi e-GP ngầm để đọc hồ sơ mà chẳng có chỗ nào để nói', async () => {
+  for (const [hunt, settings] of [[{ ...HUNT, telegram: false }, {}], [HUNT, { telegramEnabled: false }]]) {
+    const { h, tg, data, run } = await start({ settings }); await h.send('SAVE_HUNT', hunt); await run(); award(data, 'IB2600810001', data.who.caoNguyen); const before = h.calls.dispatched.length; assert.deepEqual(await run(), []);
+    assert.match(h.state.hunts[0].lastMessage, /1 gói vừa có kết quả/, 'vẫn thấy gói vừa có kết quả'); assert.equal((h.state.firmQueue || []).length, 0); assert.equal(h.alarms.has(ALARM), false);
+    assert.equal(h.calls.dispatched.slice(before).some((call) => call.query.filters.some((filter) => filter.fieldName === 'winningCode')), false); tg.close();
+  }
+});
+/** Riêng phần hàng chờ đọc hồ sơ, sổ giả, đồng hồ giả: `open` giữ lượt đọc ở trạng thái "đang mở" bao lâu tuỳ bài. */
+const line = () => {
+  const box = {}, told = []; let chain = Promise.resolve(), open = null, clock = NOW;
+  const store = { get: async (defaults) => ({ ...defaults, ...structuredClone(Object.fromEntries(Object.keys(defaults).filter((key) => key in box).map((key) => [key, box[key]]))) }), set: async (patch) => { Object.assign(box, structuredClone(patch)); } };
+  const firms = createFirmsRuntime({ store, withLock: (fn) => (chain = chain.then(fn, fn)), alarms: { create: async () => {} }, ownTax: async () => '', observations: async () => [], provincesOf: async () => new Map(), shown: async () => ({}), now: () => ++clock,
+    startRead: () => new Promise((done) => { open = done; }), onRead: async (entry) => { told.push(entry.packs.map((pack) => pack.id)); } });
+  return { firms, told, queue: () => (box.firmQueue || []).map((one) => [one.huntId, one.tries, one.packs.map((pack) => pack.id), one.codes]), opened: async () => { while (!open) await new Promise(setImmediate); const done = open; open = null; return done; },
+    entry: (huntId, id, code) => ({ huntId, label: huntId, codes: [code], packs: [{ id }], criteria: {} }), read: (codes) => firms.learn({ codes, awards: [], unfinished: new Set() }) };
+};
+test('hai bộ săn xong sát nhau: việc xếp vào đúng lúc máy đang mở lượt đọc khác không bị mất, tin nào cũng tới', async () => {
+  const { firms, told, queue, opened, entry, read } = line(), [A, B] = ['9900000001', '9900000002'];
+  await firms.enqueue(entry('a', 'a1', A)); const opening = firms.pump(), done = await opened(); await firms.enqueue(entry('b', 'b1', B)); done({ ok: true }); await opening;
+  assert.deepEqual(queue(), [['a', 1, ['a1'], [A]], ['b', 0, ['b1'], [B]]]); await read([A]); await firms.pump(); assert.deepEqual([told, queue().length], [[['a1']], 1]);
+  const next = firms.pump(); (await opened())({ ok: true }); await next; await read([B]); await firms.pump(); assert.deepEqual([told, queue()], [[['a1'], ['b1']], []]); await firms.pump(); assert.equal(told.length, 2, 'hết việc thì thôi');
+});
+test('hai lượt liền nhau của cùng một bộ săn, lượt trước chưa kịp đọc: gộp thành một tin, gói mới đứng trước, không quá số gói một tin kể được', async () => {
+  const { firms, told, queue, opened, entry, read } = line(), [A, B] = ['9900000001', '9900000002'];
+  await firms.enqueue(entry('a', 'a1', A)); await firms.enqueue(entry('a', 'a2', B)); assert.deepEqual(queue(), [['a', 0, ['a2', 'a1'], [B, A]]]);
+  const opening = firms.pump(), done = await opened(); await firms.enqueue(entry('a', 'a1', A)); done({ ok: true }); await opening; assert.deepEqual(queue(), [['a', 0, ['a1', 'a2'], [A, B]]], 'gói nhắc lại thì không kể hai lần');
+  await read([A, B]); await firms.pump(); assert.deepEqual([told, queue()], [[['a1', 'a2']], []]);
+  for (let i = 0; i < WINNERS_MAX + 3; i++) await firms.enqueue(entry('c', `c${i}`, `99000001${String(i).padStart(2, '0')}`)); assert.equal(queue()[0][2].length, WINNERS_MAX); assert.equal(queue()[0][2][0], `c${WINNERS_MAX + 2}`);
 });
 test('đặt lịch từ trang tìm: ô "kèm năng lực đơn vị trúng" theo đúng lựa chọn; đặt lại lịch cũ thì giữ lựa chọn cũ', async () => {
   const { h, tg } = await start(); await h.send('DISCOVER_START', { words: 'hồ chứa', province: 'Lâm Đồng', category: 'XL', days: 365, results: true }); await h.settled(); await h.send('SAVE_DISCOVER_DAILY', { times: '06:30', firms: false }); assert.equal(h.state.hunts[0].firms, false); await h.send('SAVE_DISCOVER_DAILY', { times: '07:00' }); assert.deepEqual([h.state.hunts.length, h.state.hunts[0].firms, h.state.hunts[0].times], [1, false, ['07:00']]); await h.send('SAVE_DISCOVER_DAILY', { times: '07:00', firms: true }); assert.equal(h.state.hunts[0].firms, true); tg.close();

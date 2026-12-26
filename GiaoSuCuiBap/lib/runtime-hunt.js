@@ -6,6 +6,7 @@ import { MEMORY_KEY, NEWS_LABEL, NEWS_ORDER, compareHunt, comparePlans, wantedPa
 import { heardFrom } from './discover.js';
 import { huntMessages, planMessages, quietMessage, countText } from './telegram-cards.js';
 import { winnersMessages } from './firms-cards.js';
+import { WINNERS_MAX } from './runtime-firms.js';
 import { STATION_KEY, missedHuntSlots, catchupSchedule, notePending, takePending, takeUnnotified, noteAlive, catchupNotice, safeStation, stationSummary, slotLabel } from './station.js';
 
 /** hunt operations execute here; Chrome/storage boundaries are injected for replay tests. */
@@ -128,9 +129,11 @@ function startWords(hunt){
 const readMemory=async()=>{const {[MEMORY_KEY]:raw}=await (local||stationStore).get({[MEMORY_KEY]:{}});return raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};};
 /** Bộ săn đã xoá thì sổ của nó cũng bỏ. */
 const withMemory=(all,hunts,id,memory)=>{const live=new Set(hunts.map(h=>h.id));return Object.fromEntries([...Object.entries(all).filter(([key])=>key!==id&&live.has(key)),[id,memory]]);};
+/** Bộ săn này lúc này có nhắn Telegram không: bật ở bộ săn, bật ở Cấu hình, không khoá chỉnh sửa. */
+const talks=(hunt,settings)=>Boolean(hunt.telegram&&settings.telegramEnabled&&!settings.readOnlyMode);
 /** Gửi tin của bộ săn, ghi sổ "đã báo gói nào" trong cùng một lần lưu với tin chờ gửi. Bộ săn không bật Telegram thì chỉ ghi sổ. */
 async function tell(hunt,settings,parts,kind,memory){
-  const wants=Boolean(hunt.telegram&&settings.telegramEnabled&&!settings.readOnlyMode&&parts?.length);
+  const wants=talks(hunt,settings)&&Boolean(parts?.length);
   if(!wants){if(memory)await (local||stationStore).set({[MEMORY_KEY]:memory});return false;}
   const options={kind,chatId:safeChatId(hunt.telegramChatId),...(memory?{also:{[MEMORY_KEY]:memory}}:{})};
   const sent=await Promise.resolve((post||sendTelegram)(settings,parts,options)).catch(()=>null);
@@ -161,14 +164,13 @@ async function settleWords({job,packs=[],report=null,yielded=false}){
     :s.settings.telegramDailySummary?[quietMessage({hunt,packs:wanted,partial,now:now()})]:[];
   const sent=await tell(hunt,s.settings,parts,seen.news.length||seen.first?'word-hunt':'summary',memory);
   if(seen.news.length)notify({title:`Bộ săn ${hunt.name}`,message:`${told[0].toUpperCase()}${told.slice(1)}.`});
-  /* 4.30.0 — gói vừa có kết quả: tin trên đã đi rồi, giờ mới đọc hồ sơ đơn vị trúng và nhắn thêm năng lực của họ. Đọc hỏng thì mất phần thêm, không mất tin. */
+  /* 4.30.0 — gói vừa có kết quả: tin trên đã đi rồi, giờ mới đọc hồ sơ đơn vị trúng và nhắn thêm năng lực của họ. Đọc hỏng thì mất phần thêm, không mất tin.
+     Bộ săn không nhắn Telegram thì thôi: đọc xong không có chỗ nào để nói, chỉ bắt máy hỏi e-GP ngầm. */
   const winners=seen.news.filter(one=>one.type==='result'&&one.pack.winnerCodes?.length).map(one=>one.pack).slice(0,WINNERS_MAX),{phrases=[],province='',former=[]}=job.criteria;
-  if(hunt.firms!==false&&winners.length)await readWinners({huntId,label:hunt.name,codes:winners.flatMap(pack=>pack.winnerCodes),criteria:{phrases,province,former},packs:winners.map(winnerPack)}).catch(()=>{});
+  if(hunt.firms!==false&&winners.length&&talks(hunt,s.settings))await readWinners({huntId,label:hunt.name,codes:winners.flatMap(pack=>pack.winnerCodes),criteria:{phrases,province,former},packs:winners.map(winnerPack)}).catch(()=>{});
   await outcome(`${countText(wanted)}. ${seen.first?'Lượt đầu, đã ghi sổ để lượt sau chỉ báo gói mới':told||'Không có gì mới'}${sent?', đã nhắn Telegram':''}.${partial?' e-GP trả thiếu vài bước.':''}`);
 }
 
-/** Một tin năng lực kể tối đa chừng này gói; nhiều hơn thì mở trang xem. */
-const WINNERS_MAX=8;
 const winnerPack=({id,stage,name,project,investor,owner,planNo,price,winningPrice,cut,awardDate,winner,winnerCodes,bidders,notifyNo,url,unknownPlace,tender,relevance})=>({id,stage,aside:false,name,project,investor,owner,planNo,price,winningPrice,cut,awardDate,winner,winnerCodes,bidders,notifyNo,url,unknownPlace,tender:{form:tender?.form||''},relevance:{tier:relevance?.tier||5}});
 /** Máy đã đọc xong hồ sơ các đơn vị vừa trúng: nhắn năng lực của họ ở đúng hạng mục bộ săn đang canh. */
 async function tellWinners(entry){

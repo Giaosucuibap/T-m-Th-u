@@ -36,11 +36,11 @@ const KIND_TELEGRAM = { tbmt: 'Báo Telegram khi có gói mới đạt ngưỡng
 function paintKind() {
   const kind = $('kind').value; $('kind-hint').textContent = KIND_HINT[kind] || ''; $('telegram-label').textContent = KIND_TELEGRAM[kind] || 'Báo Telegram khi có gì mới';
   for (const box of $('hunt-form').querySelectorAll('[data-for]')) box.hidden = !box.dataset.for.split(' ').includes(kind);
-  // Chỉ canh gói chưa mở thì không bao giờ có kết quả để đọc năng lực.
-  if ($('side').value === 'chua') $('firms-box').hidden = true;
+  // Chỉ canh gói chưa mở thì không bao giờ có kết quả để đọc năng lực; không nhắn Telegram thì không có chỗ nào để nói.
+  if ($('side').value === 'chua' || !$('telegram').checked) $('firms-box').hidden = true;
   $('words').required = kind === 'words';
 }
-$('side').addEventListener('change', paintKind);
+for (const id of ['side', 'telegram']) $(id).addEventListener('change', paintKind);
 /** Bộ săn này có lúc nào báo "đã có kết quả" không? Có thì mới có đơn vị trúng để xem năng lực. Bộ săn tạo từ trước 4.30.0 chưa có mục `firms`: coi như đang bật. */
 const tellsWinners = (h) => h?.kind === 'words' && h.criteria?.side !== 'chua';
 $('kind').addEventListener('change', () => { paintKind(); if (!$('name').value.trim() && $('kind').value === 'follow') $('name').value = 'Các gói đang theo dõi'; });
@@ -73,9 +73,9 @@ function formCriteria() {
 function fillHunt(h) {
   $('hunt-id').value = h?.id || '';
   $('name').value = h?.name || '';
-  $('kind').value = h?.kind || 'words'; $('side').value = h?.criteria?.side === 'chua' ? 'chua' : ''; $('firms').checked = !tellsWinners(h) || h.firms !== false; paintKind();
+  $('kind').value = h?.kind || 'words'; $('side').value = h?.criteria?.side === 'chua' ? 'chua' : ''; $('firms').checked = !tellsWinners(h) || h.firms !== false;
   $('enabled').checked = h ? h.enabled !== false : true;
-  $('telegram').checked = h ? Boolean(h.telegram) : true;
+  $('telegram').checked = h ? Boolean(h.telegram) : true; paintKind();
   $('delta').checked = Boolean(h?.delta);
   if ($('telegramChatId')) $('telegramChatId').value = h?.telegramChatId || '';
   $('times').value = (h?.times || ['06:05']).join(', ');

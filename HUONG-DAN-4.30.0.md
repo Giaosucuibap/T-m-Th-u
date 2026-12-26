@@ -97,7 +97,7 @@ Gói đi liên danh thì phần mềm không cộng giá trị cho công ty nào
 
 ## G. Để máy tự báo
 
-**Bộ săn loại "Theo từ gợi ý", chọn "Mọi gói, cả kết quả"** có thêm ô **Có kết quả thì nhắn kèm năng lực đơn vị trúng**, bật sẵn. Khi thấy một gói vừa có kết quả, phần mềm nhắn tin báo trước như cũ, sau đó tự đọc hồ sơ đơn vị trúng rồi nhắn thêm một tin: họ từng làm mấy gói cùng hạng mục, gói lớn nhất bao nhiêu, hay giảm giá mấy phần trăm.
+**Bộ săn loại "Theo từ gợi ý", chọn "Mọi gói, cả kết quả"** có thêm ô **Có kết quả thì nhắn kèm năng lực đơn vị trúng**, bật sẵn. Khi thấy một gói vừa có kết quả, phần mềm nhắn tin báo trước như cũ, sau đó tự đọc hồ sơ đơn vị trúng rồi nhắn thêm một tin: họ từng làm mấy gói cùng hạng mục, gói lớn nhất bao nhiêu, hay giảm giá mấy phần trăm. Bộ săn không báo Telegram thì phần mềm không tự đọc hồ sơ ai; muốn xem thì bấm **Năng lực nhà thầu** trên thẻ bộ săn.
 
 **Nhắn cho bot** (đã bật Nhận câu hỏi từ Telegram ở bản trước):
 

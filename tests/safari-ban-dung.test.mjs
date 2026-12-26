@@ -205,7 +205,8 @@ async function tap({ host = 'muasamcong.mof.gov.vn', running = false, net = {}, 
     // (0,eval)(t) trong dấu trang = eval của trang; ở đây ghi lại và mô phỏng "Cùi Bắp đã chạy".
     eval: (text) => { if (evalBlocked) { const e = new Error('Refused to evaluate a string as JavaScript because unsafe-eval is not allowed'); e.name = 'EvalError'; throw e; } log.evaluated.push(text); window.__GSCB_SAFARI__ = { show() {} }; } };
   vm.runInNewContext(MARK.slice('javascript:'.length), sandbox);
-  await new Promise((resolve) => setTimeout(resolve, 30));
+  // Dấu trang làm xong, kể cả khi hỏng, thì đưa cờ đang nạp về 0. Chờ đúng cờ đó: chờ cứng 30 mili giây thì máy đang bận là đọc phải lúc còn "Đang nạp…".
+  for (const until = Date.now() + 10_000; window.__GSCB_LOADING__ && Date.now() < until;) await new Promise((resolve) => setTimeout(resolve, 2));
   log.window = window;
   log.barText = log.bar.filter((b) => typeof b === 'object').map((b) => b.textContent).join(' | ');
   return log;
