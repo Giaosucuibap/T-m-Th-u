@@ -28,7 +28,10 @@ test('Cấu hình: ba bước nối, mã bí mật không hiện ra; nhận câu
   assert.equal((html.match(/<ol id="tg-steps"[\s\S]*?<\/ol>/)[0].match(/<li>/g) || []).length, 3); assert.match(html, /id="telegramBotToken" type="password" autocomplete="off"/);
   assert.deepEqual([DEFAULT_SETTINGS.telegramListen, DEFAULT_SETTINGS.telegramFollowNews, DEFAULT_SETTINGS.telegramEnabled], [false, true, false]);
   for (const text of [html, js, read('discover.js'), read('hunts.html')]) assert.doesNotMatch(text, /(?:t|telegram)\.me\//, 'nhà mạng chặn cả trang t.me: phải mở bằng tg://');
-  assert.match(html, /href="tg:\/\/resolve\?domain=BotFather"/); assert.match(js, /tg:\/\/resolve\?domain=\$\{encodeURIComponent\(who\.username\)\}/); assert.match(html, /Nhà mạng ở Việt Nam chặn Telegram/);
+  assert.match(html, /href="tg:\/\/resolve\?domain=BotFather"/); assert.match(js, /tg:\/\/resolve\?domain=\$\{encodeURIComponent\(who\.username\)\}/); assert.match(html, /Nhà mạng trong nước chặn Telegram/);
+  // Thử đường truyền là việc đầu tiên: nút nằm trước ba bước, không giấu trong mục gập; câu trả lời hiện ngay dưới chỗ vừa bấm, khuất thì cuộn tới.
+  assert.ok(html.indexOf('id="tg-check"') < html.indexOf('id="tg-steps"') && html.indexOf('id="tg-why"') < html.indexOf('id="tg-check"')); assert.doesNotMatch(html.match(/<details id="telegramHelp"[\s\S]*?<\/details>/)[0], /tg-check/);
+  for (const near of ['tg-tools', 'tg-steps', 'telegramTest', 'telegramDetect', 'tg-outbox']) assert.ok(js.includes(`tgNear('${near}')`), near); assert.match(js, /await loadTelegramState\(\); tgShow\(\);/, 'nối xong thì ba bước thu lại, câu "Xong" không được trôi khỏi màn hình');
   assert.match(file('safari/src/50-ui.js'), /\^\(\?:blob\|data\|mailto\|tel\|tg\):/, 'bản Safari để hệ điều hành mở ứng dụng'); assert.match(file('ios-app/CuiBap/ShellViewController.swift'), /tg/);
 });
 
@@ -36,7 +39,30 @@ test('nối bot: chỉ nối thẳng khi START mang đúng mã của lần nối
   const js = read('options.js'); assert.match(js, /crypto\.getRandomValues/); assert.match(js, /&start=\$\{code\}/); assert.match(js, /const me = found\?\.chats\?\.find\(\(chat\) => chat\.start === code\)/);
   assert.equal((js.match(/finishConnect\(token, /g) || []).length, 3, 'định nghĩa, nối bằng mã, và nối khi người dùng bấm chọn'); assert.match(js, /Đúng là bạn thì bấm vào tên để nhận tin ở đó/);
   // Người lạ bấm trước thì chỉ hiện thành một lựa chọn, vòng chờ không được dừng: người thật có khi chưa kịp bấm.
-  const loop = js.match(/while \(waitingFor === mine[\s\S]*?\n  \}/)[0]; assert.match(loop, /if \(found\?\.ok\) \{ if \(seen !== offered\) \{ offered = seen; offerChats\(token, found\.chats, intro\); \} \} else/);
+  const loop = js.match(/for \(let late = false; waitingFor === mine && !late;\)[\s\S]*?\n  \}/)[0]; assert.match(loop, /late = Date\.now\(\) - mine > 180_000;\n\s+const found = /, 'quá giờ thì vẫn hỏi thêm một lần rồi mới thôi');
+  assert.match(js, /if \(!linked\) void msg\('UPDATE_SETTINGS', \{ telegramBotToken: token \}\)/, 'token ghi ngay, trừ khi đang nối bot khác'); assert.match(loop, /if \(found\?\.ok\) \{ if \(seen !== offered\) \{ offered = seen; offerChats\(token, found\.chats, intro\); \} \} else/);
+});
+
+test('trang Cấu hình: gạt công tắc ở mục Telegram thì nút lưu hiện ngay đó; nút lưu nào được bấm thì trả lời tại chỗ', () => {
+  const js = read('options.js'), html = read('options.html'); assert.match(js, /\$\('telegram'\)\.addEventListener\('change'[\s\S]{0,120}closest\('\.option-row'\)/); assert.match(js, /Chưa lưu\. <button class="btn sm" type="submit">Lưu cấu hình<\/button>/);
+  assert.match(js, /const pressed = e\.submitter;/); assert.match(js, /answerSaved\(pressed\);\n\s+\$\('saved'\)\.textContent='Đã lưu/, 'chỉ trả lời "Đã lưu" sau khi ghi được');
+  const labels = [...html.matchAll(/<button[^>]*type="submit"[^>]*>([^<]+)</g)].map((one) => one[1]); assert.ok(labels.length >= 3); assert.deepEqual([...new Set(labels)], ['Lưu cấu hình'], 'nút trả lời xong thì trở lại đúng chữ này');
+});
+
+test('trang khác dẫn tới mục Telegram: giữ đúng mục trong lúc trang còn nở, chạm tay là thôi', () => {
+  const js = read('options.js'), part = js.slice(js.indexOf("if (location.hash === '#telegram')")); assert.match(part, /new ResizeObserver\(/); assert.match(part, /watch\.observe\(document\.querySelector\('main'\)\); setTimeout\(stop, 5000\);/); for (const kind of ['pointerdown', 'touchstart', 'wheel', 'keydown']) assert.ok(part.includes(`'${kind}'`), kind);
+  assert.match(read('options.html'), /<main[\s>]/);
+});
+
+test('dán cả tin của BotFather vào ô token: chỉ lấy đúng mã', () => {
+  const js = read('options.js'), at = js.match(/text\.match\((\/.+?\/)\)\?\.\[1\]/)[1], find = (text) => text.match(new RegExp(at.slice(1, -1)))?.[1] || '', token = '7123456789:AAHb2c_d-E5f6G7h8I9j0K1l2M3n4O5p6Q7';
+  for (const text of [token, `Done! Use this token to access the HTTP API:\n${token}\nKeep your token secure and store it safely`, `  ${token}  `, `"${token}"`]) assert.equal(find(text), token, text);
+  for (const text of ['', 'xin chào', '12345:ngan', 'Bot 7123456789 vừa tạo']) assert.equal(find(text), '', text);
+});
+
+test('chưa nối hoặc mạng chặn: có ngay đường khác là bảng chia sẻ của iPad, hoặc chép dán trên máy tính; chữ phải soạn sẵn trước cú chạm', () => {
+  const js = read('discover.js'); assert.match(js, /data-other>\$\{TOUCH \? 'Chia sẻ danh sách' : 'Chép danh sách'\}/); assert.match(js, /\[reply\?\.needsSetup \? 'connect' : 'check', \.\.\.\(SHARE \? \['other'\] : \[\]\)\]/);
+  const click = js.match(/\$\('told'\)\.addEventListener\('click'[\s\S]*?\n\}\);/)[0]; assert.ok(click.indexOf('await') === click.indexOf('await sendText(SHARE)'), 'chờ việc khác trước khi mở bảng chia sẻ là Safari không cho mở nữa'); assert.match(js, /\}, 5000\);\n\s+const reply = await send\('DISCOVER_TO_TELEGRAM'/);
 });
 
 test('Bộ săn: mỗi loại một biểu mẫu đúng các ô nó dùng, loại nào cũng có lời giải thích', () => {

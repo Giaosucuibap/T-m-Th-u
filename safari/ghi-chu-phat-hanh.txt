@@ -6,5 +6,5 @@ Tự tìm mỗi ngày: chọn giờ ngay dưới kết quả, chỉ nhắn khi c
 Gói đang theo dõi có thể tự kiểm tra mỗi ngày và nhắn khi có tin.
 Bật "Nhận câu hỏi từ Telegram": nhắn cho bot "hồ chứa Lâm Đồng" là được trả lời.
 Trên iPad, việc tự chạy chỉ diễn ra khi Cùi Bắp đang mở và màn hình đang sáng.
-Mạng chặn Telegram thì phần mềm nói rõ và giữ tin lại, có đường thì gửi.
+Mạng chặn Telegram thì tin được giữ lại, và có nút Chia sẻ danh sách để anh tự gửi bằng ứng dụng Telegram hay Zalo.
 Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản.

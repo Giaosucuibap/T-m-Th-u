@@ -398,7 +398,7 @@ const server = https.createServer(
     /* mutable: /__mock/mutate thêm 2 gói TBMT mới đăng và đổi giá 1 gói —
        để thử nhãn Mới/Đổi giữa hai lượt tìm cùng tiêu chí. */
     /* Telegram giả: kịch bản trỏ api.telegram.org về đây để đọc ĐÚNG tin phần mềm gửi đi, không bao giờ nhắn ra ngoài. */
-    if (telegramMode === 'blocked' && /^api\.telegram\.org(?::\d+)?$/i.test(req.headers.host || '')) { req.socket.destroy(); return; }   // nhà mạng chặn: không có câu trả lời nào
+    if (/^(?:blocked|silent)$/.test(telegramMode) && /^api\.telegram\.org(?::\d+)?$/i.test(req.headers.host || '')) { if (telegramMode === 'blocked') req.socket.destroy(); return; }   // nhà mạng chặn: cắt ngang, hoặc im lặng không trả lời gì
     const toBot = url.pathname.match(/^\/bot([^/]+)\/(\w+)$/);
     if (toBot) {
       // Một TRANG WEB (bản Safari) gọi Telegram chịu luật CORS. Giả lập trường hợp xấu nhất: máy chủ KHÔNG trả lời câu "hỏi trước" (preflight) — phần mềm phải gửi kiểu không cần hỏi.
@@ -408,7 +408,8 @@ const server = https.createServer(
       req.on('end', async () => {
         const token = decodeURIComponent(toBot[1]);
         let reply;
-        try {
+        if (token === '0') reply = { status: 404, body: { ok: false, error_code: 404, description: 'Not Found' } };   // phép thử "có tới được Telegram không": không được đẻ thêm một bot
+        else try {
           const params = telegramParams(String(req.headers['content-type'] || ''), Buffer.concat(chunks));
           if (params.document?.bytes) lastTelegramFile = { name: params.document.name, data: params.document.bytes };
           reply = telegramOnly && token !== telegramOnly ? { status: 401, body: { ok: false, error_code: 401, description: 'Unauthorized' } } : await telegramBot(token).handle(token, toBot[2], params);

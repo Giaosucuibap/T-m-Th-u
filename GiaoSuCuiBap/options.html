@@ -58,17 +58,17 @@
       <section class="card" id="telegram">
         <div class="section-label"><span class="label-icon" data-icon="send"></span><h2>Telegram</h2><span id="tg-state" class="tg-state" role="status"></span></div>
         <p class="muted small">Gửi kết quả tìm vào điện thoại, tự nhắn khi có gói mới hoặc gói đang theo dõi thay đổi, và trả lời khi bạn nhắn cho bot vài chữ cần tìm.</p>
+        <div id="tg-tools" class="tg-tools"><p id="tg-why" class="small">Nhà mạng trong nước chặn Telegram từ giữa năm 2025, nên thử trước khi nối. Chưa có bot vẫn thử được.</p><button id="tg-check" class="btn light sm" type="button">Kiểm tra đường tới Telegram</button><button id="tg-again" class="btn light sm" type="button" hidden>Nối lại hoặc đổi bot</button></div>
         <ol id="tg-steps" class="start-steps tg-steps">
-          <li><span class="step-no" aria-hidden="true">1</span><div><h3>Tạo một bot của riêng bạn</h3><p>Trong Telegram, mở BotFather, gõ <code>/newbot</code>, đặt tên gì cũng được. BotFather trả lời bằng một dòng dài gọi là Bot Token: chép dòng đó.</p><p><a class="btn light sm" href="tg://resolve?domain=BotFather">Mở BotFather trong Telegram</a></p></div></li>
+          <li><span class="step-no" aria-hidden="true">1</span><div><h3>Tạo một bot của riêng bạn</h3><p>Trong Telegram, mở BotFather, gõ <code>/newbot</code>, đặt tên gì cũng được. BotFather trả lời kèm một dòng dài gọi là Bot Token: chép dòng đó, chép cả tin cũng được.</p><p><a class="btn light sm" href="tg://resolve?domain=BotFather">Mở BotFather trong Telegram</a></p></div></li>
           <li><span class="step-no" aria-hidden="true">2</span><div><h3><label for="telegramBotToken">Dán Bot Token vào đây rồi bấm Nối</label></h3><div class="tg-token"><input id="telegramBotToken" type="password" autocomplete="off" aria-describedby="telegramHelp" placeholder="Ví dụ: 7123456789:AAH2b...-xYz"><button id="tg-connect" class="btn" type="button">Nối Telegram</button></div></div></li>
           <li><span class="step-no" aria-hidden="true">3</span><div><h3>Mở bot vừa tạo, bấm START</h3><p>Phần mềm chờ sẵn và tự nhận ra bạn, không phải chép số nào.</p><p id="tg-open-row" hidden><a id="tg-open" class="btn light sm" href="tg://resolve?domain=BotFather">Mở bot của tôi</a></p></div></li>
         </ol>
-        <p><button id="tg-again" class="btn light sm" type="button" hidden>Nối lại hoặc đổi bot</button></p>
         <div id="tgMsg" role="status"></div>
-        <details id="telegramHelp" class="more-filters"><summary>Điền tay, gửi thử, kiểm tra</summary><div>
+        <details id="telegramHelp" class="more-filters"><summary>Điền tay, gửi thử</summary><div>
           <div class="fields two"><div><label for="telegramChatId">Chat ID nhận tin</label><input id="telegramChatId" autocomplete="off" placeholder="Bấm Nối hoặc Dò Chat ID để tự điền"></div></div>
-          <div class="form-actions"><button id="telegramTest" class="btn light" type="button">Gửi thử</button><button id="telegramDetect" class="btn light" type="button">Dò Chat ID</button><button id="tg-check" class="btn light" type="button">Kiểm tra đường tới Telegram</button></div>
-          <p class="muted small">Bot Token chỉ lưu trên máy này, không nằm trong bản sao dữ liệu. Nhà mạng ở Việt Nam chặn Telegram từ giữa năm 2025: nếu ứng dụng Telegram của bạn chạy nhờ proxy đặt trong ứng dụng thì phần mềm này không đi theo proxy đó được, bấm “Kiểm tra đường tới Telegram” để biết chắc.</p></div></details>
+          <div class="form-actions"><button id="telegramTest" class="btn light" type="button">Gửi thử</button><button id="telegramDetect" class="btn light" type="button">Dò Chat ID</button></div>
+          <p class="muted small">Bot Token chỉ lưu trên máy này, không nằm trong bản sao dữ liệu. Ứng dụng Telegram của bạn chạy nhờ proxy đặt trong ứng dụng thì phần mềm này không đi theo proxy đó được.</p></div></details>
         <div id="tg-outbox" class="notice warn hidden" role="status"></div>
 
         <h3 class="tg-part">Nhắn những gì</h3>

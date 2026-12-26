@@ -62,11 +62,11 @@ export function createTelegram({ token = '123456:TESTTOKEN', username = 'ThauGia
     if (failNext.length && failNext[0].method === method) { const { status, description, parameters } = failNext.shift(); return fail(status, description, parameters); }
     return api[method] ? api[method](params) : fail(404, 'Not Found');
   }
-  /** Thay cho fetch của trình duyệt. mode: '' bình thường · 'blocked' nhà mạng chặn · 'blind' tới nơi nhưng không cho đọc trả lời (CORS) · 'portal' tường lửa trả một trang web thay cho Telegram. */
+  /** Thay cho fetch của trình duyệt. mode: '' bình thường · 'blocked' nhà mạng chặn · 'blind' tới nơi nhưng không cho đọc trả lời (CORS) · 'portal' tường lửa trả một trang web thay cho Telegram (mã 200; 'portal403' là mã 403). */
   async function fetch(url, init = {}) {
     const { pathname } = new URL(url), [, given, method] = decodeURIComponent(pathname).match(/^\/bot([^/]+)\/(\w+)$/) || [];
     if (mode === 'blocked') throw new TypeError('Failed to fetch');
-    if (mode === 'portal') { calls.push({ method, params: {} }); return { ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token < in JSON'); } }; }
+    if (/^portal/.test(mode)) { const status = Number(mode.slice(6)) || 200; calls.push({ method, params: {} }); return { ok: status < 300, status, json: async () => { throw new SyntaxError('Unexpected token < in JSON'); } }; }
     if (init.mode === 'no-cors') return { ok: false, status: 0, type: 'opaque', json: async () => { throw Error('opaque'); } };
     if (init.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     const params = typeof init.body === 'string' ? JSON.parse(init.body) : init.body?.entries ? Object.fromEntries(await Promise.all([...init.body.entries()].map(async ([key, value]) => [key, typeof value === 'object' ? { name: value.name, bytes: Buffer.from(await value.arrayBuffer()), size: value.size } : value]))) : {};

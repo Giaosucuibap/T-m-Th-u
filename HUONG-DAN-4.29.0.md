@@ -25,14 +25,14 @@ Mới chạy thử **trong phòng thử**: nhân Safari cỡ iPad và iPhone, Ch
 
 Mở **Cấu hình**, mục **Telegram**, làm ba bước ghi sẵn ở đó:
 
-1. Trong Telegram, mở **BotFather**, gõ `/newbot`, đặt tên. BotFather trả lại một dòng dài gọi là **Bot Token**, anh chép dòng đó.
+1. Trong Telegram, mở **BotFather**, gõ `/newbot`, đặt tên. BotFather trả lại một dòng dài gọi là **Bot Token**, anh chép dòng đó, chép cả tin cũng được.
 2. Dán vào ô rồi bấm **Nối Telegram**.
 3. Mở bot vừa tạo, bấm **START**.
 
 Phần mềm tự nhận ra anh, gửi một tin chào và bật luôn. Không phải chép Chat ID, không phải bấm Lưu.
 
-- **Thử đường truyền:** trong cùng mục đó, mở **Điền tay, gửi thử, kiểm tra**, bấm **Kiểm tra đường tới Telegram**. Báo "Mạng của máy này không tới được Telegram" nghĩa là mạng đang dùng chặn, không phải anh nhập sai. Đổi sang mạng khác rồi bấm lại.
-- iPad và máy tính là hai nơi riêng: nối ở máy nào thì máy đó gửi được. Dùng chung một bot cho cả hai cũng được.
+- **Thử đường truyền trước:** nút **Kiểm tra đường tới Telegram** ở ngay đầu mục, chưa có bot vẫn thử được. Báo "Mạng của máy này không tới được Telegram" nghĩa là mạng đang dùng chặn, không phải anh nhập sai. Đổi sang mạng khác rồi bấm lại.
+- iPad và máy tính là hai nơi riêng: nối ở máy nào thì máy đó gửi được. Dùng chung một bot cho cả hai cũng được. Nối máy thứ hai mà nó cứ báo đang chờ thì xem tin bot vừa nhắn, trong đó có cách làm tiếp.
 - Bot Token như chìa khoá của bot. Đừng gửi cho ai, kể cả cho em. Lộ thì vào BotFather gõ `/revoke` để lấy cái mới.
 
 ---
@@ -44,6 +44,8 @@ Phần mềm tự nhận ra anh, gửi một tin chào và bật luôn. Không p
 Mỗi gói trong tin ghi tên công trình, tên gói, tình trạng, hạn nộp còn mấy ngày, giá, nơi làm, chủ đầu tư, mã IB và PL. Gói đã có kết quả thì ghi ai trúng, giá bao nhiêu, giảm mấy phần trăm. Chạm tên gói là mở đúng gói đó trên e-GP.
 
 Danh sách dài hơn 10 gói mỗi nhóm thì tin nêu 10 gói đầu, kèm tệp Excel có đủ.
+
+**Chưa nối bot, hoặc mạng đang chặn** thì dưới nút hiện thêm **Chia sẻ danh sách** (máy tính: **Chép danh sách**). Trên iPad chạm vào đó rồi chọn Telegram hay Zalo trong bảng chia sẻ. Cách này đi bằng chính ứng dụng Telegram của anh nên ứng dụng còn chạy được là gửi được.
 
 ---
 
@@ -74,7 +76,7 @@ Muốn sáng nào cũng có tin thì đặt lịch ở máy tính công ty.
 
 ## F. Nhắn cho bot để tìm
 
-Bật **Nhận câu hỏi từ Telegram trên máy này** ở Cấu hình, mục Telegram, rồi bấm **Lưu cấu hình**. **Chỉ bật ở một máy**, nên là máy hay mở nhất. Hai máy cùng bật thì giành tin của nhau.
+Bật **Nhận câu hỏi từ Telegram trên máy này** ở Cấu hình, mục Telegram, rồi bấm nút **Lưu cấu hình** vừa hiện ra ngay dưới đó. **Chỉ bật ở một máy**, nên là máy hay mở nhất. Hai máy cùng bật thì giành tin của nhau.
 
 | Anh nhắn | Bot làm |
 |---|---|

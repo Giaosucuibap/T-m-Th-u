@@ -23,6 +23,8 @@ const TELEGRAM_LOG_MAX=20;
 const HOST='https://api.telegram.org';
 /** Mạng bị chặn thường không báo lỗi mà im lặng: quá ngần này thì coi là không tới được. */
 export const SEND_TIMEOUT_MS=20_000;
+/** Chưa có câu trả lời sau ngần này thì hỏi thử song song xem có tới được Telegram không; phép thử đó được chờ tối đa PROBE_MS. Người bấm Gửi biết là bị chặn sau khoảng 12 giây, không phải 28. */
+const SLOW_MS=4_000,PROBE_MS=8_000;
 
 /* ------------------------------------------------------------------ sổ chờ --- */
 export const OUTBOX_KEY='telegramOutbox',RETRY_ALARM='gscb-telegram-retry';
@@ -32,7 +34,9 @@ const BACKOFF_MIN=[1,3,10,20,30,60];
 /** Muộn hơn mức này thì ghi rõ tin soạn lúc nào. */
 const LATE_MS=15*60_000;
 
-export const BLOCKED_TEXT='Mạng của máy này không tới được Telegram (api.telegram.org). Nhà mạng ở Việt Nam chặn Telegram từ giữa năm 2025; ứng dụng trên điện thoại có thể vẫn chạy nhờ proxy đặt riêng trong ứng dụng, còn phần mềm này thì không đi theo proxy đó. Thử đổi sang mạng khác rồi bấm lại.';
+export const BLOCKED_TEXT='Mạng của máy này không tới được Telegram.';
+/** Vì sao, và làm gì: chỉ nói ở trang Cấu hình, nơi người dùng đang tìm hiểu; các chỗ khác câu ngắn là đủ. */
+export const BLOCKED_WHY='Nhà mạng trong nước chặn Telegram từ giữa năm 2025. Ứng dụng Telegram có thể vẫn chạy nhờ proxy đặt trong ứng dụng, còn phần mềm này không đi theo proxy đó. Thử đổi sang mạng khác rồi bấm lại.';
 export const NOT_TELEGRAM_TEXT='Có gì đó chặn giữa đường: câu trả lời nhận được không phải của Telegram (tường lửa công ty, trang đăng nhập Wi-Fi…). Thử đổi sang mạng khác rồi bấm lại.';
 export const OFFLINE_TEXT='Máy đang mất mạng nên chưa gửi được Telegram.';
 export const BLIND_TEXT='Đã chuyển tới Telegram, nhưng trình duyệt này không cho đọc câu trả lời. Mở Telegram xem tin đã tới chưa.';
@@ -138,15 +142,18 @@ async function callTelegram(token,method,payload,{timeoutMs=SEND_TIMEOUT_MS,sign
 /** Câu trả lời của Telegram → dùng được hay không, có nên thử lại không. */
 function verdict({httpOk,status,data}){
   if(httpOk&&data?.ok===true)return {ok:true,result:data.result??null};
-  // Telegram lúc nào cũng trả {ok:…}. Không có chữ đó mà vẫn "200" là trang của tường lửa hay của Wi-Fi công cộng: tin CHƯA đi, đừng báo là đã gửi.
-  if(httpOk&&data?.ok!==false)return {ok:false,status,description:'',retry:true,network:true,reason:'blocked',message:NOT_TELEGRAM_TEXT};
+  // Telegram lúc nào cũng trả {ok:…}, kể cả khi từ chối. Thiếu chữ đó là trang của tường lửa hay của Wi-Fi công cộng (mã 200, 403…): tin CHƯA đi, đừng báo là đã gửi, cũng đừng bỏ.
+  if(data?.ok!==false&&status<500)return {ok:false,status,description:'',retry:true,network:true,reason:'blocked',message:NOT_TELEGRAM_TEXT};
   const more=data?.parameters||{};
   return {ok:false,status,description:String(data?.description||''),wait:Number(more.retry_after)||0,moved:more.migrate_to_chat_id?String(more.migrate_to_chat_id):'',retry:status===429||status>=500,message:telegramError(status,data?.description)};
 }
-/** Máy có tới được Telegram không? Hỏi kiểu "không cần đọc trả lời" (no-cors) nên trả lời được cả khi trình duyệt không cho đọc nội dung. */
+/**
+ * Máy có tới được Telegram không? Hỏi kiểu "không cần đọc trả lời" (no-cors) nên trả lời được cả khi trình duyệt không cho đọc nội dung. Hỏi một đường dẫn trả lời ngay tại
+ * api.telegram.org: trang gốc thì chuyển sang core.telegram.org, nhà mạng chặn riêng trang đó là kết luận sai.
+ */
 async function reachable(){
-  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),8_000);
-  try{await fetchImpl(`${HOST}/`,{method:'GET',mode:'no-cors',cache:'no-store',signal:stop.signal});return true;}catch{return false;}finally{clearTimeout(timer);}
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),PROBE_MS);
+  try{await fetchImpl(`${HOST}/bot0/getMe`,{method:'GET',mode:'no-cors',cache:'no-store',signal:stop.signal});return true;}catch{return false;}finally{clearTimeout(timer);}
 }
 /**
  * Lệnh gọi bị ném lỗi (không có câu trả lời). Phân biệt ba chuyện: máy mất mạng · mạng chặn Telegram · tới nơi rồi nhưng trình duyệt không cho đọc trả lời
@@ -159,8 +166,14 @@ async function explain(token,error){
   return readable?{ok:false,retry:true,network:true,reason:'flaky',message:'Đường truyền tới Telegram vừa bị ngắt giữa chừng.'}:{ok:true,blind:true,result:null,message:BLIND_TEXT};
 }
 /** Một lệnh bất kỳ, không bao giờ ném lỗi. */
-async function ask(token,method,payload,options){
-  try{return verdict(await callTelegram(token,method,payload,options));}catch(error){return explain(token,error);}
+async function ask(token,method,payload,{signal=null,...options}={}){
+  const quit=new AbortController(),forward=()=>quit.abort();let dead=false,over=false;
+  signal?.addEventListener?.('abort',forward);
+  // Mạng chặn Telegram thường không báo lỗi mà im lặng. getUpdates thì vốn phải chờ dài, không áp dụng.
+  const slow=payload?.timeout?0:setTimeout(()=>{void reachable().then(ok=>{if(!ok&&!over){dead=true;quit.abort();}});},SLOW_MS);
+  try{return verdict(await callTelegram(token,method,payload,{...options,signal:quit.signal}));}
+  catch(error){return dead&&online()?{ok:false,retry:true,network:true,reason:'blocked',message:BLOCKED_TEXT,detail:'không trả lời'}:explain(token,error);}
+  finally{over=true;clearTimeout(slow);signal?.removeEventListener?.('abort',forward);}
 }
 
 /** Gửi một tin; tự xử lý bốn lỗi sửa được tại chỗ: gửi dồn, nhóm đổi Chat ID, thẻ HTML bị từ chối, tin được trả lời đã bị xoá. */
@@ -338,13 +351,21 @@ async function sendTelegramDocument(settings,file={},opts={}){
 }
 
 /* ------------------------------------------------------------------ nối bot --- */
+const BLIND_LINK={ok:false,blind:true,message:'Tới được Telegram nhưng trình duyệt này không cho đọc câu trả lời, nên không tự dò được. Vẫn gửi tin được nếu điền tay Chat ID.'};
+const whyNot=out=>out.message===BLOCKED_TEXT?`${BLOCKED_TEXT} ${BLOCKED_WHY}`:out.message;
+/** Chưa có bot vẫn thử được đường truyền: hỏi bằng một token không ai có. Telegram thật thì từ chối và nói lý do; tường lửa, trang đăng nhập Wi-Fi thì không nói gì như vậy. */
+async function telegramPath(){
+  const out=await ask('0','getMe',{},{timeoutMs:15_000});
+  if(out.blind)return BLIND_LINK;
+  return out.ok||out.description?{ok:true}:{ok:false,message:whyNot(out),...(out.reason?{reason:out.reason}:{})};
+}
 /** Bot là ai, và máy này có nói chuyện được với Telegram không. */
 async function telegramWho(token){
   const t=String(token||'').trim();
   if(!t)return {ok:false,message:'Nhập Bot Token trước đã.'};
   const me=await ask(t,'getMe',{},{timeoutMs:15_000});
-  if(me.blind)return {ok:false,blind:true,message:'Tới được Telegram nhưng trình duyệt này không cho đọc câu trả lời, nên không tự dò được. Vẫn gửi tin được nếu điền tay Chat ID.'};
-  if(!me.ok)return {ok:false,message:me.message,...(me.reason?{reason:me.reason}:{})};
+  if(me.blind)return BLIND_LINK;
+  if(!me.ok)return {ok:false,message:whyNot(me),...(me.reason?{reason:me.reason}:{answered:true})};
   const username=me.result?.username||'';
   return {ok:true,username,botName:username?`@${username}`:'bot của bạn',name:me.result?.first_name||''};
 }
@@ -400,5 +421,5 @@ async function pushTelegramMatches(settings,matches,run){
   await dispatchOutbound(settings,parts,{kind:'matches',chatId});
 }
 
-return {logTelegram,callTelegram,ask,sendTelegram,postTelegram,sendTelegramDocument,telegramWho,telegramDetectChatId,dispatchOutbound,pushTelegramMatches,flush,outboxStatus,clearOutbox};
+return {logTelegram,callTelegram,ask,sendTelegram,postTelegram,sendTelegramDocument,telegramPath,telegramWho,telegramDetectChatId,dispatchOutbound,pushTelegramMatches,flush,outboxStatus,clearOutbox};
 }

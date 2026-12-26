@@ -10,7 +10,7 @@ import { background } from './nen-gia-426.mjs';
 import { createGoiY } from '../tools/test/mock-goi-y.mjs';
 import { createTelegram } from '../tools/test/mock-telegram.mjs';
 import { DEFAULT_SETTINGS } from '../GiaoSuCuiBap/lib/core.js';
-import { readMessage, scopeOf, helpText, BOT_COMMANDS } from '../GiaoSuCuiBap/lib/bot-ask.js';
+import { readMessage, scopeOf, helpText, isLinkCode, linkText, BOT_COMMANDS } from '../GiaoSuCuiBap/lib/bot-ask.js';
 import { sanitizeBackupFeatures, safeSettingsForBackup } from '../GiaoSuCuiBap/lib/backup.js';
 
 const WARDS = { wardCatalog: Object.fromEntries(['68', '703', '720', '721'].map((code) => [code, { fetchedAt: new Date().toISOString(), rows: [] }])) }, ME = '555666777', GROUP = '-1001234567890';
@@ -80,6 +80,10 @@ test('/dung dừng lượt đang tìm; không có gì chạy thì nói vậy', a
 test('máy khác cũng đang nhận tin của bot: nói rõ, không giành giật liên tục; bot nối webhook, token sai cũng nói đúng', async () => {
   const { h, tg, ready, until, end } = await start(); await ready(); tg.failNext('getUpdates', 409, 'Conflict: terminated by other getUpdates request; make sure that only one bot instance is running'); await until(() => h.state.telegramBot.status.state === 'conflict', 'báo có máy khác'); assert.match(h.state.telegramBot.status.message, /Chỉ bật ở một máy/); const count = tg.calls.length; await rest(150); assert.ok(tg.calls.length - count < 3, 'nghỉ rồi mới thử lại'); await end();
   const bad = await start({ settings: { telegramBotToken: '1:sai' }, tg: createTelegram({ token: '2:dung' }) }); await rest(80); assert.equal(bad.h.state.telegramBot?.ready ?? false, false); await bad.end();
+});
+test('hai máy chung một bot: máy đang nghe đọc mất tin START của máy đang nối thì chỉ cách làm tiếp, kèm Chat ID; START thường vẫn ra cách dùng', async () => {
+  const { h, tg, ready, ask, end } = await start(); await ready(); const reply = await ask('/start cb0123456789ab', /Có máy vừa nối/); assert.equal(reply.chat, ME); assert.match(reply.text, /đã báo “Xong” là được/); assert.match(reply.text, /bấm lại Mở bot của tôi rồi START/); assert.match(reply.text, new RegExp(`Chat ID ${ME}`));
+  assert.match(linkText(ME), new RegExp(`<code>${ME}</code>`), 'chạm vào Chat ID là chép được'); assert.equal(isLinkCode('cb0123456789AB'), false); assert.match((await ask('/start', /Nhắn vài chữ nhớ được/)).text, /\/theodoi/); assert.match((await ask('/start xin-chao', /Nhắn vài chữ nhớ được/)).text, /\/mo/); assert.equal(h.calls.dispatched.length, 0); await end();
 });
 test('có gì đó trả lời ngay lập tức mà rỗng (không chờ dài như Telegram): nghỉ một nhịp, không hỏi dồn hàng trăm câu', async () => {
   const { tg, ready, ask, end } = await start({ tg: createTelegram({ token: '777:NHANH', pollMs: 1 }) }); await ready(); const before = tg.calls.length; await rest(400); assert.ok(tg.calls.length - before <= 2, `${tg.calls.length - before} câu trong 0,4 giây`); assert.ok(await ask('/giup', /Nhắn vài chữ/)); await end();

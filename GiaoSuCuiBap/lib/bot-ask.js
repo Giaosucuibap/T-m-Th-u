@@ -71,6 +71,12 @@ export function scopeOf(words, { nation = false, last = null } = {}) {
 export const HELLO_TEXT = 'Nhắn vài chữ nhớ được của công trình là tìm ngay, ví dụ: <b>hồ chứa Lâm Đồng</b>. Gõ /giup để xem cách dùng.';
 export const EMPTY_TEXT = 'Ghi thêm công trình cần tìm, ví dụ: <b>/tim hồ chứa Lâm Đồng</b>';
 export const UNKNOWN_TEXT = 'Chưa có lệnh này. Gõ /giup để xem các lệnh.';
+/**
+ * Tin START mang mã nối của trang Cấu hình (`cb` và 12 chữ số). Hai máy dùng chung một bot thì máy đang nghe có khi đọc mất tin này, máy đang nối chờ mãi không thấy. Máy nghe không
+ * biết máy kia đã thấy chưa, nên câu trả lời phải đúng cho cả hai trường hợp, và đưa sẵn Chat ID để điền tay.
+ */
+export const isLinkCode = (start) => /^cb[0-9a-f]{12}$/.test(start || '');
+export const linkText = (chatId) => `Có máy vừa nối với bot này. Máy đó đã báo “Xong” là được.\nCòn báo đang chờ thì ở máy đó bấm lại <b>Mở bot của tôi</b> rồi <b>START</b>. Vẫn chưa được thì mở <b>Điền tay, gửi thử</b>, ghi Chat ID <code>${esc(chatId)}</code>, bấm <b>Gửi thử</b>.\n\nGõ /giup để xem cách hỏi bot.`;
 export function helpText({ province = '', machine = '' } = {}) {
   return ['<b>Nhắn vài chữ nhớ được, phần mềm tìm trên e-GP rồi trả lời</b>', '',
     '• <b>kè suối Đạ Hàm</b>: nhớ tên con suối, tên hồ là đủ', '• <b>hồ chứa Lâm Đồng dưới 20 tỷ</b>: ghi kèm được tỉnh, giá, năm', '• <b>IB2600123456</b> hoặc <b>PL2600012345</b>: dán mã, dán cả tin nhắn cũng được', '',

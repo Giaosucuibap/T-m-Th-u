@@ -86,12 +86,18 @@ for (const tab of ctx.pages()) if (tab !== page && /onboarding\.html/.test(tab.u
 await page.bringToFront();
 
 console.log('■ Nối Telegram');
+await step('Chưa có bot vẫn thử được đường truyền, câu trả lời hiện ngay dưới nút: thông · mạng chặn · tường lửa', async () => {
+  await open('options.html'); await mock('telegram/setup', { token: TOKEN, chats: [] }); const check = async (match, what) => { await page.click('#tg-check'); await until((one) => new RegExp(one).test(document.getElementById('tgMsg').textContent), what, 30000, match); };
+  await check('^Thông\\. Telegram trả lời sau .* giây\\. Làm ba bước bên dưới để nối\\.', 'đường thông'); assert.equal(await page.evaluate(() => document.getElementById('tg-tools').nextElementSibling.id), 'tgMsg'); await shot('0-thu-duong');
+  await mock('telegram/mode', { mode: 'blocked' }); await check('không tới được Telegram', 'mạng chặn'); await mock('telegram/mode', { mode: 'portal' }); await check('không phải của Telegram', 'tường lửa'); await mock('telegram/mode', { mode: '' });
+  await page.fill('#telegramBotToken', '111111:SAI'); await check('^Máy này tới được Telegram\\. Bot Token sai', 'tới được nhưng token sai'); await page.fill('#telegramBotToken', '');
+});
 await step('Token sai: nói đúng chỗ sai, không bật gì; mạng chặn Telegram: nói là mạng chặn, không đổ cho token', async () => {
   await open('options.html'); await mock('telegram/setup', { token: TOKEN, chats: [] });
   assert.equal(await text('#tg-state'), 'Chưa nối'); assert.equal(await page.isVisible('#tg-again'), false, 'chưa nối thì chưa có nút Nối lại');
   await page.fill('#telegramBotToken', '111111:SAI'); await page.click('#tg-connect'); await until(() => /Bot Token sai/.test(document.getElementById('tgMsg').textContent), 'báo token sai', 15000);
   await mock('telegram/mode', { mode: 'blocked' }); await page.fill('#telegramBotToken', TOKEN); await page.click('#tg-connect');
-  await until(() => /không tới được Telegram/.test(document.getElementById('tgMsg').textContent), 'báo mạng chặn', 30000); assert.match(await text('#tgMsg'), /Nhà mạng ở Việt Nam chặn Telegram.*đổi sang mạng khác/);
+  await until(() => /không tới được Telegram/.test(document.getElementById('tgMsg').textContent), 'báo mạng chặn', 30000); assert.match(await text('#tgMsg'), /Nhà mạng trong nước chặn Telegram.*đổi sang mạng khác/);
   assert.equal((await send('TELEGRAM_STATUS')).configured, false); await mock('telegram/mode', { mode: '' });
 });
 await step('Tường lửa công ty trả một trang web thay cho Telegram: không được coi là đã nối hay đã gửi', async () => {
@@ -134,7 +140,7 @@ await step('Nhiều gói (tìm “thi công”): tin nêu mỗi nhóm 10 gói đ
   return `${all} gói, ${got.sent.length - from} tin, tệp ${Math.round(file.size / 1024)} KB`;
 });
 await step('Mất đường tới Telegram: nói rõ, giữ tin lại; có đường, bấm Gửi lại ở Cấu hình thì tin tới đúng một lần', async () => {
-  await search('hồ chứa'); await mock('telegram/mode', { mode: 'blocked' }); const from = await count(); await page.click('#tele'); assert.match(await told(), /không tới được Telegram.*Tin được giữ lại và tự gửi khi có đường/); assert.equal(await page.isVisible('#told a[href="options.html#telegram"]'), true);
+  await search('hồ chứa'); await mock('telegram/mode', { mode: 'blocked' }); const from = await count(); await page.click('#tele'); assert.match(await told(), /không tới được Telegram.*Tin được giữ lại và tự gửi khi có đường/); assert.equal(await page.isVisible('#told a[href="options.html#telegram"]'), true); assert.equal(await page.isVisible('#told [data-other]'), true);
   await open('options.html'); await until(() => /Còn 1 tin chưa gửi được/.test(document.getElementById('tg-outbox').textContent), 'thấy tin đang chờ', 8000); await shot('3-tin-cho');
   await mock('telegram/mode', { mode: '' }); await page.click('#tg-flush'); await until(() => /Đã gửi 1 tin/.test(document.getElementById('tgMsg').textContent), 'gửi lại', 20000);
   const got = (await phone()).sent.slice(from); assert.equal(got.length, 1); assert.match(got[0].text, /13 gói/); assert.equal((await send('TELEGRAM_STATUS')).outbox.waiting, 0); assert.equal(await page.isVisible('#tg-outbox'), false);
@@ -158,10 +164,19 @@ await step('Theo dõi gói Sông Lúa, bật tự kiểm tra mỗi ngày: có đ
   await mock('goiy/co-ket-qua'); const from = await count(), hunt = await runHunt('Các gói đang theo dõi'); assert.equal(hunt.kind, 'follow'); const one = await arrives(from, /Sông Lúa/, 'gói theo dõi có kết quả'); assert.match(one.text, /Công ty Cổ phần Thủy lợi Miền Cao/); assert.match(one.text, /59,8 tỷ/);
 });
 
+await step('Mạng chặn kiểu im lặng: năm giây chưa xong là chỉ luôn cách chép dán, chép được đúng danh sách; khoảng 12 giây thì kết luận là mạng chặn', async () => {
+  await open('discover.html'); await finished(); await mock('telegram/mode', { mode: 'silent' }); const t = Date.now(); await page.click('#tele'); await until(() => /Vẫn đang gửi.*Cần ngay thì bấm Chép danh sách/.test(document.getElementById('told').textContent), 'lời chỉ đường khác', 8000); const hint = Date.now() - t; await shot('5a-dang-gui-cham');
+  await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { window.__chep = text; }; }); await page.click('#told [data-other]'); await until(() => /Đã chép, dán vào Telegram hoặc Zalo/.test(document.getElementById('told').textContent), 'đã chép', 4000);
+  const copied = await page.evaluate(() => window.__chep), total = (await text('#result-title')).match(/^(\d+) gói/)[1]; assert.match(copied, new RegExp(`^🔎 .*\\n${total} gói: `)); assert.ok(copied.length <= 3500); assert.doesNotMatch(copied, /<b>|<a /);
+  await until(() => /không tới được Telegram.*Tin được giữ lại.*Chép danh sách/.test(document.getElementById('told').textContent), 'kết luận mạng chặn', 14000); const took = Date.now() - t; assert.ok(took < 16_000, `${took} ms`); await shot('5b-mang-chan'); await mock('telegram/mode', { mode: '' }); await send('CLEAR_TELEGRAM_OUTBOX');
+  return `chỉ đường khác sau ${(hint / 1000).toFixed(1)} giây, kết luận sau ${(took / 1000).toFixed(1)} giây`;
+});
+
 console.log('■ Nhắn cho bot để tìm');
 let answer = null;
 await step('Bật “Nhận câu hỏi từ Telegram”: nhắn “hồ chứa Lâm Đồng” là có trả lời kèm nút; trang tìm đang mở vẫn giữ nguyên kết quả của người dùng', async () => {
-  await open('options.html'); await page.check('#telegramListen'); await page.click('button[type=submit]:has-text("Lưu cấu hình")'); await until(() => /Đang nhận câu hỏi/.test(document.getElementById('listen-state').textContent), 'máy bắt đầu nghe', 15000); await shot('6-nhan-cau-hoi');
+  await open('options.html'); await page.check('#telegramListen'); const row = page.locator('.option-row', { has: page.locator('#telegramListen') }); assert.match(await row.innerText(), /Chưa lưu\. Lưu cấu hình/, 'gạt công tắc mà không nhắc lưu'); await shot('6a-chua-luu');
+  await row.locator('button[type=submit]').click(); await until(() => /Đã lưu\./.test(document.getElementById('telegramListen').closest('.option-row').textContent), 'câu báo đã lưu ngay tại công tắc', 5000); await until(() => /Đang nhận câu hỏi/.test(document.getElementById('listen-state').textContent), 'máy bắt đầu nghe', 15000); await shot('6-nhan-cau-hoi');
   await open('discover.html'); const mine = await search('kè'); const from = await count(), t = Date.now(); await mock('telegram/say', { text: 'hồ chứa Lâm Đồng', chat: ME });
   answer = await arrives(from, /gói: \d+ chưa mở/, 'câu trả lời', 60000); const took = ((Date.now() - t) / 1000).toFixed(1); assert.match(answer.text, /“hồ chứa”.*Lâm Đồng/); assert.ok(answer.buttons.flat().length >= 3); assert.equal(answer.chat, String(ME));
   assert.equal(await text('#result-title'), mine, 'kết quả đang xem bị thay'); assert.equal(await page.inputValue('#words'), 'kè'); await open('discover.html'); assert.equal(await finished(), mine, 'mở lại trang thì mất kết quả của người dùng');
@@ -182,7 +197,7 @@ await step('Bot đang tìm mà người dùng bấm tìm: người dùng đượ
   assert.match(await search('trạm bơm'), /./); const one = await arrives(from, /“cống”/, 'câu trả lời về cống', 60000); assert.match(one.text, /Cây Dầu|cống/i); assert.equal(await page.inputValue('#words'), 'trạm bơm');
 });
 await step('Không có lỗi nào trên các trang; tắt nhận câu hỏi thì máy thôi nghe', async () => {
-  await open('options.html'); await page.uncheck('#telegramListen'); await page.click('button[type=submit]:has-text("Lưu cấu hình")'); await page.waitForTimeout(800); const from = await count(); await mock('telegram/say', { text: 'kè Lâm Đồng', chat: ME }); await page.waitForTimeout(3500); assert.equal(await count(), from);
+  await open('options.html'); await page.uncheck('#telegramListen'); const last = page.locator('#telegram > .form-actions button[type=submit]'); await last.click(); await until(() => document.querySelector('#telegram > .form-actions button[type=submit]').textContent === 'Đã lưu' && !/Chưa lưu/.test(document.getElementById('telegram').textContent), 'nút vừa bấm tự trả lời', 5000); await page.waitForTimeout(800); const from = await count(); await mock('telegram/say', { text: 'kè Lâm Đồng', chat: ME }); await page.waitForTimeout(3500); assert.equal(await count(), from);
   assert.deepEqual(errors, []);
 });
 

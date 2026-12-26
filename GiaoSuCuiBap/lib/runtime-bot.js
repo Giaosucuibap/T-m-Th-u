@@ -13,7 +13,7 @@
  *    · Câu hỏi được ghi sổ trước khi báo với Telegram là đã nhận: tắt máy giữa chừng thì mở lại vẫn trả lời.
  *    · Người đang ngồi trước máy bấm tìm thì câu hỏi từ Telegram nhường, chờ xong mới chạy.
  * ========================================================================== */
-import { readMessage, scopeOf, helpText, BOT_COMMANDS, HELLO_TEXT, EMPTY_TEXT, UNKNOWN_TEXT } from './bot-ask.js';
+import { readMessage, scopeOf, helpText, isLinkCode, linkText, BOT_COMMANDS, HELLO_TEXT, EMPTY_TEXT, UNKNOWN_TEXT } from './bot-ask.js';
 import { esc, provinceShort, placedText, tellsWhat, packCard, joinBlocks, numbered, followCard, countText, clockText, plainText } from './telegram-cards.js';
 import { filterPackages, sortPackages, SIDE_LABEL } from './packages.js';
 import { followNews, liveFollows, stageNow } from './follow.js';
@@ -136,7 +136,7 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
       case 'hunts': await listHunts(s, ask); return null;
       case 'today': await say(s, ask, await bulletin()); return null;
       case 'stop': { const stopped = await stop(chat.id); await say(s, ask, stopped ? 'Đã dừng lượt đang tìm.' : 'Không có lượt nào đang chạy.'); return null; }
-      case 'help': await say(s, ask, helpText({ province: (await lastScope())?.province || '', machine })); return null;
+      case 'help': await say(s, ask, isLinkCode(chat.start) ? linkText(chat.id) : helpText({ province: (await lastScope())?.province || '', machine })); return null;
       case 'hello': await say(s, ask, HELLO_TEXT); return null;
       default: await say(s, ask, UNKNOWN_TEXT); return null;
     }

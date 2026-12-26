@@ -144,9 +144,9 @@ export function countText(packs) {
 }
 
 /* ------------------------------------------------------------------ tin của bộ săn, của gói theo dõi --- */
-/** Một tin liệt kê tối đa chừng này gói; nhiều hơn thì nói còn bao nhiêu và chỉ chỗ xem. */
 /** Bộ săn này nhắn khi nào: chỉ theo dõi gói chưa mở thầu thì đừng hứa báo kết quả. */
 export const tellsWhat = (side) => (side === 'chua' ? 'có gói mới hoặc đổi hạn nộp' : 'có gói mới, đổi hạn nộp hoặc vừa có kết quả');
+/** Một tin liệt kê tối đa chừng này gói; nhiều hơn thì nói còn bao nhiêu và chỉ chỗ xem. */
 export const NEWS_MAX = 20;
 const DUE_NOTE = (before, pack) => `Hạn cũ ${clockText(before)}, hạn mới ${clockText(pack.closeDate)}`;
 /**

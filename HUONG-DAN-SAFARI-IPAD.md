@@ -65,7 +65,7 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - Tìm xong chạm **Gửi Telegram** là danh sách gói vào Telegram của anh. Nối một lần ở **Cấu hình → Telegram**, ba bước, không phải chép Chat ID.
 > - **Tự tìm mỗi ngày** ngay dưới kết quả: đến giờ tìm lại và chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả. Trên iPad việc này chỉ chạy khi Cùi Bắp đang mở và màn hình đang sáng;
 >   muốn đều đặn thì đặt ở máy tính.
-> - **Mạng trong nước có thể đang chặn Telegram.** Ứng dụng Telegram có thể vẫn chạy nhờ proxy riêng của nó, còn phần mềm thì không. Thử bằng nút **Kiểm tra đường tới Telegram** trong mục đó.
+> - **Mạng trong nước có thể đang chặn Telegram.** Ứng dụng Telegram có thể vẫn chạy nhờ proxy riêng của nó, còn phần mềm thì không. Thử bằng nút **Kiểm tra đường tới Telegram** ở đầu mục đó. Mạng chặn thì dưới nút gửi có **Chia sẻ danh sách**, chạm vào rồi chọn ứng dụng Telegram hoặc Zalo.
 > - Mới thử **trong phòng thử** (nhân Safari cỡ iPad và iPhone, e-GP và Telegram giả lập), có thử nâng cấp từ đúng tệp 4.28.0 đã phát hành. Bốn phép thử ngắn trên máy thật: `HUONG-DAN-4.29.0.md`, mục H.
 > - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.29.0"** hiện ra, bấm **Cập nhật ngay**.
 >

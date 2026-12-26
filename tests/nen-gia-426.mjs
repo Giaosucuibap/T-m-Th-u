@@ -9,7 +9,7 @@ import { DEFAULT_SETTINGS } from '../GiaoSuCuiBap/lib/core.js';
 /* Các mô-đun thật (lib/areas.js…) dùng `fetch` của Node chứ không phải của khung giả: chặn ở ĐÂY thì không bài nào lỡ gọi ra mạng được. */
 const botServers = new Map();          // Telegram giả đang chạy, theo token (4.29.0): tools/test/mock-telegram.mjs
 globalThis.fetch = async (url, init) => {
-  const [, token] = decodeURIComponent(String(url)).match(/^https:\/\/api\.telegram\.org\/bot([^/]+)\//) || [], server = token ? botServers.get(token) : /^https:\/\/api\.telegram\.org\/$/.test(String(url)) ? [...botServers.values()].at(-1) : null;
+  const [, token] = decodeURIComponent(String(url)).match(/^https:\/\/api\.telegram\.org\/bot([^/]+)\//) || [], server = token === '0' ? [...botServers.values()].at(-1) : token ? botServers.get(token) : null;   // bot0: phép thử "có tới được Telegram không"
   if (server) return server.fetch(String(url), init);
   throw Error(`Kiểm thử không được gọi mạng: ${String(url).slice(0, 80)}`);
 };

@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as c from '../GiaoSuCuiBap/lib/telegram-cards.js';
-import { createTelegramRuntime, chunkForTelegram, telegramTenderLine, OUTBOX_KEY, OUTBOX_KEEP_MS, RETRY_ALARM, BLOCKED_TEXT, OFFLINE_TEXT, BLIND_TEXT } from '../GiaoSuCuiBap/lib/runtime-telegram.js';
+import { createTelegramRuntime, chunkForTelegram, telegramTenderLine, OUTBOX_KEY, OUTBOX_KEEP_MS, RETRY_ALARM, BLOCKED_TEXT, BLOCKED_WHY, OFFLINE_TEXT, BLIND_TEXT } from '../GiaoSuCuiBap/lib/runtime-telegram.js';
 import { createTelegram, renderHtml } from '../tools/test/mock-telegram.mjs';
 
 const NOW = Date.parse('2026-12-26T01:00:00Z'), HOUR = 3_600_000, DAY = 24 * HOUR;          // 08:00 giờ Việt Nam
@@ -116,10 +116,32 @@ test('tường lửa trả một trang web thay cho Telegram (mã 200): không �
   assert.equal(out.ok, false); assert.equal(out.queued, true); assert.match(out.message, /không phải của Telegram.*Tin được giữ lại/); assert.equal(one.box[OUTBOX_KEY].length, 1); assert.match((await one.rt.telegramWho(one.tg.token)).message, /tường lửa/);
   one.tg.setMode(''); assert.equal((await one.rt.flush({ all: true })).sent, 1); assert.equal(one.tg.sent.length, 1);
 });
-test('mạng im lặng không trả lời: không đứng chờ mãi', async () => {
-  const l = line({ tg: { ...createTelegram(), fetch: (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })))) } });
-  const real = globalThis.setTimeout; globalThis.setTimeout = (fn, ms, ...rest) => real(fn, Math.min(ms, 5), ...rest);
-  try { const out = await l.rt.sendTelegram(l.s.settings, 'x'); assert.equal(out.reason, 'blocked'); } finally { globalThis.setTimeout = real; }
+test('tường lửa trả trang "cấm" (mã 403): không phải lời của Telegram, tin không được bỏ; máy chủ Telegram trục trặc (mã 502) thì cũng giữ lại', async () => {
+  const one = line(); one.tg.setMode('portal403'); const out = await one.rt.sendTelegram(one.s.settings, 'Gói mới', { kind: 'matches' }); assert.deepEqual([out.ok, out.queued, /không phải của Telegram/.test(out.message)], [false, true, true]);
+  one.tg.setMode('portal502'); one.after(HOUR); await one.rt.flush({ all: true }); assert.equal(one.box[OUTBOX_KEY].length, 1); assert.match(one.box[OUTBOX_KEY][0].error, /HTTP 502/); one.tg.setMode(''); one.after(HOUR); await one.rt.flush({ all: true }); assert.equal(one.tg.sent.length, 1);
+  // Telegram thật sự từ chối (có nói lý do) thì vẫn báo đúng lý do đó, không giữ lại gửi hoài.
+  const two = line(); two.tg.failNext('sendMessage', 403, 'Forbidden: bot was blocked by the user'); const no = await two.rt.sendTelegram(two.s.settings, 'x', { kind: 'matches' }); assert.deepEqual([no.ok, Boolean(no.queued)], [false, false]); assert.match(no.message, /chặn bot này/);
+});
+test('thử đường truyền khi chưa có bot: thông, bị chặn, tường lửa, mất mạng, trình duyệt không cho đọc đều nói đúng; không gửi token nào', async () => {
+  const one = line(), ask = () => one.rt.telegramPath(); assert.deepEqual(await ask(), { ok: true });
+  one.tg.setMode('blocked'); assert.equal((await ask()).reason, 'blocked'); assert.equal((await ask()).message, `${BLOCKED_TEXT} ${BLOCKED_WHY}`); assert.equal((await one.rt.telegramWho(one.tg.token)).message, `${BLOCKED_TEXT} ${BLOCKED_WHY}`, 'trang Cấu hình giải thích vì sao'); assert.doesNotMatch((await one.rt.sendTelegram(one.s.settings, 'x')).message, /Nhà mạng/, 'chỗ khác chỉ cần câu ngắn'); for (const mode of ['portal', 'portal403']) { one.tg.setMode(mode); const out = await ask(); assert.equal(out.ok, false, mode); assert.match(out.message, /không phải của Telegram/); }
+  one.tg.setMode('blind'); assert.equal((await ask()).blind, true); one.tg.setMode(''); assert.ok(one.tg.sent.length === 0);
+  const urls = [], net = line({ tg: { ...createTelegram({ token: '8:BIMAT' }), fetch: (url) => { urls.push(url); throw new TypeError('đứt'); } } }); await net.rt.telegramPath(); assert.ok(urls.length && urls.every((url) => url === 'https://api.telegram.org/bot0/getMe'), urls.join());
+});
+/** Đồng hồ giả: nhích từng nửa giây, mỗi lần để các việc đang chờ chạy hết. */
+const sitter = (t) => { t.mock.timers.enable({ apis: ['setTimeout'] }); return async (ms) => { for (let at = 0; at < ms; at += 500) { t.mock.timers.tick(500); for (let i = 0; i < 30; i++) await Promise.resolve(); } }; };
+const hush = (init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }))));
+test('mạng chặn kiểu im lặng: người bấm Gửi biết sau khoảng 12 giây, tin được giữ lại; mạng chỉ chậm thì không cắt ngang', async (t) => {
+  const sit = sitter(t), l = line({ tg: { ...createTelegram(), fetch: (url, init) => hush(init) } }); let out = null; void l.rt.sendTelegram(l.s.settings, 'x').then((value) => { out = value; });
+  await sit(11_500); assert.equal(out, null); await sit(1_500); assert.equal(out?.reason, 'blocked'); assert.equal(out.queued, true); assert.equal(l.box[OUTBOX_KEY].length, 1);
+  // Mạng chậm: câu trả lời tới sau 10 giây, còn phép thử thì qua ngay. Phải chờ, cắt ngang rồi gửi lại là người nhận thấy hai tin.
+  const real = createTelegram(), seen = [], slow = line({ tg: { ...real, fetch: (url, init) => { seen.push(url.split('/').pop()); return init.mode === 'no-cors' ? Promise.resolve({ ok: false, status: 0, type: 'opaque' }) : new Promise((resolve) => setTimeout(() => resolve(real.fetch(url, init)), 10_000)); } } }); let done = null; void slow.rt.sendTelegram(slow.s.settings, 'chậm mà tới').then((value) => { done = value; });
+  await sit(9_500); assert.equal(done, null); await sit(1_500); assert.equal(done?.ok, true); assert.deepEqual(seen, ['sendMessage', 'getMe']); assert.equal(real.sent.length, 1);
+});
+test('đọc tin chờ dài 25 giây thì không bị coi là mạng chặn; phép thử hỏi thẳng api.telegram.org, không kèm token', async (t) => {
+  const sit = sitter(t), urls = [], l = line({ tg: { ...createTelegram(), fetch: (url, init) => { urls.push(url); return new Promise((resolve) => setTimeout(() => resolve({ ok: true, status: 200, json: async () => ({ ok: true, result: [] }) }), 25_000)); } } }); let out = null; void l.rt.ask('9:T', 'getUpdates', { offset: 1, timeout: 25 }, { timeoutMs: 29_000 }).then((value) => { out = value; });
+  await sit(24_500); assert.equal(out, null); await sit(1_000); assert.deepEqual([out?.ok, urls.length], [true, 1]);
+  const quietNet = line({ tg: { ...createTelegram({ token: '8:BIMAT' }), fetch: (url, init) => { urls.push(url); return hush(init); } } }); void quietNet.rt.ask('8:BIMAT', 'getMe', {}); await sit(5_000); assert.equal(urls.at(-1), 'https://api.telegram.org/bot0/getMe');
 });
 test('dò Chat ID: người bấm START từ nút của phần mềm mang theo mã, người lạ thì không; nhắn thêm câu khác thì mã vẫn còn', async () => {
   const one = line(); one.tg.say('/start', { chat: 111222333 }); one.tg.say('/start cb0123456789ab', { chat: 555666777 }); one.tg.say('alo', { chat: 555666777 }); one.tg.say('/start cb<x>', { chat: 444555666 });

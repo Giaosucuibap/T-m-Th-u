@@ -455,14 +455,25 @@ $('excel').addEventListener('click', async () => { $('excel').disabled = true; c
 /* ------------------------------------------------------------------ gửi Telegram, đặt lịch tự tìm (4.29.0) --- */
 let STATUS = null;
 const loadStatus = async () => { const reply = await send('TELEGRAM_STATUS'); STATUS = reply?.ok ? reply : null; return STATUS; };
-const LINKS = { connect: '<a class="btn light sm" href="options.html#telegram">Nối Telegram</a>', check: '<a class="btn light sm" href="options.html#telegram">Kiểm tra đường tới Telegram</a>', hunts: '<a class="btn light sm" href="hunts.html">Xem ở trang Bộ săn</a>' };
+const LINKS = { connect: '<a class="btn light sm" href="options.html#telegram">Nối Telegram</a>', check: '<a class="btn light sm" href="options.html#telegram">Kiểm tra đường tới Telegram</a>', hunts: '<a class="btn light sm" href="hunts.html">Xem ở trang Bộ săn</a>',
+  other: `<button type="button" class="btn light sm" data-other>${TOUCH ? 'Chia sẻ danh sách' : 'Chép danh sách'}</button>` };
+/** Danh sách đang hiện, soạn sẵn thành chữ. Có sẵn thì bảng chia sẻ của iPad mới mở được ngay trong cú chạm. */
+let SHARE = '';
 /** Câu trả lời cho ba nút trên hàng công cụ hiện ngay dưới nút, không phải cuộn lên đầu trang mới thấy. */
-function tell(text, tone = 'info', links = []) { const box = $('told'); box.className = `dc-told notice ${tone}`; box.innerHTML = `<p>${esc(text)}</p>${links.map((name) => LINKS[name]).join('')}`; box.hidden = !text; if (text) box.scrollIntoView?.({ block: 'nearest', behavior: 'instant' }); }
+function tell(text, tone = 'info', links = []) { const box = $('told'); box.className = `dc-told notice ${tone}${links.length > 1 ? ' wide' : ''}`; box.innerHTML = `<p>${esc(text)}</p>${links.map((name) => LINKS[name]).join('')}`; box.hidden = !text; if (text) box.scrollIntoView?.({ block: 'nearest', behavior: 'instant' }); }
 $('tele').addEventListener('click', async () => {
-  const label = $('tele').querySelector('.tx'); $('tele').disabled = true; label.textContent = 'Đang gửi…'; tell('');
-  const reply = await send('DISCOVER_TO_TELEGRAM', { ...VIEW, ...(VIEW.mode === 'duan' ? { side: '', aside: false } : {}) });
+  const label = $('tele').querySelector('.tx'), view = { ...VIEW, ...(VIEW.mode === 'duan' ? { side: '', aside: false } : {}) }; $('tele').disabled = true; label.textContent = 'Đang gửi…'; tell('');
+  const text = send('DISCOVER_SHARE_TEXT', view).then((one) => { SHARE = one?.text || ''; }), how = TOUCH ? 'chạm Chia sẻ danh sách rồi chọn Telegram hoặc Zalo' : 'bấm Chép danh sách rồi dán vào Telegram hoặc Zalo'; let over = false;
+  // Mạng chặn Telegram thường im lặng cả chục giây. Năm giây chưa xong là chỉ luôn đường khác, trong lúc vẫn thử tiếp.
+  const slow = setTimeout(async () => { await text; if (!over && SHARE) tell(`Vẫn đang gửi, Telegram trả lời chậm hoặc mạng này chặn. Cần ngay thì ${how}.`, 'info', ['other']); }, 5000);
+  const reply = await send('DISCOVER_TO_TELEGRAM', view); over = true; clearTimeout(slow); await text;
   $('tele').disabled = borrowed; label.textContent = 'Gửi Telegram';
-  if (reply?.ok) tell(reply.message, reply.blind ? 'warn' : 'ok'); else tell(reply?.message || 'Chưa gửi được.', reply?.needsSetup ? 'info' : 'warn', reply?.needsSetup ? ['connect'] : ['check']);
+  if (reply?.ok) tell(reply.message, reply.blind ? 'warn' : 'ok');
+  else tell(`${reply?.message || 'Chưa gửi được.'}${SHARE ? ` Cần gửi ngay thì ${how}.` : ''}`, reply?.needsSetup ? 'info' : 'warn', [reply?.needsSetup ? 'connect' : 'check', ...(SHARE ? ['other'] : [])]);
+});
+$('told').addEventListener('click', async (event) => {
+  const button = event.target.closest?.('[data-other]'); if (!button) return; const done = await sendText(SHARE);
+  if (done !== 'cancel') button.textContent = done === 'shared' ? 'Đã mở bảng chia sẻ' : done === 'copied' ? 'Đã chép, dán vào Telegram hoặc Zalo' : 'Trình duyệt không cho chép';
 });
 function paintDaily() {
   const c = JOB?.criteria || {}, price = VIEW.minPrice && VIEW.maxPrice ? `, giá ${moneyShort(VIEW.minPrice)} đến ${moneyShort(VIEW.maxPrice)}` : VIEW.minPrice ? `, giá từ ${moneyShort(VIEW.minPrice)}` : VIEW.maxPrice ? `, giá đến ${moneyShort(VIEW.maxPrice)}` : '';
