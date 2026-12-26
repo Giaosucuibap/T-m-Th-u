@@ -98,14 +98,17 @@ await step('Tường lửa công ty trả một trang web thay cho Telegram: kh�
   await mock('telegram/mode', { mode: 'portal' }); await page.click('#tg-connect'); await until(() => /không phải của Telegram/.test(document.getElementById('tgMsg').textContent), 'báo có thứ chặn giữa đường', 20000); assert.equal((await send('TELEGRAM_STATUS')).configured, false); await mock('telegram/mode', { mode: '' });
 });
 const wake = async () => { await page.click('#tg-connect'); await until(() => /@ThauGiaBot/.test(document.getElementById('tgMsg').textContent), 'nhận ra bot', 15000); assert.equal(await page.isVisible('#tg-open'), true); const [, code] = (await page.getAttribute('#tg-open', 'href')).match(/^tg:\/\/resolve\?domain=ThauGiaBot&start=(cb[0-9a-f]{12})$/); return code; };
-await step('Người lạ bấm START trước: phần mềm hỏi lại chứ không tự nối, không gửi gì cho họ', async () => {
-  await wake(); await mock('telegram/say', { text: '/start', chat: STRANGER }); await until(() => /Đúng là bạn thì bấm để nhận tin ở đó/.test(document.getElementById('tgMsg').textContent), 'câu hỏi lại', 15000); await shot('0-hoi-lai');
-  assert.equal((await phone()).sent.length, 0); assert.equal((await send('TELEGRAM_STATUS')).configured, false);
+let code = '';
+await step('Người lạ bấm START trước: chỉ hiện thành một lựa chọn, không tự nối, không gửi gì cho họ, và phần mềm vẫn chờ đúng người', async () => {
+  code = await wake(); await mock('telegram/say', { text: '/start', chat: STRANGER }); await until(() => /Đúng là bạn thì bấm vào tên để nhận tin ở đó/.test(document.getElementById('tgMsg').textContent), 'hiện tên để chọn', 15000); await shot('0-hoi-lai');
+  assert.equal((await phone()).sent.length, 0); assert.equal((await send('TELEGRAM_STATUS')).configured, false); assert.equal(await text('#tg-connect'), 'Thôi chờ'); assert.equal(await page.locator('#tgMsg [data-chat]').count(), 1);
 });
 await step('Ba bước: dán token → nhận ra bot → bấm START từ nút của phần mềm là tự nhận đúng chat, gửi một tin, bật luôn; mở lại trang vẫn còn nối', async () => {
-  const code = await wake(); await mock('telegram/say', { text: `/start ${code}`, chat: ME }); await until(() => /^Xong\. Đã gửi một tin vào chat “Người dùng thử”/.test(document.getElementById('tgMsg').textContent), 'nối xong', 20000);
+  await mock('telegram/say', { text: `/start ${code}`, chat: ME }); await until(() => /^Xong\. Đã gửi một tin vào chat “Người dùng thử”/.test(document.getElementById('tgMsg').textContent), 'nối xong', 20000);
   assert.equal(await page.isVisible('#tg-steps'), false); assert.equal(await page.isVisible('#tg-again'), true); assert.equal(await page.inputValue('#telegramChatId'), String(ME));
   const got = (await phone()).sent; assert.equal(got.length, 1, 'đúng một tin thử'); assert.equal(got[0].chat, String(ME));
+  // Tự tìm bot rồi nhắn (không có mã): bấm vào tên là nối.
+  await page.click('#tg-again'); await wake(); await until(() => document.querySelectorAll('#tgMsg [data-chat]').length === 2, 'hai người để chọn', 15000); await page.locator('#tgMsg [data-chat]', { hasText: 'Người dùng thử' }).click(); await until(() => /^Xong\./.test(document.getElementById('tgMsg').textContent), 'nối bằng cách chọn tên', 15000); assert.equal((await phone()).sent.at(-1).chat, String(ME)); assert.equal(await text('#tg-connect'), 'Nối Telegram');
   await open('options.html'); assert.match(await text('#tg-state'), /^Đang bật/); assert.equal(await page.isChecked('#telegramEnabled'), true); assert.equal(await page.isChecked('#telegramListen'), false, 'nhận câu hỏi mặc định tắt'); await shot('1-noi-xong');
 });
 

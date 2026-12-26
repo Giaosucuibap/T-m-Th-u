@@ -33,8 +33,10 @@ test('Cấu hình: ba bước nối, mã bí mật không hiện ra; nhận câu
 });
 
 test('nối bot: chỉ nối thẳng khi START mang đúng mã của lần nối này; còn lại phải hỏi, kể cả khi chỉ có một người', () => {
-  const js = read('options.js'); assert.match(js, /crypto\.getRandomValues/); assert.match(js, /&start=\$\{code\}/); assert.match(js, /const mine = code && chats\.find\(\(chat\) => chat\.start === code\); if \(mine\) return finishConnect\(token, mine\);/);
-  assert.equal((js.match(/finishConnect\(token, /g) || []).length, 3, 'định nghĩa, nối bằng mã, và nối khi người dùng bấm chọn'); assert.match(js, /Đúng là bạn thì bấm để nhận tin ở đó/);
+  const js = read('options.js'); assert.match(js, /crypto\.getRandomValues/); assert.match(js, /&start=\$\{code\}/); assert.match(js, /const me = found\?\.chats\?\.find\(\(chat\) => chat\.start === code\)/);
+  assert.equal((js.match(/finishConnect\(token, /g) || []).length, 3, 'định nghĩa, nối bằng mã, và nối khi người dùng bấm chọn'); assert.match(js, /Đúng là bạn thì bấm vào tên để nhận tin ở đó/);
+  // Người lạ bấm trước thì chỉ hiện thành một lựa chọn, vòng chờ không được dừng: người thật có khi chưa kịp bấm.
+  const loop = js.match(/while \(waitingFor === mine[\s\S]*?\n  \}/)[0]; assert.match(loop, /if \(found\?\.ok\) \{ if \(seen !== offered\) \{ offered = seen; offerChats\(token, found\.chats, intro\); \} \} else/);
 });
 
 test('Bộ săn: mỗi loại một biểu mẫu đúng các ô nó dùng, loại nào cũng có lời giải thích', () => {

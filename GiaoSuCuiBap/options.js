@@ -182,14 +182,12 @@ async function finishConnect(token, chat) {
   await loadTelegramState(); loadLog(); void loadBackupStatus(); return true;
 }
 /**
- * Mở bot bằng nút của trang này thì tin START mang theo mã: đúng mã là nối luôn. Tự tìm bot rồi bấm START thì không có mã, nên hỏi lại một câu: bot mới lập vẫn có thể bị
- * người lạ bấm vào trước, nối nhầm là gửi gói thầu cho họ.
+ * Mở bot bằng nút của trang này thì tin START mang theo mã: đúng mã là nối luôn. Tự tìm bot rồi bấm START thì không có mã, nên đưa tên ra cho người dùng bấm: bot mới lập vẫn có
+ * thể bị người lạ bấm vào trước, nối nhầm là gửi gói thầu cho họ. Trong lúc đó vẫn chờ tiếp, vì người cần chờ có khi chưa bấm.
  */
-function pickChat(token, chats, code = '') {
-  const mine = code && chats.find((chat) => chat.start === code); if (mine) return finishConnect(token, mine);
-  tgSay(`<p>${chats.length === 1 ? 'Bot vừa nhận tin từ người này. Đúng là bạn thì bấm để nhận tin ở đó:' : `Bot thấy ${chats.length} cuộc trò chuyện. Nhận tin ở đâu?`}</p><p>${chats.map((chat, i) => `<button type="button" class="btn light sm" data-chat="${i}">${chat.type === 'private' ? 'Chat riêng với' : 'Nhóm'} ${esc(chat.name)}</button>`).join(' ')}</p>`);
-  $('tgMsg').onclick = (event) => { const at = event.target.closest('[data-chat]')?.dataset.chat; if (at !== undefined) { $('tgMsg').onclick = null; void finishConnect(token, chats[Number(at)]); } };
-  return undefined;
+function offerChats(token, chats, intro) {
+  tgSay(`<p>${intro}</p><p>Bot đã nhận được tin. Đúng là bạn thì bấm vào tên để nhận tin ở đó:</p><p>${chats.map((chat, i) => `<button type="button" class="btn light sm" data-chat="${i}">${chat.type === 'private' ? 'Chat riêng với' : 'Nhóm'} ${esc(chat.name)}</button>`).join(' ')}</p>`);
+  $('tgMsg').onclick = (event) => { const at = event.target.closest('[data-chat]')?.dataset.chat; if (at !== undefined) { $('tgMsg').onclick = null; stopWaiting(); void finishConnect(token, chats[Number(at)]); } };
 }
 $('tg-connect').onclick = async () => {
   if (waitingFor) { stopWaiting(); tgSay('Đã thôi chờ. Bấm Nối Telegram khi sẵn sàng.'); return; }
@@ -202,12 +200,13 @@ $('tg-connect').onclick = async () => {
   const code = `cb${[...crypto.getRandomValues(new Uint8Array(6))].map((one) => one.toString(16).padStart(2, '0')).join('')}`;
   $('tg-open').href = `tg://resolve?domain=${encodeURIComponent(who.username)}&start=${code}`; $('tg-open-row').hidden = false;
   const mine = waitingFor = Date.now(); $('tg-connect').textContent = 'Thôi chờ';
-  tgSay(`Đã nhận ra bot <b>${esc(who.botName)}</b>. Bấm <b>Mở bot của tôi</b> rồi bấm <b>START</b> trong Telegram. Dùng Telegram ở máy khác thì tìm đúng tên bot, bấm START hoặc nhắn một chữ. Phần mềm đang chờ…`);
+  const intro = `Đã nhận ra bot <b>${esc(who.botName)}</b>. Bấm <b>Mở bot của tôi</b> rồi bấm <b>START</b> trong Telegram. Dùng Telegram ở máy khác thì tìm đúng tên bot, bấm START hoặc nhắn một chữ. Phần mềm đang chờ…`; tgSay(intro); let offered = '';
   while (waitingFor === mine && Date.now() - mine < 180_000) {
     const found = await msg('TELEGRAM_DETECT_CHAT', { token }).catch(() => null);
     if (waitingFor !== mine) return;
-    if (found?.ok) { stopWaiting(); await pickChat(token, found.chats, code); return; }
-    if (found && !found.empty) { stopWaiting(); tgProblem(found); return; }
+    const me = found?.chats?.find((chat) => chat.start === code), seen = (found?.chats || []).map((chat) => chat.id).join();
+    if (me) { stopWaiting(); $('tgMsg').onclick = null; await finishConnect(token, me); return; }
+    if (found?.ok) { if (seen !== offered) { offered = seen; offerChats(token, found.chats, intro); } } else if (found && !found.empty) { stopWaiting(); tgProblem(found); return; }
     await pause(2500);
   }
   if (waitingFor === mine) { stopWaiting(); tgSay(`Chờ ba phút chưa thấy ai bấm START ở ${esc(who.botName)}. Mở đúng bot đó, bấm START, rồi bấm Nối Telegram lần nữa.`, 'warn'); }
