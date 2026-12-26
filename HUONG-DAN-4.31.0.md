@@ -77,7 +77,7 @@ Chưa khai gì thì khung vẫn ghi đủ hồ sơ đòi gì, chỉ thiếu cộ
 
 Tìm xong, trên đầu danh sách có thanh **Hồ sơ mời thầu đòi gì**, ghi có mấy gói đang mời thầu.
 
-- Bấm **Đọc cả … gói** (nhiều hơn 10 gói thì là **Đọc 10 gói đầu**). Thanh hiện đang đọc gói thứ mấy, tên gói, và nút **Dừng**. Mỗi gói mất chừng 10 đến 30 giây tuỳ e-GP.
+- Bấm **Đọc cả … gói** (nhiều hơn 10 gói thì là **Đọc 10 gói đầu**). Thanh hiện đang đọc gói thứ mấy, tên gói, và nút **Dừng**. Trong phòng thử mỗi gói mất vài giây; trên e-GP thật em chưa đo được, ước chừng 10 đến 30 giây một gói.
 - Đọc xong có các ô đếm: **Đủ hợp đồng tương tự**, **Phải xem lại**, **Phải liên danh**, **Khác nghề**, **Chưa so được**. Chạm ô nào thì danh sách chỉ còn các gói ô đó. Chạm lần nữa để bỏ lọc.
 - Ô **Tìm xong tự đọc 5 gói đầu** chỉ hiện sau khi máy đã tự đọc được ít nhất một gói. Tích vào thì từ lượt tìm sau, phần mềm tự đọc năm gói đang mời đứng đầu danh sách. Em để mặc định là tắt vì mỗi gói phải mở hai, ba trang trên e-GP.
 

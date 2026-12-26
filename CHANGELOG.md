@@ -58,7 +58,7 @@ JSON, vẽ bằng bảng HTML, hiện tại chỗ; tệp ảnh quét; gói khôn
 
 - Đơn vị và tích hợp: 1.500 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng. Có 31 bài mới cho bộ đọc PDF, bộ bóc Chương III, cách so với công ty mình, hàng chờ đọc và hai tệp chạy trong trang.
 - Chromium: kịch bản mới "Hồ sơ mời thầu đòi gì" 13/13 bước, bấm thật từ lúc tìm tới tin Telegram và tệp Excel, qua đủ tám kiểu trang giả lập, không lần nào bấm nhầm nút bẫy; 25 kịch bản cũ chạy lại đủ.
-- Safari đầu-cuối: kịch bản mới 7/7 bước (tám kiểu trang trên Safari có và không có Navigation API, rồi bấm thật trên iPad và iPhone); có thêm kịch bản nâng cấp từ đúng tệp 4.30.0 đã phát hành.
+- Safari đầu-cuối: 312/312 bước (51 kịch bản) ở cả hai lượt CI; kịch bản mới 7/7 bước (tám kiểu trang trên Safari có và không có Navigation API, rồi bấm thật trên iPad và iPhone); có thêm kịch bản nâng cấp từ đúng tệp 4.30.0 đã phát hành.
 - Bản máy tính, thử trên Chromium thật: đang dùng 4.30.0 có sẵn dữ liệu và mã số thuế công ty mình, chép đè 4.31.0 rồi bấm nạp lại ở `chrome://extensions`: 13/13 bước đạt. Dữ liệu giữ nguyên, kết quả tìm bằng bản cũ có ngay
   khung Chương III, mã số thuế ghi từ bản cũ dùng luôn, chưa bấm thì không mở hồ sơ nào, đọc hồ sơ thì trang đang xem không bị đẩy ra sau.
 - Một bước cũ của kịch bản Safari (ô Chủ đầu tư ở trang Kế hoạch trên iPhone) một lần chỉ thấy hai Ban khi máy thử chạy ba làn cùng lúc; chạy riêng và chạy lại ba làn thì đạt. Chưa bắt được lần đo hụt đó nên chưa rõ
@@ -67,6 +67,11 @@ JSON, vẽ bằng bảng HTML, hiện tại chỗ; tệp ảnh quét; gói khôn
   18 px, vì khi hàng dưới của thẻ xếp dọc thì khối nhãn rộng theo nội dung chứ không theo thẻ. Nay khối nhãn không rộng hơn thẻ, nhãn dài co lại bằng dấu … (`theme.css`); kịch bản Chromium có thêm phép thử này với một nhãn dài.
   Hai là lỗi của bài thử: trang Tìm gói thầu chủ ý đưa tab e-GP lên trước lúc tìm (từ 4.16.1), kịch bản mới quên bấm về lại trang kết quả nên các bước sau chạy trên một trang nằm sau, và một lượt đo ở 400 px gặp bố cục của cửa sổ
   rộng (tràn 88 px; dựng lại được đúng con số này bằng cách giữ nguyên bố cục cũ). Bài thử nay bấm về lại trang như người dùng, chờ trang dàn lại rồi mới đo, kiểm trang đang xem còn ở phía trước, và câu báo hỏng kể phần tử nào tràn.
+
+**Kênh ổn định của bản Safari:** 4.31.0 · bản dựng `65771c41497a`.
+- Tệp phát hành: 5.646.686 byte, SHA-256 `f69c9f70…bb94`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên lúc 1 giờ sáng 27/12/2026 giờ Việt Nam (18 giờ ngày 26/12 giờ UTC), sau khi CI đạt 14/14 việc trên `da06269`: Linux, Windows, Chromium, Safari, app di động, máy mô phỏng iPad, mỗi loại hai lượt.
+- Mã dấu trang không đổi: máy đang dùng 4.30.0 chạm dấu trang là thấy hộp "Có bản mới 4.31.0".
 
 ## [4.30.0] — 2026-12-26
 

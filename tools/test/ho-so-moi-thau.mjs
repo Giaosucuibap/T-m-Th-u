@@ -171,7 +171,7 @@ await step('Gửi Telegram và xuất Excel: gói nào đã đọc thì kèm h�
 });
 await step('Trang Tìm gói thầu: gói đã đọc hiện sẵn yêu cầu, gói chưa đọc bấm là đọc; trang Hồ sơ quyết định của gói có luôn mục này', async () => {
   await open('search.html'); await page.fill('#province', 'Lâm Đồng'); await page.selectOption('#category', 'XL'); await page.fill('#keyword', 'kè'); await page.click('#go'); await until(() => document.querySelectorAll('#list article.ws-result').length > 0 && document.getElementById('progress').classList.contains('hidden'), 'tìm xong', 90000);
-  // Trang Tìm gói thầu chủ ý đưa tab e-GP lên trước lúc tìm (từ 4.16.1, để e-GP không bị Chrome hãm khi nằm ở nền). Người dùng bấm về lại trang kết quả; không làm bước này thì các bước sau chạy trên
+  // Trang Tìm gói thầu đưa tab e-GP lên trước lúc tìm (search.js gửi focusTab:true, có từ bản nền 4.16). Người dùng bấm về lại trang kết quả; không làm bước này thì các bước sau chạy trên
   // một trang đang nằm sau, và phép đo cỡ cửa sổ ở bước cuối gặp bố cục chưa kịp đổi (xem fits()).
   await page.bringToFront(); assert.equal(await front(), true, 'bấm về lại trang kết quả mà trang không lên trước');
   await until((sel) => document.querySelector(sel)?.dataset.state === 'read', 'khung của gói kè', 15000, block(KE)); assert.match(await text(block(KE)), /từ 11,25 tỷ 1 công trình thủy lợi/); assert.ok(!(await page.isHidden('#needs-bar'))); assert.match(await text('#needs-bar'), /Đã đọc \d+ trong \d+ gói đang mời thầu/); const before = visits(); await page.waitForTimeout(800); assert.deepEqual(visits(), before); await shot('6-tim-goi');
