@@ -3,12 +3,14 @@ import {readBackupBytes,fileSizeText} from './lib/telegram-backup.js';
 import {PLATFORM} from './lib/device.js';
 import {autoScanOn} from './lib/pace.js';
 import {attachMoneyEcho} from './lib/money-echo.js';
+import {KIND_LABEL} from './lib/runtime-telegram.js';
+import {clockText} from './lib/telegram-cards.js';
 /* Giáo Sư Cùi Bắp — options.js : trang Cấu hình. */
 
 const ids = ['minPrice', 'maxPrice', 'minDaysToClose', 'reportMinScore', 'maxPagesHint', 'dailyTime',
   'maxStoredTenders', 'scanTimeoutSeconds', 'alertMinScore', 'telegramMinScore'];
 const checks = ['requireConstruction', 'autoScan', 'scanOnStartup', 'openScheduledTabActive', 'keepEgpTabWarm',
-  'autoExportMobileReport', 'telegramEnabled', 'telegramDailySummary', 'telegramMorningBulletin', 'telegramBackupDaily', 'readOnlyMode'];
+  'autoExportMobileReport', 'telegramEnabled', 'telegramFollowNews', 'telegramListen', 'telegramDailySummary', 'telegramMorningBulletin', 'telegramBackupDaily', 'readOnlyMode'];
 const lines = ['provinces', 'positiveKeywords', 'requiredKeywords', 'negativeKeywords'];
 const texts = ['morningBulletinTime', 'requirementText', 'telegramBotToken', 'telegramChatId', 'telegramGroupChatId', 'notifyEmail', 'notifyWebhook', 'webhookSecret', 'operatorName'];
 const selects = ['approvalSteps'];
@@ -73,6 +75,7 @@ $('form').onsubmit = async (e) => {
   $('saved').textContent='Đã lưu cấu hình và chấm lại dữ liệu hiện có.';$('saved').className='notice ok';
   $('saved').classList.remove('hidden');
   setTimeout(() => $('saved').classList.add('hidden'), 2500);
+  for (const wait of [1500, 6000]) setTimeout(loadTelegramState, wait);          // vừa bật "nhận câu hỏi" thì vài giây sau mới nối xong
 };
 
 $('import').onclick = async () => {
@@ -102,17 +105,17 @@ async function loadBackupStatus() {
   if (last.result && last.result !== 'ok' && last.message) parts.push(`Lần thử gần nhất (${vnTime(last.attemptAt)}): ${last.message}`);
   if (!r.configured) parts.push('Cần Bot Token và Chat ID ở trên.');
   box.textContent = parts.join(' ');
-  box.className = `small ${last.result === 'error' || last.result === 'too-big' ? 'danger-text' : 'muted'}`;
+  box.className = `small option-msg ${last.result === 'error' || last.result === 'too-big' ? 'danger-text' : 'muted'}`;
 }
 $('backup-now').onclick = async () => {
   const btn = $('backup-now'), box = $('backup-msg');
-  btn.disabled = true; box.textContent = 'Đang đóng tệp và gửi vào Telegram…'; box.className = 'small muted';
+  btn.disabled = true; box.textContent = 'Đang đóng tệp và gửi vào Telegram…'; box.className = 'small option-msg muted';
   try {
     const r = await msg('TELEGRAM_BACKUP_NOW');
     box.textContent = r?.message || (r?.ok ? 'Đã gửi.' : 'Chưa gửi được.');
-    box.className = `small ${r?.ok ? 'ok-text' : 'danger-text'}`;
+    box.className = `small option-msg ${r?.ok ? 'ok-text' : 'danger-text'}`;
     loadLog();
-  } catch (e) { box.textContent = String(e.message || e); box.className = 'small danger-text'; }
+  } catch (e) { box.textContent = String(e.message || e); box.className = 'small option-msg danger-text'; }
   finally { btn.disabled = false; }
 };
 loadBackupStatus();
@@ -133,74 +136,128 @@ $('factoryReset').onclick = async () => {
 };
 
 /* ------------------------------------------------------------------ *
- *  Telegram
+ *  Telegram (nối theo ba bước từ 4.29.0)
  * ------------------------------------------------------------------ */
-
-function tgSay(html, kind) {
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function tgSay(html, kind = 'info') {
   const box = $('tgMsg');
   box.innerHTML = html;
-  box.style.color = kind === 'error' ? '#b91c1c' : kind === 'ok' ? '#166534' : 'inherit';
+  box.className = html ? `notice ${kind}` : '';
 }
+/** Đang nối tới đâu, còn tin nào chưa gửi được, máy này có đang nhận câu hỏi không. */
+async function loadTelegramState() {
+  const r = await msg('TELEGRAM_STATUS').catch(() => null); if (!r?.ok) return;
+  const chip = $('tg-state'), waiting = r.outbox?.waiting || 0;
+  chip.textContent = !r.configured ? 'Chưa nối' : r.enabled ? `Đang bật${r.bot?.username ? ` · @${r.bot.username}` : ''}` : 'Đã nối, đang tắt tự nhắn';
+  chip.dataset.tone = !r.configured ? 'off' : r.enabled ? 'on' : 'warn';
+  $('tg-steps').hidden = r.configured && !$('tg-steps').dataset.open; $('tg-again').hidden = !$('tg-steps').hidden;
+  const box = $('tg-outbox'); box.classList.toggle('hidden', !waiting);
+  if (waiting) box.innerHTML = `<p>Còn ${waiting} tin chưa gửi được, tin cũ nhất từ ${esc(clockText(r.outbox.oldest))}. ${esc(r.outbox.error || '')}</p><p><button type="button" class="btn light sm" id="tg-flush">Gửi lại ngay</button> <button type="button" class="btn light sm" id="tg-drop">Bỏ các tin này</button></p>`;
+  const say = { listening: `Đang nhận câu hỏi${r.bot?.at ? `, lần hỏi Telegram gần nhất ${clockText(r.bot.at)}` : ''}.`, conflict: r.bot?.message, blocked: r.bot?.message, offline: r.bot?.message, unreadable: r.bot?.message, 'bad-token': r.bot?.message, error: r.bot?.message };
+  $('listen-state').textContent = !r.bot?.wanted ? '' : !r.bot.on ? 'Chưa chạy: cần nối Telegram và bật “Tự nhắn vào Telegram”.' : say[r.bot.state] || 'Đang nối với Telegram…';
+  $('listen-state').className = `small option-msg ${r.bot?.on && r.bot.state === 'listening' ? 'ok-text' : 'muted'}`;
+}
+$('tg-outbox').addEventListener('click', async (event) => {
+  const flush = event.target.closest('#tg-flush'), drop = event.target.closest('#tg-drop'); if (!flush && !drop) return;
+  if (drop && !confirm('Bỏ các tin chưa gửi được?')) return;
+  event.target.disabled = true; const r = await msg(flush ? 'TELEGRAM_FLUSH' : 'CLEAR_TELEGRAM_OUTBOX');
+  if (flush && r) tgSay(r.sent ? `Đã gửi ${r.sent} tin.` : esc(r.message || 'Chưa gửi được.'), r.sent ? 'ok' : 'warn');
+  await loadTelegramState(); loadLog();
+});
 
-/**
- * Dò Chat ID: gọi getUpdates của bot rồi lấy các cuộc trò chuyện gần đây.
- * Nếu chỉ có một, điền luôn; nhiều hơn thì cho người dùng chọn.
- */
+/** Lỗi khi hỏi Telegram: mạng bị chặn thì cần giải thích, còn lại chỉ cần câu báo. */
+const tgProblem = (r) => tgSay(esc(r?.message || 'Không hỏi được Telegram.'), r?.reason === 'blocked' || r?.reason === 'offline' ? 'warn' : 'error');
+
+/* NỐI: hỏi bot là ai → chờ người dùng bấm START → gửi một tin thử → bật. Không phải chép Chat ID, không phải nhớ bấm Lưu. */
+let waitingFor = 0;
+function stopWaiting() { waitingFor = 0; $('tg-connect').textContent = 'Nối Telegram'; }
+async function finishConnect(token, chat) {
+  const cfg = { telegramBotToken: token, telegramChatId: String(chat.id) };
+  const sent = await msg('TELEGRAM_TEST', cfg);
+  if (!sent?.ok) { tgProblem(sent); return false; }
+  const saved = await msg('UPDATE_SETTINGS', { ...cfg, telegramEnabled: true });
+  if (!saved?.ok) { tgSay(esc(saved?.message || 'Chưa lưu được.'), 'error'); return false; }
+  $('telegramChatId').value = cfg.telegramChatId; $('telegramEnabled').checked = true; delete $('tg-steps').dataset.open;
+  tgSay(`${sent.blind ? esc(sent.message) : `Xong. Đã gửi một tin vào ${chat.name ? `chat “${esc(chat.name)}”` : 'Telegram'}, mở ra xem.`} Từ giờ có gói mới là nhắn, và mỗi lần tìm xong có nút Gửi Telegram.`, 'ok');
+  await loadTelegramState(); loadLog(); void loadBackupStatus(); return true;
+}
+/** Bot nói chuyện với nhiều người, nhiều nhóm thì để người dùng chọn. */
+function pickChat(token, chats) {
+  if (chats.length === 1) return finishConnect(token, chats[0]);
+  tgSay(`<p>Bot thấy ${chats.length} cuộc trò chuyện. Nhận tin ở đâu?</p><p>${chats.map((chat, i) => `<button type="button" class="btn light sm" data-chat="${i}">${chat.type === 'private' ? 'Chat riêng với' : 'Nhóm'} ${esc(chat.name)}</button>`).join(' ')}</p>`);
+  $('tgMsg').onclick = (event) => { const at = event.target.closest('[data-chat]')?.dataset.chat; if (at !== undefined) { $('tgMsg').onclick = null; void finishConnect(token, chats[Number(at)]); } };
+  return undefined;
+}
+$('tg-connect').onclick = async () => {
+  if (waitingFor) { stopWaiting(); tgSay('Đã thôi chờ. Bấm Nối Telegram khi sẵn sàng.'); return; }
+  const token = $('telegramBotToken').value.trim();
+  if (!token) { tgSay('Dán <b>Bot Token</b> vào ô ở bước 2 trước đã.', 'warn'); $('telegramBotToken').focus(); return; }
+  $('tg-connect').disabled = true; tgSay('Đang hỏi Telegram…');
+  const who = await msg('TELEGRAM_CHECK', { token }).catch((error) => ({ ok: false, message: String(error.message || error) }));
+  $('tg-connect').disabled = false;
+  if (!who?.ok) { tgProblem(who); return; }
+  $('tg-open').href = `tg://resolve?domain=${encodeURIComponent(who.username)}&start=cuibap`; $('tg-open-row').hidden = false;
+  const mine = waitingFor = Date.now(); $('tg-connect').textContent = 'Thôi chờ';
+  tgSay(`Đã nhận ra bot <b>${esc(who.botName)}</b>. Mở bot đó trong Telegram rồi bấm <b>START</b> (bấm rồi thì nhắn một chữ bất kỳ). Phần mềm đang chờ…`);
+  while (waitingFor === mine && Date.now() - mine < 180_000) {
+    const found = await msg('TELEGRAM_DETECT_CHAT', { token }).catch(() => null);
+    if (waitingFor !== mine) return;
+    if (found?.ok) { stopWaiting(); await pickChat(token, found.chats); return; }
+    if (found && !found.empty) { stopWaiting(); tgProblem(found); return; }
+    await pause(2500);
+  }
+  if (waitingFor === mine) { stopWaiting(); tgSay(`Chờ ba phút chưa thấy ai bấm START ở ${esc(who.botName)}. Mở đúng bot đó, bấm START, rồi bấm Nối Telegram lần nữa.`, 'warn'); }
+};
+window.addEventListener('pagehide', stopWaiting);
+$('tg-again').onclick = () => { $('tg-steps').dataset.open = '1'; $('tg-steps').hidden = false; $('tg-again').hidden = true; $('telegramBotToken').focus(); };
+
+/** Dò Chat ID cho người muốn điền tay: đọc các cuộc trò chuyện gần đây của bot. */
 $('telegramDetect').onclick = async () => {
   const token = $('telegramBotToken').value.trim();
-  if (!token) return tgSay('Nhập <b>Bot Token</b> trước đã.', 'error');
+  if (!token) return tgSay('Dán <b>Bot Token</b> trước đã.', 'error');
   tgSay('Đang hỏi Telegram…');
   const r = await msg('TELEGRAM_DETECT_CHAT', { token });
-
-  if (!r || !r.ok) return tgSay(`${esc((r && r.message) || 'Không dò được.')}`, 'error');
-
+  if (!r?.ok) return tgProblem(r);
   if (r.chats.length === 1) {
     $('telegramChatId').value = r.chats[0].id;
-    tgSay(`Đã điền Chat ID <b>${esc(r.chats[0].id)}</b> (${esc(r.chats[0].name)}).
-      Bấm <b>Gửi thử</b> để kiểm tra, rồi nhớ <b>Lưu cấu hình</b>.`, 'ok');
-    return;
+    return tgSay(`Đã điền Chat ID <b>${esc(r.chats[0].id)}</b> (${esc(r.chats[0].name)}). Bấm <b>Gửi thử</b>, nhận được tin thì bấm <b>Lưu cấu hình</b>.`, 'ok');
   }
-  tgSay(`Bot ${esc(r.botName)} thấy ${r.chats.length} cuộc trò chuyện — bấm vào cái bạn muốn nhận tin:<br>`
-    + r.chats.map((c) => `<button type="button" class="btn light pick" data-id="${esc(c.id)}"
-        style="width:auto;margin:6px 6px 0 0">${esc(c.name)} · ${esc(c.id)}</button>`).join(''));
-  $('tgMsg').querySelectorAll('.pick').forEach((b) => {
-    b.addEventListener('click', () => {
-      $('telegramChatId').value = b.dataset.id;
-      tgSay(`Đã chọn Chat ID <b>${esc(b.dataset.id)}</b>. Bấm <b>Gửi thử</b> rồi <b>Lưu cấu hình</b>.`, 'ok');
-    });
-  });
+  tgSay(`<p>Bot ${esc(r.botName)} thấy ${r.chats.length} cuộc trò chuyện, chọn nơi muốn nhận tin:</p><p>${r.chats.map((c) => `<button type="button" class="btn light sm pick" data-id="${esc(c.id)}">${esc(c.name)} · ${esc(c.id)}</button>`).join(' ')}</p>`);
+  $('tgMsg').querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => { $('telegramChatId').value = b.dataset.id; tgSay(`Đã chọn Chat ID <b>${esc(b.dataset.id)}</b>. Bấm <b>Gửi thử</b> rồi <b>Lưu cấu hình</b>.`, 'ok'); }));
+  return undefined;
 };
 
 $('telegramTest').onclick = async () => {
-  const cfg = {
-    telegramBotToken: $('telegramBotToken').value.trim(),
-    telegramChatId: $('telegramChatId').value.trim()
-  };
-  if (!cfg.telegramBotToken || !cfg.telegramChatId) {
-    return tgSay('Cần có cả <b>Bot Token</b> và <b>Chat ID</b> trước khi gửi thử.', 'error');
-  }
+  const cfg = { telegramBotToken: $('telegramBotToken').value.trim(), telegramChatId: $('telegramChatId').value.trim() };
+  if (!cfg.telegramBotToken || !cfg.telegramChatId) return tgSay('Cần có cả <b>Bot Token</b> và <b>Chat ID</b> trước khi gửi thử.', 'error');
   tgSay('Đang gửi…');
   const r = await msg('TELEGRAM_TEST', cfg);
-  tgSay(r.ok
-    ? 'Đã gửi. Mở Telegram xem thử. Nếu thấy tin nhắn, nhớ tick <b>Bật gửi tự động</b> rồi <b>Lưu cấu hình</b>.'
-    : `${esc(r.message || 'Không gửi được.')}`, r.ok ? 'ok' : 'error');
+  if (r?.ok) tgSay(r.blind ? esc(r.message) : 'Đã gửi. Mở Telegram xem thử. Thấy tin rồi thì bật <b>Tự nhắn vào Telegram</b> và bấm <b>Lưu cấu hình</b>.', 'ok'); else tgProblem(r);
   loadLog();
+  return undefined;
+};
+$('tg-check').onclick = async () => {
+  tgSay('Đang thử đường tới Telegram…'); const from = performance.now(), r = await msg('TELEGRAM_CHECK', { token: $('telegramBotToken').value.trim() });
+  if (r?.ok) tgSay(`Thông. Telegram trả lời sau ${(Math.max(0.1, (performance.now() - from) / 1000)).toFixed(1).replace('.', ',')} giây, bot là <b>${esc(r.botName)}</b>.`, 'ok'); else tgProblem(r);
 };
 
 async function loadLog() {
   const r = await msg('TELEGRAM_LOG');
   const log = (r && r.log) || [];
   if (!log.length) { $('tgLog').textContent = 'Chưa gửi lần nào.'; return; }
-  const kind = { test: 'Gửi thử', matches: 'Gói mới', summary: 'Báo định kỳ', send: 'Gửi' };
+  const kind = KIND_LABEL, nameOf = (value) => (/-nhom$/.test(value || '') ? `${kind[value.slice(0, -5)] || value.slice(0, -5)}, bản cho nhóm` : kind[value] || value || '');
   $('tgLog').innerHTML = log.slice(0, 8).map((e) => {
     const t = new Date(e.at);
-    return `<div>${e.ok ? 'Đã gửi' : 'Chưa gửi'} · ${esc(t.toLocaleString('vi-VN'))} · ${esc(kind[e.kind] || e.kind || '')}
+    return `<div>${e.ok ? 'Đã gửi' : 'Chưa gửi'} · ${esc(t.toLocaleString('vi-VN'))} · ${esc(nameOf(e.kind))}
       — ${esc(e.message || '')}</div>`;
   }).join('');
 }
-$('tgRefresh').onclick = loadLog;
+$('tgRefresh').onclick = () => { loadLog(); void loadTelegramState(); };
 
 load();
+void loadTelegramState();
+/* Trang khác dẫn tới đúng mục Telegram: cuộn sau khi trang đã điền xong, vì các ô ở trên còn đổi chiều cao. */
+if (location.hash === '#telegram') setTimeout(() => $('telegram').scrollIntoView({ block: 'start', behavior: 'instant' }), 250);
 
 /* ==========================================================================
  *  LOGO VÀ TÊN CÔNG TY (4.24.0)

@@ -165,7 +165,7 @@ function loadShellFont() {
 const SAFARI_NOTES = {
   'phone.html': ['Mục này dành cho máy tính', 'Link điện thoại là cách cho iPhone mượn máy tính Windows. Anh đang chạy Cùi Bắp ngay trên Safari nên không cần bật mục này.'],
   'hunts.html': ['Lịch tự động trên Safari', 'Safari chỉ chạy lịch khi tab muasamcong này đang mở và Cùi Bắp đang bật. Khoá máy hay đóng tab thì lượt lỡ sẽ chạy bù khi anh mở lại. Bật "Giữ máy thức" trong Tuỳ chọn để màn hình không tự tắt.'],
-  'options.html': ['Quét tự động và bản tin sáng', 'Trên Safari, quét tự động và bản tin Telegram chỉ chạy khi Cùi Bắp đang mở.']
+  'options.html': ['Chạy tự động trên Safari', 'Lịch tự tìm, bản tin sáng và việc nhận câu hỏi từ Telegram chỉ chạy khi Cùi Bắp đang mở và màn hình đang sáng. Muốn chạy cả ngày thì bật ở máy tính.']
 };
 
 /* LOGO CÔNG TY (4.24.0). Các trang của tiện ích giữ một bản sao nhỏ của logo và tên công ty trong localStorage
@@ -523,7 +523,8 @@ function createUi() {
       const raw = anchor?.getAttribute('href');
       if (!raw || raw.startsWith('#') || /^javascript:/i.test(raw) || anchor.hasAttribute('download')) return;
       let abs; try { abs = new URL(raw, win.location.href).href; } catch { return; }
-      if (/^(?:blob|data|mailto|tel):/i.test(abs)) return;
+      // "tg:" (4.29.0): nút mở bot trong ứng dụng Telegram — để hệ điều hành mở ứng dụng, trang ở lại nguyên chỗ.
+      if (/^(?:blob|data|mailto|tel|tg):/i.test(abs)) return;
       // Liên kết ra ngoài có target="_blank" (gói thầu trên e-GP, văn bản…): để Safari tự mở tab mới —
       // cú chạm thật của người dùng không bao giờ bị chặn cửa sổ bật lên.
       if (!parseExtensionUrl(abs, current?.page) && /^https?:/i.test(abs) && /^_blank$/i.test(anchor.getAttribute('target') || '')) return;
@@ -548,7 +549,7 @@ function createUi() {
         win.navigation.addEventListener('navigate', (event) => {
           if (event.hashChange || event.destination?.sameDocument || event.downloadRequest != null || !event.cancelable) return;
           const dest = String(event.destination?.url || '');
-          if (!dest || /^(?:blob|data|javascript|about):/i.test(dest)) return;
+          if (!dest || /^(?:blob|data|javascript|about|mailto|tel|tg):/i.test(dest)) return;
           event.preventDefault();
           if (event.formData) return;
           setTimeout(() => navigateFrom(dest), 0);

@@ -344,8 +344,39 @@ Thêm một kiểu câu hỏi e-GP thì phải qua được cổng kiểm trong 
 - **Màu.** Mười gam nằm ở cuối `GiaoSuCuiBap/theme.css` (khối "4.27.0 — BẢNG MÀU"); trang chọn gam bằng `data-mau` trên thẻ `<html>`, menu lấy màu theo `PAGE_COLORS` trong `shell.js`.
   Thêm trang hay sửa màu thì chạy `node --test tests/bang-mau-427.test.mjs`: bài này tính tương phản của mọi cặp chữ/nền, cả sau bộ lọc giao diện tối của bản Safari. Phần đo trên
   trang đang chạy vẫn là `bang-doc-duoc.mjs`.
-- **Dấu phẩy là "hoặc".** Một chỗ đọc duy nhất: `GiaoSuCuiBap/lib/keyword-any.js`. Bài đơn vị `tests/dau-phay-427.test.mjs`; trên nhân Safari là kịch bản cuối của `safari-app.mjs`
-  ("DẤU PHẨY LÀ "HOẶC"…"). Nhật ký của `mock-egp.mjs` nay ghi thêm `keyWord=“…”` để kịch bản đếm đúng số câu đã hỏi.
+- **Dấu phẩy là "hoặc".** Một chỗ đọc duy nhất: `GiaoSuCuiBap/lib/keyword-any.js`. Bài đơn vị `tests/dau-phay-427.test.mjs`; trên nhân Safari là kịch bản
+  "DẤU PHẨY LÀ "HOẶC"…" của `safari-app.mjs`. Nhật ký của `mock-egp.mjs` nay ghi thêm `keyWord=“…”` để kịch bản đếm đúng số câu đã hỏi.
 - **iPad báo bản mới.** Bài đơn vị `tests/cap-nhat-427.test.mjs` chạy chính `safari/src/80-phat-hanh.js` với đồng hồ và kho giả; phần bấm thật ở kịch bản "CÓ BẢN MỚI KHI PHẦN MỀM ĐANG MỞ SẴN".
 - **Khung không dính nhau.** `audit-khung.mjs` thử mọi cặp khung có thể đứng cạnh nhau (tạm ẩn các dòng tắt được ở giữa) và đòi hở ít nhất 6 px; `ui-shots.mjs` gọi nó ở mọi trang. Máy có sẵn dữ
   liệu thì không thấy lỗi này, vì khoảng hở do chính dòng ở giữa tạo ra. Cặp nào chắc chắn không cùng hiện thì khai ở `NEVER_ADJACENT`, kèm lý do.
+
+## 15. Tìm rồi gửi Telegram (4.29.0)
+
+Không bài nào nhắn ra ngoài. `mock-telegram.mjs` là một Telegram giả dùng chung: bài đơn vị gọi thẳng, `mock-egp.mjs` đứng sau tên miền `api.telegram.org` ở các bài chạy trên trình duyệt. Nó giữ những luật
+phần mềm dựa vào: đếm 4.096 ký tự trên chữ hiện ra, từ chối thẻ HTML sai, nút bấm tối đa 64 byte, `getUpdates` chờ dài, hai nơi cùng nghe thì một bên nhận 409, chưa bấm START thì "chat not found".
+
+```bash
+MOCK_PORT=9443 MOCK_CHAOS=autoload,goiy,history=1 node tools/test/mock-egp.mjs > /tmp/mock.log &
+MOCK_PORT=9443 xvfb-run -a node tools/test/telegram.mjs "$PWD/GiaoSuCuiBap" /tmp/anh-telegram
+```
+
+Kịch bản đóng vai người dùng Telegram và e-GP của ngày hôm sau qua các đường sau (gửi JSON):
+
+| Đường | Việc |
+|---|---|
+| `/__mock/telegram/setup` | `{token, chats}`: chỉ còn một token đúng, chỉ các chat này đã bấm START |
+| `/__mock/telegram/say`, `/press` | nhắn cho bot; bấm một nút dưới tin nhắn |
+| `/__mock/telegram/mode` | `blocked` nhà mạng chặn (đứt kết nối) · `blind` tới nơi nhưng trang web không được đọc trả lời · rỗng là bình thường |
+| `/__mock/telegram/state` | mọi tin, tệp, câu trả lời nút bấm đã nhận |
+| `/__mock/goiy/moi-thau`, `/gia-han`, `/co-ket-qua` | một gói vừa có thông báo mời thầu, được gia hạn, vừa có đơn vị trúng |
+
+| Thứ cần thử | Bài đơn vị | Mã |
+|---|---|---|
+| Soạn tin, gửi lại khi mất đường, các lỗi Telegram trả về | `tests/telegram-gui-429.test.mjs` | `lib/telegram-cards.js`, `lib/runtime-telegram.js` |
+| Bộ săn theo từ, chỉ báo cái mới, lượt của bộ săn nhường người dùng | `tests/bo-san-tu-429.test.mjs` | `lib/hunt-news.js`, `lib/runtime-hunt.js`, `lib/runtime-discover.js` |
+| Nhận câu hỏi, nút bấm, người lạ, nhóm | `tests/nhan-bot-429.test.mjs` | `lib/bot-ask.js`, `lib/runtime-bot.js` |
+| Trang Cấu hình, trang tìm, trang Bộ săn | `tests/giao-dien-telegram-429.test.mjs` | `options.*`, `discover.*`, `hunts.*` |
+
+Trên nhân Safari là kịch bản cuối của `safari-app.mjs`. Bản đó gọi Telegram từ một trang web nên mọi lệnh phải đi bằng biểu mẫu; nhật ký có dòng `TELEGRAM HỎI TRƯỚC` là hỏng.
+
+Muốn đo việc nghe khi không mở trang nào: thêm `telepoll=25000` vào `MOCK_CHAOS` để `getUpdates` chờ đúng 25 giây như thật. Chrome tắt phần nền sau 30 giây không có việc, nên đừng tăng `POLL_SECONDS`.

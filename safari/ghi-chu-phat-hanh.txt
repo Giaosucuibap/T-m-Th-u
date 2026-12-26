@@ -1,9 +1,10 @@
 # Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, viết cho người dùng đọc.
 # Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
-Tìm theo từ gợi ý nay ra thẳng gói thầu: sắp mời, đang mời, đã mở, đã có kết quả kèm ai trúng, giá bao nhiêu.
-Nhớ thiếu chữ, sai dấu, quên bật bộ gõ, gõ kèm giá hoặc năm đều tìm được. Ít kết quả thì tự tìm cả các năm trước.
-Gõ hai chữ là hiện tên công trình máy đã gặp, chạm vào là tìm luôn.
-Chạm Theo dõi ở một gói: khi có thông báo mời thầu, đổi hạn nộp hoặc có kết quả thì báo ở trang Hôm nay.
-Thêm mặt bằng giá trúng, nút Gói tương tự, nút Gửi qua Zalo, Excel danh sách gói.
-Xem theo dự án như trước: chạm nút Dự án, kế hoạch ngay trên kết quả.
+Tìm xong chạm Gửi Telegram: danh sách gói đang hiện vào điện thoại, nhiều gói thì kèm tệp Excel.
+Nối Telegram một lần ở Cấu hình, ba bước, không phải chép Chat ID.
+Tự tìm mỗi ngày: chọn giờ ngay dưới kết quả, chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả.
+Gói đang theo dõi có thể tự kiểm tra mỗi ngày và nhắn khi có tin.
+Bật "Nhận câu hỏi từ Telegram": nhắn cho bot "hồ chứa Lâm Đồng" là được trả lời.
+Trên iPad, việc tự chạy chỉ diễn ra khi Cùi Bắp đang mở và màn hình đang sáng.
+Mạng chặn Telegram thì phần mềm nói rõ và giữ tin lại, có đường thì gửi.
 Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản.

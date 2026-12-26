@@ -1,9 +1,10 @@
 import { initInvestorInput, readInvestorInput } from './investor-input.js';
 import { TENDER_CATEGORIES, categoryLabel } from './lib/tender-categories.js';
 import { escapeHtml } from './lib/html.js';
-import { huntLabel } from './lib/hunts.js';
+import { huntLabel, huntKind, HUNT_KINDS, WORD_DAYS } from './lib/hunts.js';
 import { slotLabel, durationLabel } from './lib/station.js';
 import { createWardPicker } from './ward-picker.js';
+import { billionText } from './lib/workspace.js';
 import { attachExcludeNote, attachKeywordNote, attachMustNote, excludeNote } from './lib/exclude-note.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +29,17 @@ const wardPicker=createWardPicker({send,province:$('province'),ward:$('ward'),li
 const noteExclude=attachExcludeNote($('excludeKeywords')),noteWords=[attachKeywordNote($('keyword')),attachMustNote($('mustKeywords'))];
 $('province').addEventListener('change',()=>{wardPicker.clear();wardPicker.load();});
 
+/* Mỗi loại bộ săn một biểu mẫu gọn (4.29.0): ô nào không dùng cho loại đang chọn thì cất đi, khỏi điền nhầm. */
+$('kind').innerHTML = HUNT_KINDS.map((kind) => `<option value="${esc(kind.value)}">${esc(kind.label)}</option>`).join('');
+const KIND_HINT = { words: 'Tìm như trang Tìm theo từ gợi ý: kế hoạch, gói sắp mời, gói đang mời, gói vừa có kết quả. Hợp với hầu hết nhu cầu.', tbmt: 'Chỉ thông báo mời thầu, lọc theo chủ đầu tư, xã và chấm điểm; báo gói mới đạt ngưỡng.', plan: 'Chỉ kế hoạch lựa chọn nhà thầu; báo từng kế hoạch mới.', follow: 'Hỏi e-GP từng gói bạn đang theo dõi; mời thầu, đổi hạn nộp hay có kết quả thì nhắn.' };
+const KIND_TELEGRAM = { tbmt: 'Báo Telegram khi có gói mới đạt ngưỡng' };
+function paintKind() {
+  const kind = $('kind').value; $('kind-hint').textContent = KIND_HINT[kind] || ''; $('telegram-label').textContent = KIND_TELEGRAM[kind] || 'Báo Telegram khi có gì mới';
+  for (const box of $('hunt-form').querySelectorAll('[data-for]')) box.hidden = !box.dataset.for.split(' ').includes(kind);
+  $('words').required = kind === 'words';
+}
+$('kind').addEventListener('change', () => { paintKind(); if (!$('name').value.trim() && $('kind').value === 'follow') $('name').value = 'Các gói đang theo dõi'; });
+
 $('category').innerHTML = TENDER_CATEGORIES.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
 
 function setNotice(id, message, kind = '') {
@@ -37,6 +49,8 @@ function setNotice(id, message, kind = '') {
 }
 
 function formCriteria() {
+  if ($('kind').value === 'follow') return {};
+  if ($('kind').value === 'words') return { keyword: $('words').value, province: $('province').value, category: $('category').value, minPrice: $('minPrice').value, maxPrice: $('maxPrice').value, days: Number($('days').value), side: $('side').value };
   const areaCriteria=wardPicker.read();
   return {
     investor: $('investor').value,
@@ -54,17 +68,19 @@ function formCriteria() {
 function fillHunt(h) {
   $('hunt-id').value = h?.id || '';
   $('name').value = h?.name || '';
-  $('kind').value = h?.kind || 'tbmt';
+  $('kind').value = h?.kind || 'words'; paintKind();
   $('enabled').checked = h ? h.enabled !== false : true;
-  $('telegram').checked = Boolean(h?.telegram);
+  $('telegram').checked = h ? Boolean(h.telegram) : true;
   $('delta').checked = Boolean(h?.delta);
   if ($('telegramChatId')) $('telegramChatId').value = h?.telegramChatId || '';
   $('times').value = (h?.times || ['06:05']).join(', ');
   const c = h?.criteria || {};
   wardPicker.set(c.wardIdentities);
   for (const key of ['investor', 'province', 'ward', 'keyword', 'mustKeywords', 'excludeKeywords', 'minPrice', 'maxPrice', 'category']) {
-    if ($(key)) $(key).value = c[key] ?? '';
+    // Khoảng giá đã lưu là số đồng; ô nhập hiện lại theo tỷ cho dễ đọc. Chuỗi người dùng gõ (từ trang khác chuyển sang) thì để nguyên.
+    if ($(key)) $(key).value = ['minPrice', 'maxPrice'].includes(key) && typeof c[key] === 'number' ? (c[key] ? (c[key] % 1e6 ? c[key].toLocaleString('vi-VN') : `${billionText(c[key])} tỷ`) : '') : c[key] ?? '';
   }
+  $('words').value = h?.kind === 'words' ? c.keyword || '' : ''; $('days').value = String(WORD_DAYS.includes(Number(c.days)) && c.days !== undefined ? c.days : 365); $('side').value = c.side === 'chua' ? 'chua' : '';
   noteExclude();noteWords.forEach(paint=>paint());
   wardPicker.load();
 }
@@ -77,7 +93,7 @@ async function refresh() {
   } else setNotice('schema', '');
   $('hunt-list').innerHTML = (s.hunts || []).map((h) => `<article class="row-item">
     <div class="row-main">
-    <div class="row-title"><b>${esc(h.name)}</b><span class="tag">${esc(h.kind === 'plan' ? 'Kế hoạch' : 'Mời thầu')}</span><span class="tag ${h.enabled ? 'tag-ok' : ''}">${h.enabled ? 'Đang bật' : 'Đang tắt'}</span></div>
+    <div class="row-title"><b>${esc(h.name)}</b><span class="tag">${esc(huntKind(h.kind).short)}</span><span class="tag ${h.enabled ? 'tag-ok' : ''}">${h.enabled ? 'Đang bật' : 'Đang tắt'}</span></div>
     <p>${esc(huntLabel(h))}${h.criteria?.investor?`<br>Chủ đầu tư: ${esc(h.criteria.investor)}`:''}</p>
     <p class="muted small">Chạy lúc ${esc((h.times || []).join(', ') || 'chưa hẹn')} · ${h.telegram ? 'có báo Telegram' : 'không báo Telegram'} · ${h.lastRunAt ? `lần gần nhất ${esc(new Date(h.lastRunAt).toLocaleString('vi-VN'))}: ${esc(h.lastStatus || '')} ${esc(h.lastMessage || '')}` : 'chưa chạy lần nào'}</p>
     ${deltaLine(h)}${splitLine(h)}
@@ -94,6 +110,7 @@ async function refresh() {
     <div class="result-links"><button type="button" data-unwatch="${esc(w.id)}">Bỏ theo dõi</button></div>
   </div>`).join('') || '<p class="muted">Chưa theo dõi đơn vị nào.</p>';
   window.__hunts = s.hunts || [];
+  $('no-telegram').classList.toggle('hidden', !(s.hunts || []).some((h) => h.enabled && h.telegram) || Boolean(s.settings?.telegramEnabled && s.settings?.hasTelegramToken && s.settings?.hasTelegramChat));
   await renderStation();
 }
 
@@ -139,9 +156,11 @@ $('wake-copy').onclick = async () => {
 $('hunt-form').onsubmit = async (e) => {
   e.preventDefault();
   const criteria=formCriteria();
-  if(!$('ward').checkValidity()){$('ward').reportValidity();return;}
-  if(!readInvestorInput($('investor')))return;
-  criteria.investor=$('investor').value;
+  if(['tbmt','plan'].includes($('kind').value)){
+    if(!$('ward').checkValidity()){$('ward').reportValidity();return;}
+    if(!readInvestorInput($('investor')))return;
+    criteria.investor=$('investor').value;
+  }
   const r = await send('SAVE_HUNT', {
     id: $('hunt-id').value,
     name: $('name').value,
@@ -185,18 +204,30 @@ $('hunt-list').onclick = async (e) => {
   }
   if (edit) {
     const hunt = (window.__hunts || []).find((h) => h.id === edit.dataset.edit);
-    if (hunt) fillHunt(hunt);
+    if (hunt) { fillHunt(hunt); $('hunt-form').scrollIntoView({ block: 'start', behavior: 'instant' }); $('name').focus({ preventScroll: true }); }
   }
   if (run) {
     const r = await send('RUN_HUNT', { id: run.dataset.run });
-    setNotice('alert', r?.ok ? 'Đã bắt đầu lượt săn. Giữ Chrome và tab e-GP.' : (r?.message || 'Không chạy được.'), r?.ok ? 'ok' : 'error');
+    setNotice('alert', r?.ok ? (r.queued ? r.message : 'Đã bắt đầu lượt săn. Giữ Chrome và tab e-GP.') : (r?.message || 'Không chạy được.'), r?.ok ? 'ok' : 'error');
     await refresh();
+    if (r?.ok) void follow(run.dataset.run);
   }
   if (del && confirm('Xóa bộ săn này?')) {
     await send('DELETE_HUNT', { id: del.dataset.del });
     await refresh();
   }
 };
+
+/** Vừa bấm Chạy ngay: vẽ lại danh sách cho tới khi lượt đó xong, khỏi phải tải lại trang mới biết kết quả. */
+async function follow(id) {
+  for (let i = 0; i < 60; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    if (document.hidden) continue;
+    await refresh();
+    const hunt = (window.__hunts || []).find((h) => h.id === id);
+    if (!hunt || !['RUNNING', 'QUEUED'].includes(hunt.lastStatus)) { if (hunt) setNotice('alert', `${hunt.name}: ${hunt.lastMessage || 'đã xong.'}`, ['ERROR', 'TIMEOUT'].includes(hunt.lastStatus) ? 'error' : 'ok'); return; }
+  }
+}
 
 $('save-watch').onclick = async () => {
   const r = await send('SAVE_WATCH', { name: $('watch-name').value, taxCode: $('watch-tax').value });
@@ -223,5 +254,5 @@ if(incomingCriteria){
     fillHunt({name:[c.keyword,c.province,c.category].filter(Boolean).join(' · ').slice(0,70)||'Bộ săn từ lượt tìm',kind:'tbmt',enabled:false,telegram:false,criteria:c});
     setNotice('alert','Đã điền tiêu chí từ bước Tìm. Kiểm tra thời gian chạy, bật bộ săn khi cần và bấm Lưu để tạo lịch.');
   }}catch{setNotice('alert','Không đọc được tiêu chí chuyển sang. Hãy nhập lại trước khi lưu.','error');}
-}
+}else fillHunt(null);
 refresh();

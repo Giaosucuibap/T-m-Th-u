@@ -1,0 +1,67 @@
+/* ============================================================================
+ *  4.29.0 — GIAO DIỆN PHẦN TELEGRAM: ba bước nối, nút gửi và đặt lịch dưới kết quả, biểu mẫu Bộ săn theo từng loại
+ *
+ *  Bấm thật trong trình duyệt ở tools/test/telegram.mjs (Chrome) và kịch bản cuối của tools/test/safari-app.mjs (nhân Safari). Bài này khoá những điều sai là
+ *  không ai thấy ngay: ô đáng lẽ ẩn vẫn hiện, trang gửi một lệnh không ai nhận, đường dẫn đưa người dùng tới chỗ đang bị chặn.
+ * ========================================================================== */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { DEFAULT_SETTINGS } from '../GiaoSuCuiBap/lib/core.js';
+import { HUNT_KINDS, FOLLOW_HUNT_ID } from '../GiaoSuCuiBap/lib/hunts.js';
+import { buildHomeSummary } from '../GiaoSuCuiBap/lib/home-summary.js';
+
+const file = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), read = (name) => file(`GiaoSuCuiBap/${name}`);
+const pages = fs.readdirSync(new URL('../GiaoSuCuiBap/', import.meta.url)).filter((name) => name.endsWith('.html'));
+
+test('có thuộc tính hidden là ẩn, ở mọi trang: nút, nhãn, ô lưới tự đặt display cũng không hiện lại được', () => {
+  assert.match(read('app.css'), /\.hidden,\[hidden\]\{display:none!important\}/);
+  // popup.html là cửa sổ nhỏ có kiểu riêng, không có ô nào ẩn bằng thuộc tính này.
+  for (const name of pages) if (name === 'popup.html') assert.doesNotMatch(read(name), /<[a-z][^>]*\shidden[\s>]/); else assert.match(read(name), /<link rel="stylesheet" href="app\.css">/, name);
+});
+
+test('Cấu hình: ba bước nối, mã bí mật không hiện ra; nhận câu hỏi mặc định tắt; đường dẫn mở thẳng ứng dụng Telegram, không đi qua trang web đang bị chặn', () => {
+  const html = read('options.html'), js = read('options.js');
+  for (const id of ['telegram', 'tg-steps', 'telegramBotToken', 'tg-connect', 'tg-open', 'tg-again', 'tgMsg', 'telegramChatId', 'telegramTest', 'telegramDetect', 'tg-check', 'tg-outbox', 'telegramEnabled', 'telegramFollowNews', 'telegramListen', 'listen-state', 'telegramMorningBulletin', 'telegramDailySummary', 'telegramBackupDaily', 'telegramGroupChatId'])
+    assert.equal(html.split(`id="${id}"`).length - 1, 1, id);
+  assert.equal((html.match(/<ol id="tg-steps"[\s\S]*?<\/ol>/)[0].match(/<li>/g) || []).length, 3); assert.match(html, /id="telegramBotToken" type="password" autocomplete="off"/);
+  assert.deepEqual([DEFAULT_SETTINGS.telegramListen, DEFAULT_SETTINGS.telegramFollowNews, DEFAULT_SETTINGS.telegramEnabled], [false, true, false]);
+  for (const text of [html, js, read('discover.js'), read('hunts.html')]) assert.doesNotMatch(text, /(?:t|telegram)\.me\//, 'nhà mạng chặn cả trang t.me: phải mở bằng tg://');
+  assert.match(html, /href="tg:\/\/resolve\?domain=BotFather"/); assert.match(js, /tg:\/\/resolve\?domain=\$\{encodeURIComponent\(who\.username\)\}/); assert.match(html, /Nhà mạng ở Việt Nam chặn Telegram/);
+  assert.match(file('safari/src/50-ui.js'), /\^\(\?:blob\|data\|mailto\|tel\|tg\):/, 'bản Safari để hệ điều hành mở ứng dụng'); assert.match(file('ios-app/CuiBap/ShellViewController.swift'), /tg/);
+});
+
+test('Bộ săn: mỗi loại một biểu mẫu đúng các ô nó dùng, loại nào cũng có lời giải thích', () => {
+  const html = read('hunts.html'), js = read('hunts.js'), kinds = HUNT_KINDS.map((kind) => kind.value); assert.deepEqual(kinds, ['words', 'tbmt', 'plan', 'follow']);
+  const boxes = [...html.matchAll(/data-for="([^"]+)"[^>]*>([\s\S]*?)(?=<(?:div|label)[^>]*data-for=|<\/form>)/g)].map(([, use, inner]) => ({ use: use.split(' '), ids: [...inner.matchAll(/<(?:input|select)[^>]*id="([^"]+)"/g)].map((one) => one[1]) }));
+  for (const box of boxes) for (const kind of box.use) assert.ok(kinds.includes(kind), `loại lạ: ${kind}`);
+  const fields = (kind) => boxes.filter((box) => box.use.includes(kind)).flatMap((box) => box.ids.slice(0, 2)), has = (kind, yes, no) => { const list = fields(kind); for (const id of yes) assert.ok(list.includes(id), `${kind} thiếu ô ${id}`); for (const id of no) assert.ok(!list.includes(id), `${kind} thừa ô ${id}`); };
+  has('words', ['words', 'province', 'category', 'days', 'side', 'minPrice'], ['investor', 'keyword', 'mustKeywords', 'delta']); has('tbmt', ['investor', 'keyword', 'mustKeywords', 'delta', 'minPrice'], ['words', 'days', 'side']); has('plan', ['investor', 'keyword'], ['words', 'delta']); has('follow', [], ['words', 'investor', 'province', 'category', 'delta', 'minPrice']);
+  for (const kind of kinds) assert.match(js, new RegExp(`KIND_HINT = \\{[^\\n]*\\b${kind}: '`), `thiếu lời giải thích cho ${kind}`);
+  assert.match(js, /\}else fillHunt\(null\);\nrefresh\(\);/, 'mở trang là biểu mẫu đã đúng loại, không phải chờ người dùng đổi loại');
+});
+
+test('lệnh nào các trang gửi đi cũng có chỗ nhận ở phần nền', () => {
+  const list = (dir, keep) => fs.readdirSync(new URL(`../GiaoSuCuiBap/${dir}`, import.meta.url)).filter((name) => keep.test(name)).map((name) => read(`${dir}${name}`)), nen = [read('background.js'), ...list('lib/handlers/', /\.js$/), ...list('lib/', /^runtime-.*\.js$/)].join('\n');
+  for (const name of ['options.js', 'discover.js', 'hunts.js', 'home.js']) {
+    const sent = [...read(name).matchAll(/\b(?:send|msg)\(([^()]*?'[A-Z][A-Z_]{4,}'[^()]*?)[,)]/g)].flatMap(([, inside]) => inside.match(/[A-Z][A-Z_]{4,}/g)); assert.ok(sent.length > 0, name);
+    for (const type of new Set(sent)) assert.match(nen, new RegExp(`case '${type}'|\\b${type}\\s*[:(,}]`), `${name} gửi ${type} nhưng không ai nhận`);
+  }
+});
+
+test('trang tìm: ba nút dưới kết quả, câu trả lời hiện ngay dưới nút; đặt lịch lấy đúng khoảng giá đang lọc', () => {
+  const html = read('discover.html'), js = read('discover.js'), row = html.match(/class="dc-send"[\s\S]*?<\/div>/)[0];
+  assert.deepEqual([...row.matchAll(/id="(\w+)"/g)].map((one) => one[1]), ['tele', 'hunt', 'excel']); assert.match(html, /id="told"[^>]*role="status"/); assert.match(js, /box\.scrollIntoView\?\.\(\{ block: 'nearest'/);
+  assert.match(js, /SAVE_DISCOVER_DAILY', \{ times, onlyOpen: \$\('daily-open'\)\.checked, minPrice: VIEW\.minPrice, maxPrice: VIEW\.maxPrice \}/);
+  assert.match(js, /if \(busy && !OTHER\) void loadFollows\(\)/, 'bot hoặc bộ săn vừa xong thì xem lại danh sách theo dõi');
+});
+
+test('trang Hôm nay gọi đúng tên từng loại bộ săn', () => {
+  const now = Date.parse('2026-12-26T01:00:00Z'), hunt = (kind, id) => ({ id, name: `Bộ ${kind}`, kind, enabled: true, times: ['06:30'], criteria: {} });
+  const { hunts } = buildHomeSummary({ hunts: [hunt('words', 'a'), hunt('follow', FOLLOW_HUNT_ID), hunt('plan', 'c'), hunt('tbmt', 'd')] }, now); assert.deepEqual(hunts.map((one) => one.kind).sort(), ['follow', 'plan', 'tbmt', 'words']);
+  assert.equal(new Set(HUNT_KINDS.map((kind) => kind.short)).size, 4); assert.match(read('home.js'), /huntKind\(h\.kind\)\.short/);
+});
+
+test('trang quyền riêng tư nói rõ gửi gì qua Telegram, đọc tin của ai', () => {
+  const text = read('privacy.html'); assert.match(text, /Nội dung đó đi qua máy chủ của Telegram/); assert.match(text, /Nhận câu hỏi từ Telegram<\/b> \(tùy chọn, mặc định tắt\)/); assert.match(text, /tin của người khác không được xử lý/);
+});

@@ -39,6 +39,7 @@ const paths = {
   flow:'<circle cx="5" cy="6" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="m6.9 7.6 3.2 2.8m3.8 3.2 3.2 2.8"/>',
   star:'<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8L12 3.5Z"/>',
   wallet:'<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M16 13.5h.01"/>',
+  send:'<path d="M21 3.5 2.8 10.6l6.7 2.6"/><path d="M21 3.5 17.4 20l-7.9-6.8L21 3.5Z"/><path d="m9.5 13.2.4 6 3.2-3.2"/>',
   more:'<circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/>'
 };
 export function icon(name, size = 20) {

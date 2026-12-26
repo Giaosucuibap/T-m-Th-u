@@ -224,7 +224,8 @@ extension ShellViewController: WKNavigationDelegate {
         guard let url = navigationAction.request.url, let scheme = url.scheme?.lowercased() else { decisionHandler(.cancel, preferences); return }
         // Đường dẫn gọi điện, thư, bản đồ, app khác: giao cho hệ điều hành.
         if !["http", "https", "about", "blob", "data", "javascript"].contains(scheme) {
-            if navigationAction.targetFrame?.isMainFrame ?? true { UIApplication.shared.open(url) }
+            // Nút "Mở bot trong Telegram" (tg://) nằm trong khung của Cùi Bắp, không phải khung chính: người dùng tự chạm thì vẫn mở ứng dụng.
+            if (navigationAction.targetFrame?.isMainFrame ?? true) || (scheme == "tg" && navigationAction.navigationType == .linkActivated) { UIApplication.shared.open(url) }
             decisionHandler(.cancel, preferences)
             return
         }

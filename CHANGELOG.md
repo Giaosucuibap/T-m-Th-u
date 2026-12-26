@@ -2,6 +2,48 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.29.0] — 2026-12-26
+
+**Tìm rồi gửi Telegram** (người dùng yêu cầu ngày 26/12/2026: "Mình muốn bạn tìm rồi gửi telegram cho mình, hãy phát triển chức năng đó thật tốt nhé").
+
+### Thêm
+
+- **Nút Gửi Telegram** dưới kết quả của trang Tìm theo từ gợi ý. Gửi đúng các gói đang hiện, đúng bộ lọc và thứ tự. Mỗi gói ghi tên công trình, tình trạng, hạn nộp còn mấy ngày, giá, nơi làm, chủ đầu tư, mã
+  IB và PL; gói đã có kết quả ghi ai trúng, giá trúng, mức giảm. Tên gói bấm được, mở đúng gói trên e-GP. Nhóm nào quá 10 gói thì gửi kèm tệp Excel có đủ (`lib/telegram-cards.js`, `lib/handlers/telegram.js`).
+- **Tự tìm mỗi ngày**, đặt ngay dưới kết quả, tối đa hai giờ một ngày. Đây là loại bộ săn mới **Theo từ gợi ý** (`lib/hunts.js`, `lib/runtime-hunt.js`). Máy ghi sổ các gói đã báo (`lib/hunt-news.js`) nên lượt sau
+  chỉ nhắn gói mới mời thầu, gói mới trong kế hoạch, gói đổi hạn nộp (ghi cả hạn cũ và hạn mới), gói vừa có kết quả, gói huỷ.
+- **Gói đang theo dõi tự kiểm tra theo giờ** và nhắn khi có tin; nhắc cả gói theo dõi sắp hết hạn nộp mà chưa từng nằm trong kho. 4.28.0 chỉ hỏi e-GP khi người dùng bấm.
+- **Nhắn cho bot để tìm** (`lib/bot-ask.js`, `lib/runtime-bot.js`), mặc định tắt. Nhắn "hồ chứa Lâm Đồng", dán mã hoặc cả tin nhắn thì bot tìm rồi trả lời, có nút theo dõi từng gói, xem tiếp, tự báo mỗi ngày, tệp
+  Excel. Có lệnh /mo, /ketqua, /theodoi, /homnay, /bosan, /dung. Chỉ chat và nhóm đã khai được trả lời.
+- **Nối Telegram theo ba bước** ở Cấu hình: dán token, bấm Nối, bấm START. Phần mềm tự nhận chat, gửi tin thử rồi bật luôn; không phải chép Chat ID, không phải bấm Lưu.
+- **Tin không mất khi mất đường** (`lib/runtime-telegram.js`). Tin được ghi sổ trước khi gửi; hỏng vì đường truyền thì giữ tối đa hai ngày và tự gửi lại. Nút **Kiểm tra đường tới Telegram** phân biệt máy mất mạng, mạng
+  chặn Telegram, và trình duyệt không cho đọc câu trả lời.
+- Bộ săn kế hoạch báo từng kế hoạch mới thay cho một dòng đếm số. Trang Bộ săn chọn loại trước, mỗi loại chỉ hiện các ô nó dùng.
+
+### Sửa
+
+- Gõ hoặc nhắn **"cống Lâm Đồng", "đập Lâm Đồng", "hồ chứa nước Đắk Lắk"** bị hiểu cả câu là một cái tên nên gần như không ra gì. Nay tên tỉnh đứng sau tên một loại công trình được hiểu là tỉnh. "sông Đồng Nai", "cầu
+  Đồng Nai", "hồ Hòa Bình", "xã Bình Thuận" vẫn là tên riêng.
+- **e-GP không trả lời câu nào** mà trong kho máy có sẵn gói khớp thì bộ săn ghi là xong. Nay ghi là lỗi và nhắn một lần, chạy lại được thì nhắn báo đã bình thường.
+- Nhiều nút, ô khai là ẩn mà vẫn hiện vì có kiểu trình bày riêng. Nay có một quy tắc chung cho mọi trang.
+- Tin Telegram dài bị cắt quá sớm vì đếm cả đường dẫn ẩn; nhóm được nâng cấp đổi Chat ID thì gửi hỏng mãi. Cả hai nay tự xử lý.
+
+### Cần biết
+
+- **Các nhà mạng trong nước chặn Telegram từ cuối tháng 5/2025.** Ứng dụng Telegram có thể vẫn chạy nhờ proxy đặt trong ứng dụng, phần mềm thì không đi theo proxy đó. Mạng nào chặn thì phần mềm báo rõ và giữ tin lại.
+- Lịch và việc nhận câu hỏi cần máy đang bật và Chrome đang chạy; trên iPad, iPhone thì Cùi Bắp phải đang mở và màn hình đang sáng.
+- Chỉ bật nhận câu hỏi ở **một máy**. Công tắc này không đi theo bản sao lưu.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+Chưa gửi được tin nào tới Telegram thật và chưa chạy trên e-GP thật. Luật của Telegram (4.096 ký tự tính trên chữ hiện ra, nút bấm 64 byte, chờ dài khi đọc tin, giữ tin chưa đọc 24 giờ) lấy từ tài liệu Bot API. Trang web trên
+Safari có được đọc câu trả lời của Telegram hay không thì tài liệu không ghi; phần mềm chạy được ở cả hai trường hợp, nhưng nếu không được đọc thì việc tự nhận chat và nhận câu hỏi phải làm ở máy tính.
+
+### Kiểm thử
+
+- Đơn vị và tích hợp: 1.408 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
+- Kết quả chạy trên trình duyệt ghi khi phát hành.
+
 ## [4.28.0] — 2026-12-25
 
 **Tìm theo từ gợi ý ra thẳng gói thầu: chưa mở, đã mở, đã có kết quả** (người dùng yêu cầu ngày 25/12/2026: "thêm tính năng tìm gói thầu luôn … tìm gói thầu đã mở và chưa mở, để nhiều lúc mình

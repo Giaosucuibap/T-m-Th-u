@@ -2453,6 +2453,62 @@ numbered('DẤU PHẨY LÀ "HOẶC" — Kế hoạch, Tìm gói hỏi e-GP từn
   });
 });
 
+/* ─ 4.29.0. "Mình muốn bạn tìm rồi gửi telegram cho mình": cùng những việc như kịch bản Chromium telegram.mjs, chạy trong trang Safari — nơi mọi lệnh gọi Telegram chịu luật
+   CORS của một trang web, nên phải đi bằng biểu mẫu (không "hỏi trước"), và phải chịu được cảnh trình duyệt không cho đọc câu trả lời. */
+numbered('TÌM RỒI GỬI TELEGRAM — nối ba bước, gửi kết quả kèm Excel, mạng chặn, tự tìm mỗi ngày, nhắn cho bot: bấm thật trên iPad và iPhone', async () => {
+  const TOKEN = '7123456789:AAHthu-nghiem-khong-that', ME = 555666777;
+  const type = (s, id, value) => s.ui('const el = D.getElementById(arguments[0]); el.focus(); el.value = arguments[1]; for (const t of ["input", "change"]) el.dispatchEvent(new W.Event(t, { bubbles: true })); return true;', [id, value]);
+  const press = (s, selector) => s.ui('const el = D.querySelector(arguments[0]); el.click(); return true;', [selector]);
+  const mock = (s, what, data = {}) => s.ui('return W.fetch("/__mock/" + arguments[0], { method: "POST", body: JSON.stringify(arguments[1]) }).then((r) => r.json());', [what, data]), phone = (s) => mock(s, 'telegram/state'), count = async (s) => (await phone(s)).sent.length;
+  const arrives = async (s, from, match, what, ms = 40000) => s.until(async () => (await phone(s)).sent.slice(from).find((one) => match.test(one.text)), ms, `tin ${what}`);
+  const done = (s) => s.until(() => s.ui('const j = D.getElementById("result-title").textContent; return D.getElementById("run").hidden && !D.getElementById("go").disabled && /^(\\d+ dự án|\\d+ gói (thầu:|khớp)|Không thấy)/.test(j) ? j : "";'), 90000, 'lượt tìm xong');
+  const search = async (s, words) => { await type(s, 'words', words); await type(s, 'province', 'Tỉnh Lâm Đồng'); await press(s, '#go'); await s.until(() => s.ui('return !D.getElementById("run").hidden;'), 8000, 'đang tìm'); return done(s); };
+  const told = (s) => s.until(() => s.ui('return !D.getElementById("told").hidden && !D.getElementById("tele").disabled && D.querySelector("#told p").textContent;'), 45000, 'câu trả lời dưới nút');
+  const tgMsg = (s, match, ms = 25000) => s.until(() => s.ui(`const t = D.getElementById("tgMsg").textContent; return ${match}.test(t) && t;`), ms, `câu báo ở mục Telegram ${match}`);
+  const fits = async (s, where) => { const small = await s.ui(`return ${SMALL_TARGETS};`); assert.deepEqual(small.small, [], where); assert.ok(await s.ui('return D.documentElement.scrollWidth - W.innerWidth <= 1'), `tràn ngang: ${where}`); };
+  const connect = async (s) => { await s.open('options.html'); await mock(s, 'telegram/setup', { token: TOKEN, chats: [ME] }); await s.send('UPDATE_SETTINGS', { telegramEnabled: true, telegramBotToken: TOKEN, telegramChatId: String(ME) }); };
+  const runHunt = async (s, name) => { await s.open('hunts.html'); const id = await s.until(() => s.ui('const row = [...D.querySelectorAll("#hunt-list .row-item")].find((e) => e.textContent.includes(arguments[0])); return row && row.querySelector("[data-run]").dataset.run;', [name]), 8000, `bộ săn ${name}`), of = async () => (await s.send('GET_STATE')).hunts.find((one) => one.id === id), was = (await of()).lastRunAt || ''; await press(s, `[data-run="${id}"]`); return s.until(async () => { const hunt = await of(); return hunt.lastRunAt !== was && !['RUNNING', 'QUEUED', 'STARTING'].includes(hunt.lastStatus) && hunt; }, 60000, `bộ săn ${name} chạy xong`); };
+  await session({ chaos: 'autoload,goiy,history=1', label: 'telegram-ipad', opts: { touch: true } }, async (s) => {
+    await step('Cấu hình: dán token, bấm Nối, bấm START trong Telegram là xong; nút mở bot đưa thẳng sang ứng dụng Telegram, trang ở yên; đủ chỗ chạm, không tràn', async () => {
+      await s.open('options.html'); await mock(s, 'telegram/setup', { token: TOKEN, chats: [] }); assert.equal(await s.ui('return D.getElementById("tg-state").textContent;'), 'Chưa nối'); await s.ui('D.getElementById("telegram").scrollIntoView({ block: "start", behavior: "instant" }); return true;'); await sleep(300); await s.wk.screenshot(path.join(OUT, 'telegram-ipad-noi.png')); await fits(s, 'Cấu hình chưa nối');
+      await type(s, 'telegramBotToken', TOKEN); await press(s, '#tg-connect'); await tgMsg(s, '/@ThauGiaBot.*START/');
+      assert.deepEqual(await s.ui('const a = D.getElementById("tg-open"); let kept = null; const see = (e) => { kept = !e.defaultPrevented; e.preventDefault(); }; W.addEventListener("click", see); a.click(); W.removeEventListener("click", see); return [a.getAttribute("href").split("&")[0], a.offsetHeight >= 44, kept];'), ['tg://resolve?domain=ThauGiaBot', true, true]);
+      await mock(s, 'telegram/say', { text: '/start', chat: ME }); assert.match(await tgMsg(s, '/^Xong/'), /Đã gửi một tin vào chat “Người dùng thử”/); assert.equal((await phone(s)).sent.length, 1); const st = await s.send('TELEGRAM_STATUS'); assert.deepEqual([st.configured, st.enabled], [true, true]);
+      assert.doesNotMatch(s.mockLog(), /TELEGRAM (?:TỆP )?HỎI TRƯỚC/, 'có lệnh phải "hỏi trước": trang web gọi Telegram sẽ hỏng');
+    });
+    await step('Tìm “hồ chứa” rồi chạm Gửi Telegram: đủ 13 gói đang hiện trong một tin; nhiều gói thì kèm tệp Excel', async () => {
+      await s.open('discover.html'); assert.equal(await search(s, 'hồ chứa'), '13 gói thầu: 6 chưa mở, 7 đã mở'); let from = await count(s); await press(s, '#tele'); assert.equal(await told(s), 'Đã gửi 13 gói vào Telegram.'); const one = await arrives(s, from, /13 gói/, 'kết quả'); assert.match(one.text, /CHƯA MỞ THẦU \(6\)\n1\. 🟢 Sửa chữa, nâng cấp hồ chứa nước Tân Hòa[\s\S]*ĐÃ MỞ THẦU \(7\)/); assert.equal(await count(s), from + 1);
+      await sleep(300); await s.wk.screenshot(path.join(OUT, 'telegram-ipad-gui.png')); await search(s, 'thi công'); from = (await phone(s)).files.length; await press(s, '#tele'); assert.match(await told(s), /^Đã gửi \d+ gói vào Telegram, kèm tệp Excel\.$/); const files = (await phone(s)).files; assert.equal(files.length, from + 1); assert.equal(files.at(-1).head, '504b0304'); assert.match(files.at(-1).name, /\.xlsx$/);
+    });
+    await step('Trình duyệt không cho đọc câu trả lời của Telegram: tin vẫn tới, đúng một lần, và nói thật là hãy mở Telegram xem', async () => {
+      await search(s, 'hồ chứa'); const from = await count(s); await mock(s, 'telegram/mode', { mode: 'blind' }); await press(s, '#tele'); assert.match(await told(s), /không cho đọc câu trả lời\. Mở Telegram xem tin đã tới chưa/); await mock(s, 'telegram/mode', { mode: '' }); await sleep(600); assert.equal(await count(s), from + 1);
+    });
+    await step('Nhà mạng chặn Telegram: báo đúng nguyên nhân, giữ tin; có đường lại thì tới đúng một lần', async () => {
+      const from = await count(s); await mock(s, 'telegram/mode', { mode: 'blocked' }); await press(s, '#tele'); assert.match(await told(s), /không tới được Telegram.*Tin được giữ lại/); assert.equal((await s.send('TELEGRAM_STATUS')).outbox.waiting, 1); await s.wk.screenshot(path.join(OUT, 'telegram-ipad-chan.png'));
+      await mock(s, 'telegram/mode', { mode: '' }); assert.equal((await s.send('TELEGRAM_FLUSH')).sent, 1); assert.equal(await count(s), from + 1); assert.equal((await s.send('TELEGRAM_STATUS')).outbox.waiting, 0);
+    });
+    await step('Tự tìm mỗi ngày: đặt giờ ngay dưới kết quả, nói rõ iPad phải mở Cùi Bắp; hôm sau có gói mời thầu, gói gia hạn thì nhắn đúng hai gói đó', async () => {
+      await press(s, '#hunt'); await s.until(() => s.ui('return !D.getElementById("daily").hidden && /Cùi Bắp đang mở và màn hình đang sáng/.test(D.getElementById("daily-note").textContent);'), 5000, 'khung đặt lịch'); await sleep(300); await s.wk.screenshot(path.join(OUT, 'telegram-ipad-lich.png')); await fits(s, 'khung đặt lịch'); await press(s, '#daily-save'); assert.match(await told(s), /mỗi ngày lúc 06:30 tự tìm “hồ chứa” ở Lâm Đồng\. Có gì mới là nhắn Telegram/);
+      await mock(s, 'goiy/moi-thau'); await mock(s, 'goiy/gia-han'); const from = await count(s), hunt = await runHunt(s, 'hồ chứa'); assert.equal(hunt.lastStatus, 'SUCCESS'); const one = await arrives(s, from, /Lộc Thắng/, 'gói vừa mời thầu'); assert.match(one.text, /^🔔 hồ chứa · Lâm Đồng: 2 tin mới/); assert.match(one.text, /ĐỔI HẠN NỘP \(1\)\n2\. 🟢 Sửa chữa, nâng cấp hồ chứa nước Tân Hòa/);
+      for (const kind of ['words', 'tbmt', 'plan']) { await s.ui('const el = D.getElementById("kind"); el.value = arguments[0]; el.dispatchEvent(new W.Event("change", { bubbles: true })); return true;', [kind]); await fits(s, `Bộ săn loại ${kind}`); } await s.wk.screenshot(path.join(OUT, 'telegram-ipad-bo-san.png'));
+    });
+    await step('Bật nhận câu hỏi: nhắn “cống Lâm Đồng” là bot trả lời, kết quả đang xem trên iPad còn nguyên; chạm nút lấy được Excel', async () => {
+      await s.open('discover.html'); const mine = await done(s); await s.send('UPDATE_SETTINGS', { telegramListen: true }); const from = await count(s); await mock(s, 'telegram/say', { text: 'cống Lâm Đồng', chat: ME }); const answer = await arrives(s, from, /^🔎 “cống”.*ở Lâm Đồng/, 'câu trả lời', 60000); assert.match(answer.text, /Thay thế cống lấy nước hồ Cây Dầu/);
+      const files = (await phone(s)).files.length; await mock(s, 'telegram/press', { id: answer.id, label: 'Excel' }); await s.until(async () => (await phone(s)).files.length === files + 1, 20000, 'tệp Excel từ bot'); assert.equal(await s.ui('return D.getElementById("result-title").textContent;'), mine);
+      await s.open('options.html'); await s.until(() => s.ui('return /Đang nhận câu hỏi/.test(D.getElementById("listen-state").textContent);'), 10000, 'trạng thái nhận câu hỏi'); await s.ui('D.getElementById("telegram").scrollIntoView({ block: "start", behavior: "instant" }); return true;'); await sleep(300); await s.wk.screenshot(path.join(OUT, 'telegram-ipad-da-noi.png')); await fits(s, 'Cấu hình đã nối');
+      await s.shell('R.querySelector(\'[data-theme="dark"]\').click(); return true;'); await sleep(400); await s.wk.screenshot(path.join(OUT, 'telegram-ipad-toi.png')); await s.shell('R.querySelector(\'[data-theme="light"]\').click(); return true;');
+      await s.send('UPDATE_SETTINGS', { telegramListen: false }); assert.doesNotMatch(s.mockLog(), /TELEGRAM (?:TỆP )?HỎI TRƯỚC/); assert.deepEqual((await s.state()).errors, []);
+    });
+  });
+  await session({ chaos: 'autoload,goiy,history=1', label: 'telegram-iphone', device: 'iphone', opts: { touch: true } }, async (s) => {
+    await step('iPhone: ba bước nối, hàng nút dưới kết quả, khung đặt lịch, biểu mẫu Bộ săn vừa khổ 390 px, chỗ chạm từ 44 px; gửi được', async () => {
+      await s.open('options.html'); await s.ui('for (const d of D.querySelectorAll("#telegram details")) d.open = true; D.getElementById("telegram").scrollIntoView({ block: "start", behavior: "instant" }); return true;'); await sleep(300); await fits(s, 'Cấu hình trên iPhone'); await s.wk.screenshot(path.join(OUT, 'telegram-iphone-noi.png')); await connect(s);
+      await s.open('discover.html'); await search(s, 'kè'); await press(s, '#hunt'); await s.until(() => s.ui('return !D.getElementById("daily").hidden;'), 5000, 'khung đặt lịch'); await sleep(300); await fits(s, 'khung đặt lịch trên iPhone'); await s.wk.screenshot(path.join(OUT, 'telegram-iphone-lich.png')); await press(s, '#daily-close'); const from = await count(s); await press(s, '#tele'); assert.match(await told(s), /^Đã gửi \d+ gói vào Telegram/); assert.equal(await count(s), from + 1); await s.wk.screenshot(path.join(OUT, 'telegram-iphone-gui.png'));
+      await s.open('hunts.html'); await fits(s, 'Bộ săn trên iPhone'); await s.wk.screenshot(path.join(OUT, 'telegram-iphone-bo-san.png')); assert.deepEqual((await s.state()).errors, []);
+    });
+  });
+});
+
 const picked = ONLY.length ? ONLY.map((n) => scenarios[n - 1]).filter(Boolean) : QUICK ? scenarios.slice(0, 2) : scenarios.filter((_, i) => i % PARTS === PART - 1);
 console.log(`Chạy ${picked.length}/${scenarios.length} kịch bản${PARTS > 1 ? ` (phần ${PART}/${PARTS})` : ''}.`);
 for (const run of picked) await run();

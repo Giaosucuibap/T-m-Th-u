@@ -12,6 +12,7 @@
 import { parseDate, bidStatus, cleanText } from './core.js';
 import { safeFollows, followNews, stageNow } from './follow.js';
 import { isVagueTitle } from './trade-words.js';
+import { huntKind } from './hunts.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -103,7 +104,7 @@ export function buildHomeSummary(state = {}, now = Date.now(), { limit = HOME_LI
     if (enabled) counts.boSanBat++;
     if (failed) counts.boSanLoi++;
     return {
-      id: String(h.id || ''), name: cleanText(h.name) || 'Bộ săn', kind: h.kind === 'plan' ? 'plan' : 'tbmt', enabled, failed,
+      id: String(h.id || ''), name: cleanText(h.name) || 'Bộ săn', kind: huntKind(h.kind).value, enabled, failed,
       times: (Array.isArray(h.times) ? h.times : []).slice(0, 6).map(String),
       lastRunAt: h.lastRunAt || '', lastStatus: String(h.lastStatus || ''), lastMessage: cleanText(h.lastMessage).slice(0, 160),
       next: nextHuntRun(h, now)

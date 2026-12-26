@@ -114,8 +114,14 @@ export function takeLocal(phrase) {
   return { text, local: '' };
 }
 const worksInTail = (words) => words.some((word, i) => i > 0 && ['hồ', 'kè', 'đập', 'kênh', 'mương', 'cống', 'trạm', 'đường', 'cầu'].some((one) => wordsOf(one)[0].a === word.a));
-/* Tên tỉnh, cả tên cũ trước 1/7/2025. Tên đứng sau những chữ này là tên sông, tên hồ, tên xã… chứ không phải tỉnh: "kè sông Đồng Nai", "hồ Hòa Bình". */
-const NAMED = new Set('sông suối hồ đập núi cầu đường phố kênh mương rạch thôn xã phường huyện ấp bản buôn khu chợ trường cảng vịnh đèo trạm cống nước viện ty lộ hẻm đảo biển điện'.split(' ').map((word) => wordsOf(word)[0].p));
+/* Tên tỉnh, cả tên cũ trước 1/7/2025. Đứng sau những chữ này thì là tên sông, tên núi, tên xã… chứ không phải tỉnh: "kè sông Đồng Nai", "xã Bình Thuận". */
+const NAMED = new Set('sông suối núi phố rạch thôn xã phường huyện ấp bản buôn khu cảng vịnh đèo ty lộ hẻm đảo'.split(' ').map((word) => wordsOf(word)[0].p));
+/* Đứng sau tên một loại công trình thì hầu như luôn là tỉnh: "cống Lâm Đồng", "hồ chứa nước Đắk Lắk", "kè biển Cà Mau". Trước 4.29.0 coi là tên riêng nên nhắn bot
+   "cống Lâm Đồng" chỉ ra gói có đủ bốn chữ đó. Chừa ra: hai tên quá phổ biến ở mọi nơi, và vài công trình mang đúng tên tỉnh. */
+const WORKS = new Set('hồ đập cầu đường kênh mương chợ trường trạm cống nước viện biển điện'.split(' ').map((word) => wordsOf(word)[0].p)), COMMON = new Set(['Hòa Bình', 'Thái Bình']);
+const OWN = new Set(['cầu Đồng Nai', 'cầu Cần Thơ', 'đường Điện Biên'].map((name) => wordsOf(name).map((word) => word.p).join(' ')));
+/** Tên tỉnh ở cuối cụm thật ra là một phần tên riêng? `before`: từ đứng ngay trước. */
+const partOfName = (before, name, province) => NAMED.has(before.p) || (WORKS.has(before.p) && (COMMON.has(province) || OWN.has([before, ...name].map((word) => word.p).join(' '))));
 const PLACE = ['trên địa bàn tỉnh', 'trên địa bàn', 'khu vực tỉnh', 'khu vực', 'địa bàn', 'thành phố', 'thuộc tỉnh', 'trong tỉnh', 'của tỉnh', 'ở tỉnh', 'tại tỉnh', 'ở', 'tại', 'thuộc', 'trong', 'tỉnh', 'tp'].map((phrase) => wordsOf(phrase));
 const PROVINCES = [...PROVINCE_NAMES.map((name) => [name, name]), ...Object.entries(SPELLINGS).flatMap(([name, others]) => others.filter((other) => foldName(other).length > 2 && !/^thu do$/.test(foldName(other))).map((other) => [other, name])), ['Vũng Tàu', 'Bà Rịa - Vũng Tàu']]
   .map(([typed, name]) => ({ words: wordsOf(typed.replace(/^TP\.\s*/, '')), name: name.replace(/^TP\.\s*/, '') })).sort((a, b) => b.words.length - a.words.length);
@@ -126,7 +132,7 @@ export function takeProvince(phrase) {
     const at = words.length - name.length, side = sideOf(words.slice(Math.max(0, at)));
     if (at < 0 || !starts(words, at, name, side)) continue;
     const lead = PLACE.find((place) => place.length <= at && starts(words, at - place.length, place, sideOf(words.slice(at - place.length, at))));
-    if (!lead && at > 0 && NAMED.has(words[at - 1].p)) continue;
+    if (!lead && at > 0 && partOfName(words[at - 1], name, province)) continue;
     const cut = at - (lead?.length || 0);
     return { text: cut > 0 ? text.slice(0, words[cut - 1].to).trim() : '', province };
   }
@@ -172,7 +178,7 @@ export function provinceNamed(text) {
   for (const { words: name, name: province } of PROVINCES) for (let at = 0; at + name.length <= words.length; at++) {
     if (!starts(words, at, name, side)) continue;
     const before = words[at - 1]?.p || '', two = `${words[at - 2]?.p || ''} ${before}`, led = before === 'tinh' || before === 'tp' || two === 'thanh pho';
-    if (led || (at > 0 && at + name.length === words.length && (!NAMED.has(before) || two === 'moi truong'))) return province;
+    if (led || (at > 0 && at + name.length === words.length && (!(NAMED.has(before) || WORKS.has(before)) || two === 'moi truong'))) return province;
   }
   return '';
 }

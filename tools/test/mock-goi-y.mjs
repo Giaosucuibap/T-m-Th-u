@@ -133,5 +133,14 @@ function search(query = {}, { codes = 1, accents = 1, owners = 1, awards = 1 } =
   }
   return [...rows].sort((a, b) => Date.parse(b.publicDate) - Date.parse(a.publicDate));
 }
-return { plans, tenders, search, codeOf };
+/** Sang ngày hôm sau trên e-GP (4.29.0): để thử bộ săn và việc theo dõi gói có báo đúng cái mới, chỉ cái mới. Trả mã thông báo mời thầu bị đổi. */
+const happen = {
+  /** Kế hoạch Lộc Thắng (đang "chưa mời thầu") nay có thông báo mời thầu. */
+  'moi-thau': () => { const row = plans.find((one) => one.pname === 'Sửa chữa hồ chứa nước Lộc Thắng'); row.haveBidNotNotify = 0; return tender(row, 'Gói thầu số 01: Thi công xây dựng công trình', { price: 4.85 * TY, closeIn: 16 }).notifyNo; },
+  /** Gói Tân Hòa đang mời thầu được gia hạn nộp thêm một tuần. */
+  'gia-han': () => { const row = tenders.find((one) => one.notifyNo === 'IB2600810001'); Object.assign(row, { bidCloseDate: iso(13), bidOpenDate: iso(13), notifyVersion: '01', notifyNoStand: `${row.notifyNo}-01` }); return row.notifyNo; },
+  /** Gói Sông Lúa đang chờ kết quả nay có đơn vị trúng; bản ghi đã có kết quả thì không ghi địa bàn. */
+  'co-ket-qua': () => { const row = tenders.find((one) => one.notifyNo === 'IB2600810003'); delete row.locations; Object.assign(row, { stepCode: 'notify-contractor-step-4-kqlcnt', statusForNotify: 'DXT', numBidderJoin: 4, winningCode: ['vn9900000123'], winningContractorName: ['Công ty Cổ phần Thủy lợi Miền Cao'], bidWinningPrice: [59.8 * TY], decisionDate: iso(-1), publicDateKqlcnt: iso(-1) }); return row.notifyNo; }
+};
+return { plans, tenders, search, codeOf, happen };
 }

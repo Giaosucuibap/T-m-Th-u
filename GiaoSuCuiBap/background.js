@@ -4258,7 +4258,7 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
       case 'SAVE_LAST_TEMPLATE': sendResponse(await commitLastTemplate(message.payload?.name));break;
       case 'DELETE_TEMPLATE': sendResponse(await deleteTemplate(message.payload?.id));break;
       case 'SET_ACTIVE_TEMPLATE': sendResponse(await setActiveTemplate(message.payload?.id));break;
-      case 'TELEGRAM_TEST': {const s=await getState();const cfg={...s.settings,...(message.payload||{})};sendResponse(await sendTelegram(cfg,'✅ <b>Giáo Sư Cùi Bắp</b> đã kết nối Telegram.\n\nTừ nay mỗi lượt quét tự động, gói thầu mới đạt ngưỡng sẽ được gửi vào đây.',{force:true,kind:'test'}));break;}
+      case 'TELEGRAM_TEST': {const s=await getState();const cfg={...s.settings,...(message.payload||{})};sendResponse(await sendTelegram(cfg,'✅ <b>Đã nối với Giáo Sư Cùi Bắp</b>\n\nTìm xong bấm “Gửi Telegram” là danh sách gói tới đây. Đặt “Tự tìm mỗi ngày” thì có gói mới máy tự nhắn.',{force:true,kind:'test'}));break;}
       case 'TELEGRAM_LOG': {const s=await getState();sendResponse({ok:true,log:s.telegramLog,settings:{telegramEnabled:s.settings.telegramEnabled,telegramDailySummary:s.settings.telegramDailySummary}});break;}
       case 'CLEAR_TEMPLATE': await save({[KEYS.template]:null});sendResponse({ok:true});break;
       case 'SCAN_DONE': {

@@ -12,6 +12,7 @@ import { icon } from './lib/icons.js';
 import { readMirror, loadBrand, watchBrand } from './lib/company-brand.js';
 import { warmWhenChosen } from './lib/warm-egp.js';
 import { PACK_LABEL } from './lib/packages.js';
+import { huntKind } from './lib/hunts.js';
 
 /** Khoá trao tiêu chí cho search.js (dùng một lần, hết hạn sau 2 phút). */
 export const HANDOFF = 'gscb_search_handoff';
@@ -98,7 +99,7 @@ function huntRow(h) {
   const next = h.next ? `Lượt tới ${h.next.tomorrow ? 'ngày mai ' : ''}${h.next.time}` : (h.enabled ? 'Chưa hẹn giờ' : '');
   const last = h.lastRunAt ? `Chạy gần nhất ${formatDate(h.lastRunAt)}` : 'Chưa chạy lần nào';
   const note = h.failed && h.lastMessage ? ` · ${h.lastMessage}` : '';
-  return `<a class="home-row" href="hunts.html"><span class="home-row-main"><b>${esc(h.name)}</b><small>${esc(`${h.kind === 'plan' ? 'Kế hoạch LCNT' : 'Thông báo mời thầu'} · ${last}${note}`)}</small></span>`
+  return `<a class="home-row" href="hunts.html"><span class="home-row-main"><b>${esc(h.name)}</b><small>${esc(`${huntKind(h.kind).short} · ${last}${note}`)}</small></span>`
     + `<span class="home-row-side"><span class="home-due ${state[1]}">${state[0]}</span>${next ? `<span class="home-when">${esc(next)}</span>` : ''}</span></a>`;
 }
 function renderHunts(s) {

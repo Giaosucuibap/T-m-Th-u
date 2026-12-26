@@ -55,31 +55,48 @@
         </div>
       </section>
 
-      <section class="card">
-        <div class="section-label"><span class="label-icon" data-icon="phone"></span><h2>Cảnh báo trên máy tính và Telegram</h2></div>
-        <div class="fields">
-          <div><label for="alertMinScore">Báo trên máy từ (điểm)</label><input id="alertMinScore" type="number" min="0" max="100"></div>
-          <div><label for="telegramMinScore">Gửi Telegram từ (điểm)</label><input id="telegramMinScore" type="number" min="0" max="100"></div>
-        </div>
-        <details id="telegramHelp" class="more-filters"><summary>Cách lấy Bot Token và Chat ID</summary><div><ol class="steps"><li>Mở @BotFather, gõ <code>/newbot</code> và lấy Bot Token.</li><li>Mở đúng bot vừa tạo, bấm START rồi nhắn một câu bất kỳ.</li><li>Nhập Bot Token, bấm “Dò Chat ID”, gửi thử; nhận được tin rồi mới bật gửi tự động.</li></ol><p class="muted small">Bot Token chỉ lưu cục bộ và không được đưa vào bản sao dữ liệu an toàn.</p></div></details>
-        <div class="fields">
-          <div class="wide"><label for="telegramBotToken">Bot Token</label><input id="telegramBotToken" type="password" autocomplete="off" aria-describedby="telegramHelp" placeholder="Ví dụ: 7123456789:AAH2b...-xYz"></div>
-          <div><label for="telegramChatId">Chat ID</label><input id="telegramChatId" autocomplete="off" aria-describedby="telegramHelp" placeholder="Bấm Dò Chat ID để tự điền"></div>
-        </div>
-        <div class="form-actions"><button id="telegramDetect" class="btn light" type="button">Dò Chat ID</button><button id="telegramTest" class="btn light" type="button">Gửi thử</button></div>
-        <div id="tgMsg" class="small" role="status"></div>
+      <section class="card" id="telegram">
+        <div class="section-label"><span class="label-icon" data-icon="send"></span><h2>Telegram</h2><span id="tg-state" class="tg-state" role="status"></span></div>
+        <p class="muted small">Gửi kết quả tìm vào điện thoại, tự nhắn khi có gói mới hoặc gói đang theo dõi thay đổi, và trả lời khi bạn nhắn cho bot vài chữ cần tìm.</p>
+        <ol id="tg-steps" class="start-steps tg-steps">
+          <li><span class="step-no" aria-hidden="true">1</span><div><h3>Tạo một bot của riêng bạn</h3><p>Trong Telegram, mở BotFather, gõ <code>/newbot</code>, đặt tên gì cũng được. BotFather trả lời bằng một dòng dài gọi là Bot Token: chép dòng đó.</p><p><a class="btn light sm" href="tg://resolve?domain=BotFather">Mở BotFather trong Telegram</a></p></div></li>
+          <li><span class="step-no" aria-hidden="true">2</span><div><h3><label for="telegramBotToken">Dán Bot Token vào đây rồi bấm Nối</label></h3><div class="tg-token"><input id="telegramBotToken" type="password" autocomplete="off" aria-describedby="telegramHelp" placeholder="Ví dụ: 7123456789:AAH2b...-xYz"><button id="tg-connect" class="btn" type="button">Nối Telegram</button></div></div></li>
+          <li><span class="step-no" aria-hidden="true">3</span><div><h3>Mở bot vừa tạo, bấm START</h3><p>Phần mềm chờ sẵn và tự nhận ra bạn, không phải chép số nào.</p><p id="tg-open-row" hidden><a id="tg-open" class="btn light sm" href="tg://resolve?domain=BotFather">Mở bot của tôi</a></p></div></li>
+        </ol>
+        <p><button id="tg-again" class="btn light sm" type="button" hidden>Nối lại hoặc đổi bot</button></p>
+        <div id="tgMsg" role="status"></div>
+        <details id="telegramHelp" class="more-filters"><summary>Điền tay, gửi thử, kiểm tra</summary><div>
+          <div class="fields two"><div><label for="telegramChatId">Chat ID nhận tin</label><input id="telegramChatId" autocomplete="off" placeholder="Bấm Nối hoặc Dò Chat ID để tự điền"></div></div>
+          <div class="form-actions"><button id="telegramTest" class="btn light" type="button">Gửi thử</button><button id="telegramDetect" class="btn light" type="button">Dò Chat ID</button><button id="tg-check" class="btn light" type="button">Kiểm tra đường tới Telegram</button></div>
+          <p class="muted small">Bot Token chỉ lưu trên máy này, không nằm trong bản sao dữ liệu. Nhà mạng ở Việt Nam chặn Telegram từ giữa năm 2025: nếu ứng dụng Telegram của bạn chạy nhờ proxy đặt trong ứng dụng thì phần mềm này không đi theo proxy đó được, bấm “Kiểm tra đường tới Telegram” để biết chắc.</p></div></details>
+        <div id="tg-outbox" class="notice warn hidden" role="status"></div>
+
+        <h3 class="tg-part">Nhắn những gì</h3>
         <div class="option-list">
-        <div class="option-row"><label class="switch"><input id="telegramEnabled" type="checkbox"><span><b>Bật gửi tự động</b><small>Có gói mới đạt ngưỡng là nhắn ngay</small></span></label></div>
-        <div class="option-row"><label class="switch"><input id="telegramDailySummary" type="checkbox"><span><b>Nhắn cả khi không có gói mới</b></span></label></div>
+        <div class="option-row"><label class="switch"><input id="telegramEnabled" type="checkbox"><span><b>Tự nhắn vào Telegram</b><small>Tắt ô này thì chỉ còn nút Gửi Telegram bấm tay ở trang tìm</small></span></label></div>
+        <div class="option-row"><label class="switch"><input id="telegramFollowNews" type="checkbox"><span><b>Gói đang theo dõi có tin</b><small>Mời thầu, đổi hạn nộp, mở thầu, có kết quả, và khi sắp hết hạn nộp</small></span></label></div>
         <div class="option-row"><label class="switch"><input id="telegramMorningBulletin" type="checkbox"><span><b>Bản tin sáng</b><small>Mỗi ngày một tin: gói mới 24 giờ qua, gói đang theo dõi sắp đóng thầu, tình trạng hệ thống</small></span></label><div class="option-side"><label for="morningBulletinTime" class="sr-only">Giờ gửi bản tin sáng (giờ Việt Nam)</label><input id="morningBulletinTime" type="time" value="07:00"><button id="bulletin-test" class="btn light" type="button">Gửi thử</button></div><div id="bulletin-msg" class="small option-msg" role="status"></div></div>
+        <div class="option-row"><label class="switch"><input id="telegramDailySummary" type="checkbox"><span><b>Nhắn cả khi không có gói mới</b><small>Để biết bộ săn vẫn đang chạy</small></span></label></div>
         <div class="option-row"><label class="switch"><input id="telegramBackupDaily" type="checkbox"><span><b>Sao lưu tự động</b><small>Mỗi ngày gửi một tệp sao lưu vào chat riêng ở trên; dữ liệu không đổi thì không gửi lại. Tệp không có Bot Token, Chat ID hay mật khẩu</small></span></label><div class="option-side"><button id="backup-now" class="btn light" type="button">Gửi ngay</button></div><div id="backup-msg" class="small option-msg" role="status"></div></div>
         </div>
+
+        <h3 class="tg-part">Nhắn cho bot để tìm</h3>
+        <div class="option-list">
+        <div class="option-row"><label class="switch"><input id="telegramListen" type="checkbox"><span><b>Nhận câu hỏi từ Telegram trên máy này</b><small>Nhắn cho bot “hồ chứa Lâm Đồng”, máy tìm trên e-GP rồi trả lời kèm nút theo dõi, đặt lịch, lấy tệp Excel. Chỉ bật ở một máy, nên là máy hay mở nhất</small></span></label><div id="listen-state" class="small option-msg" role="status"></div></div>
+        </div>
+
+        <h3 class="tg-part">Ngưỡng điểm, nhóm và thư</h3>
+        <div class="fields">
+          <div><label for="telegramMinScore">Bộ săn thông báo mời thầu: nhắn từ (điểm)</label><input id="telegramMinScore" type="number" min="0" max="100"></div>
+          <div><label for="alertMinScore">Báo trên máy từ (điểm)</label><input id="alertMinScore" type="number" min="0" max="100"></div>
+        </div>
         <div class="fields two">
-          <div><label for="telegramGroupChatId">Chat ID nhóm của phòng đấu thầu</label><input id="telegramGroupChatId" autocomplete="off" placeholder="Ví dụ: -1001234567890"><small class="muted">Thêm bot vào nhóm rồi ghi Chat ID của nhóm (số âm). Nhóm nhận thêm gói mới, bản tin sáng, nhắc hạn, kế hoạch và động thái đối thủ; link điện thoại, tệp sao lưu và tin thử chỉ vào chat riêng</small></div>
+          <div><label for="telegramGroupChatId">Chat ID nhóm của phòng đấu thầu</label><input id="telegramGroupChatId" autocomplete="off" placeholder="Ví dụ: -1001234567890"><small class="muted">Thêm bot vào nhóm rồi ghi Chat ID của nhóm (số âm). Nhóm nhận thêm gói mới, gói theo dõi, bản tin sáng, nhắc hạn, kế hoạch và động thái đối thủ; link điện thoại, tệp sao lưu và tin thử chỉ vào chat riêng. Trong nhóm, hỏi bot bằng lệnh <b>/tim hồ chứa</b></small></div>
           <div><label for="notifyEmail">Email soạn thư</label><input id="notifyEmail" placeholder="thau@congty.vn"><small class="muted">Phần mềm chỉ mở sẵn thư để bạn gửi, không tự gửi</small></div>
         </div>
         <input id="notifyWebhook" type="hidden" value="">
         <details class="more-filters"><summary>Nhật ký gửi gần đây</summary><div><div id="tgLog" class="muted small">—</div><div class="form-actions"><button id="tgRefresh" class="btn light" type="button">Làm mới</button></div></div></details>
+        <div class="form-actions"><button class="btn" type="submit">Lưu cấu hình</button></div>
       </section>
 
       <section class="card">

@@ -175,6 +175,9 @@
   .fw[open]>summary::after{transform:rotate(-135deg)}
   .fw-body{padding:0 18px 14px}
   .fw-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px;color:var(--muted);font-size:14px}
+  .fw-auto{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 10px;color:var(--text)}
+  .fw-auto label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;font-size:14px;font-weight:600}
+  .fw-auto input[type="time"]{width:auto;height:44px;margin:0}
   .fw-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
   .fw-row>.grow{flex:1;min-width:0}
   .fw-row b{display:block;color:var(--ink);font-size:15px;font-weight:600;line-height:1.45}
@@ -207,19 +210,30 @@
   [data-tone="void"]{--dc-tone:#b4123c;--dc-tone2:#c92a4b;--dc-soft:#ffe6ec;--dc-line:#fbbccb}
   [data-tone="none"]{--dc-tone:#4c5f7a;--dc-tone2:#5b7391;--dc-soft:#eaf0f7;--dc-line:#c9d5e4}
   [data-tone="all"]{--dc-tone:#8a5000;--dc-tone2:#a86400;--dc-soft:#ffeccb;--dc-line:#ffd48a}
-  .dc-tools{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(170px,.8fr) auto auto;gap:10px;align-items:end;margin:0 0 14px;scroll-margin-top:96px}
+  .dc-tools{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(170px,.8fr);gap:10px;align-items:end;margin:0 0 14px;scroll-margin-top:96px}
   .dc-tools label{display:block;margin:0 0 5px}
-  .dc-tools input,.dc-tools select{width:100%;height:46px;margin:0}
-  .dc-tools .btn{min-height:46px;white-space:nowrap;text-decoration:none}
-  html[data-room="s"] .dc-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .dc-tools input:not([type="checkbox"]),.dc-tools select{width:100%;height:46px;margin:0}
   html[data-room="xs"] .dc-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  html[data-room="s"] .dc-tools>div:first-child,html[data-room="xs"] .dc-tools>div:first-child{grid-column:1/-1}
-  html[data-room="s"] .dc-tools>div:nth-child(2),html[data-room="xs"] .dc-tools>div:nth-child(2){grid-column:1/-1}
-  html[data-room="s"] .dc-tools .btn{width:100%;padding:0 10px}
-  html[data-room="xs"] .dc-tools{grid-template-columns:minmax(0,1fr) 48px 48px}
-  html[data-room="xs"] .dc-tools>div:nth-child(2){grid-column:auto}
-  html[data-room="xs"] .dc-tools .btn{width:48px;padding:0}
-  html[data-room="xs"] .dc-tools .btn .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  /* Ba việc hay làm với một kết quả (4.29.0): gửi đi, để máy tự tìm tiếp, lấy tệp. Đứng thành một hàng riêng phía trên ô lọc. */
+  .dc-send{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
+  .dc-send .btn{min-height:46px;padding:0 20px;white-space:nowrap}
+  .dc-send .btn[aria-expanded="true"]{border-color:var(--brand-600);background:var(--brand-50)}
+  html[data-room="xs"] .dc-send{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  html[data-room="xs"] .dc-send .btn{flex-direction:column;gap:3px;min-height:60px;padding:7px 4px;font-size:13px;line-height:1.25;white-space:normal;text-align:center}
+  .dc-told{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0}
+  .dc-told p{flex:1;min-width:min(260px,100%);max-width:none;margin:0}
+  .dc-daily{grid-column:1/-1;padding:18px 20px;border:1px solid var(--brand-100);border-radius:var(--radius);background:linear-gradient(180deg,var(--brand-50),var(--surface) 70%);box-shadow:var(--shadow-sm)}
+  .dc-daily h3{margin:0;color:var(--ink);font-size:17px;line-height:1.45}
+  .dc-daily>p{margin:6px 0 14px;max-width:82ch;color:var(--text);font-size:14.5px;line-height:1.6}
+  .dc-daily-row{display:flex;flex-wrap:wrap;align-items:end;gap:12px 14px}
+  .dc-daily-row>div{flex:0 1 150px;min-width:120px}
+  .dc-daily-row .checkline{display:flex;align-items:center;gap:9px;min-height:46px;margin:0}
+  .dc-daily-row .btn{min-height:46px}
+  .dc-daily .muted{margin:12px 0 0;font-size:13.5px}
+  html[data-room="xs"] .dc-daily-row>div{flex:1 1 40%}
+  html[data-room="xs"] .dc-daily-row .btn{flex:1 1 40%}
+  .dc-other{display:flex;align-items:center;gap:12px;margin:16px 0 0;padding:12px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2,var(--surface))}
+  .dc-other p{flex:1;min-width:0;margin:0;color:var(--text);font-size:14.5px;line-height:1.5}
   html[data-room="xs"] body[data-found] .dc-hint{display:none}
   /* Điện thoại: từ mẫu và ô giai đoạn nằm trên MỘT hàng vuốt ngang, thay vì năm sáu hàng đẩy kết quả xuống dưới. */
   html[data-room="xs"] .dc-picks,html[data-room="xs"] .dc-stages{display:flex;flex-wrap:nowrap;margin-left:-16px;margin-right:-16px;padding:2px 16px 6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -321,7 +335,7 @@
   .dc-log p{margin:0 0 8px;max-width:96ch}
   .dc-log table{margin-top:8px}
   @media (prefers-reduced-motion:reduce){.dc-spin,.dc-steps li::before{animation:none}}
-  @media print{.dc-run,.dc-tools,.dc-try,.dc-acts,.dc-plan-acts,.dc-mode,.pk-more,.pk-acts,.pk-open,.fw,.dc-back{display:none!important}.dc-card,.pk-card{break-inside:avoid;box-shadow:none}}
+  @media print{.dc-run,.dc-other,.dc-tools,.dc-try,.dc-acts,.dc-plan-acts,.dc-mode,.pk-more,.pk-acts,.pk-open,.fw,.dc-back{display:none!important}.dc-card,.pk-card{break-inside:avoid;box-shadow:none}}
 </style>
 </head><body class="workspace">
 <aside id="workspace-nav" class="ws-sidebar"></aside>
@@ -348,6 +362,7 @@
     <div class="dc-run-head"><span class="dc-spin" aria-hidden="true"></span><p id="run-text"></p><button id="stop" class="btn light sm" type="button">Dừng</button></div>
     <ol id="run-steps" class="dc-steps"></ol>
   </section>
+  <div id="other" class="dc-other" hidden role="status"><span class="dc-spin" aria-hidden="true"></span><p id="other-text"></p><button id="other-stop" class="btn light sm" type="button">Dừng</button></div>
   <div id="alert" class="notice hidden" role="alert"></div>
   <details id="follow" class="fw" hidden><summary id="follow-head"></summary><div id="follow-body" class="fw-body"></div></details>
   <div id="back" class="dc-back" hidden><p id="back-text"></p><button id="back-go" class="btn light sm" type="button">Quay lại kết quả trước</button></div>
@@ -366,10 +381,25 @@
     <div id="stages" class="dc-stages" role="group" aria-label="Lọc theo giai đoạn"></div>
     <p id="stage-note" class="dc-stage-note" hidden>Dự án có nhiều gói thì có thể nằm ở hơn một ô, ví dụ vừa có gói đang mời vừa còn gói chưa mời.</p>
     <div id="tools" class="dc-tools">
+      <div class="dc-send" role="group" aria-label="Gửi kết quả, đặt lịch tự tìm, xuất tệp">
+        <button id="tele" class="btn" type="button"><span data-icon="send"></span><span class="tx">Gửi Telegram</span></button>
+        <button id="hunt" class="btn light" type="button" aria-expanded="false" aria-controls="daily"><span data-icon="clock"></span><span class="tx">Tự tìm mỗi ngày</span></button>
+        <button id="excel" class="btn light" type="button"><span data-icon="download"></span><span class="tx">Xuất Excel</span></button>
+      </div>
+      <div id="told" class="dc-told notice" role="status" hidden></div>
+      <section id="daily" class="dc-daily" aria-labelledby="daily-title" hidden>
+        <h3 id="daily-title"></h3>
+        <p>Đến giờ, phần mềm tìm lại đúng như vừa rồi và chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả. Các gói đang hiện coi như bạn đã biết.</p>
+        <div class="dc-daily-row">
+          <div><label for="daily-1">Lúc</label><input id="daily-1" type="time" value="06:30"></div>
+          <div><label for="daily-2">Thêm một lần (tuỳ ý)</label><input id="daily-2" type="time"></div>
+          <label class="checkline"><input id="daily-open" type="checkbox">Chỉ báo gói chưa mở thầu</label>
+          <button id="daily-save" class="btn" type="button">Đặt lịch</button><button id="daily-close" class="btn light" type="button">Thôi</button>
+        </div>
+        <p id="daily-note" class="muted"></p>
+      </section>
       <div><label for="quick">Lọc nhanh trong kết quả</label><input id="quick" type="search" placeholder="Tên hồ, tên xã, chủ đầu tư, nhà thầu, mã…" autocomplete="off" enterkeyhint="search"></div>
       <div><label for="sort">Xếp theo</label><select id="sort"><option value="relevance">Phù hợp nhất</option><option value="closing">Sát hạn nộp</option><option value="newest">Mới nhất</option><option value="price">Giá lớn nhất</option></select></div>
-      <a id="hunt" class="btn light" href="hunts.html"><span data-icon="radar"></span><span class="tx">Tạo bộ săn</span></a>
-      <button id="excel" class="btn light" type="button"><span data-icon="download"></span><span class="tx">Xuất Excel</span></button>
     </div>
     <details id="more" class="pk-more"><summary id="more-head">Lọc thêm theo giá, chủ đầu tư, xã, năm</summary><div class="pk-filters">
       <div><label for="from">Giá từ (tỷ đồng)</label><input id="from" inputmode="decimal" placeholder="VD: 3" maxlength="20" autocomplete="off"></div>

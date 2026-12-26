@@ -26,7 +26,8 @@ import { moneyShort } from './lib/nl-query.js';
 import { parseMoney } from './lib/core.js';
 import { buildKhlcntDetailUrl } from './lib/khlcnt.js';
 import { icon } from './lib/icons.js';
-import { pageSize, TOUCH } from './lib/device.js';
+import { pageSize, TOUCH, PLATFORM } from './lib/device.js';
+import { placedText } from './lib/telegram-cards.js';
 import { pagedList } from './lib/paged-list.js';
 import { enterToSearch } from './lib/enter-search.js';
 
@@ -187,15 +188,18 @@ document.addEventListener('keydown', (event) => {
 /** Trang khác vừa trao từ khoá sang và sắp chạy ngay: khoan hiện kết quả của lượt trước, kẻo loé lên một danh sách chẳng liên quan. */
 let quietly = false;
 let checking = false, filled = false;
+/** Lượt của bộ săn hoặc của câu hỏi nhắn từ Telegram đang chạy (4.29.0). Kết quả đang xem vẫn nguyên; bấm tìm thì lượt đó tự nhường. */
+let OTHER = null;
 async function refresh() {
   if (refreshing) return;
   refreshing = true;
   try {
-    const state = await send('GET_DISCOVER_STATE', { revision });
+    const state = await send('GET_DISCOVER_STATE', { revision, have: JOB?.id || '' });
     if (!state?.ok) return;
     if (!state.unchanged) {
-      revision = state.revision;
-      if (state.job?.criteria?.follow) { checking = true; paintRun(state.job); return; }
+      const busy = OTHER; revision = state.revision; OTHER = state.other && state.other.kind !== 'follow' ? state.other : null; paintOther(); if (busy && !OTHER) void loadFollows();
+      if (state.other?.kind === 'follow') { checking = true; paintRun({ status: 'RUNNING', message: state.other.message, criteria: { follow: true } }); return; }
+      if (state.same) return;
       const checked = checking; checking = false;
       if (checked && borrowed) { await loadFollows(true); render(); return; }
       JOB = state.job; DATA = state.data;
@@ -210,12 +214,17 @@ async function refresh() {
     const running = JOB?.status === 'RUNNING' || checking, settling = Boolean(JOB) && !running && !JOB.kept && ['SUCCESS', 'PARTIAL'].includes(JOB.status) && !restored;
     waits = settling ? waits + 1 : 0;
     clearTimeout(timer);
-    if (running || (settling && waits < 10)) timer = setTimeout(refresh, 1000);
+    if (running || OTHER || (settling && waits < 10)) timer = setTimeout(refresh, 1000);
     else if (waits) void loadFollows();
   }
 }
+function paintOther() {
+  $('other').hidden = !OTHER; if (!OTHER) return;
+  $('other-text').textContent = `${OTHER.kind === 'bot' ? `Đang trả lời câu nhắn từ Telegram “${OTHER.label}”` : `Bộ săn “${OTHER.label}” đang chạy`}. ${OTHER.message || ''} Cứ bấm tìm nếu cần, lượt này tự nhường.`;
+}
+$('other-stop').addEventListener('click', async () => { $('other-stop').disabled = true; await send('CANCEL_DISCOVER'); $('other-stop').disabled = false; await refresh(); });
 const pickView = (view = {}) => ({ side: view.side || '', stage: view.stage || '', minPrice: view.minPrice || 0, maxPrice: view.maxPrice || 0, year: view.year || 0 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && (checking || JOB?.status === 'RUNNING')) void refresh(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (checking || OTHER || JOB?.status === 'RUNNING')) void refresh(); });
 /* Đếm ngược hạn nộp tính theo phút; đọc giờ máy, không hỏi nền. */
 const minute = setInterval(() => { if (!document.hidden && PROJECTS.length && JOB?.status !== 'RUNNING') regroup(); }, 60_000);
 window.addEventListener('pagehide', () => { clearTimeout(timer); clearInterval(minute); });
@@ -289,8 +298,9 @@ function render() {
   document.body.toggleAttribute('data-found', PROJECTS.length > 0);
   show($('tools'), PROJECTS.length > 0); show($('more'), PROJECTS.length > 0);
   $('active').innerHTML = activeChips(chipsNow());
-  $('hunt').href = `hunts.html?criteria=${encodeURIComponent(JSON.stringify({ keyword: (c.phrases || []).join(', '), province: c.province || '', category: c.category || '', ...(VIEW.minPrice ? { minPrice: billionText(VIEW.minPrice) } : {}), ...(VIEW.maxPrice ? { maxPrice: billionText(VIEW.maxPrice) } : {}) }))}`;
-  show($('hunt'), Boolean(c.phrases?.length));
+  // Tìm bằng mã thì không có gì để tự tìm lại: muốn canh một gói thì bấm Theo dõi trên thẻ của nó.
+  show($('hunt'), Boolean(c.phrases?.length) && !c.code && !c.notice); if ($('hunt').hidden) openDaily(false); else if (!$('daily').hidden) paintDaily();
+  for (const id of ['tele', 'hunt']) $(id).disabled = borrowed || running;
   for (const el of document.querySelectorAll('.only-goi')) el.hidden = !goi;
   $('more-head').textContent = goi ? 'Lọc thêm theo giá, chủ đầu tư, xã, năm' : 'Lọc thêm theo giá';
   $('excel').disabled = borrowed; $('excel').title = borrowed ? 'Đang xem lại kết quả trước. Bấm Tìm gói thầu lần nữa rồi xuất.' : '';
@@ -442,6 +452,33 @@ for (const [id, key] of [['from', 'minPrice'], ['to', 'maxPrice']]) $(id).addEve
 for (const id of ['dropped', 'log']) $(id).addEventListener('toggle', () => { if ($(id).open) render(); });
 $('excel').addEventListener('click', async () => { $('excel').disabled = true; const reply = await send('EXPORT_DISCOVER_XLSX', { ...VIEW }); $('excel').disabled = borrowed; if (reply?.ok === false) say(reply.message || 'Chưa xuất được Excel.', 'error'); });
 
+/* ------------------------------------------------------------------ gửi Telegram, đặt lịch tự tìm (4.29.0) --- */
+let STATUS = null;
+const loadStatus = async () => { const reply = await send('TELEGRAM_STATUS'); STATUS = reply?.ok ? reply : null; return STATUS; };
+const LINKS = { connect: '<a class="btn light sm" href="options.html#telegram">Nối Telegram</a>', check: '<a class="btn light sm" href="options.html#telegram">Kiểm tra đường tới Telegram</a>', hunts: '<a class="btn light sm" href="hunts.html">Xem ở trang Bộ săn</a>' };
+/** Câu trả lời cho ba nút trên hàng công cụ hiện ngay dưới nút, không phải cuộn lên đầu trang mới thấy. */
+function tell(text, tone = 'info', links = []) { const box = $('told'); box.className = `dc-told notice ${tone}`; box.innerHTML = `<p>${esc(text)}</p>${links.map((name) => LINKS[name]).join('')}`; box.hidden = !text; if (text) box.scrollIntoView?.({ block: 'nearest', behavior: 'instant' }); }
+$('tele').addEventListener('click', async () => {
+  const label = $('tele').querySelector('.tx'); $('tele').disabled = true; label.textContent = 'Đang gửi…'; tell('');
+  const reply = await send('DISCOVER_TO_TELEGRAM', { ...VIEW, ...(VIEW.mode === 'duan' ? { side: '', aside: false } : {}) });
+  $('tele').disabled = borrowed; label.textContent = 'Gửi Telegram';
+  if (reply?.ok) tell(reply.message, reply.blind ? 'warn' : 'ok'); else tell(reply?.message || 'Chưa gửi được.', reply?.needsSetup ? 'info' : 'warn', reply?.needsSetup ? ['connect'] : ['check']);
+});
+function paintDaily() {
+  const c = JOB?.criteria || {}, price = VIEW.minPrice && VIEW.maxPrice ? `, giá ${moneyShort(VIEW.minPrice)} đến ${moneyShort(VIEW.maxPrice)}` : VIEW.minPrice ? `, giá từ ${moneyShort(VIEW.minPrice)}` : VIEW.maxPrice ? `, giá đến ${moneyShort(VIEW.maxPrice)}` : '';
+  $('daily-title').textContent = `Tự tìm ${placedText(`“${(c.phrases || []).join(', ')}”`, c.province)}${price} mỗi ngày`;
+  $('daily-note').textContent = `${PLATFORM === 'safari' ? 'Trên iPad, iPhone lịch chỉ chạy khi Cùi Bắp đang mở và màn hình đang sáng' : 'Máy phải đang bật và Chrome đang chạy, không cần mở cửa sổ này'}; lỡ giờ thì chạy bù khi mở lại.${STATUS && !(STATUS.configured && STATUS.enabled) ? ' Chưa bật Telegram: lịch vẫn chạy nhưng kết quả chỉ nằm trong phần mềm.' : ''}`;
+}
+function openDaily(on) { $('daily').hidden = !on; $('hunt').setAttribute('aria-expanded', String(on)); if (on) paintDaily(); }
+$('hunt').addEventListener('click', async () => { const on = $('daily').hidden; tell(''); openDaily(on); if (!on) return; $('daily-open').checked = JOB?.criteria?.results === false || VIEW.side === 'chua'; await loadStatus(); paintDaily(); $('daily').scrollIntoView?.({ block: 'nearest', behavior: 'instant' }); });
+$('daily-close').addEventListener('click', () => { openDaily(false); $('hunt').focus(); });
+$('daily-save').addEventListener('click', async () => {
+  const times = [$('daily-1').value, $('daily-2').value].filter(Boolean).join(','); if (!times) { $('daily-1').focus(); return; }
+  $('daily-save').disabled = true; const reply = await send('SAVE_DISCOVER_DAILY', { times, onlyOpen: $('daily-open').checked, minPrice: VIEW.minPrice, maxPrice: VIEW.maxPrice }); $('daily-save').disabled = false;
+  if (!reply?.ok) { tell(reply?.message || 'Chưa đặt được lịch.', 'warn'); return; }
+  openDaily(false); tell(reply.telegram ? `${reply.message} Có gì mới là nhắn Telegram.` : `${reply.message} Telegram chưa bật nên có gói mới cũng chưa nhắn được.`, reply.telegram ? 'ok' : 'warn', reply.telegram ? ['hunts'] : ['connect', 'hunts']);
+});
+
 /* ------------------------------------------------------------------ đang theo dõi --- */
 async function loadFollows(report = false) {
   const reply = await send('FOLLOW_LIST'); if (reply?.ok) { FOLLOWS = reply.follows || []; paintFollows(report ? reply.report : null); if (JOB && !checking && !quietly) render(); }
@@ -452,7 +489,8 @@ function paintFollows(report = null) {
   const checked = FOLLOWS.map((entry) => entry.checkedAt).filter(Boolean).sort()[0];
   $('follow-head').innerHTML = `${icon('bell', 19)}<span>Đang theo dõi ${vn(FOLLOWS.length)} gói</span>${news.length ? `<span class="pill pk-new">${vn(news.length)} tin mới</span>` : `<small>${checked ? `kiểm tra lần cuối ${esc(STAMP.format(new Date(checked)))}` : ''}</small>`}`;
   const rows = [...FOLLOWS].sort((a, b) => Number(b.news.some((one) => !one.seen)) - Number(a.news.some((one) => !one.seen)) || order[stageNow(a, now)] - order[stageNow(b, now)]);
-  $('follow-body').innerHTML = `<div class="fw-tools"><button type="button" class="btn sm" data-check>Kiểm tra ngay trên e-GP</button><span>${report?.message ? esc(report.message) : 'Phần mềm chỉ hỏi e-GP khi bạn bấm. Lượt tìm nào gặp lại các gói này cũng tự cập nhật.'}</span></div>`
+  const auto = STATUS?.followDaily, tells = STATUS?.configured && STATUS?.enabled;
+  $('follow-body').innerHTML = `<div class="fw-tools"><button type="button" class="btn sm" data-check>Kiểm tra ngay trên e-GP</button><span class="fw-auto"><label><input type="checkbox" data-auto${auto ? ' checked' : ''}>Tự kiểm tra mỗi ngày lúc</label><input type="time" data-auto-time value="${esc(auto?.times?.[0] || '07:00')}" aria-label="Giờ tự kiểm tra các gói đang theo dõi"></span><span>${report?.message ? esc(report.message) : tells ? 'Mời thầu, đổi hạn nộp, có kết quả hay sắp hết hạn nộp đều nhắn Telegram.' : 'Có tin mới thì hiện ở đây. <a href="options.html#telegram">Nối Telegram</a> để được nhắn.'}</span></div>`
     + rows.map((entry) => { const stage = stageNow(entry, now), url = entry.url ? safeSource(entry.url) : entry.planSource ? safeSource(buildKhlcntDetailUrl({ id: entry.planSource, planNo: entry.planNo })) : '', fresh = entry.news.filter((one) => !one.seen);
       return `<div class="fw-row" data-tone="${STAGE_TONE[stage]}"><div class="grow"><b>${esc(entry.project || entry.name)}</b><small>${esc([entry.project ? entry.name : '', PACK_LABEL[stage], stage === 'OPEN' && entry.closeDate ? `nộp trước ${STAMP.format(new Date(entry.closeDate))}` : '', stage === 'DONE' && entry.winner ? `${entry.winner} trúng` : '', entry.investor].filter(Boolean).join(' · '))}</small>${fresh.map((one) => `<div class="fw-news">${icon('bell', 16)}<span>${esc(one.text)}</span></div>`).join('')}</div>`
         + `<div class="fw-acts">${url ? `<a class="btn light sm" href="${esc(url)}" target="_blank" rel="noopener">${entry.url ? 'Mở e-GP' : 'Mở kế hoạch'}</a>` : ''}<button type="button" class="btn light sm" data-drop-follow="${esc(entry.ids[0])}">Bỏ</button></div></div>`; }).join('');
@@ -466,6 +504,11 @@ $('follow').addEventListener('click', async (event) => {
     if (!reply?.ok) { check.disabled = false; say(reply?.message || 'Chưa kiểm tra được.', 'warn'); return; }
     checking = true; revision = null; await refresh();
   }
+});
+$('follow').addEventListener('change', async (event) => {
+  const box = event.target.closest?.('[data-auto]'), clock = event.target.closest?.('[data-auto-time]'), on = $('follow').querySelector('[data-auto]')?.checked;
+  if (!box && !(clock && on && clock.value)) return;
+  const reply = await send('SAVE_FOLLOW_DAILY', { on, times: $('follow').querySelector('[data-auto-time]').value || '07:00' }); await loadStatus(); paintFollows({ message: reply?.message || 'Chưa lưu được.' });
 });
 // Mở mục này ra xem là coi như đã đọc tin; đóng lại thì bỏ dấu "tin mới".
 $('follow').addEventListener('toggle', () => { if (!$('follow').open && FOLLOWS.some((entry) => entry.news.some((one) => !one.seen))) void send('CLEAR_FOLLOW_NEWS').then((reply) => { if (reply?.ok) { FOLLOWS = reply.follows; paintFollows(); } }); });
@@ -486,7 +529,7 @@ if (query || wantsFollow) try { history.replaceState(null, '', location.pathname
 /** Chạy luôn khi vừa mở trang? Chưa biết tỉnh thì dừng lại cho người dùng chọn, không tự tìm cả nước. */
 const runs = Boolean(handed?.run || (query && ($('province').value.trim() || isCode(query) || readWords(query, { places: true }).province))); quietly = runs;
 void send('RECONCILE_LOOKUPS').then(refresh).then(async () => {
-  await loadFollows(); quietly = false; if (wantsFollow) { $('follow').open = true; $('follow').scrollIntoView?.({ block: 'start', behavior: 'instant' }); }
+  await loadStatus(); await loadFollows(); quietly = false; if (wantsFollow) { $('follow').open = true; $('follow').scrollIntoView?.({ block: 'start', behavior: 'instant' }); }
   if (!touched || JOB?.status === 'RUNNING') return;
   if (runs) void start({ stage: handed?.open ? 'OPEN' : '' });
   else if (query) { say('Chọn tỉnh (hoặc để trống để tìm cả nước) rồi bấm Tìm gói thầu.', ''); $('province').focus(); }

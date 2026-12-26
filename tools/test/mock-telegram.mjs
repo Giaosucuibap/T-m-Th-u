@@ -24,10 +24,10 @@ const good = (result) => ({ status: 200, body: { ok: true, result } });
 
 /**
  * @param {{token?:string, username?:string, chats?:(string|number)[], pollMs?:number, log?:(line:string)=>void}} options
- *   chats: các cuộc trò chuyện đã bấm START · pollMs: thay cho số giây chờ dài thật
+ *   chats: các cuộc trò chuyện đã bấm START · anyone: ai cũng nhận được, khỏi bấm START · pollMs: thay cho số giây chờ dài thật
  */
-export function createTelegram({ token = '123456:TESTTOKEN', username = 'ThauGiaBot', chats = ['555666777'], pollMs = 40, log = () => {} } = {}) {
-  const started = new Set(chats.map(String)), sent = [], files = [], answers = [], deleted = [], calls = [], messages = new Map(); let updates = [], updateId = 1000, messageId = 10, mode = '', waiter = null, commands = [], closed = false, failNext = [];
+export function createTelegram({ token = '123456:TESTTOKEN', username = 'ThauGiaBot', chats = ['555666777'], anyone = false, pollMs = 40, log = () => {} } = {}) {
+  const started = new Set(chats.map(String)), knows = (chat) => anyone || started.has(String(chat)), sent = [], files = [], answers = [], deleted = [], calls = [], messages = new Map(); let updates = [], updateId = 1000, messageId = 10, mode = '', waiter = null, commands = [], closed = false, failNext = [];
   const people = { 555666777: { id: 555666777, first_name: 'Người dùng thử', type: 'private' } };
   const chatInfo = (id) => people[id] || (String(id).startsWith('-') ? { id: Number(id), title: `Nhóm ${id}`, type: 'supergroup' } : { id: Number(id), first_name: `Người ${id}`, type: 'private' });
   const push = (update) => { updates.push({ update_id: ++updateId, ...update }); waiter?.wake(); return updateId; };
@@ -38,7 +38,7 @@ export function createTelegram({ token = '123456:TESTTOKEN', username = 'ThauGia
     deleteMessage: (p) => { deleted.push(Number(p.message_id)); const had = messages.delete(Number(p.message_id)); return had ? good(true) : fail(400, "Bad Request: message to delete not found"); },
     answerCallbackQuery: (p) => { if (String(p.text || '').length > 200) return fail(400, 'Bad Request: MESSAGE_TOO_LONG'); answers.push({ id: p.callback_query_id, text: p.text || '', alert: Boolean(p.show_alert) }); return good(true); },
     sendMessage: (p) => {
-      if (!started.has(String(p.chat_id))) return fail(400, 'Bad Request: chat not found');
+      if (!knows(p.chat_id)) return fail(400, 'Bad Request: chat not found');
       let text; try { text = p.parse_mode === 'HTML' ? renderHtml(p.text) : String(p.text ?? ''); } catch (error) { return fail(400, error.message); }
       if (!text.trim()) return fail(400, 'Bad Request: message text is empty');
       if (text.length > 4096 || Buffer.byteLength(String(p.text)) > 32_768) return fail(400, 'Bad Request: message is too long');
@@ -46,7 +46,7 @@ export function createTelegram({ token = '123456:TESTTOKEN', username = 'ThauGia
       const id = ++messageId, message = { id, chat: String(p.chat_id), text, html: String(p.text), buttons: p.reply_markup?.inline_keyboard || [], replyTo: p.reply_parameters?.message_id || null, silent: Boolean(p.disable_notification), at: Date.now() };
       sent.push(message); messages.set(id, message); log(`TELEGRAM ${JSON.stringify(p.text)}`); return good({ message_id: id, chat: chatInfo(p.chat_id) });
     },
-    sendDocument: (p) => { if (!started.has(String(p.chat_id))) return fail(400, 'Bad Request: chat not found'); const file = { chat: String(p.chat_id), name: p.document?.name || '', bytes: p.document?.bytes || null, size: p.document?.size || p.document?.bytes?.length || 0, caption: p.caption || '' }; if (!file.name || !file.size) return fail(400, 'Bad Request: document missing'); files.push(file); log(`TELEGRAM TỆP ${JSON.stringify({ ...file, bytes: file.size })}`); return good({ message_id: ++messageId }); },
+    sendDocument: (p) => { if (!knows(p.chat_id)) return fail(400, 'Bad Request: chat not found'); const file = { chat: String(p.chat_id), name: p.document?.name || '', bytes: p.document?.bytes || null, size: p.document?.size || p.document?.bytes?.length || 0, caption: p.caption || '' }; if (!file.name || !file.size) return fail(400, 'Bad Request: document missing'); files.push(file); log(`TELEGRAM TỆP ${JSON.stringify({ chat: file.chat, caption: file.caption, name: file.name, bytes: file.size, gz: file.bytes?.[0] === 0x1f && file.bytes?.[1] === 0x8b })}`); return good({ message_id: ++messageId }); },
     getUpdates: async (p) => {
       if (waiter) { waiter.kick(); waiter = null; }
       const offset = Number(p.offset) || 0; if (offset > 0) updates = updates.filter((update) => update.update_id >= offset); else if (offset < 0) updates = updates.slice(offset);

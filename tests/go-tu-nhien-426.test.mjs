@@ -62,6 +62,9 @@ test('đọc ô "từ gợi ý": quên dấu phẩy, có lời dẫn, có tên t
     'đập hồ chứa nước': ['đập hồ chứa nước', ''], 'kè suối': ['kè suối', ''], 'trạm bơm cấp nước': ['trạm bơm cấp nước', ''], 'hồ chứa nước sạch': ['hồ chứa nước sạch', ''], 'Hồ chứa nước Đạ Tẻh và hệ thống kênh': ['Hồ chứa nước Đạ Tẻh và hệ thống kênh', ''],
     'công trình kè': ['kè', ''], 'tìm giúp mình các gói thầu hồ chứa': ['hồ chứa', ''], 'xây dựng kè suối Đạ Tẻh': ['kè suối Đạ Tẻh', ''], 'gói thầu số 4': ['gói thầu số 4', ''], 'dự án': ['dự án', ''], 'hồ chứa năm 2026': ['hồ chứa', ''],
     'hồ chứa lâm đồng': ['hồ chứa', 'Lâm Đồng'], 'ho chua lam dong': ['hồ chứa', 'Lâm Đồng'], 'kè ở tỉnh Đắk Nông': ['kè', 'Đắk Nông'], 'hồ chứa, kè, Lâm Đồng': ['hồ chứa | kè', 'Lâm Đồng'], 'Lâm Đồng hồ chứa': ['hồ chứa', 'Lâm Đồng'], 'kè tphcm': ['kè', 'Hồ Chí Minh'],
+    // Tên công trình rồi tới tên tỉnh (4.29.0: nhắn bot "cống Lâm Đồng" từng bị hiểu là một cái tên): là tỉnh, dù gõ không dấu.
+    'cống Lâm Đồng': ['cống', 'Lâm Đồng'], 'cong lam dong': ['cống', 'Lâm Đồng'], 'đập, kênh Đồng Nai': ['đập | kênh', 'Đồng Nai'], 'hồ chứa nước Đắk Lắk': ['hồ chứa nước', 'Đắk Lắk'], 'kè biển Cà Mau': ['kè biển', 'Cà Mau'], 'đường Lâm Đồng': ['đường', 'Lâm Đồng'], 'kênh Bình Thuận': ['kênh', 'Bình Thuận'],
+    'cầu Đồng Nai': ['cầu Đồng Nai', ''], 'kênh Hòa Bình': ['kênh Hòa Bình', ''], 'xã Bình Thuận': ['xã Bình Thuận', ''], 'cống sông Đồng Nai Lâm Đồng': ['cống sông Đồng Nai', 'Lâm Đồng'],
     // Tên sông, tên hồ, tên đường trùng tên tỉnh: không đoán.
     'kè sông Đồng Nai': ['kè sông Đồng Nai', ''], 'hồ Hòa Bình': ['hồ Hòa Bình', ''], 'đường Điện Biên Phủ': ['đường Điện Biên Phủ', ''], 'Điện Biên Phủ': ['Điện Biên Phủ', ''], 'thủy điện Đồng Nai 5': ['thủy điện Đồng Nai 5', ''],
     'kè, kênh, mương, cống, đập, tràn': ['kè | kênh | mương | cống', '', 'đập | tràn'], 'Lâm Đồng': ['', 'Lâm Đồng'], ', ;': ['', '']

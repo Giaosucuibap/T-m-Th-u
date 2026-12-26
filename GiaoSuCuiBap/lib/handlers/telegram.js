@@ -35,12 +35,12 @@ export function telegramHandlers({ readSettings, readHunts, telegram, bot, hunts
   }
 
   /** "Tự tìm mỗi ngày" ngay trên kết quả đang xem: tạo bộ săn, ghi sẵn sổ để lần chạy đầu chỉ báo cái mới. */
-  async function daily({ times = '06:30', onlyOpen = false, name = '' } = {}) {
+  async function daily({ times = '06:30', onlyOpen = false, name = '', minPrice, maxPrice } = {}) {
     const { job, data } = await exporter.shownDiscover(), c = job?.criteria; if (!c?.phrases?.length || data?.id !== job.id) return { ok: false, message: 'Tìm một lượt theo từ gợi ý rồi mới đặt lịch được.' };
     const place = provinceShort(c.province) || 'cả nước', s = await readSettings(), words = c.phrases.join(', '), side = onlyOpen ? 'chua' : '';
     const twin = (await readHunts()).find((hunt) => hunt.kind === 'words' && hunt.criteria.keyword === words && hunt.criteria.province === (c.province || '') && hunt.criteria.category === (c.category || ''));
     const reply = await hunts.save({ id: twin?.id || '', name: name || twin?.name || `${words} · ${place}`.slice(0, 70), kind: 'words', enabled: true, telegram: true, telegramChatId: twin?.telegramChatId || '', times,
-      criteria: { keyword: words, province: c.province || '', category: c.category || '', days: c.days || 0, side, minPrice: c.view?.minPrice || 0, maxPrice: c.view?.maxPrice || 0 } });
+      criteria: { keyword: words, province: c.province || '', category: c.category || '', days: c.days || 0, side, minPrice: minPrice ?? c.view?.minPrice ?? 0, maxPrice: maxPrice ?? c.view?.maxPrice ?? 0 } });
     if (!reply?.ok) return reply;
     if (!twin && !job.partial && c.results !== false) await hunts.prime(reply.hunts[0].id, exporter.shownPacks({ job, data }, {}));
     const [hunt] = reply.hunts;

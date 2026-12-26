@@ -12,32 +12,36 @@
 <aside id="workspace-nav" class="ws-sidebar"></aside>
 <main id="main">
   <div class="ws-topbar"><div class="breadcrumb"><span>Không gian làm việc</span><span data-icon="chevron"></span><b>Bộ săn</b></div><a class="source-link" href="https://muasamcong.mof.gov.vn" target="_blank" rel="noopener">Nguồn: e-GP</a></div>
-  <section class="ws-intro"><div><div class="ws-kicker">4.4 · SĂN TỰ ĐỘNG TRÊN MÁY</div><h1>Nhiều bộ lọc.<br><em>Nhiều giờ chạy.</em></h1><p>Mỗi bộ săn tự tìm theo một bộ tiêu chí, đúng giờ hẹn, và báo qua Telegram. Chrome cần đang chạy — có thể chạy nền, không cần mở cửa sổ (xem mục Trạm săn). Lượt lỡ giờ được chạy bù.</p></div></section>
+  <section class="ws-intro"><div><div class="ws-kicker">SĂN TỰ ĐỘNG TRÊN MÁY</div><h1>Đến giờ là tìm.<br><em>Có gói mới là nhắn.</em></h1><p>Mỗi bộ săn tự tìm theo một bộ tiêu chí, đúng giờ hẹn, và chỉ báo qua Telegram khi có gì mới. Chrome cần đang chạy — có thể chạy nền, không cần mở cửa sổ (xem mục Trạm săn). Lượt lỡ giờ được chạy bù.</p></div></section>
   <div id="schema" class="notice hidden" role="status"></div>
   <div id="alert" class="notice hidden" role="alert"></div>
+  <div id="no-telegram" class="notice info hidden" role="note">Chưa bật Telegram nên bộ săn vẫn chạy nhưng không nhắn được. <a class="btn light sm" href="options.html#telegram">Nối Telegram</a></div>
 
   <section class="card">
     <div class="section-label"><span class="label-icon" data-icon="radar"></span><h2>Tạo hoặc sửa bộ săn</h2></div>
     <form id="hunt-form">
       <input type="hidden" id="hunt-id">
       <div class="fields">
+        <div class="wide"><label for="kind">Săn cái gì</label><select id="kind"></select><small id="kind-hint" class="muted"></small></div>
         <div class="wide"><label for="name">Tên bộ săn</label><input id="name" required maxlength="70" placeholder="VD: Thủy lợi Lâm Đồng buổi sáng"></div>
-        <div><label for="kind">Loại thông tin</label><select id="kind"><option value="tbmt">Thông báo mời thầu</option><option value="plan">Kế hoạch lựa chọn nhà thầu</option></select></div>
-        <div><label for="province">Tỉnh / thành phố</label><input id="province" list="province-list" maxlength="500" placeholder="VD: Lâm Đồng, Đắk Lắk"><datalist id="province-list"></datalist><small class="muted">Nhiều tỉnh cách nhau bằng dấu phẩy</small></div>
-        <div><label for="category">Loại gói thầu</label><select id="category"></select></div>
-        <div><label for="keyword">Từ khoá</label><input id="keyword" maxlength="500" placeholder="VD: hồ chứa, kè"></div>
-        <div class="wide"><label for="investor">Chủ đầu tư</label><input id="investor" maxlength="500"></div>
-        <div><label for="ward">Xã / phường / Ban QLDA</label><input id="ward" maxlength="500" list="ward-list" placeholder="VD: Đức Trọng"><datalist id="ward-list"></datalist><small id="ward-hint" class="muted">Chọn tỉnh trước; có cả Ban QLDA</small></div>
-        <div class="wide"><label for="minPrice">Giá gói thầu</label><div class="pair"><input id="minPrice" placeholder="Từ, VD: 3 tỷ" aria-label="Giá từ"><span>–</span><input id="maxPrice" placeholder="Đến, VD: 20 tỷ" aria-label="Giá đến"></div></div>
-        <div><label for="mustKeywords">Phải có từ</label><input id="mustKeywords" maxlength="500" placeholder="VD: thủy lợi"></div>
-        <div><label for="excludeKeywords">Không chứa từ</label><input id="excludeKeywords" placeholder="VD: nội thất, phần mềm" maxlength="500"></div>
+        <div class="wide" data-for="words"><label for="words">Từ gợi ý</label><input id="words" maxlength="500" placeholder="VD: hồ chứa, kè, kênh mương"><small class="muted">Dấu phẩy nghĩa là “hoặc”, tối đa bốn cụm</small></div>
+        <div data-for="words tbmt plan"><label for="province">Tỉnh / thành phố</label><input id="province" list="province-list" maxlength="500" placeholder="VD: Lâm Đồng, Đắk Lắk"><datalist id="province-list"></datalist><small class="muted">Nhiều tỉnh cách nhau bằng dấu phẩy</small></div>
+        <div data-for="words tbmt plan"><label for="category">Loại gói thầu</label><select id="category"></select></div>
+        <div data-for="words"><label for="days">Tìm trong</label><select id="days"><option value="90">3 tháng gần đây</option><option value="180">6 tháng gần đây</option><option value="365" selected>1 năm gần đây</option><option value="730">2 năm gần đây</option><option value="0">Mọi thời gian</option></select></div>
+        <div data-for="words"><label for="side">Báo những gói nào</label><select id="side"><option value="">Mọi gói, cả kết quả</option><option value="chua">Chỉ gói chưa mở</option></select></div>
+        <div data-for="tbmt plan"><label for="keyword">Từ khoá</label><input id="keyword" maxlength="500" placeholder="VD: hồ chứa, kè"></div>
+        <div class="wide" data-for="tbmt plan"><label for="investor">Chủ đầu tư</label><input id="investor" maxlength="500"></div>
+        <div data-for="tbmt plan"><label for="ward">Xã / phường / Ban QLDA</label><input id="ward" maxlength="500" list="ward-list" placeholder="VD: Đức Trọng"><datalist id="ward-list"></datalist><small id="ward-hint" class="muted">Chọn tỉnh trước; có cả Ban QLDA</small></div>
+        <div class="wide" data-for="words tbmt plan"><label for="minPrice">Giá gói thầu</label><div class="pair"><input id="minPrice" placeholder="Từ, VD: 3 tỷ" aria-label="Giá từ"><span>–</span><input id="maxPrice" placeholder="Đến, VD: 20 tỷ" aria-label="Giá đến"></div></div>
+        <div data-for="tbmt plan"><label for="mustKeywords">Phải có từ</label><input id="mustKeywords" maxlength="500" placeholder="VD: thủy lợi"></div>
+        <div data-for="tbmt plan"><label for="excludeKeywords">Không chứa từ</label><input id="excludeKeywords" placeholder="VD: nội thất, phần mềm" maxlength="500"></div>
         <div><label for="times">Giờ chạy</label><input id="times" placeholder="06:05, 16:00" value="06:05"><small class="muted">Nhiều giờ cách nhau bằng dấu phẩy</small></div>
         <div><label for="telegramChatId">Chat ID riêng</label><input id="telegramChatId" placeholder="-1001234567890"><small class="muted">Bỏ trống thì dùng chat ở Cấu hình</small></div>
       </div>
       <div class="more-row">
         <label class="checkline"><input id="enabled" type="checkbox" checked>Bật lịch</label>
-        <label class="checkline"><input id="telegram" type="checkbox">Báo Telegram khi có gói mới đạt ngưỡng</label>
-        <label class="checkline" title="Chỉ cho Thông báo mời thầu. Mỗi ngày vẫn quét đầy đủ ít nhất một lần và tự đối soát; nếu e-GP không lọc đúng theo ngày đăng, phần mềm tự tắt chế độ này và báo lý do."><input id="delta" type="checkbox">Quét nhanh: chỉ hỏi gói đăng mới từ lần trước</label>
+        <label class="checkline"><input id="telegram" type="checkbox"><span id="telegram-label">Báo Telegram khi có gì mới</span></label>
+        <label class="checkline" data-for="tbmt" title="Chỉ cho Thông báo mời thầu. Mỗi ngày vẫn quét đầy đủ ít nhất một lần và tự đối soát; nếu e-GP không lọc đúng theo ngày đăng, phần mềm tự tắt chế độ này và báo lý do."><input id="delta" type="checkbox">Quét nhanh: chỉ hỏi gói đăng mới từ lần trước</label>
       </div>
       <div class="form-actions">
         <button class="btn" type="submit">Lưu bộ săn</button>

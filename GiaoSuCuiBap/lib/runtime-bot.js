@@ -35,9 +35,9 @@ function trimPack(pack) {
 
 /**
  * @param {{local:object, readSettings:()=>Promise<object>, telegram:object, alarms:object, discover:{start:Function,cancel:Function}, follows:object, hunts:{list:Function,run:Function,save:Function,prime:Function},
- *   bulletin:()=>Promise<string>, excel:(input:object)=>object, machine?:string, now?:()=>number, sleep?:(ms:number)=>Promise<void>}} deps
+ *   bulletin:()=>Promise<string>, excel:(input:object)=>object, machine?:string, now?:()=>number}} deps
  */
-export function createBotRuntime({ local, readSettings, telegram, alarms, discover, follows, hunts, bulletin, excel, machine = '', now = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }) {
+export function createBotRuntime({ local, readSettings, telegram, alarms, discover, follows, hunts, bulletin, excel, machine = '', now = Date.now }) {
   /* ------------------------------------------------------------------ sổ của bot --- */
   const empty = () => ({ offset: 0, ready: false, username: '', asks: [], chats: [], status: { state: 'off', at: '', message: '' }, lastAsk: '' });
   const read = async () => { const raw = (await local.get({ [BOT_KEY]: null }))[BOT_KEY]; return { ...empty(), ...(raw && typeof raw === 'object' ? raw : {}), asks: Array.isArray(raw?.asks) ? raw.asks : [], chats: Array.isArray(raw?.chats) ? raw.chats : [] }; };
@@ -51,14 +51,14 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
   const say = (s, ask, text, more = {}) => telegram.postTelegram(s, text, { chatId: ask.chat, kind: 'answer', ...(ask.group ? { replyTo: ask.msg } : {}), ...more });
 
   /* ------------------------------------------------------------------ vòng nghe --- */
-  let loop = null, control = null, halted = false;
+  let loop = null, control = null, halted = false, wakeUp = null;
   /** Bắt đầu nghe, hoặc không làm gì nếu đang nghe rồi. Gọi lại bao nhiêu lần cũng được: báo thức mỗi phút, lúc khởi động, lúc vừa bật công tắc. */
   function listen() {
     if (!loop) { halted = false; loop = run().catch((error) => note('error', String(error?.message || error))).finally(() => { loop = null; control = null; }); }
     return loop;
   }
   /** Tắt công tắc, đổi token, hoặc trang Cấu hình cần đọc tin để dò Chat ID: dừng ngay cả khi đang chờ dài. */
-  async function halt() { halted = true; control?.abort(); await loop?.catch(() => {}); }
+  async function halt() { halted = true; control?.abort(); wakeUp?.(); await loop?.catch(() => {}); }
   async function sync() {
     const s = await readSettings();
     if (!usable(s)) { await alarms.clear(LISTEN_ALARM); await halt(); await note('off'); return { ok: true, on: false }; }
@@ -89,7 +89,7 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
   }
   const mark = (token) => token.slice(0, 12);
   /** Nghỉ rồi thử lại. Nghỉ lâu hơn 20 giây thì thoát vòng: báo thức mỗi phút sẽ gọi lại, khỏi giữ phần nền thức vô ích. Trả false khi đã thoát. */
-  async function pause(fails, wait = 0) { const ms = Math.max(wait * 1000, Math.min(60_000, 2_000 * 2 ** Math.min(fails, 5))); if (ms > 20_000) return false; await sleep(ms); return !halted; }
+  async function pause(fails, wait = 0) { const ms = Math.max(wait * 1000, Math.min(60_000, 2_000 * 2 ** Math.min(fails, 5))); if (ms > 20_000) return false; await new Promise((resolve) => { const nap = setTimeout(resolve, ms); wakeUp = () => { clearTimeout(nap); resolve(); }; }); wakeUp = null; return !halted; }
   /** Lần đầu bật trên máy này (hoặc vừa đổi bot): bỏ qua các tin cũ, những câu nhắn lúc cài đặt không phải câu hỏi. Đặt luôn thực đơn lệnh. */
   async function begin(token) {
     const me = await telegram.ask(token, 'getMe', {}, { timeoutMs: 15_000 });

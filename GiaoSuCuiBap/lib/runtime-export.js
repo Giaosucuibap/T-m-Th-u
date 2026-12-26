@@ -769,7 +769,7 @@ function coverageText(job={}){
 /** Các gói đang hiện trên màn hình: đúng bộ lọc, đúng cách xếp. Màn hình đang chia hai nhóm thì nhóm Chưa mở thầu đứng trước. */
 function shownPacks({job,data},view={}){
   const c=job.criteria||{},text=String(view.text||'').trim(),matches=text?compileKeyword(text,{live:true}):null,by=view.sort||'relevance';
-  const list=sortPackages(filterPackages(buildPackages(buildProjects(data,c,Date.now()),c),{...view,matches}),by);
+  const list=sortPackages(filterPackages(buildPackages(buildProjects(data,c,Date.now()),c),{...view,matches}).filter(pack=>!view.project||pack.projectId===view.project),by);
   return !view.side&&!view.stage&&by==='relevance'?['chua','da',''].flatMap(side=>list.filter(pack=>pack.side===side)):list;
 }
 /** Chế độ "Gói thầu" (4.28.0): mỗi gói một dòng, đúng thứ tự và đúng bộ lọc đang chọn trên màn hình; trang sau là mặt bằng giá trúng thầu. */

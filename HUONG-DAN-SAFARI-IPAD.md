@@ -61,7 +61,15 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật 25/12/2026 — bản 4.28.0.** Bản đang phát hành là **4.28.0**.
+> **Cập nhật 26/12/2026 — bản 4.29.0.** Bản đang phát hành là **4.29.0**.
+> - Tìm xong chạm **Gửi Telegram** là danh sách gói vào Telegram của anh. Nối một lần ở **Cấu hình → Telegram**, ba bước, không phải chép Chat ID.
+> - **Tự tìm mỗi ngày** ngay dưới kết quả: đến giờ tìm lại và chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả. Trên iPad việc này chỉ chạy khi Cùi Bắp đang mở và màn hình đang sáng;
+>   muốn đều đặn thì đặt ở máy tính.
+> - **Mạng trong nước có thể đang chặn Telegram.** Ứng dụng Telegram có thể vẫn chạy nhờ proxy riêng của nó, còn phần mềm thì không. Thử bằng nút **Kiểm tra đường tới Telegram** trong mục đó.
+> - Mới thử **trong phòng thử** (nhân Safari cỡ iPad và iPhone, e-GP và Telegram giả lập), có thử nâng cấp từ đúng tệp 4.28.0 đã phát hành. Bốn phép thử ngắn trên máy thật: `HUONG-DAN-4.29.0.md`, mục H.
+> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.29.0"** hiện ra, bấm **Cập nhật ngay**.
+>
+> **Cập nhật 25/12/2026 — bản 4.28.0** (đã được 4.29.0 thay).
 > - Trang **Gợi ý**: gõ vài chữ và một tỉnh là ra thẳng **gói thầu**, chia hai khung **Chưa mở thầu** (sắp mời, đang mời) và **Đã mở thầu** (chờ kết quả, đã có kết quả kèm ai trúng, giá
 >   bao nhiêu). Xem theo dự án như trước thì chạm **Dự án, kế hoạch**.
 > - Nhớ thiếu chữ, nhớ sai dấu, quên bật bộ gõ, gõ kèm giá hoặc năm đều hiểu. Gõ hai chữ là hiện tên công trình máy đã gặp.

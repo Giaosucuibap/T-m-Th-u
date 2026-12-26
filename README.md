@@ -1,6 +1,10 @@
-# Giáo Sư Cùi Bắp 4.28.0
+# Giáo Sư Cùi Bắp 4.29.0
 
-**Bản 4.28.0 (25/12/2026)** cho trang **Tìm theo từ gợi ý** ra thẳng gói thầu: sắp mời, đang mời, chờ kết quả, đã có kết quả kèm đơn vị trúng và giá trúng. Nhớ thiếu chữ, sai dấu, quên bật bộ gõ vẫn tìm được; có gợi ý khi gõ, theo dõi từng gói, mặt bằng giá trúng, gói tương tự, gửi qua Zalo. Đọc `HUONG-DAN-4.28.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+**Bản 4.29.0 (26/12/2026)** nối việc tìm gói thầu với Telegram: tìm xong chạm **Gửi Telegram**; đặt giờ một lần thì mỗi ngày tự tìm và chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả; gói đang theo dõi có tin thì nhắn; nhắn cho bot "hồ chứa Lâm Đồng" là được trả lời. Mạng chặn Telegram thì nói rõ và giữ tin gửi lại. Đọc `HUONG-DAN-4.29.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+
+### 4.28.0
+
+Bản 4.28.0 cho trang **Tìm theo từ gợi ý** ra thẳng gói thầu: sắp mời, đang mời, chờ kết quả, đã có kết quả kèm đơn vị trúng và giá trúng. Nhớ thiếu chữ, sai dấu, quên bật bộ gõ vẫn tìm được; có gợi ý khi gõ, theo dõi từng gói, mặt bằng giá trúng, gói tương tự, gửi qua Zalo. Đọc `HUONG-DAN-4.28.0.md`.
 
 ### 4.27.0
 

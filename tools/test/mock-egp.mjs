@@ -22,6 +22,7 @@ const REAL = /(?:^|,)real(?:,|$)/.test(String(process.env.MOCK_CHAOS || ''));
 /* MOCK_CHAOS=goiy — e-GP giả BIẾT LỌC cho trang "Tìm theo từ gợi ý" (4.26.0): xem mock-goi-y.mjs. Kèm codes=1|2|3, accents=1|2|3, owners=1|2, awards=1|2, fillers=N,
    history=1 (4.28.0: có thêm các gói đã trúng từ những năm trước). */
 import { createGoiY } from './mock-goi-y.mjs';
+import { createTelegram } from './mock-telegram.mjs';
 const chaosNumber = (name, fallback) => Number((String(process.env.MOCK_CHAOS || '').match(new RegExp(`(?:^|,)${name}=(\\d+)`)) || [])[1]) || fallback;
 const GOIY = /(?:^|,)goiy(?:,|$)/.test(String(process.env.MOCK_CHAOS || '')) ? createGoiY({ fillers: chaosNumber('fillers', 90), history: chaosNumber('history', 0) > 0 }) : null;
 
@@ -276,7 +277,33 @@ const SHAPE = (String(process.env.MOCK_CHAOS || '').match(/shape=([a-z0-9]+)/) |
 const CHAOS = Object.fromEntries(String(process.env.MOCK_CHAOS || '').split(',').filter(Boolean)
   .map((part) => { const [k, v] = part.split('='); return [k.trim(), v === undefined ? true : Number(v)]; }));
 let chaosSeed = Number(CHAOS.seed || 1), searchCount = 0, cutCount = 0, mutateCount = 0, lotOpenCount = 0;
-let lastTelegramFile = null;
+/* Telegram giả (viết lại ở 4.29.0): dùng CHUNG một bot giả với bài kiểm phần nền (mock-telegram.mjs), nên đếm chữ, bắt lỗi thẻ HTML, giới hạn nút bấm và
+   getUpdates chờ dài đều như Telegram. Mỗi Bot Token một bot; mặc định token nào, chat nào cũng nhận (các kịch bản cũ dùng tuỳ ý). Kịch bản đóng vai người
+   dùng Telegram qua /__mock/telegram/…: setup (khoá còn một token, ai chưa bấm START thì "chat not found"), say, press, mode, state.
+   telepoll=N: getUpdates chờ dài N mili giây (Telegram thật: đúng số giây được hỏi) thay cho 1.500. */
+const telegramBots = new Map();
+let telegramOnly = '', telegramMode = '', lastTelegramFile = null;
+const telegramBot = (token) => {
+  if (!telegramBots.has(token)) telegramBots.set(token, createTelegram({ token, chats: [], anyone: !telegramOnly, pollMs: chaosNumber('telepoll', 1500), log: (line) => console.log(`[mock] ${line}`) }));
+  return telegramBots.get(token);
+};
+/** Thân yêu cầu gửi tới Telegram: JSON, biểu mẫu thường (bản Safari) hoặc biểu mẫu kèm tệp. Trường lồng nhau trong biểu mẫu là một chuỗi JSON, như Telegram quy định. */
+function telegramParams(type, body) {
+  let out = {};
+  const boundary = (type.match(/boundary=("?)([^";]+)\1/) || [])[2];
+  if (boundary) {
+    const mark = Buffer.from(`--${boundary}`);
+    for (let at = body.indexOf(mark), next; at >= 0 && (next = body.indexOf(mark, at + mark.length)) >= 0; at = next) {
+      const part = body.subarray(at + mark.length + 2, next - 2), split = part.indexOf('\r\n\r\n');
+      if (split <= 0) continue;
+      const head = part.subarray(0, split).toString('utf8'), data = Buffer.from(part.subarray(split + 4)), field = (head.match(/name="([^"]+)"/) || [])[1], name = (head.match(/filename="([^"]*)"/) || [])[1];
+      out[field] = name === undefined ? data.toString('utf8') : { name, bytes: data, size: data.length };
+    }
+  } else if (/json/i.test(type)) out = JSON.parse(body.toString('utf8') || '{}');
+  else out = Object.fromEntries(new URLSearchParams(body.toString('utf8')));
+  for (const key of ['reply_markup', 'reply_parameters', 'link_preview_options', 'allowed_updates', 'commands']) if (typeof out[key] === 'string') out[key] = JSON.parse(out[key]);
+  return out;
+}
 const chaosRandom = () => { chaosSeed = (chaosSeed * 1103515245 + 12345) % 2147483648; return chaosSeed / 2147483648; };
 if (Object.keys(CHAOS).length) console.log('[mock] CHẾ ĐỘ KHÓ TÍNH:', JSON.stringify(CHAOS));
 const PAGE_HTML = fs.readFileSync(path.join(HERE, 'mock-page.html'), 'utf8')
@@ -370,56 +397,51 @@ const server = https.createServer(
 
     /* mutable: /__mock/mutate thêm 2 gói TBMT mới đăng và đổi giá 1 gói —
        để thử nhãn Mới/Đổi giữa hai lượt tìm cùng tiêu chí. */
-    /* Telegram giả: kịch bản trỏ api.telegram.org về đây để đọc ĐÚNG tin phần
-       mềm gửi đi, không bao giờ nhắn ra ngoài. */
-    if (/^\/bot[^/]+\/sendMessage$/.test(url.pathname)) {
-      // Một TRANG WEB (bản Safari) gọi Telegram chịu luật CORS. Giả lập trường hợp xấu nhất:
-      // máy chủ KHÔNG trả lời câu "hỏi trước" (preflight) — phần mềm phải gửi kiểu không cần hỏi.
-      if (req.method === 'OPTIONS') { console.log('[mock] TELEGRAM HỎI TRƯỚC (preflight) — từ chối'); res.writeHead(403, { 'content-type': 'text/plain' }); res.end('no preflight'); return; }
-      let body = '';
-      req.on('data', (c) => (body += c));
-      req.on('end', () => {
-        let text = '';
-        try { text = JSON.parse(body).text || ''; } catch { text = new URLSearchParams(body).get('text') || ''; }
-        console.log(`[mock] TELEGRAM ${JSON.stringify(text)}`);
-        res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-        res.end(JSON.stringify({ ok: true, result: { message_id: 1 } }));
+    /* Telegram giả: kịch bản trỏ api.telegram.org về đây để đọc ĐÚNG tin phần mềm gửi đi, không bao giờ nhắn ra ngoài. */
+    if (telegramMode === 'blocked' && /^api\.telegram\.org(?::\d+)?$/i.test(req.headers.host || '')) { req.socket.destroy(); return; }   // nhà mạng chặn: không có câu trả lời nào
+    const toBot = url.pathname.match(/^\/bot([^/]+)\/(\w+)$/);
+    if (toBot) {
+      // Một TRANG WEB (bản Safari) gọi Telegram chịu luật CORS. Giả lập trường hợp xấu nhất: máy chủ KHÔNG trả lời câu "hỏi trước" (preflight) — phần mềm phải gửi kiểu không cần hỏi.
+      if (req.method === 'OPTIONS') { console.log(`[mock] TELEGRAM ${toBot[2] === 'sendDocument' ? 'TỆP ' : ''}HỎI TRƯỚC (preflight) — từ chối (${toBot[2]})`); res.writeHead(403, { 'content-type': 'text/plain' }); res.end('no preflight'); return; }
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', async () => {
+        const token = decodeURIComponent(toBot[1]);
+        let reply;
+        try {
+          const params = telegramParams(String(req.headers['content-type'] || ''), Buffer.concat(chunks));
+          if (params.document?.bytes) lastTelegramFile = { name: params.document.name, data: params.document.bytes };
+          reply = telegramOnly && token !== telegramOnly ? { status: 401, body: { ok: false, error_code: 401, description: 'Unauthorized' } } : await telegramBot(token).handle(token, toBot[2], params);
+        } catch (error) { reply = { status: 400, body: { ok: false, error_code: 400, description: `Bad Request: ${error.message}` } }; }
+        if (res.destroyed) return;
+        // blind: tin đã tới nhưng trình duyệt không cho trang web đọc câu trả lời (không có tiêu đề cho phép CORS).
+        res.writeHead(reply.status, { 'content-type': 'application/json', ...(telegramMode === 'blind' ? {} : { 'access-control-allow-origin': '*' }) });
+        res.end(JSON.stringify(reply.body));
       });
       return;
     }
-    /* Telegram giả — gửi TỆP (sao lưu tự động 4.22.0). Biểu mẫu nhiều phần không cần "hỏi trước";
-       nếu phần mềm vẫn hỏi trước thì từ chối như trường hợp xấu nhất. Tệp nhận được giữ trong bộ
-       nhớ để kịch bản lấy lại ở /__mock/telegram-file và thử KHÔI PHỤC bằng chính tệp đó. */
-    if (/^\/bot[^/]+\/sendDocument$/.test(url.pathname)) {
-      if (req.method === 'OPTIONS') { console.log('[mock] TELEGRAM TỆP HỎI TRƯỚC (preflight) — từ chối'); res.writeHead(403, { 'content-type': 'text/plain' }); res.end('no preflight'); return; }
+    if (GOIY && url.pathname.startsWith('/__mock/goiy/')) {
+      const what = url.pathname.split('/').pop(), notice = GOIY.happen[what]?.() || '';
+      console.log(`[mock] e-GP ĐỔI ${what} ${notice}`);
+      res.writeHead(notice ? 200 : 404, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); res.end(JSON.stringify({ ok: Boolean(notice), notice })); return;
+    }
+    if (url.pathname.startsWith('/__mock/telegram/')) {
       const chunks = [];
       req.on('data', (c) => chunks.push(c));
       req.on('end', () => {
-        const body = Buffer.concat(chunks);
-        const boundary = (String(req.headers['content-type'] || '').match(/boundary=("?)([^";]+)\1/) || [])[2];
-        const out = { chat: '', caption: '', name: '', bytes: 0, gz: false };
-        if (boundary) {
-          const mark = Buffer.from(`--${boundary}`);
-          let at = body.indexOf(mark);
-          while (at >= 0) {
-            const next = body.indexOf(mark, at + mark.length);
-            if (next < 0) break;
-            const part = body.subarray(at + mark.length + 2, next - 2);
-            const split = part.indexOf('\r\n\r\n');
-            if (split > 0) {
-              const head = part.subarray(0, split).toString('utf8'), data = part.subarray(split + 4);
-              const field = (head.match(/name="([^"]+)"/) || [])[1];
-              if (field === 'document') { out.name = (head.match(/filename="([^"]*)"/) || [])[1] || ''; out.bytes = data.length; out.gz = data[0] === 0x1f && data[1] === 0x8b; lastTelegramFile = { name: out.name, data: Buffer.from(data) }; }
-              else if (field === 'chat_id') out.chat = data.toString('utf8');
-              else if (field === 'caption') out.caption = data.toString('utf8');
-            }
-            at = next;
-          }
-        }
-        console.log(`[mock] TELEGRAM TỆP ${JSON.stringify(out)}`);
-        const ok = Boolean(out.name && out.bytes && out.chat);
-        res.writeHead(ok ? 200 : 400, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-        res.end(JSON.stringify(ok ? { ok: true, result: { message_id: 2, document: { file_name: out.name, file_size: out.bytes } } } : { ok: false, description: 'Bad Request: document missing' }));
+        const what = url.pathname.split('/').pop(), given = { ...Object.fromEntries(url.searchParams), ...JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') };
+        const bot = () => telegramBot(given.token || telegramOnly || [...telegramBots.keys()].pop() || '123456:TEST-ONLY');
+        let out = { ok: true };
+        try {
+          if (what === 'setup') { telegramOnly = given.token || ''; telegramMode = ''; telegramBots.clear(); if (telegramOnly) { const own = telegramBot(telegramOnly); for (const chat of given.chats || []) own.start(chat); } }
+          else if (what === 'mode') telegramMode = given.mode || '';
+          else if (what === 'say') out.id = bot().say(given.text, { chat: given.chat || 555666777, at: Date.now() - (Number(given.ago) || 0) });
+          else if (what === 'press') { const message = bot().sent.find((one) => one.id === Number(given.id)); out.data = bot().press(message, given.label); }
+          else if (what === 'state') { const own = bot(), { sent, answers, deleted, commands, pending } = own, methods = {}; for (const call of own.calls) methods[call.method] = (methods[call.method] || 0) + 1; out = { ok: true, sent, visible: own.visible(given.chat), files: own.files.map(({ bytes, ...file }) => ({ ...file, head: bytes ? bytes.subarray(0, 4).toString('hex') : '' })), answers, deleted, commands, pending, methods }; }
+          else out = { ok: false, message: `không có lệnh ${what}` };
+        } catch (error) { out = { ok: false, message: error.message }; }
+        res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
+        res.end(JSON.stringify(out));
       });
       return;
     }
