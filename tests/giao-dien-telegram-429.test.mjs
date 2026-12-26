@@ -107,7 +107,8 @@ test('lệnh nào các trang gửi đi cũng có chỗ nhận ở phần nền',
 
 test('trang tìm: ba nút dưới kết quả, câu trả lời hiện ngay dưới nút; đặt lịch lấy đúng khoảng giá đang lọc', () => {
   const html = read('discover.html'), js = read('discover.js'), row = html.match(/class="dc-send"[\s\S]*?<\/div>/)[0];
-  assert.deepEqual([...row.matchAll(/id="(\w+)"/g)].map((one) => one[1]), ['tele', 'hunt', 'excel']); assert.match(html, /id="told"[^>]*role="status"/); assert.match(js, /box\.scrollIntoView\?\.\(\{ block: 'nearest'/);
+  // 4.32.0 thêm nút thứ tư, tải báo cáo đánh giá của các gói đã có kết quả; nút này ẩn cho tới khi biết máy tải được và có gói như vậy.
+  assert.deepEqual([...row.matchAll(/id="(\w+)"/g)].map((one) => one[1]), ['tele', 'hunt', 'excel', 'reports']); assert.match(row, /<button id="reports"[^>]* hidden>/); assert.match(html, /id="told"[^>]*role="status"/); assert.match(js, /box\.scrollIntoView\?\.\(\{ block: 'nearest'/);
   assert.match(js, /SAVE_DISCOVER_DAILY', \{ times, onlyOpen: \$\('daily-open'\)\.checked, firms: \$\('daily-firms'\)\.checked, minPrice: VIEW\.minPrice, maxPrice: VIEW\.maxPrice \}/);
   assert.match(js, /if \(busy && !OTHER && busy\.kind !== 'firms'\) void loadFollows\(\)/, 'bot hoặc bộ săn vừa xong thì xem lại danh sách theo dõi; đọc hồ sơ nhà thầu thì không dính gì tới danh sách đó');
 });

@@ -220,7 +220,7 @@ async function checkNative(){
     const result=await msg('AGENT_STATUS');
     const installed=result?.installed===true,upstream=result?.upstream===true;
     $('native-status').className=`notice ${installed&&upstream?'ok':''}`;
-    $('native-status').textContent=installed?(upstream?'Cầu nối Native Messaging và phần mềm hỗ trợ e-GP đang phản hồi.':'Cầu nối đã cài; phần mềm hỗ trợ e-GP chưa phản hồi. Hãy mở phần mềm hỗ trợ rồi kiểm tra lại.'):(result?.message||'Chưa kết nối được cầu nối Native Messaging. Xem hướng dẫn cài trên máy.');
+    $('native-status').textContent=installed?(upstream?'Cầu nối Native Messaging và phần mềm hỗ trợ e-GP đang phản hồi.':'Cầu nối đã cài; phần mềm hỗ trợ e-GP chưa phản hồi. Hãy mở phần mềm hỗ trợ rồi kiểm tra lại.'):'Máy này chưa cài cầu nối riêng. Không sao: phần mềm nhờ Chrome tải thẳng từ phần mềm hỗ trợ e-GP (Agent). Agent chưa chạy thì lúc bấm tải phần mềm sẽ báo.';
   }catch(e){$('native-status').textContent=`Chưa kiểm tra được cầu nối: ${e.message||e}`;}finally{$('native-check').disabled=false;}
 }
 $('native-check').addEventListener('click',checkNative);

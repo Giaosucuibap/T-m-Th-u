@@ -31,6 +31,7 @@ import { placedText, tellsWhat } from './lib/telegram-cards.js';
 import { pagedList } from './lib/paged-list.js';
 import { firmsPanel } from './lib/firms-panel.js';
 import { needsPanel } from './lib/needs-panel.js';
+import { reportsPanel } from './lib/reports-panel.js';
 import { tradesOf, packTrades } from './lib/firms.js';
 import { isNamed } from './lib/recall.js';
 import { enterToSearch } from './lib/enter-search.js';
@@ -252,11 +253,15 @@ const minute = setInterval(() => { if (!document.hidden && PROJECTS.length && JO
 window.addEventListener('pagehide', () => { clearTimeout(timer); clearInterval(minute); });
 
 /* ------------------------------------------------------------------ hiện kết quả --- */
-const context = () => ({ words: [...(JOB?.criteria?.phrases || []), ...(JOB?.criteria?.wide || []), ...(JOB?.criteria?.relaxed || [])], kept: Boolean(JOB?.kept), now: Date.now(), criteria: JOB?.criteria || {}, fresh: FRESH.ids, followed: new Set(FOLLOWS.flatMap((entry) => entry.ids)), needs: (pack) => NEEDS.block(needOf(pack)) });
+const context = () => ({ words: [...(JOB?.criteria?.phrases || []), ...(JOB?.criteria?.wide || []), ...(JOB?.criteria?.relaxed || [])], kept: Boolean(JOB?.kept), now: Date.now(), criteria: JOB?.criteria || {}, fresh: FRESH.ids, followed: new Set(FOLLOWS.flatMap((entry) => entry.ids)), needs: (pack) => NEEDS.block(needOf(pack)), report: (pack) => (awarded(pack) ? REPORTS.card(reportOf(pack)) : null) });
 /* HỒ SƠ MỜI THẦU ĐÒI GÌ (4.31.0): khung Chương III trên thẻ gói đang mời, thanh đọc nhiều gói ở trên danh sách. */
 let AIMED = []; const needMemo = new WeakMap();
 const needOf = (pack) => { if (!needMemo.has(pack)) needMemo.set(pack, { no: pack.notifyNo, version: String(pack.key || '').split('::')[1] || '', url: pack.url ? safeSource(pack.url) : '', price: Number(pack.price) || 0, title: titlesOf(pack).title, project: Boolean(pack.project), open: pack.stage === 'OPEN' }); return needMemo.get(pack); };
 const NEEDS = needsPanel({ send, store, bar: $('needs-bar'), list: () => (VIEW.mode === 'goi' ? AIMED : []), repaint: () => render(), tell: (text, tone) => tell(text, tone) });
+/* BÁO CÁO ĐÁNH GIÁ (4.32.0): nút trên thẻ gói đã có kết quả, nút tải cả loạt ở hàng công cụ. Máy tính tải qua phần mềm hỗ trợ của e-GP; iPad chỉ được chỉ đường. */
+let AWARDED = []; const reportMemo = new WeakMap(), awarded = (pack) => pack.stage === 'DONE' && Boolean(pack.url && pack.notifyNo);
+const reportOf = (pack) => { if (!reportMemo.has(pack)) reportMemo.set(pack, { id: pack.id, no: pack.notifyNo, url: safeSource(pack.url), title: titlesOf(pack).title, investor: pack.investor, winner: pack.winner, winningPrice: pack.winningPrice, awardDate: pack.awardDate }); return reportMemo.get(pack); };
+const REPORTS = reportsPanel({ send, list: () => (VIEW.mode === 'goi' ? AWARDED : []), button: $('reports'), dialog: $('cloud'), tell: (text, tone, links, still) => tell(text, tone, links, still) });
 const LIST = pagedList({ host: $('list'), nav: $('pages'), size: pageSize(20, 10), noun: 'dự án', row: (project) => projectCard(project, { ...context(), all: EXPANDED.has(project.id) }), empty: emptyHtml });
 const FIRMS = firmsPanel({ $, send, store, repaint: () => render(), follow: async () => { revision = null; await refresh(); }, tell: (text, tone) => tell(text, tone) });
 const PACK_LIST = pagedList({ host: $('packs'), nav: $('pack-pages'), size: pageSize(20, 10), noun: 'gói thầu', row: (pack) => packageCard(pack, context()), empty: emptyHtml });
@@ -340,6 +345,7 @@ function render() {
   $('firms').hidden = !nha; $('firm-pages').hidden = !nha;
   if (goi) renderPacks(running, seen); else if (nha) renderFirms(); else renderProjects();
   if (goi && !running) NEEDS.sync(); else $('needs-bar').hidden = true;
+  if (goi) REPORTS.sync(); else $('reports').hidden = true;
   const dropped = DATA?.dropped || [], total = Math.max(Number(JOB.droppedCount) || 0, dropped.length);
   show($('dropped'), !running && dropped.length > 0);
   $('dropped-title').textContent = `Đã bỏ ${total.toLocaleString('vi-VN')} dòng e-GP trả về mà không khớp: xem vì sao`;
@@ -374,7 +380,7 @@ function renderPacks(running, seen) {
     const current = VIEW[id], rows = facets[id].some((row) => String(row.value) === String(current)) || !current ? facets[id] : [{ value: current, count: 0 }, ...facets[id]];
     $(id).innerHTML = optionsOf(rows, all, current || ''); $(id).disabled = !rows.length;
   }
-  const every = sortPackages(filterPackages(PACKS, packView()), VIEW.sort); AIMED = every.map(needOf); const list = every.filter((pack) => NEEDS.keeps(needOf(pack))), both = !VIEW.side && !VIEW.stage && VIEW.sort === 'relevance' && list.length > 0;
+  const every = sortPackages(filterPackages(PACKS, packView()), VIEW.sort); AIMED = every.map(needOf); const list = every.filter((pack) => NEEDS.keeps(needOf(pack))); AWARDED = list.filter(awarded).map(reportOf); const both = !VIEW.side && !VIEW.stage && VIEW.sort === 'relevance' && list.length > 0;
   // Mặt bằng giá đứng ngay đầu nhóm Đã mở thầu, tính trên đúng các gói đang lọc.
   const done = list.filter((pack) => pack.stage === 'DONE'), insight = running ? '' : insightHtml(awardInsight(done), done.length < TALLY.stages.DONE ? 'của các gói đang lọc' : '');
   $('packs').hidden = both; $('pack-pages').hidden = both;
@@ -424,7 +430,8 @@ function onResult(event) {
   const winner = event.target.closest?.('[data-winner]')?.dataset.winner;
   if (winner) { Object.assign(VIEW, { winner, side: 'da', stage: 'DONE' }); render(); $('active').scrollIntoView?.({ block: 'start', behavior: 'instant' }); return; }
   const act = event.target.closest?.('[data-act]'), pack = act && packOf(event);
-  if (pack) void { follow: toggleFollow, similar: findSimilar, project: openProject, share: shareOne, able: whoCan, firm: (one) => toFirms(() => FIRMS.onlyWinners(one)) }[act.dataset.act]?.(pack, act);
+  if (pack) void { follow: toggleFollow, similar: findSimilar, project: openProject, share: shareOne, able: whoCan, firm: (one) => toFirms(() => FIRMS.onlyWinners(one)),
+    report: (one) => REPORTS.press(reportOf(one)), 'report-folder': (one) => REPORTS.folder(reportOf(one)), 'report-cloud': () => REPORTS.cloud() }[act.dataset.act]?.(pack, act);
 }
 /** Sang cách xem Nhà thầu. `aim`: việc phải làm trước khi vẽ (chấm cho gói nào, chỉ xem đơn vị nào). */
 function toFirms(aim) {
@@ -511,17 +518,19 @@ for (const [id, key] of [['from', 'minPrice'], ['to', 'maxPrice']]) $(id).addEve
   if (!raw || value > 0) { VIEW[key] = value || 0; render(); }
 }, 260); });
 for (const id of ['dropped', 'log']) $(id).addEventListener('toggle', () => { if ($(id).open) render(); });
+$('reports').addEventListener('click', () => { void REPORTS.all(); });
 $('excel').addEventListener('click', async () => { $('excel').disabled = true; const reply = await (VIEW.mode === 'nha' ? send('EXPORT_FIRMS_XLSX', FIRMS.view()) : send('EXPORT_DISCOVER_XLSX', { ...VIEW })); $('excel').disabled = borrowed; if (reply?.ok === false) say(reply.message || 'Chưa xuất được Excel.', 'error'); });
 
 /* ------------------------------------------------------------------ gửi Telegram, đặt lịch tự tìm (4.29.0) --- */
 let STATUS = null;
 const loadStatus = async () => { const reply = await send('TELEGRAM_STATUS'); STATUS = reply?.ok ? reply : null; return STATUS; };
 const LINKS = { connect: '<a class="btn light sm" href="options.html#telegram">Nối Telegram</a>', check: '<a class="btn light sm" href="options.html#telegram">Kiểm tra đường tới Telegram</a>', hunts: '<a class="btn light sm" href="hunts.html">Xem ở trang Bộ săn</a>',
-  other: `<button type="button" class="btn light sm" data-other>${TOUCH ? 'Chia sẻ danh sách' : 'Chép danh sách'}</button>` };
+  other: `<button type="button" class="btn light sm" data-other>${TOUCH ? 'Chia sẻ danh sách' : 'Chép danh sách'}</button>`,
+  folder: '<button type="button" class="btn light sm" data-folder>Mở thư mục</button>', cloud: '<button type="button" class="btn light sm" data-cloud>Xem trên iPad</button>' };
 /** Danh sách đang hiện, soạn sẵn thành chữ. Có sẵn thì bảng chia sẻ của iPad mới mở được ngay trong cú chạm. */
 let SHARE = '';
 /** Câu trả lời cho ba nút trên hàng công cụ hiện ngay dưới nút, không phải cuộn lên đầu trang mới thấy. */
-function tell(text, tone = 'info', links = []) { const box = $('told'); box.className = `dc-told notice ${tone}${links.length > 1 ? ' wide' : ''}`; box.innerHTML = `<p>${esc(text)}</p>${links.map((name) => LINKS[name]).join('')}`; box.hidden = !text; if (text) box.scrollIntoView?.({ block: 'nearest', behavior: 'instant' }); }
+function tell(text, tone = 'info', links = [], still = false) { const box = $('told'); box.className = `dc-told notice ${tone}${links.length > 1 ? ' wide' : ''}`; box.innerHTML = `<p>${esc(text)}</p>${links.map((name) => LINKS[name]).join('')}`; box.hidden = !text; if (text && !still) box.scrollIntoView?.({ block: 'nearest', behavior: 'instant' }); }
 $('tele').addEventListener('click', async () => {
   const label = $('tele').querySelector('.tx'), nha = VIEW.mode === 'nha', view = nha ? FIRMS.view() : { ...VIEW, ...(VIEW.mode === 'duan' ? { side: '', aside: false } : {}) }; $('tele').disabled = true; label.textContent = 'Đang gửi…'; tell('');
   const text = send(nha ? 'FIRMS_SHARE_TEXT' : 'DISCOVER_SHARE_TEXT', view).then((one) => { SHARE = one?.text || ''; }), how = TOUCH ? 'chạm Chia sẻ danh sách rồi chọn Telegram hoặc Zalo' : 'bấm Chép danh sách rồi dán vào Telegram hoặc Zalo'; let over = false;
@@ -534,6 +543,8 @@ $('tele').addEventListener('click', async () => {
   tell(`${reply?.message || 'Chưa gửi được.'}${SHARE ? ` Cần gửi ngay thì ${how}.` : ''}`, reply?.needsSetup ? 'info' : 'warn', [reply?.needsSetup ? 'connect' : reply?.reason !== undefined ? 'check' : '', SHARE ? 'other' : ''].filter(Boolean));
 });
 $('told').addEventListener('click', async (event) => {
+  if (event.target.closest?.('[data-folder]')) { void REPORTS.folder(); return; }
+  if (event.target.closest?.('[data-cloud]')) { REPORTS.cloud(); return; }
   const button = event.target.closest?.('[data-other]'); if (!button) return; const done = await sendText(SHARE);
   if (done !== 'cancel') button.textContent = done === 'shared' ? 'Đã mở bảng chia sẻ' : done === 'copied' ? 'Đã chép, dán vào Telegram hoặc Zalo' : 'Trình duyệt không cho chép';
 });

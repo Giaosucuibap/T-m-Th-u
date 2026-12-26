@@ -75,6 +75,9 @@ import { createFirmsRuntime, FIRM_ALARM } from './lib/runtime-firms.js';
 import { firmHandlers } from './lib/handlers/firms.js';
 import { createNeedsRuntime } from './lib/runtime-needs.js';
 import { needsHandlers } from './lib/handlers/needs.js';
+import { createChromeAgent, folderOf } from './lib/chrome-agent.js';
+import { createReportsRuntime, NO_AGENT_TEXT } from './lib/runtime-reports.js';
+import { reportsHandlers } from './lib/handlers/reports.js';
 import {createFollowRuntime} from './lib/runtime-follow.js';
 import {wardCore} from './lib/province-names.js';
 import {normalizeCategory,categoryLabel,matchesTenderCategory,isUnknownCategory} from './lib/tender-categories.js';
@@ -82,7 +85,7 @@ import {fetchProvinces,fetchWards,fetchAllAreas,currentProvinceNames,legacyProvi
 import {buildXlsx,xlsxDataUrl,XLSX_MIME} from './lib/xlsx.js';
 import {summarizeArea,AREA_DISCLAIMER,AREA_SCOPE_NOTE} from './lib/localmarket.js';
 import {summarizePricing,priceReference,PRICING_DISCLAIMER,PRICING_METHOD_NOTE} from './lib/pricing.js';
-import {extractAttachments,mergeAttachments,safeDownloadName,AGENT_MISSING_MESSAGE} from './lib/attachments.js';
+import {extractAttachments,mergeAttachments,carriesResult} from './lib/attachments.js';
 import {buildProfile360,PROFILE_COMPLETE_NOTE,PROFILE_PARTIAL_NOTE,PROFILE_USE_NOTE} from './lib/profile360.js';
 import {buildInvestorDiscoveryQuery,buildInvestorProfileQuery,discoverInvestors,summarizeInvestor,INVESTOR_COMPLETE_NOTE,INVESTOR_JOIN_NOTE,INVESTOR_PARTIAL_NOTE,INVESTOR_DISCLAIMER} from './lib/investor.js';
 import {observationsFromBidOpen,observationsFromWinner,mergeObservations,contractorProfile,discountProfile,winThreshold,investorMatrix,competitionStats} from './lib/analytics.js';
@@ -1922,6 +1925,10 @@ async function setAreaScan(patch){
  *  Tệp thì tải qua PHẦN MỀM HỖ TRỢ e-GP cài trên máy người dùng — e-GP không
  *  phát tệp qua máy chủ web, đã kiểm chứng 6 đường dẫn đều trả 404. Chi tiết ở
  *  đầu tệp lib/attachments.js.
+ *
+ *  4.32.0 — hai đường tới phần mềm hỗ trợ đó: máy đã cài cầu nối riêng thì đi
+ *  qua cầu nối (lib/native-agent.js); chưa cài thì nhờ chính Chrome tải
+ *  (lib/chrome-agent.js), khỏi phải cài thêm gì ngoài Agent của e-GP.
  * ======================================================================== */
 
 /** Lấy mã TBMT từ URL trang chi tiết mà tệp đính kèm thuộc về. */
@@ -1939,16 +1946,19 @@ async function ingestAttachments(payload={}){
   const notifyNo=attachmentNotifyNo(payload.url);
   if(!notifyNo)return {ok:false,message:'Không xác định được mã TBMT của trang.'};
   const found=extractAttachments(payload.payload);
-  if(!found.length)return {ok:true,added:0};
+  // 4.32.0: trang kết quả đã trả lời mà chưa đăng tệp nào cũng ghi lại, để phần tải báo cáo khỏi chờ hết giờ.
+  const answered=carriesResult(payload.payload);
+  if(!found.length&&!answered)return {ok:true,added:0};
 
   return withLock(async()=>{
     const s=await getState();
-    const store={...(s.attachments||{})};
+    const store={...(s.attachments||{})},had=store[notifyNo]||{},now=new Date().toISOString();
     store[notifyNo]={
       notifyNo,
-      updatedAt:new Date().toISOString(),
-      sourceUrl:payload.url||'',
-      files:mergeAttachments((store[notifyNo]||{}).files,found)
+      updatedAt:now,
+      sourceUrl:payload.url||had.sourceUrl||'',
+      files:mergeAttachments(had.files,found),
+      ...(answered?{resultAt:now}:had.resultAt?{resultAt:had.resultAt}:{})
     };
     await save({[KEYS.attachments]:store});
     return {ok:true,notifyNo,added:found.length,total:store[notifyNo].files.length};
@@ -1982,56 +1992,30 @@ async function getAttachments(payload={}){
  * báo không liên lạc được.
  *
  * `chrome.downloads` thì KHÔNG bị CORS: nó tải ở cấp trình duyệt, y hệt bấm
- * vào một liên kết. Vì vậy nay cứ tải thẳng, rồi `confirmDownload()` cho biết
- * thật sự có vấn đề gì.
+ * vào một liên kết. Vì vậy máy chưa cài cầu nối cứ tải thẳng bằng Chrome, rồi
+ * lib/chrome-agent.js soát lượt tải cho biết thật sự có vấn đề gì.
  */
 async function agentStatus(...args){return nativeAgent.agentStatus(...args);}
 
+/** Agent của e-GP không chạy: mã của đường Chrome và của cầu nối. */
+const AGENT_DOWN_CODES=new Set(['AGENT_UNREACHABLE','UPSTREAM_UNAVAILABLE']);
 /**
- * Soát lại một lượt tải đã thật sự xong chưa.
+ * Tải một hoặc nhiều tệp qua phần mềm hỗ trợ e-GP trên máy người dùng.
  *
- * `chrome.downloads.download()` trả về mã ngay lập tức, kể cả khi phần mềm hỗ
- * trợ trả lỗi. Không soát lại thì tiện ích báo "đã tải xong" trong khi trên đĩa
- * là tệp rỗng hoặc trang lỗi.
+ * Máy đã cài cầu nối thì đi qua cầu nối, vì cầu nối soát được chữ ký đầu tệp;
+ * chưa cài thì nhờ Chrome tải thẳng. Hai đường lưu về cùng một thư mục
+ * (Tải xuống › GiaoSuCuiBap › HoSo) và trả lời cùng một hình dạng.
+ * iPad, iPhone không có phần mềm hỗ trợ e-GP: trả lời ngay, không thử gì.
  */
-async function confirmDownload(id,timeoutMs=20000){
-  const started=Date.now();
-  while(Date.now()-started<timeoutMs){
-    const [item]=await chrome.downloads.search({id});
-    if(!item)return {ok:false,message:'Chrome không tìm thấy lượt tải.'};
-    if(item.state==='complete'){
-      if(Number(item.fileSize)===0)return {ok:false,message:'Tệp tải về rỗng (0 byte).'};
-      return {ok:true,bytes:item.fileSize};
-    }
-    if(item.state==='interrupted'){
-      // Mã lỗi của Chrome cho biết hỏng ở đâu — nói đúng nguyên nhân thay vì
-      // đổ hết cho "phần mềm hỗ trợ chưa chạy".
-      const e=String(item.error||'');
-      if(/NETWORK_FAILED|NETWORK_INVALID_REQUEST|NETWORK_DISCONNECTED|CONNECTION/i.test(e)){
-        return {ok:false,message:AGENT_MISSING_MESSAGE};
-      }
-      if(/SERVER_FORBIDDEN|SERVER_UNAUTHORIZED/i.test(e)){
-        return {ok:false,message:'Phần mềm hỗ trợ từ chối tệp này. Gói có thể yêu cầu đăng nhập e-GP mới tải được.'};
-      }
-      if(/SERVER_BAD_CONTENT|SERVER_NO_RANGE|SERVER_FAILED/i.test(e)){
-        return {ok:false,message:'Phần mềm hỗ trợ không trả được tệp (mã tệp có thể đã cũ). Thử mở trang gói trên e-GP rồi tải lại.'};
-      }
-      if(/USER_CANCELED|USER_SHUTDOWN/i.test(e)){
-        return {ok:false,message:'Lượt tải bị hủy.'};
-      }
-      if(/FILE_/i.test(e)){
-        return {ok:false,message:`Không ghi được tệp xuống đĩa (${e}). Kiểm tra thư mục Tải xuống.`};
-      }
-      return {ok:false,message:`Tải bị ngắt (${e||'không rõ lý do'}).`};
-    }
-    await new Promise(r=>setTimeout(r,400));
-  }
-  // Chưa xong nhưng cũng chưa lỗi: để Chrome tải tiếp, không coi là thất bại.
-  return {ok:true,pending:true};
+async function downloadAttachments(payload={}){
+  if(sameThread())return {ok:false,code:'NO_AGENT',downloaded:0,failed:[],results:[],message:NO_AGENT_TEXT};
+  const bridge=await nativeAgent.agentStatus();
+  if(!bridge.installed)return chromeAgent.downloadAttachments(payload);
+  const got=await nativeAgent.downloadAttachments(payload),results=got.results||[];
+  return {...got,transport:'native',folder:folderOf(results.find(item=>item.ok&&item.filename)?.filename),
+    failed:results.filter(item=>!item.ok).map(item=>({file:item.fileName||item.fileId||'',code:item.code||'',message:item.message})),
+    agentDown:results.some(item=>!item.ok&&AGENT_DOWN_CODES.has(item.code))};
 }
-
-/** Tải một hoặc nhiều tệp qua phần mềm hỗ trợ trên máy người dùng. */
-async function downloadAttachments(...args){return nativeAgent.downloadAttachments(...args);}
 
 /**
  * Một thao tác: mở trang gói ở tab NỀN, chờ e-GP nạp danh sách tệp, tải hết,
@@ -3885,6 +3869,7 @@ async function handleJobTimeout(id){
 }
 
 const nativeAgent=createNativeAgent({runtime:chrome.runtime});
+const chromeAgent=createChromeAgent({downloads:chrome.downloads});
 const queryRuntime=createQueryRuntime({getState:()=>readQueryControlState(chrome.storage.local),tabs:chrome.tabs,sendToTab:(...args)=>sendToTab(...args),waitForTab,routeResults:(...args)=>routeKqlcntResults(...args),routeDone:(...args)=>routeKqlcntDone(...args),markCacheHit});
 const liveCanaryRuntime=createLiveCanaryRuntime({automatic:()=>!sameThread(),getState:readLookupState,readStatus:readHealthState,save,runProbe:(...args)=>queryRuntime.runProbe(...args),readOpening,fetchProvinces,stopScans:stopScansForSchema,alarms:chrome.alarms,loadCases:async()=>(await fetch(chrome.runtime.getURL('data/live-canary-cases.json'))).json(),sourceDigest:()=>canarySourceDigest(async file=>(await fetch(chrome.runtime.getURL(file))).arrayBuffer(),crypto),version:chrome.runtime.getManifest().version,
   // Báo ĐỎ/hồi phục qua Telegram khi người dùng đã bật Telegram (4.17.0).
@@ -3982,6 +3967,11 @@ const needsRuntime=createNeedsRuntime({store:appStorage,withLock,tabs:chrome.tab
   }});
 messageRegistry.register('ho-so-moi-thau',needsHandlers(needsRuntime));
 void needsRuntime.sweep().catch(()=>{});
+/* BÁO CÁO ĐÁNH GIÁ (4.32.0): mở trang kết quả của gói ở một tab nền, tải quyết định phê duyệt và báo cáo đánh giá về máy, ghi sổ và bảng kê. Chỉ chạy khi người dùng bấm. */
+const reportsRuntime=createReportsRuntime({store:appStorage,withLock,tabs:chrome.tabs,waitForTab,shared:sameThread,
+  known:async no=>{const entry=(await getAttachments({notifyNo:no})).entry;return {files:entry?.files||[],resultAt:entry?.resultAt||''};},
+  download:payload=>downloadAttachments(payload),show:id=>chromeAgent.show(id),saveIndex:(name,url)=>chromeAgent.saveData(name,url)});
+messageRegistry.register('bao-cao-danh-gia',reportsHandlers(reportsRuntime));
 messageRegistry.register('nha-thau',firmHandlers({firms:firmsRuntime,shown:shownPackages,readSettings,saveSettings:patchSettings,telegram:telegramRuntime,exporter:exportRuntime}));
 messageRegistry.register('telegram',telegramHandlers({readSettings,readHunts:async()=>(await readHealthState()).hunts,telegram:telegramRuntime,bot:botRuntime,exporter:exportRuntime,
   hunts:{save:saveHunt,remove:async id=>(await messageRegistry.dispatch({type:'DELETE_HUNT',payload:{id}})).response,prime:(...a)=>huntRuntime.prime(...a)},
@@ -4120,8 +4110,8 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
     if(source==='content'&&bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id)&&!['CONTENT_READY','BBMT_BIDDERS','BBMT_PRICE_BASIS','BBMT_DOM_RESULT'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&queryRuntime.isProbeTab(sender.tab?.id)&&!['KQLCNT_RESULTS','KQLCNT_DONE','CONTENT_READY'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&!queryRuntime.isProbeTab(sender.tab?.id)&&!(bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id))&&schemaIsRed(await readSafetyState())){sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_PAIR','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FIRMS_TO_TELEGRAM','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW','READ_NEEDS','PASTE_NEEDS','NEEDS_FILE']);
+    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','FETCH_REPORTS','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
+    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_PAIR','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FIRMS_TO_TELEGRAM','FETCH_AND_DOWNLOAD','FETCH_REPORTS','REPORTS_INDEX','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW','READ_NEEDS','PASTE_NEEDS','NEEDS_FILE']);
     const mutating=/^(SAVE_|DELETE_|CLEAR_|SET_|IMPORT_)/.test(type)||WRITE_TYPES.has(type)||CONTENT_MESSAGE_TYPES.has(type)||type==='UPDATE_SETTINGS'||type==='APPLY_WAREHOUSE_CLEANUP'||type==='PREVIEW_WAREHOUSE_CLEANUP';
     if(mutating&&USER_RUN_TYPES.has(type)&&source!=='content'&&!(await readSafetyState()).settings.readOnlyMode){needsRuntime.giveWay();await pausePlanDetails();}
     if(mutating&&(await readSafetyState()).settings.readOnlyMode){

@@ -283,6 +283,8 @@ function winnerRow(p) {
         <button class="btn light cell-btn"
                 data-dl data-no="${esc(p.notifyNo)}" data-url="${esc(p.detailUrl)}"
                 data-net="${p.isInternet ? '1' : '0'}"
+                data-name="${esc(p.bidName)}" data-investor="${esc(p.investorName)}" data-winner="${esc(p.winnerName)}"
+                data-price="${Number.isFinite(p.winningPrice) ? p.winningPrice : ''}" data-date="${esc(p.decisionDate || p.publicDateKqlcnt || '')}"
                 title="Tải quyết định phê duyệt và báo cáo đánh giá (chấm thầu) qua phần mềm hỗ trợ e-GP"
         >Tải hồ sơ</button>
         ${p.planNo ? `
@@ -382,11 +384,13 @@ refresh();
  *  là gọi phần mềm hỗ trợ cài trên máy. Nút này làm hộ đúng cú bấm đó, nhưng
  *  tự mở trang gói ở tab nền, lấy hết tệp rồi tải một lượt.
  * ------------------------------------------------------------------------ */
-async function downloadDocs(btn, notifyNo, detailUrl, isInternet) {
+async function downloadDocs(btn, notifyNo, detailUrl) {
   const old = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Đang lấy…';
-  const res = await send('FETCH_AND_DOWNLOAD', { notifyNo, detailUrl, isInternet });
+  // 4.32.0: cùng một lệnh với nút Báo cáo đánh giá ở trang Tìm theo từ gợi ý, nên gói tải ở đây cũng vào sổ và vào bảng kê nằm cạnh các tệp.
+  const d = btn.dataset;
+  const res = await send('FETCH_REPORTS', { notifyNo, detailUrl, name: d.name || '', investor: d.investor || '', winner: d.winner || '', winningPrice: Number(d.price) || null, awardDate: d.date || '' });
   btn.disabled = false;
   if (res && res.ok) {
     btn.textContent = `Đã tải ${res.downloaded} tệp`;
@@ -400,7 +404,7 @@ async function downloadDocs(btn, notifyNo, detailUrl, isInternet) {
 
 document.addEventListener('click', (e) => {
   const dl = e.target.closest('[data-dl]');
-  if (dl) { downloadDocs(dl, dl.dataset.no || '', dl.dataset.url || '', dl.dataset.net === '1'); return; }
+  if (dl) { downloadDocs(dl, dl.dataset.no || '', dl.dataset.url || ''); return; }
 
   /* Mở Kế hoạch lựa chọn nhà thầu sinh ra gói này.
      Đi qua màn hình KHLCNT của chính tiện ích, KHÔNG dựng link chi tiết e-GP:

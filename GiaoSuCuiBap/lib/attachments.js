@@ -52,15 +52,24 @@ export const looksLikeFileName = (v) =>
  * Từ khoá lấy từ nhãn thật trên trang e-GP đã xem:
  *   "Quyết định phê duyệt"            -> IB..._QuyetDinhPheDuyetKQLCNT_....pdf
  *   "Báo cáo đánh giá tổng hợp E-HSDT" -> BCDG ... .pdf
+ *
+ * 4.32.0: nhãn còn là TÊN TRƯỜNG e-GP dùng để chở tệp (`evalReportFileInfo`, `decisionFile…`). Tên tệp do chủ đầu tư tự đặt
+ * ("scan0012.pdf", "BC tổ chuyên gia.pdf") nên chỉ nhìn tên thì sót đúng tệp cần nhất; tên trường thì e-GP đặt, không đổi theo gói.
  */
+/** Trường e-GP chỉ có trong câu trả lời của trang kết quả (expose/contractor-input-result/get): báo cáo đánh giá, quyết định phê duyệt. */
+const reportField = (label) => cleanText(label).toLowerCase().startsWith('evalreport');
+const decisionField = (label) => cleanText(label).toLowerCase() === 'decision';
+export const isResultField = (label) => reportField(label) || decisionField(label);
+
 export function classifyAttachment(name, label = '') {
-  const hay = `${cleanText(label)} ${cleanText(name)}`.toLowerCase();
+  const field = cleanText(label).toLowerCase();
+  const hay = `${field} ${cleanText(name)}`.toLowerCase();
   const has = (...kws) => kws.some((k) => hay.includes(k));
 
-  if (has('bcdg', 'báo cáo đánh giá', 'bao cao danh gia', 'danhgia', 'e-hsdt', 'ehsdt')) {
+  if (reportField(label) || has('bcdg', 'báo cáo đánh giá', 'bao cao danh gia', 'danhgia', 'e-hsdt', 'ehsdt')) {
     return { kind: 'BCDG', label: 'Báo cáo đánh giá (chấm thầu)' };
   }
-  if (has('quyetdinh', 'quyết định', 'quyet dinh', 'qđ-', 'qd-')) {
+  if (decisionField(label) || has('quyetdinh', 'quyết định', 'quyet dinh', 'qđ-', 'qd-')) {
     return { kind: 'QD', label: 'Quyết định phê duyệt' };
   }
   if (has('hsmt', 'hồ sơ mời thầu', 'ho so moi thau', 'e-hsmt', 'ehsmt')) {
@@ -166,7 +175,8 @@ export function extractAttachments(payload, { maxNodes = 20000 } = {}) {
     }
     for (const [prefix, name] of names) {
       const id = ids.get(prefix);
-      if (id) push(id, name, cleanText(value.type) || prefix);
+      // Cặp trần "fileId"/"fileName" không nói tệp là gì: lấy tên trường đang chứa nó (ví dụ "evalReportFileInfo").
+      if (id) push(id, name, cleanText(value.type) || (prefix === 'file' && parentLabel ? parentLabel : prefix));
     }
 
     // Dự phòng: đối tượng chỉ có ĐÚNG một UUID và ĐÚNG một tên tệp thì ghép
@@ -185,12 +195,32 @@ export function extractAttachments(payload, { maxNodes = 20000 } = {}) {
       }
     }
 
-    for (const v of Object.values(value)) visit(v, parentLabel);
+    // Xuống sâu thì mang theo tên trường: tệp nằm trong chuỗi JSON lồng vẫn biết mình thuộc trường nào.
+    for (const [k, v] of Object.entries(value)) visit(v, /^\d+$/.test(k) ? parentLabel : k);
   };
 
   visit(payload, '');
-  return out;
+  // Câu trả lời có trường của trang kết quả thì MỌI tệp trong đó là tệp của kết quả lựa chọn nhà thầu, tên tệp là gì cũng vậy. Đánh dấu để về sau không lẫn với tệp hồ sơ
+  // mời thầu của cùng gói ("Chương III - Tiêu chuẩn đánh giá E-HSDT.pdf" nhìn tên thì giống báo cáo đánh giá).
+  return out.some((file) => isResultField(file.sourceLabel)) ? out.map((file) => ({ ...file, step: RESULT_STEP })) : out;
 }
+/** Dấu của tệp lấy từ trang kết quả lựa chọn nhà thầu. */
+export const RESULT_STEP = 'kq';
+/**
+ * Đây có phải câu trả lời của trang kết quả không, kể cả khi chủ đầu tư chưa đăng tệp nào (các trường tệp có mặt nhưng rỗng). Biết vậy thì phần tải báo cáo nói được
+ * "trang kết quả chưa đăng tệp" thay vì chờ hết giờ rồi đoán. e-GP thật có giữ tên trường khi rỗng hay không thì chưa có bằng chứng: không giữ thì chỉ là chờ lâu hơn.
+ */
+export function carriesResult(payload, { maxNodes = 20000 } = {}) {
+  let nodes = 0;
+  const visit = (value) => {
+    if (nodes++ > maxNodes || value === null || typeof value !== 'object') return false;
+    if (Array.isArray(value)) return value.some(visit);
+    return Object.keys(value).some((key) => /^(?:evalReport|decisionFile)/i.test(key)) || Object.values(value).some(visit);
+  };
+  return visit(payload);
+}
+/** Các tệp của trang kết quả trong danh sách đã biết của một gói. Danh sách lưu từ bản trước 4.32.0 chưa có dấu: nhận theo tên trường. */
+export const resultFiles = (files) => (files || []).filter((file) => file && (file.step === RESULT_STEP || isResultField(file.sourceLabel)));
 
 /** Gộp danh sách tệp của cùng một gói, chống trùng theo mã tệp. */
 export function mergeAttachments(existing, incoming) {

@@ -23,6 +23,7 @@ const REAL = /(?:^|,)real(?:,|$)/.test(String(process.env.MOCK_CHAOS || ''));
    history=1 (4.28.0: có thêm các gói đã trúng từ những năm trước), firms=1 (4.30.0: lịch sử trúng thầu của tám nhà thầu cùng nghề), winners=2 (không nhận nhiều mã số thuế một câu). */
 import { createGoiY } from './mock-goi-y.mjs';
 import { createHsmt } from './mock-hsmt.mjs';
+import { createKetQua } from './mock-ket-qua.mjs';
 import { createTelegram } from './mock-telegram.mjs';
 const chaosNumber = (name, fallback) => Number((String(process.env.MOCK_CHAOS || '').match(new RegExp(`(?:^|,)${name}=(\\d+)`)) || [])[1]) || fallback;
 const GOIY = /(?:^|,)goiy(?:,|$)/.test(String(process.env.MOCK_CHAOS || '')) ? createGoiY({ fillers: chaosNumber('fillers', 90), history: chaosNumber('history', 0) > 0, firms: chaosNumber('firms', 0) > 0 }) : null;
@@ -280,6 +281,9 @@ const CHAOS = Object.fromEntries(String(process.env.MOCK_CHAOS || '').split(',')
 /* MOCK_CHAOS=hsmt[=ms] — trang chi tiết gói thầu có thẻ Hồ sơ mời thầu, có trang xem Chương III (4.31.0): xem mock-hsmt.mjs. Đổi kiểu trang của một gói: /__mock/hsmt-kieu?no=IB…&kieu=xo */
 const hsmtKinds = new Map(), hsmtFind = (key) => { const row = (GOIY ? GOIY.tenders : ALL).find((one) => one.notifyNo === key || one.id === key); if (!row) return null; const name = [].concat(row.bidName)[0], plan = GOIY?.plans.find((one) => one.planNo === row.planNo); return { no: row.notifyNo, id: row.id, name, topic: plan?.pname || row.projectName || name, investor: row.investorName, price: Number([].concat(row.bidPrice)[0]), place: (row.locations || []).map((one) => [one.districtName, one.provName].filter(Boolean).join(', '))[0] || '' }; };
 const HSMT = CHAOS.hsmt ? createHsmt({ find: hsmtFind, kindOf: (no) => hsmtKinds.get(no) || hsmtKinds.get('*') || '', delay: CHAOS.hsmt === true || CHAOS.hsmt === 1 || CHAOS.hsmt === '1' ? 0 : Number(CHAOS.hsmt) || 0 }) : null;
+/* MOCK_CHAOS=ketqua[=ms] — trang kết quả lựa chọn nhà thầu tự nạp danh sách tệp quyết định, báo cáo đánh giá (4.32.0): xem mock-ket-qua.mjs. Đổi kiểu trang của một gói: /__mock/ket-qua-kieu?no=IB…&kieu=qd */
+const ketQuaKinds = new Map();
+const KETQUA = CHAOS.ketqua ? createKetQua({ find: hsmtFind, kindOf: (no) => ketQuaKinds.get(no) || ketQuaKinds.get('*') || '', delay: CHAOS.ketqua === true || CHAOS.ketqua === 1 ? 0 : Number(CHAOS.ketqua) || 0 }) : null;
 let chaosSeed = Number(CHAOS.seed || 1), searchCount = 0, cutCount = 0, mutateCount = 0, lotOpenCount = 0;
 /* Telegram giả (viết lại ở 4.29.0): dùng CHUNG một bot giả với bài kiểm phần nền (mock-telegram.mjs), nên đếm chữ, bắt lỗi thẻ HTML, giới hạn nút bấm và
    getUpdates chờ dài đều như Telegram. Mỗi Bot Token một bot; mặc định token nào, chat nào cũng nhận (các kịch bản cũ dùng tuỳ ý). Kịch bản đóng vai người
@@ -474,6 +478,8 @@ const server = https.createServer(
     }
     if (HSMT && url.pathname === '/__mock/hsmt-kieu') { hsmtKinds.set(url.searchParams.get('no') || '*', url.searchParams.get('kieu') || ''); res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end('{"ok":true}'); return; }
     if (HSMT && HSMT.handle(url, req, res)) return;
+    if (KETQUA && url.pathname === '/__mock/ket-qua-kieu') { ketQuaKinds.set(url.searchParams.get('no') || '*', url.searchParams.get('kieu') || ''); res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end('{"ok":true}'); return; }
+    if (KETQUA && KETQUA.handle(url, req, res)) return;
     if (url.pathname === SEARCH) {
       let body = '';
       req.on('data', (c) => (body += c));

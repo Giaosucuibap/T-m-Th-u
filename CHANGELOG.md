@@ -2,6 +2,73 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.32.0] — 2026-12-27
+
+**Tải báo cáo đánh giá về máy tính, xem trên iPad qua thư mục đám mây** (người dùng yêu cầu ngày 27/12/2026: "mục đích của mình là tải được các biên bản kết quả để mình gửi xem và rút kinh nghiệm về lập hồ sơ dự thầu do trong các kết
+quả đều có nguyên nhân rớt thầu do không đạt… bạn hãy viết cho mình để mình tải trên máy tính cũng được và gửi trên đám mây cho mình").
+
+### Thêm
+
+- **Nút "Báo cáo đánh giá"** trên thẻ gói đã có kết quả, ở trang Tìm theo từ gợi ý. Bấm là phần mềm mở trang kết quả của gói trên e-GP ở một tab nền, chờ trang tự nạp danh sách tệp, tải quyết định phê duyệt và báo cáo đánh
+  giá về máy rồi đóng tab. Dòng báo nằm ngay trong thẻ vừa bấm, ghi số tệp và thư mục đã lưu. Nút đổi thành **Đã tải báo cáo** (bấm lần nữa là mở thư mục, trỏ sẵn vào tệp), **Đã tải quyết định** (gói chủ đầu tư chỉ đăng quyết
+  định) hoặc **Tải lại báo cáo** (lần trước còn tệp chưa tải được). Tệp đã bị xoá hay dời đi thì bấm là tải lại (`lib/reports-panel.js`, `lib/runtime-reports.js`, `lib/handlers/reports.js`).
+- **Tải cả loạt.** Nút **Tải báo cáo đánh giá (… gói)** ở hàng nút phía trên danh sách tải lần lượt các gói đã có kết quả đang hiện mà chưa tải, mỗi lần bấm tối đa 20 gói; bấm lại là dừng sau gói đang tải. Agent chưa chạy, phần mềm
+  đang khoá hoặc e-GP đổi cấu trúc thì dừng ngay ở gói đầu; e-GP không trả lời ba gói liền cũng dừng. Câu báo cuối loạt đếm gói có báo cáo, gói chỉ có quyết định, gói trang kết quả chưa đăng tệp.
+- **Không cần cầu nối riêng nữa.** Máy chưa cài cầu nối thì phần mềm nhờ chính Chrome tải từ Agent của e-GP (`chrome.downloads`, đúng địa chỉ `localhost:1234` mà trang e-GP vẫn gọi khi người dùng bấm tên tệp); máy đã cài cầu nối thì
+  vẫn dùng cầu nối, vì cầu nối soát được chữ ký đầu tệp. Hai đường lưu về cùng một thư mục `Tải xuống › GiaoSuCuiBap › HoSo`. Nút **E-HSMT** ở trang Tìm gói thầu cũng được lợi theo; nút **Tải hồ sơ** ở trang Nhà thầu trúng thầu nay dùng
+  chung lệnh tải báo cáo, nên gói tải ở đó cũng vào sổ và bảng kê (`lib/chrome-agent.js`, `winners.js`).
+- **Bảng kê** `00 Danh sách báo cáo đã tải.xlsx` nằm cạnh các tệp, viết lại sau mỗi lần tải (cả loạt thì một lần ở cuối): ngày tải, mã, tên gói, chủ đầu tư, đơn vị trúng, giá trúng, ngày có kết quả, tên tệp, đường dẫn trang kết quả.
+  Sổ giữ 400 gói gần nhất.
+- **Hộp "Xem trên iPad"** ghi thư mục thật trên máy và ba cách đưa lên đám mây. Kèm thư mục `dam-may/` trong gói cài: bấm đúp `NOI-THU-MUC-DAM-MAY.bat` là thư mục `HoSo` dời vào iCloud Drive, OneDrive hoặc Dropbox và để lại một lối
+  tắt ở chỗ cũ, tệp tự lên đám mây mà phần mềm không phải gửi đi đâu. Google Drive thì dùng chính mục "Thư mục trên máy tính của bạn" của nó, không cần tập lệnh.
+- **Trên iPad, iPhone** nút vẫn có: chạm thì nói rõ phải tải trên máy tính rồi xem qua thư mục đám mây, và mở hộp chỉ cách làm. Không mở trang nào, không có nút tải cả loạt.
+
+### Sửa
+
+- **Báo cáo đánh giá nhận theo trường e-GP chở nó, không theo tên tệp.** Trước đây tệp chỉ được gọi là báo cáo đánh giá khi tên có chữ "BCDG", "bao cao danh gia"…; chủ đầu tư đặt tên `scan0012.pdf` thì thành "Tệp khác". Ngược lại
+  tệp hồ sơ mời thầu tên "Chương III - Tiêu chuẩn đánh giá E-HSDT.pdf" lại bị gọi là báo cáo đánh giá. Nay tệp nằm trong trường `evalReportFileInfo` là báo cáo, trong `decisionFile…` là quyết định, và mọi tệp của câu trả lời kết quả
+  mang dấu riêng để không lẫn với tệp hồ sơ mời thầu của cùng gói (`lib/attachments.js`).
+- Trang Chẩn đoán không còn báo máy chưa cài cầu nối như một lỗi.
+- Bỏ hàm soát lượt tải cũ ở nền, không còn ai gọi từ khi có cầu nối.
+
+### An toàn
+
+- Không thêm quyền nào: `chrome.downloads` không cần quyền với `localhost`, và phần mềm không đọc nội dung tệp. Chỉ gọi đúng một địa chỉ của Agent, đúng địa chỉ trang e-GP vẫn gọi; không gọi API của e-GP để lấy tệp, không giả phiên
+  đăng nhập, không viết phần mềm đóng giả Agent.
+- Chỉ tải khi người dùng bấm. Mỗi lúc chỉ một tab nền; tab luôn được đóng, kể cả khi e-GP không trả lời.
+- Agent trả một trang báo lỗi thay cho tệp (kiểu nội dung là chữ, hoặc dưới 200 byte) thì xoá ngay và báo, không để lại một tệp PDF hỏng. Lượt tải hỏng không để lại dòng lỗi trong danh sách tải xuống của Chrome.
+- Tập lệnh `dam-may` không có lệnh xoá đệ quy nào: không xoá tệp, tệp trùng tên thì giữ cả hai, gặp tình huống lạ (thư mục đang là lối tắt tới chỗ khác, đang là một tệp, thư mục đám mây không có) thì dừng chứ không đoán.
+
+### Cần biết
+
+- **iPad, iPhone không tải thẳng được.** e-GP không phát tệp qua máy chủ web; tệp chỉ lấy được qua phần mềm Agent chạy trên Windows. Người dùng đã hỏi có cài Agent lên iPad hay viết phần mềm thay Agent được không: không cài được,
+  và phần mềm này không đóng giả Agent trước máy chủ của Nhà nước.
+- Máy tính chỉ cần bật lúc bấm tải và tới khi đồng bộ xong.
+- Chrome chỉ đi xem một tệp đã tải còn hay mất mỗi 10 giây một lần, nên vừa xoá tệp xong mà bấm nút thì nó chưa biết.
+- Phần mềm chỉ tải, không đọc nội dung báo cáo. Bản thử bóc trang kết quả thành "ai trượt, vì sao" đã dừng theo ý người dùng.
+- Chưa gửi tệp qua Telegram: muốn vậy tiện ích phải xin thêm quyền đọc tệp từ Agent, để người dùng quyết.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+Phần tải mới chạy với **Agent giả** và **trang kết quả giả** (`tools/test/mock-ket-qua.mjs`). Hai tên trường chở tệp lấy từ câu trả lời thật mà tác giả đã ghi ở đầu `lib/attachments.js`, và cách tải bằng `chrome.downloads` từng là cách của
+tiện ích trước khi có cầu nối. Nhưng lần này chưa ai chạy lại với Agent thật: Agent thật có chịu đưa tệp cho một lượt tải không mang đầu trang Origin, Referer hay không thì chưa có bằng chứng (lượt tải của Chrome đúng là không mang hai
+đầu trang đó, đã đo). Vì vậy câu báo lỗi giữ nguyên mã lỗi của Chrome, và cầu nối vẫn là đường thứ hai. Tập lệnh `dam-may` mới chạy trên Windows của hệ thống kiểm tự động với thư mục giả lập, chưa chạy với iCloud hay OneDrive thật. Tên
+các mục của Google Drive lấy từ kết quả tìm kiếm trang trợ giúp của Google; từ phiên làm việc này không mở được chính trang đó.
+
+### Kiểm thử
+
+- Đơn vị và tích hợp: 1.527 đạt, 0 hỏng (22 bỏ qua, chỉ chạy trên Windows; trong đó có 3 bài mới chạy thật tập lệnh `dam-may` bằng PowerShell); không bài nào gọi mạng. Có 30 bài mới: 25 bài cho việc nhận tệp theo
+  trường e-GP chở nó, bộ tải bằng Chrome, sổ báo cáo, bảng kê và bảng điều khiển trên trang; 5 bài cho tập lệnh nối thư mục đám mây.
+- Thử phá mã: sửa sai 17 chỗ trong mã mới, cả 17 đều bị bài kiểm bắt.
+- Chromium: kịch bản mới "Báo cáo đánh giá" 18/18 bước. Phần A bấm thật trên giao diện, 13 bước: Agent tắt, Agent bật, mở thư mục, tệp bị xoá thì tải lại, gói chỉ có quyết định, trang chưa đăng tệp, e-GP im lặng ba gói liền
+  thì dừng cả loạt, Agent trả trang báo lỗi, tải cả loạt và dừng giữa chừng, mở lại trang, hộp "Xem trên iPad", cửa sổ hẹp 400 px. Phần B và C mở Chrome thẳng, không qua công cụ điều khiển (công cụ đó tự đổi chỗ lưu của mọi tệp
+  tải về): tệp nằm đúng `Tải xuống/GiaoSuCuiBap/HoSo`, đúng tên, đúng nội dung, tải lại thì ghi đè, bảng kê nằm cạnh; máy để bảng mã POSIX thì tệp về bằng tên không dấu. 26 kịch bản cũ chạy lại đủ.
+- Safari: sáu kịch bản đụng tới phần thay đổi chạy trên máy phát triển, 58/58 bước, gồm bước mới trên iPad (nút vẫn có, chạm thì chỉ đường sang máy tính, không mở trang nào) và kịch bản nâng cấp từ đúng tệp 4.31.0 đã phát hành.
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.31.0 có sẵn dữ liệu, chép đè 4.32.0 rồi bấm nạp lại ở `chrome://extensions`: 7/7 bước đạt. Dữ liệu giữ nguyên; kết quả tìm bằng bản cũ có ngay nút mới; gói mà bản cũ đã ghi
+  danh sách tệp theo cách cũ (gọi `scan0012.pdf` là "Tệp khác") được bản mới đọc lại trang kết quả và nhận đúng là báo cáo đánh giá; 26 trang mở không lỗi.
+- Hai lỗi thật tìm ra lúc thử trên Chrome mở thẳng, đã sửa trước khi phát hành. Một: Chrome trên máy để bảng mã POSIX từ chối tên tệp có dấu ("Invalid filename"), hai trong ba tệp và bảng kê không về; nay phần mềm thử lại bằng tên
+  không dấu. Hai: tải được một phần thì nút vẫn ghi "Đã tải", bấm lại chỉ mở thư mục; nay nút ghi **Tải lại báo cáo**.
+
 ## [4.31.0] — 2026-12-26
 
 **Chương III đòi gì, ngay trên thẻ gói** (người dùng yêu cầu ngày 26/12/2026, kèm ba ảnh Chương III của gói IB2600638454: "thể hiện rõ yêu cầu trong chương 3 về hợp đồng tương tự, để mình xem đây là gói thầu gì mà quyết định

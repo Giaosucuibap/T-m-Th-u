@@ -443,3 +443,41 @@ trang, phần mềm phải vượt qua hết; bài này chứng minh phần mề
 Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("HỒ SƠ MỜI THẦU ĐÒI GÌ…"): tám kiểu trang trên Safari có và không có Navigation API, rồi bấm thật trên iPad và iPhone.
 
 Ba tệp PDF mẫu ở `tests/fixtures/chuong3-*.pdf` in từ Chrome và LibreOffice, số liệu bịa. Thêm kiểu trang mới của e-GP thật thì thêm một kiểu vào `mock-hsmt.mjs` trước, rồi mới sửa `hsmt-content.js`.
+
+## 18. Tải báo cáo đánh giá về máy tính (4.32.0)
+
+```bash
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log MOCK_CHAOS=autoload,goiy,history=1,firms=1,ketqua=150 node tools/test/mock-egp.mjs >> /tmp/mock.log 2>&1 &
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/bao-cao-danh-gia.mjs "$PWD/GiaoSuCuiBap" /tmp/anh-bao-cao
+```
+
+Cổng 1234 phải đang trống: kịch bản tự dựng một **Agent giả** ở đó (`mock-ket-qua.mjs`). Trang kết quả và Agent đều là **dựng lại**. Hai tên trường chở tệp (`decisionFileId`/`decisionFileName`, `evalReportFileInfo`) lấy từ câu
+trả lời thật mà tác giả ghi ở đầu `lib/attachments.js`; Agent thật của e-GP trả lời thế nào thì chưa có bằng chứng. Bài này chứng minh phần mềm và Chrome làm đúng phần của mình, không chứng minh được với Agent thật.
+
+| Kiểu trang kết quả (`/__mock/ket-qua-kieu?no=…&kieu=…`) | Trang trả về |
+|---|---|
+| `du` | quyết định + một báo cáo, tên tệp do chủ đầu tư tự đặt (`scan0012.pdf`) |
+| `hai` | quyết định + hai báo cáo; tên có ký tự ẩn, khoảng trắng thừa, rất dài |
+| `qd` | chỉ có quyết định, không có báo cáo đánh giá |
+| `lan` | như `du`, và trang còn gọi cả danh sách tệp hồ sơ mời thầu, trong đó có "Chương III - Tiêu chuẩn đánh giá E-HSDT.pdf" |
+| `trong` | trang kết quả chưa đăng tệp nào |
+| `im` | trang không gọi gì |
+
+Agent giả đổi được cách trả lời theo từng mã tệp (`agent.modes.set(fileId, 'html' | '403' | '500' | 'cut' | 'slow' | 'empty')`), và tắt hẳn được (`agent.stop()`).
+
+Kịch bản có ba phần. `BCDG_PHAN=BC` chạy riêng phần B và C.
+
+- **Phần A**, qua Playwright: bấm thật trên trang Tìm theo từ gợi ý. Playwright tự đổi chỗ lưu và tên của mọi tệp tải về, nên phần này không kiểm được tên tệp trên đĩa.
+- **Phần B**, mở Chrome thẳng rồi nói chuyện qua cổng gỡ lỗi, bảng mã UTF-8 như Windows: tệp phải nằm đúng `Tải xuống/GiaoSuCuiBap/HoSo`, đúng tên, đúng nội dung, có bảng kê Excel, tải lại thì ghi đè.
+- **Phần C**, như B nhưng để bảng mã POSIX: Chrome trên Linux khi đó từ chối mọi tên tệp có dấu ("Invalid filename"), phần mềm phải tải lại bằng tên không dấu. Lỗi này lộ ra đúng nhờ phần B chạy lần đầu trên máy để POSIX.
+
+Chrome chỉ đi xem một tệp đã tải còn hay mất mỗi 10 giây một lần (giới hạn của `chrome.downloads.search`), nên bước "xoá tệp rồi bấm lại" chờ 10,5 giây trước khi bấm.
+
+| Thứ cần thử | Bài đơn vị | Mã |
+|---|---|---|
+| Nhận tệp của trang kết quả theo tên trường, không lẫn tệp hồ sơ mời thầu | `tests/tai-bao-cao-432.test.mjs` | `lib/attachments.js` |
+| Tải bằng `chrome.downloads`, từng kiểu Chrome ngắt lượt tải, trang báo lỗi thay cho tệp, tên tệp Chrome chịu nhận, tên không dấu | `tests/tai-bao-cao-432.test.mjs` | `lib/chrome-agent.js` |
+| Mở trang kết quả ở tab nền, sổ các gói đã tải, bảng kê, tải lại, iPad | `tests/tai-bao-cao-432.test.mjs` | `lib/runtime-reports.js` |
+| Tập lệnh nối thư mục đám mây (chạy thật chỉ trên Windows) | `tests/dam-may-432.test.mjs` | `dam-may/noi-thu-muc-dam-may.ps1` |
+
+Trên nhân Safari là một bước trong kịch bản "TÌM THEO TỪ GỢI Ý…" của `safari-app.mjs`: chạm nút trên iPad thì được chỉ đường, không mở trang nào.

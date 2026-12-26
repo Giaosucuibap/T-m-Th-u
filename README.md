@@ -1,6 +1,10 @@
-# Giáo Sư Cùi Bắp 4.31.0
+# Giáo Sư Cùi Bắp 4.32.0
 
-**Bản 4.31.0 (26/12/2026)** cho thấy **Chương III đòi gì** ngay trên thẻ gói đang mời thầu: hợp đồng tương tự phải có (giá trị, loại và cấp công trình, làm xong từ ngày nào), nguồn lực tài chính, doanh thu, bảo đảm dự thầu. Ghi mã số thuế công ty mình một lần thì mỗi gói có câu kết luận: đủ, phải xem lại, phải liên danh hay khác nghề. Bấm **Đọc Chương III** trên thẻ, hoặc đọc cả loạt rồi lọc. Phần tự mở Chương III mới thử với e-GP giả lập; máy không tự mở được thì dán đường dẫn, dán phần chữ hoặc nạp tệp PDF. Đọc `HUONG-DAN-4.31.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+**Bản 4.32.0 (27/12/2026)** tải **báo cáo đánh giá** và quyết định phê duyệt của các gói đã có kết quả về máy tính: một nút trên thẻ gói, hoặc một nút tải cả loạt. Không cần cài cầu nối riêng, chỉ cần phần mềm Agent của e-GP đang chạy. Tệp nằm trong `Tải xuống › GiaoSuCuiBap › HoSo` kèm bảng kê Excel; cho thư mục đó đồng bộ lên iCloud Drive, Google Drive hoặc OneDrive (thư mục `dam-may/`) là mở được trên iPad. iPad không tải thẳng được vì e-GP chỉ phát tệp qua Agent chạy trên Windows. Phần tải mới thử với Agent giả lập, chưa chạy với Agent thật. Đọc `HUONG-DAN-4.32.0.md`.
+
+### 4.31.0
+
+Bản 4.31.0 cho thấy **Chương III đòi gì** ngay trên thẻ gói đang mời thầu: hợp đồng tương tự phải có (giá trị, loại và cấp công trình, làm xong từ ngày nào), nguồn lực tài chính, doanh thu, bảo đảm dự thầu. Ghi mã số thuế công ty mình một lần thì mỗi gói có câu kết luận: đủ, phải xem lại, phải liên danh hay khác nghề. Bấm **Đọc Chương III** trên thẻ, hoặc đọc cả loạt rồi lọc. Phần tự mở Chương III mới thử với e-GP giả lập; máy không tự mở được thì dán đường dẫn, dán phần chữ hoặc nạp tệp PDF. Đọc `HUONG-DAN-4.31.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
 
 ### 4.30.0
 

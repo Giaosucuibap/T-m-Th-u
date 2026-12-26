@@ -368,8 +368,22 @@
   html[data-room="xs"] .dc-send{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   html[data-room="xs"] .dc-send .btn{flex-direction:column;gap:3px;min-height:60px;padding:7px 4px;font-size:13px;line-height:1.25;white-space:normal;text-align:center}
   .dc-told{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0}
-  .dc-told p{flex:1;min-width:min(260px,100%);max-width:none;margin:0}
+  .dc-told p{flex:1;min-width:min(260px,100%);max-width:none;margin:0;overflow-wrap:anywhere}
   .dc-told.wide p{flex-basis:100%}
+  /* Báo cáo đánh giá (4.32.0): bốn nút thì bản hẹp xếp hai hàng hai; dòng báo nằm ngay trong thẻ vừa bấm; nút đang bận vẫn đứng yên chỗ cũ. */
+  .dc-send .btn[aria-pressed="true"]{border-color:var(--brand-600);background:var(--brand-50)}
+  html[data-room="xs"] .dc-send:has(#reports:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pk-told{margin-top:10px;font-size:13.5px;line-height:1.55}
+  .pk-act[aria-disabled="true"]{opacity:.62;cursor:progress}
+  .pk-act[data-done]{color:var(--ok)}
+  .dc-cloud{width:min(680px,calc(100vw - 30px))}
+  .dc-cloud p,.dc-cloud li{font-size:14.5px;line-height:1.65;color:var(--text)}
+  .dc-cloud ol{margin:8px 0 12px;padding-left:22px}
+  .dc-cloud li{margin:0 0 9px}
+  .dc-cloud code{padding:1px 5px;border-radius:5px;background:var(--brand-50);font-size:13px;overflow-wrap:anywhere}
+  .dc-cloud .dc-cloud-where{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--brand-50)}
+  .dc-cloud .dc-cloud-where span{flex:1;min-width:min(240px,100%);overflow-wrap:anywhere;font-weight:600}
+  .dc-cloud .muted{color:var(--muted);font-size:13.5px}
   .dc-daily{grid-column:1/-1;padding:18px 20px;border:1px solid var(--brand-100);border-radius:var(--radius);background:linear-gradient(180deg,var(--brand-50),var(--surface) 70%);box-shadow:var(--shadow-sm)}
   .dc-daily h3{margin:0;color:var(--ink);font-size:17px;line-height:1.45}
   .dc-daily>p{margin:6px 0 14px;max-width:82ch;color:var(--text);font-size:14.5px;line-height:1.6}
@@ -552,6 +566,8 @@
         <button id="tele" class="btn" type="button"><span data-icon="send"></span><span class="tx">Gửi Telegram</span></button>
         <button id="hunt" class="btn light" type="button" aria-expanded="false" aria-controls="daily"><span data-icon="clock"></span><span class="tx">Tự tìm mỗi ngày</span></button>
         <button id="excel" class="btn light" type="button"><span data-icon="download"></span><span class="tx">Xuất Excel</span></button>
+        <!-- Tải quyết định phê duyệt và báo cáo đánh giá của các gói đã có kết quả đang hiện (4.32.0). Chỉ có trên máy tính: e-GP phát tệp qua phần mềm Agent chạy trên Windows. -->
+        <button id="reports" class="btn light" type="button" aria-pressed="false" title="Tải quyết định phê duyệt và báo cáo đánh giá của các gói đã có kết quả đang hiện, lần lượt từng gói" hidden><span data-icon="archive"></span><span class="tx">Tải báo cáo đánh giá</span></button>
       </div>
       <div id="told" class="dc-told notice" role="status" hidden></div>
       <section id="daily" class="dc-daily" aria-labelledby="daily-title" hidden>
@@ -595,5 +611,18 @@
   </section>
   <footer class="ws-footer"><span>Giáo Sư Cùi Bắp <span data-version></span> · Dữ liệu công khai của Hệ thống mạng đấu thầu quốc gia</span><span>Đối chiếu hồ sơ gốc trên e-GP trước khi quyết định.</span></footer>
 </main>
+<!-- Xem các báo cáo đã tải trên iPad (4.32.0): tệp nằm trên máy tính, lên iPad bằng thư mục đồng bộ đám mây. -->
+<dialog id="cloud" class="dc-cloud" aria-labelledby="cloud-title">
+  <div class="dialog-heading"><h2 id="cloud-title">Xem báo cáo đánh giá trên iPad</h2><button class="close-dialog" type="button" data-close aria-label="Đóng"><span data-icon="close"></span></button></div>
+  <p data-only="mobile" hidden>e-GP chỉ phát tệp qua phần mềm Agent chạy trên máy Windows, nên iPad và iPhone không tải thẳng được. Trên máy tính, mở Cùi Bắp, tìm đúng gói này rồi bấm <b>Báo cáo đánh giá</b> trên thẻ, hoặc <b>Tải báo cáo đánh giá</b> để lấy cả loạt.</p>
+  <div class="dc-cloud-where" data-only="desktop"><span data-cloud-folder></span><button type="button" class="btn light sm" data-cloud-open>Mở thư mục</button></div>
+  <p>Tệp nằm trên máy tính, trong <span data-only="mobile" hidden>thư mục <code>GiaoSuCuiBap › HoSo</code> của thư mục Tải xuống</span><span data-only="desktop">thư mục ở trên</span>. Cùng chỗ có bảng kê <code>00 Danh sách báo cáo đã tải.xlsx</code>: tệp nào của gói nào, ai trúng, giá bao nhiêu. Muốn mở trên iPad thì cho thư mục đó đồng bộ lên đám mây. Làm một lần, chọn một cách:</p>
+  <ol>
+    <li><b>Google Drive.</b> Cài Google Drive cho máy tính rồi đăng nhập. Trong phần cài đặt của nó, vào mục <i>Thư mục trên máy tính của bạn</i> (Folders from your computer), thêm thư mục trên và chọn <i>Đồng bộ hoá với Google Drive</i> (Sync with Google Drive). Trên iPad mở ứng dụng Drive, thư mục nằm ở mục <i>Máy tính</i> (Computers).</li>
+    <li><b>iCloud Drive hoặc OneDrive.</b> Trong gói cài Cùi Bắp có thư mục <code>dam-may</code>: bấm đúp <code>NOI-THU-MUC-DAM-MAY.bat</code> rồi chọn dịch vụ. Tập lệnh dời thư mục HoSo vào thư mục đám mây và để lại một lối tắt ở chỗ cũ, Cùi Bắp vẫn tải như trước. Trên iPad mở ứng dụng Tệp › iCloud Drive › <code>GiaoSuCuiBap-HoSo</code>, hoặc ứng dụng OneDrive.</li>
+    <li><b>Không cài gì.</b> Trên máy tính mở drive.google.com, kéo các tệp trong thư mục trên vào. Mỗi lần tải thêm phải kéo lại.</li>
+  </ol>
+  <p class="muted">Máy tính chỉ cần bật lúc bấm tải và tới khi đồng bộ xong. Tên các mục của Google Drive có thể khác đôi chút tuỳ phiên bản.</p>
+</dialog>
 <script type="module" src="shell.js"></script><script type="module" src="discover.js"></script>
 </body></html>
