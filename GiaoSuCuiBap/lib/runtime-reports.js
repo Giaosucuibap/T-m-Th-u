@@ -80,7 +80,7 @@ export function createReportsRuntime({ store, withLock, tabs, waitForTab, known,
     return turn(async () => {
       const { files, opened, answered } = await listFiles(no, url, Boolean(again));
       if (!files.length) return { ok: false, code: 'NO_FILES', notifyNo: no, answered: Boolean(answered), message: answered ? `Trang kết quả của ${no} chưa có tệp quyết định hay báo cáo đánh giá nào: chủ đầu tư chưa đăng.`
-        : !isEgpUrl(url) ? `Gói ${no} chưa có đường dẫn trang kết quả trên e-GP.` : `e-GP chưa trả lời khi mở trang kết quả của ${no} (mạng chậm, hoặc trang đòi đăng nhập). Thử lại sau, hoặc bấm Mở e-GP trên thẻ để xem ngay trên trang.` };
+        : !isEgpUrl(url) ? `Gói ${no} chưa có đường dẫn trang kết quả trên e-GP.` : `e-GP chưa trả lời khi mở trang kết quả của ${no} (mạng chậm, hoặc trang đòi đăng nhập). Thử lại sau; hoặc bấm Mở e-GP trên thẻ, chờ trang hiện các tệp kết quả, rồi quay lại bấm nút này lần nữa.` };
       const got = await download({ notifyNo: no, files: files.map((file) => ({ ...file, notifyNo: no })) }), results = got.results || [], done = results.filter((item) => item.ok), failed = results.filter((item) => !item.ok);
       const folder = got.folder || folderOf(done.find((item) => item.filename)?.filename), down = failed.some((item) => AGENT_DOWN.has(item.code));
       if (!done.length) return { ok: false, code: down ? 'AGENT_DOWN' : failed[0]?.code || 'FAILED', agentDown: down, notifyNo: no, downloaded: 0, total: files.length, transport: got.transport || '', message: failed[0]?.message || got.message || 'Chưa tải được tệp nào.' };

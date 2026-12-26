@@ -50,6 +50,8 @@ Nút trên thẻ đổi theo kết quả:
 | **Tải lại báo cáo** | Lần trước còn tệp chưa tải được. Bấm là tải lại cả gói. |
 | **Báo cáo đánh giá** | Chưa tải, hoặc lần trước không tải được tệp nào. |
 
+Gói nào anh đã tự mở trang kết quả trên e-GP (bằng Chrome đang có Cùi Bắp) thì phần mềm đã ghi được danh sách tệp, bấm nút là tải ngay, không mở thêm trang nào.
+
 Tệp đã tải mà anh xoá hay dời đi, lần sau bấm nút phần mềm tự tải lại. Chrome chỉ đi xem tệp còn hay mất mỗi 10 giây một lần, nên vừa xoá xong mà bấm ngay thì nó chưa biết.
 
 ---
@@ -106,7 +108,7 @@ Dòng báo trong thẻ ghi lý do. Mấy câu hay gặp:
 |---|---|
 | Không liên lạc được với phần mềm hỗ trợ e-GP trên máy (localhost:1234) … (NETWORK_FAILED) | Agent chưa chạy. Mở Agent rồi bấm lại. |
 | Trang kết quả của IB… chưa có tệp quyết định hay báo cáo đánh giá nào: chủ đầu tư chưa đăng. | Không có gì để tải. Vài hôm sau thử lại. |
-| e-GP chưa trả lời khi mở trang kết quả của IB… | e-GP chậm, hoặc trang đòi đăng nhập. Thử lại, hoặc bấm **Mở e-GP** trên thẻ. |
+| e-GP chưa trả lời khi mở trang kết quả của IB… | e-GP chậm, hoặc trang đòi đăng nhập. Thử lại; hoặc bấm **Mở e-GP** trên thẻ, chờ trang hiện các tệp kết quả, rồi quay lại bấm nút lần nữa. |
 | Phần mềm hỗ trợ e-GP trả về một trang báo lỗi thay cho tệp … | Agent không đưa tệp. Bấm **Tải lại báo cáo**. Vẫn vậy thì xem đoạn dưới. |
 | Phần mềm hỗ trợ e-GP từ chối tệp này (SERVER_FORBIDDEN) | Như dòng trên. |
 | Đang khóa chỉnh sửa và tự động hóa … | Vào Cấu hình tắt chế độ chỉ xem. |

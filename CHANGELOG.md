@@ -11,7 +11,8 @@ quả đều có nguyên nhân rớt thầu do không đạt… bạn hãy viế
 
 - **Nút "Báo cáo đánh giá"** trên thẻ gói đã có kết quả, ở trang Tìm theo từ gợi ý. Bấm là phần mềm mở trang kết quả của gói trên e-GP ở một tab nền, chờ trang tự nạp danh sách tệp, tải quyết định phê duyệt và báo cáo đánh
   giá về máy rồi đóng tab. Dòng báo nằm ngay trong thẻ vừa bấm, ghi số tệp và thư mục đã lưu. Nút đổi thành **Đã tải báo cáo** (bấm lần nữa là mở thư mục, trỏ sẵn vào tệp), **Đã tải quyết định** (gói chủ đầu tư chỉ đăng quyết
-  định) hoặc **Tải lại báo cáo** (lần trước còn tệp chưa tải được). Tệp đã bị xoá hay dời đi thì bấm là tải lại (`lib/reports-panel.js`, `lib/runtime-reports.js`, `lib/handlers/reports.js`).
+  định) hoặc **Tải lại báo cáo** (lần trước còn tệp chưa tải được). Tệp đã bị xoá hay dời đi thì bấm là tải lại. Gói nào người dùng đã tự mở trang kết quả trên e-GP thì
+  phần mềm đã ghi được danh sách tệp, bấm nút là tải ngay, không mở thêm trang nào; câu báo "e-GP chưa trả lời" chỉ luôn cách này (`lib/reports-panel.js`, `lib/runtime-reports.js`, `lib/handlers/reports.js`).
 - **Tải cả loạt.** Nút **Tải báo cáo đánh giá (… gói)** ở hàng nút phía trên danh sách tải lần lượt các gói đã có kết quả đang hiện mà chưa tải, mỗi lần bấm tối đa 20 gói; bấm lại là dừng sau gói đang tải. Agent chưa chạy, phần mềm
   đang khoá hoặc e-GP đổi cấu trúc thì dừng ngay ở gói đầu; e-GP không trả lời ba gói liền cũng dừng. Câu báo cuối loạt đếm gói có báo cáo, gói chỉ có quyết định, gói trang kết quả chưa đăng tệp.
 - **Không cần cầu nối riêng nữa.** Máy chưa cài cầu nối thì phần mềm nhờ chính Chrome tải từ Agent của e-GP (`chrome.downloads`, đúng địa chỉ `localhost:1234` mà trang e-GP vẫn gọi khi người dùng bấm tên tệp); máy đã cài cầu nối thì
@@ -60,8 +61,8 @@ các mục của Google Drive lấy từ kết quả tìm kiếm trang trợ gi�
 - Đơn vị và tích hợp: 1.527 đạt, 0 hỏng (22 bỏ qua, chỉ chạy trên Windows; trong đó có 3 bài mới chạy thật tập lệnh `dam-may` bằng PowerShell); không bài nào gọi mạng. Có 30 bài mới: 25 bài cho việc nhận tệp theo
   trường e-GP chở nó, bộ tải bằng Chrome, sổ báo cáo, bảng kê và bảng điều khiển trên trang; 5 bài cho tập lệnh nối thư mục đám mây.
 - Thử phá mã: sửa sai 17 chỗ trong mã mới, cả 17 đều bị bài kiểm bắt.
-- Chromium: kịch bản mới "Báo cáo đánh giá" 18/18 bước. Phần A bấm thật trên giao diện, 13 bước: Agent tắt, Agent bật, mở thư mục, tệp bị xoá thì tải lại, gói chỉ có quyết định, trang chưa đăng tệp, e-GP im lặng ba gói liền
-  thì dừng cả loạt, Agent trả trang báo lỗi, tải cả loạt và dừng giữa chừng, mở lại trang, hộp "Xem trên iPad", cửa sổ hẹp 400 px. Phần B và C mở Chrome thẳng, không qua công cụ điều khiển (công cụ đó tự đổi chỗ lưu của mọi tệp
+- Chromium: kịch bản mới "Báo cáo đánh giá" 19/19 bước. Phần A bấm thật trên giao diện, 14 bước: Agent tắt, Agent bật, mở thư mục, tệp bị xoá thì tải lại, gói chỉ có quyết định, trang chưa đăng tệp, e-GP im lặng ba gói liền
+  thì dừng cả loạt, Agent trả trang báo lỗi, người dùng tự mở trang kết quả rồi bấm nút, tải cả loạt và dừng giữa chừng, mở lại trang, hộp "Xem trên iPad", cửa sổ hẹp 400 px. Phần B và C mở Chrome thẳng, không qua công cụ điều khiển (công cụ đó tự đổi chỗ lưu của mọi tệp
   tải về): tệp nằm đúng `Tải xuống/GiaoSuCuiBap/HoSo`, đúng tên, đúng nội dung, tải lại thì ghi đè, bảng kê nằm cạnh; máy để bảng mã POSIX thì tệp về bằng tên không dấu. 26 kịch bản cũ chạy lại đủ.
 - Safari: sáu kịch bản đụng tới phần thay đổi chạy trên máy phát triển, 58/58 bước, gồm bước mới trên iPad (nút vẫn có, chạm thì chỉ đường sang máy tính, không mở trang nào) và kịch bản nâng cấp từ đúng tệp 4.31.0 đã phát hành.
 - Bản máy tính, thử trên Chromium thật: đang dùng 4.31.0 có sẵn dữ liệu, chép đè 4.32.0 rồi bấm nạp lại ở `chrome://extensions`: 7/7 bước đạt. Dữ liệu giữ nguyên; kết quả tìm bằng bản cũ có ngay nút mới; gói mà bản cũ đã ghi

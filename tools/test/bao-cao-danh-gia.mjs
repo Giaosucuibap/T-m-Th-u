@@ -8,7 +8,8 @@
  *  và Chrome làm đúng phần của mình, không chứng minh được với Agent thật. Mọi tên, mã, con số là bịa.
  *
  *    PHẦN A  bấm chuột trên giao diện thật: nút trên thẻ gói đã có kết quả, Agent tắt, Agent bật, mở thư mục, tệp bị xoá thì tải lại, gói chỉ có quyết định, trang chưa đăng tệp,
- *            e-GP im lặng ba gói liền thì dừng cả loạt, tệp hỏng một phần, tải cả loạt và dừng giữa chừng, mở lại trang, hộp "Xem trên iPad", cửa sổ hẹp.
+ *            e-GP im lặng ba gói liền thì dừng cả loạt, tệp hỏng một phần, người dùng tự mở trang kết quả rồi bấm nút, tải cả loạt và dừng giữa chừng, mở lại trang,
+ *            hộp "Xem trên iPad", cửa sổ hẹp.
  *    PHẦN B  Chrome chạy thẳng, KHÔNG qua Playwright (Playwright tự đổi chỗ lưu và tên của mọi tệp tải về): tệp nằm đúng Tải xuống/GiaoSuCuiBap/HoSo với đúng tên, đúng nội dung;
  *            tên có ký tự ẩn, tên rất dài vẫn lưu được; tải lại thì ghi đè; bảng kê Excel nằm cạnh; Agent tắt thì không để lại gì.
  *
@@ -169,9 +170,16 @@ await step('Agent trả trang báo lỗi cho một tệp: tệp đó không đư
   assert.equal((await downloads()).filter((one) => new URL(one.url).searchParams.get('fileId') === fileIdOf(P[4], 2)).length, 0, 'trang báo lỗi còn nằm lại như một tệp đã tải');
   agent.modes.clear(); await press(P[4]); await told(P[4], /Đã tải 2\/2 tệp/); assert.equal(await face(P[4]), 'Đã tải báo cáo'); assert.equal(tabs(), base);
 });
+await step('Người dùng tự mở trang kết quả trên e-GP rồi quay lại bấm nút: phần mềm đã ghi được danh sách tệp, tải ngay, không mở thêm trang nào', async () => {
+  // Đường dự phòng ghi trong câu báo "e-GP chưa trả lời…": bấm Mở e-GP trên thẻ, chờ trang hiện các tệp, quay lại bấm nút.
+  await kind(P[3], 'du'); const href = await page.getAttribute(`${card(P[3])} .pk-open a[target="_blank"]`, 'href'), mine = await ctx.newPage(); await mine.goto(href);
+  for (const t = Date.now(); ;) { const got = await send('GET_ATTACHMENTS', { notifyNo: P[3] }); if (got?.entry?.resultAt && got.entry.files?.length >= 2) break; assert.ok(Date.now() - t < 20000, 'trang người dùng tự mở không được ghi danh sách tệp'); await page.waitForTimeout(200); }
+  await mine.close(); await page.bringToFront(); const seen = visits(P[3]), before = agent.log.length; await press(P[3]); const said = await told(P[3], /Đã tải 2\/2 tệp/);
+  assert.equal(visits(P[3]), seen, 'danh sách tệp đã có mà vẫn mở trang kết quả'); assert.equal(agent.log.length, before + 2); assert.equal(await face(P[3]), 'Đã tải báo cáo'); assert.equal(tabs(), base); return said.slice(0, 60);
+});
 await step('Tải cả loạt: lần lượt từng gói, dừng được giữa chừng, bấm lần nữa thì tải tiếp các gói còn lại; mỗi loạt viết bảng kê một lần', async () => {
-  for (const no of [P[2], P[3]]) await kind(no, 'du'); await asked();
-  const left = (await awarded()).length - 3, label0 = await text('#reports'); assert.equal(label0, `Tải báo cáo đánh giá (${Math.min(left, 20)} gói)`);
+  await kind(P[2], 'du'); await asked();
+  const left = (await awarded()).length - 4, label0 = await text('#reports'); assert.equal(label0, `Tải báo cáo đánh giá (${Math.min(left, 20)} gói)`);
   await page.click('#reports'); await until(() => /Đang tải báo cáo gói 2\//.test(document.getElementById('told').textContent), 'tới gói thứ hai', 40000);
   assert.match(await text('#reports'), /^Dừng tải \(đang gói \d+\/\d+\)$/); assert.ok((await page.$$eval('[data-act="report"]', (list) => list.map((el) => el.innerText.trim()))).includes('Chờ tới lượt'));
   await page.click('#reports'); const halted = await until(() => { const said = document.getElementById('told').textContent; return /Đã dừng theo yêu cầu/.test(said) ? said : ''; }, 'dừng', 40000);
