@@ -12,10 +12,13 @@
  *  kết quả người dùng đang xem: lượt nào mang `aside` {kind: 'follow' | 'hunt' | 'bot', id, label} thì kết quả trên màn hình được cất vào `discoverKept`, xong việc
  *  thì giao kết quả cho nơi đã đặt lượt đó (`onAside`) rồi trả lại chỗ cũ. Người dùng bấm tìm thì lượt của bộ săn, của bot phải nhường.
  *
+ *  LƯỢT ĐỌC HỒ SƠ NHÀ THẦU (4.30.0). `criteria.firms` là danh sách mã số thuế: hỏi e-GP mọi gói xây lắp các nhà thầu đó đã trúng, rồi hỏi tên dự án của các gói tên chung chung.
+ *  Luôn là một lượt riêng (kết quả đang xem vẫn nguyên), kết quả ghi vào sổ của lib/runtime-firms.js.
+ *
  *  Từ 4.28.0 lượt tìm có cả gói đã có kết quả. Bản ghi kết quả không ghi địa bàn, nên máy dùng BẢNG MÃ CHỦ ĐẦU TƯ của tỉnh: lấy từ danh bạ đơn vị đã có
  *  (lib/runtime-directory.js) cộng với các chủ đầu tư vừa thấy trong chính lượt này; xong lượt thì ghi thêm vào danh bạ, nên càng dùng càng đủ.
  * ========================================================================== */
-import { readWords, readAsk, wideOf, phrasesText, sameProvince, codeIn, codeAnywhere, placeOfResult, ownerCode, OWNERS_PER_QUERY, nameKey, firstTasks, codeTasks, noticeTasks, nextTasks, buildProjects, countProjects, compactPlan, compactTender, storedTender, relevance, relevanceOf, planTexts, tenderTexts, judgeCodeReply, judgeSharp, emptyPhrases, uncovered, closeSteps, isPlanCode, STEP_LABEL } from './discover.js';
+import { readWords, readAsk, wideOf, phrasesText, sameProvince, codeIn, codeAnywhere, placeOfResult, ownerCode, OWNERS_PER_QUERY, nameKey, firstTasks, codeTasks, noticeTasks, nextTasks, buildProjects, countProjects, compactPlan, compactTender, storedTender, relevance, relevanceOf, planTexts, tenderTexts, judgeCodeReply, judgeSharp, emptyPhrases, uncovered, closeSteps, isPlanCode, projectQuery, NAMES_ONE_BY_ONE, STEP_LABEL } from './discover.js';
 import { normalizeKhlcntPlan, classifyPlansByCriteria, khlcntDateRange } from './khlcnt.js';
 import { normalizeCategory, isUnknownCategory, categoryField, categoryLabel } from './tender-categories.js';
 import { cleanText } from './core.js';
@@ -25,6 +28,7 @@ import { isVagueTitle } from './trade-words.js';
 import { isNamed, gatherNames, nearNames } from './recall.js';
 import { buildPackages, countPackages } from './packages.js';
 import { followTasks, followRest, sameFollow } from './follow.js';
+import { compactAward, firmTask, firmTasks, nameTasks, sinceOf, READ_YEARS, ROWS_KEPT } from './firms.js';
 import { mergedFrom, mergedInto } from './province-names.js';
 import { splitProvinceNames } from './workspace.js';
 
@@ -50,10 +54,10 @@ export function rememberPlanNames(before, plans) {
 }
 
 export function createDiscoverRuntime({ store, local, withLock, save, claim, acquire, bind, dispatch, acknowledge, setAlarm, clearAlarm, resolveProvinces, ingestTenders, newId, now = Date.now,
-  follows = null, ownersIn = async () => [], provincesOf = async () => new Map(), learnOwners = async () => {}, wardsOf = async () => [], cancel = null, onAside = null }) {
+  follows = null, firms = null, ownersIn = async () => [], provincesOf = async () => new Map(), learnOwners = async () => {}, wardsOf = async () => [], cancel = null, onAside = null }) {
   const KEY = 'discover', DATA = 'discoverData', KEPT = 'discoverKept';
   /** Lượt này do ai đặt? null là người dùng bấm tìm. */
-  const asideOf = (job) => job?.aside || (job?.criteria?.follow ? { kind: 'follow', id: '', label: '' } : null);
+  const asideOf = (job) => job?.aside || (job?.criteria?.follow ? { kind: 'follow', id: '', label: '' } : job?.criteria?.firms ? { kind: 'firms', id: '', label: '' } : null);
   const read = async () => { const state = await store.get({ [KEY]: null, [DATA]: null, areas: null }); return { job: state[KEY], data: state[DATA]?.id === state[KEY]?.id ? state[DATA] : null, areas: state.areas }; };
   /* Gói đang mời thầu vừa thấy: gom lại, ghi vào kho trên máy MỘT lần khi xong lượt. Kho vài nghìn gói mỗi lần ghi mất cả giây trên iPad,
      ghi theo từng trang kết quả là màn hình khựng từng nhịp. */
@@ -69,6 +73,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   const say = (job, qi) => { const task = job.queryBatch[qi], where = job.criteria.province ? ` ở ${job.criteria.province}` : ' trên cả nước';
     const what = task.step === 'plans' ? 'kế hoạch' : task.step === 'results' ? 'gói đã có kết quả' : 'gói mời thầu';
     if (task.step === 'follow') return task.owners ? `Đang xem các gói mới của ${task.owners} chủ đầu tư đang theo dõi…` : task.codes ? `Đang hỏi e-GP theo mã kế hoạch của ${task.codes.length} gói sắp mời…` : `Đang hỏi e-GP gói ${task.phrase}…`;
+    if (job.criteria.firms) return task.step === 'firms' ? `Đang đọc các gói đã trúng của ${task.firms.length > 1 ? `${task.firms.length} nhà thầu` : 'một nhà thầu'} (bước ${qi + 1}/${job.queryBatch.length})…` : 'Đang tìm tên công trình của các gói chỉ ghi “Thi công xây dựng”…';
     if (task.kind === 'older') return `Ít kết quả, đang tìm thêm ${what} có “${task.phrase}” trong mọi năm${where}…`;
     if (task.kind === 'extra') return `Đang tìm thêm gói đã có kết quả có “${task.phrase}” trên cả nước…`;
     if (task.step === 'owners') return `Đang đối chiếu với mọi gói của ${task.owners} chủ đầu tư vừa thấy…`;
@@ -84,6 +89,61 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     const at = new Date(now()).toISOString(), id = newId();
     followed = { id, list };
     return launch({ id, aside: payload.aside || { kind: 'follow', id: '', label: '' }, status: 'RUNNING', criteria: { follow: true, words: '', phrases: [], wide: [], relaxed: [], provinces: [], province: '', category: '', days: 0, follows: list.length }, phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false, counts: null, label: 'gói đang theo dõi' }, payload);
+  }
+  /** Đọc đủ các gói đã trúng của vài nhà thầu, hỏi theo mã số thuế. */
+  async function startFirms(payload) {
+    const since = sinceOf(READ_YEARS, now()), queryBatch = firmTasks(Array.isArray(payload.firms) ? payload.firms : [], { since, until: now() + 86_400_000 }), codes = queryBatch.flatMap((task) => task.firms);
+    if (!codes.length) return { ok: false, nothing: true, message: 'Chưa có mã số thuế nhà thầu nào để đọc.' };
+    const at = new Date(now()).toISOString(), id = newId(), broken = (await local.get({ discoverMemo: null })).discoverMemo;
+    return launch({ id, aside: payload.aside || { kind: 'firms', id: '', label: '' }, status: 'RUNNING', criteria: { firms: codes, since, words: '', phrases: [], wide: [], relaxed: [], provinces: [], province: '', category: '', days: 0 }, phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), codesBroken: Boolean(broken?.broken && now() - Number(broken.at) < CODES_MEMO_MS),
+      startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false, counts: null, label: `hồ sơ ${codes.length} nhà thầu` }, payload);
+  }
+  /** Nhà thầu nào e-GP trả chưa hết: chưa hỏi tới, rớt mạng, còn trang chưa đọc. */
+  function firmsLeft(job) {
+    const done = new Set();
+    job.queryBatch.forEach((task, i) => { const row = job.steps[i]; if (task.step === 'firms' && row?.status === 'OK' && !row.capped && row.verdict !== 'broken') for (const code of task.firms) done.add(code); });
+    return new Set(job.criteria.firms.filter((code) => !done.has(code)));
+  }
+  /** Nhận một trang của lượt đọc hồ sơ nhà thầu. */
+  async function takeFirms(job, data, payload) {
+    const qi = Number(job.qi) || 0, task = job.queryBatch[qi], step = { ...job.steps[qi], status: 'RUN' }, rows = Array.isArray(payload.records) ? payload.records : [], next = { ...data, awards: data.awards || [], names: { ...(data.names || {}) } }, { planNames = {} } = await store.get({ planNames: {} });
+    if (task.step === 'firms') {
+      const asked = new Set(task.firms), have = new Map(next.awards.map((award) => [award.no, award]));
+      for (const award of rows.map(compactAward)) { if (!award || !award.codes.some((code) => asked.has(code))) continue; step.hits++; step.kept++; const had = have.get(award.no); if (!had || Date.parse(award.at || 0) >= Date.parse(had.at || 0)) have.set(award.no, award); }
+      next.awards = [...have.values()];
+    } else {
+      const wanted = new Set(task.codes), plans = rows.map(normalizeKhlcntPlan).filter((plan) => plan && wanted.has(plan.planNo));
+      for (const plan of plans) { step.hits++; step.kept++; next.names[plan.planNo] = (cleanText(plan.projectName) || planTopic(plan.name)).slice(0, 240); }
+      const saved = rememberPlanNames(planNames, plans); if (saved) await store.set({ planNames: saved });
+    }
+    step.got += rows.length; if (payload.totalElements !== null && payload.totalElements !== undefined) step.total = Number(payload.totalElements);
+    const patch = { ...job, steps: job.steps.map((row, i) => (i === qi ? step : row)), lastProgressAt: new Date(now()).toISOString() };
+    if (payload.done) {
+      const lost = payload.schemaIssue || payload.cancelled || (payload.partial && (!payload.capped || /^Thiếu \d+ trang/.test(payload.deliveryMessage || '')));
+      step.status = lost ? 'PART' : 'OK'; step.capped = Boolean(payload.capped); if (lost) { step.why = cleanText(payload.deliveryMessage || payload.failureReason).slice(0, 300); patch.partial = true; }
+      // Mỗi nhà thầu đem hỏi đều đã thấy trúng ít nhất một gói: hỏi gộp mà không ra gì là e-GP không nhận nhiều mã một lúc.
+      if (task.step === 'firms' && !lost) step.verdict = !step.hits && task.firms.length > 1 ? 'broken' : 'ok';
+      patch.failures = lost ? Number(job.failures || 0) + 1 : 0;
+      if (!payload.cancelled) extendFirms(patch, next, { ...planNames, ...next.names });
+    }
+    await store.set({ [DATA]: next }); await save({ [KEY]: patch });
+    return { ok: true };
+  }
+  /** Hết hàng đợi: nhóm nào không trả lời được hoặc còn trang chưa đọc thì hỏi lại từng nhà thầu; sau cùng tìm tên dự án của các gói tên chung chung. */
+  function extendFirms(patch, data, names) {
+    if (Number(patch.qi || 0) < patch.queryBatch.length - 1) return;
+    const push = (tasks) => { patch.queryBatch = [...patch.queryBatch, ...tasks]; patch.steps = [...patch.steps, ...tasks.map(stepRow)]; };
+    if (patch.phase === 'words') {
+      patch.phase = 'one';
+      const again = patch.queryBatch.flatMap((task, i) => (task.step === 'firms' && task.firms.length > 1 && (patch.steps[i].verdict === 'broken' || patch.steps[i].capped) ? task.firms : []));
+      if (again.length) { push(again.map((code) => ({ ...firmTask([code], { since: patch.criteria.since, until: now() + 86_400_000 }), maxPages: Math.ceil(ROWS_KEPT / 50) }))); return; }
+    }
+    if (patch.phase === 'one') {
+      patch.phase = 'end';
+      const tasks = nameTasks(data.awards || [], names);
+      // Máy đã biết e-GP không nhận danh sách mã kế hoạch: hỏi đích danh vài mã đầu, cách này đã chạy thật.
+      push(patch.codesBroken ? tasks.flatMap((task) => task.codes).slice(0, NAMES_ONE_BY_ONE).map((code) => ({ step: 'projects', mode: 'khlcnt', kind: 'one', codes: [code], control: '', query: { ...projectQuery([code]), matchType: 'exact' }, maxPages: 1, purpose: 'results' })) : tasks);
+    }
   }
   /** Xong một lượt riêng (kể cả bị dừng giữa chừng): giao kết quả cho nơi đã đặt, rồi trả lại kết quả đang có trên màn hình. Gọi mấy lần cũng chỉ làm một lần. */
   const settling = new Map(), yielded = new Set();
@@ -101,11 +161,17 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       const single = job.steps.filter((step) => step.kind !== 'owners'), whole = !job.cancelled && !job.followLeft && (job.status === 'SUCCESS' && !job.partial || single.length > 0 && single.every((step) => step.status === 'OK')), news = follows ? await follows.learn(data.tenders, { asked: whole }).catch(() => 0) : 0;
       report = { at: new Date(now()).toISOString(), news, ok: whole, message: whole ? (news ? `Có ${news} tin mới về các gói đang theo dõi.` : 'Đã hỏi e-GP, các gói đang theo dõi chưa có gì mới.') : `Chưa kiểm tra hết: ${job.problem || job.message || 'lượt hỏi bị dừng'}` };
     }
+    if (job.criteria.firms) {
+      // Nhà thầu chưa nhận được trang nào thì đừng ghi vào sổ: vài gói liên danh của họ có thể đã thấy khi đọc người khác, nhưng đó không phải là đã đọc hồ sơ họ.
+      const unfinished = firmsLeft(job), touched = new Set(job.queryBatch.flatMap((task, i) => (task.step === 'firms' && job.steps[i]?.got > 0 ? task.firms : [])));
+      const learnt = firms ? await firms.learn({ codes: job.criteria.firms.filter((code) => !unfinished.has(code) || touched.has(code)), awards: data.awards || [], names: data.names || {}, since: job.criteria.since, unfinished }).catch(() => null) : null;
+      report = { at: new Date(now()).toISOString(), firms: job.criteria.firms, left: [...unfinished], awards: (data.awards || []).length, ok: Boolean(learnt) && !unfinished.size, message: job.message };
+    }
     // Nơi đặt lượt phải ghi xong phần cần nhớ trước khi trả lại chỗ: tắt máy đúng lúc này thì lần mở sau làm lại, không mất tin.
-    if (aside.kind !== 'follow' && onAside) await onAside({ job, data, packs: job.criteria.follow ? [] : packsOf(job, data), report, yielded: yielded.has(id) }).catch(() => {});
+    if (aside.kind !== 'follow' && onAside) await onAside({ job, data, packs: job.criteria.follow || job.criteria.firms ? [] : packsOf(job, data), report, yielded: yielded.has(id) }).catch(() => {});
     yielded.delete(id);
     const { [KEPT]: kept } = await store.get({ [KEPT]: null });
-    await store.set({ [DATA]: kept?.data || null, [KEPT]: null, ...(report ? { followReport: report } : {}) });
+    await store.set({ [DATA]: kept?.data || null, [KEPT]: null, ...(report ? { [job.criteria.firms ? 'firmReport' : 'followReport']: report } : {}) });
     await save({ [KEY]: kept?.job || null });
   }
   /** Cất kết quả đang có trên màn hình trước khi chạy một lượt riêng. */
@@ -128,7 +194,9 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   const packsOf = (job, data) => buildPackages(buildProjects(data, job.criteria, now()), job.criteria, now());
   /** Ghi sổ, chiếm lượt, mở tab e-GP rồi gửi câu hỏi đầu tiên. */
   async function launch(job, payload) {
-    if (job.aside) await shelve(); else await takeTurn();
+    // Người dùng bấm đọc hồ sơ nhà thầu (không phải bộ săn đặt) thì cũng được ưu tiên hơn việc chạy ngầm.
+    if (!job.aside || (job.aside.kind === 'firms' && !job.aside.id)) await takeTurn();
+    if (job.aside) await shelve();
     job.message = say(job, 0); job.steps[0].status = 'RUN';
     const claimed = await claim(KEY, job);
     if (!claimed.ok) return { ok: false, busy: true, message: 'Đang có một lượt tra khác chạy. Chờ xong hoặc bấm Dừng rồi tìm lại.' };
@@ -138,7 +206,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       await bind(KEY, job.id, tab.id);
       await setAlarm(job.id);
       // Kho trên máy đọc song song: có gói nào khớp thì hiện ngay trong lúc e-GP chưa trả lời.
-      if (!job.criteria.follow) void fromStore(job.id).catch(() => {});
+      if (!job.criteria.follow && !job.criteria.firms) void fromStore(job.id).catch(() => {});
       await dispatch(KEY, job.id);
       return { ok: true, id: job.id };
     } catch (error) {
@@ -148,6 +216,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   }
   async function start(payload = {}) {
     if (payload.follow) return startFollow(payload);
+    if (payload.firms) return startFirms(payload);
     /* 4.28.0: `results` tìm cả gói đã có kết quả; `exact` tìm đúng chữ đã gõ, không đọc lại hộ. Mã nằm lẫn trong đoạn chữ dán vào cũng nhận. */
     const typed = cleanText(payload.words).slice(0, 500), { plan: code, notice, more = [] } = payload.exact ? codeIn(typed) : codeAnywhere(typed), asCode = Boolean(code || notice);
     const ask = asCode ? { text: typed, typo: null, view: {}, said: [] } : readAsk(typed, { exact: Boolean(payload.exact), now: now() }), results = Boolean(payload.results) && !asCode;
@@ -239,7 +308,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     if (plan.tasks.length) { patch.queryBatch = [...patch.queryBatch, ...plan.tasks]; patch.steps = [...patch.steps, ...plan.tasks.map(stepRow)]; }
   }
   /** Việc PHỤ hỏng (hỏi đúng dấu, nối theo mã) thì ghi lại rồi làm việc kế tiếp; hỏng hai việc liền là mạng hoặc e-GP có vấn đề, dừng. */
-  const optional = (task) => ['sharp', 'older', 'extra'].includes(task.kind) || ['results', 'probe', 'awards', 'projects', 'links', 'owners', 'area', 'follow'].includes(task.step);
+  const optional = (task) => ['sharp', 'older', 'extra'].includes(task.kind) || ['results', 'probe', 'awards', 'projects', 'links', 'owners', 'area', 'follow', 'firms'].includes(task.step);
   /* Ba KIỂU hỏi chưa có bằng chứng chạy thật: đúng dấu, theo danh sách mã, và theo chữ ở nhóm đã có kết quả. e-GP báo lỗi với một câu thì các câu cùng kiểu
      đang chờ cũng sẽ lỗi: bỏ luôn, chuyển sang cách khác. Câu kế tiếp chạy được thì biết lỗi không do mạng; hai LƯỢT liền như vậy mới nhớ là e-GP không nhận.
      Riêng kiểu thứ ba là một nửa của kết quả nên thử đủ hai câu mới bỏ, và không nhớ sang lượt sau. */
@@ -265,7 +334,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       const stays = (i) => i <= qi || styleOf(job.queryBatch[i]) !== style;
       if (style) patch.failedStyle = style;
       if (style && (style !== 'awards' || again)) { patch[STYLE_FLAG[style]] = true; patch.queryBatch = job.queryBatch.filter((_, i) => stays(i)); patch.steps = patch.steps.filter((_, i) => stays(i)); }
-      extend(patch, data);
+      if (job.criteria.firms) extendFirms(patch, data, { ...(await store.get({ planNames: {} })).planNames, ...(data.names || {}) }); else extend(patch, data);
       await save({ [KEY]: patch });
       return true;
     });
@@ -278,6 +347,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     const outcome = await withLock(async () => {
       const { job, data, areas } = await read();
       if (!live(job, payload.planId) || !data) return { ok: false };
+      if (job.criteria.firms) return takeFirms(job, data, payload);
       const qi = Number(job.qi) || 0, task = job.queryBatch[qi], step = { ...job.steps[qi], status: 'RUN' }, c = job.criteria, rows = Array.isArray(payload.records) ? payload.records : [];
       const next = { ...data, plans: [...data.plans], tenders: [...data.tenders], dropped: [...data.dropped] };
       // Chủ đầu tư nào có hồ sơ ở tỉnh đang tìm thì ghi lại mã: lát nữa hỏi gói đã có kết quả theo các mã này.
@@ -400,7 +470,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   /** Đưa các gói đang mời thầu vừa thấy vào kho (để mở hồ sơ, theo dõi). Không báo động: người dùng đang ngồi xem, còn bộ săn thì tự soạn tin của mình. */
   async function keepOpen(id) {
     const { [KEY]: current } = await store.get({ [KEY]: null }), aside = current?.id === id ? asideOf(current) : null;
-    if (aside && current.criteria?.follow) { await settle(id); return; }
+    if (aside && (current.criteria?.follow || current.criteria?.firms)) { await settle(id); return; }
     // Gói đang theo dõi mà lượt tìm này vừa gặp: ghi thành tin.
     if (follows) { const { data } = await read(); if (data?.id === id) await follows.learn(data.tenders.filter((row) => row.source !== 'kho')).catch(() => 0); }
     const rows = [...(openFound.get(id)?.values() || [])];
@@ -449,14 +519,15 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
         data.tenders = data.tenders.map((row) => (row.place === 'unknown' ? { ...row, place: placeOfResult(row, { wanted, wards: wards.names }).place || 'unknown' } : row));
         await store.set({ [DATA]: data });
       }
-      const counts = data && !job.criteria.follow ? counted(job, data) : job.counts, qi = Number(job.qi) || 0, steps = closeSteps(job.steps, { failedAt: failed ? qi : -1 }), left = uncovered({ ...job, steps }), partial = Boolean(job.partial || failed || left.length);
-      const any = Boolean(data && (data.plans.length || data.tenders.length)) || steps.some((row) => row.status === 'OK'), hints = job.results && data ? await hintsFor(job, data, counts) : [];
+      const reading = job.criteria.firms, counts = data && !job.criteria.follow && !reading ? counted(job, data) : job.counts, qi = Number(job.qi) || 0, steps = closeSteps(job.steps, { failedAt: failed ? qi : -1 }), left = uncovered({ ...job, steps }), partial = Boolean(job.partial || failed || left.length);
+      const any = Boolean(data && (data.plans.length || data.tenders.length || data.awards?.length)) || steps.some((row) => row.status === 'OK'), hints = job.results && data ? await hintsFor(job, data, counts) : [];
       await save({ [KEY]: { ...job, steps, counts, partial, uncovered: left, ...(hints.length ? { hints } : {}), status: failed && !any ? 'ERROR' : partial ? 'PARTIAL' : 'SUCCESS', finishedAt: new Date(now()).toISOString(), problem: String(problem || '').slice(0, 800),
-        message: failed && !any ? String(problem).slice(0, 800) : tally(counts) } });
+        message: failed && !any ? String(problem).slice(0, 800) : reading ? readText({ ...job, steps }, data) : tally(counts) } });
     });
     await clearAlarm(id);
     await keepOpen(id);
   }
+  const readText = (job, data) => { const left = firmsLeft(job).size, all = job.criteria.firms.length; return `Đã đọc ${data?.awards?.length || 0} gói trúng thầu của ${all - left} nhà thầu${left ? `, còn ${left} nhà thầu chưa đọc hết` : ''}.`; };
   const tally = (counts) => (counts?.packages ? `${counts.packages.all} gói thầu: ${counts.packages.chua} chưa mở, ${counts.packages.da} đã mở${counts.packages.stages?.KNOWN ? `, ${counts.packages.stages.KNOWN} chưa rõ` : ''} · ${counts.projects || 0} dự án.` : `${counts?.projects || 0} dự án · ${counts?.plans || 0} kế hoạch · ${counts?.tenders || 0} gói mời thầu.`);
   /** "Có phải anh tìm…": ít kết quả đúng mà cụm có tên riêng thì so với những tên máy đã gặp (tên dự án, tên gói, tên chủ đầu tư). Chỉ gợi ý, không tự đổi. */
   async function hintsFor(job, data, counts) {
@@ -467,7 +538,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     return [...new Set(phrases.flatMap((phrase) => nearNames(phrase, vocabulary)))].slice(0, 4);
   }
   /** Người dùng bấm Dừng, hoặc tab e-GP bị đóng: phần cần ghi thêm vào sổ. Phần đã lấy được vẫn giữ và vẫn xem được. */
-  const stopped = (job) => ({ steps: closeSteps(job.steps, { stopped: true }), uncovered: uncovered({ ...job, steps: closeSteps(job.steps, { stopped: true }) }), message: `Đã dừng: giữ lại ${tally(job.counts)}` });
+  const stopped = (job) => ({ steps: closeSteps(job.steps, { stopped: true }), uncovered: uncovered({ ...job, steps: closeSteps(job.steps, { stopped: true }) }), message: job.criteria?.firms ? 'Đã dừng đọc hồ sơ nhà thầu, phần đọc được vẫn giữ.' : `Đã dừng: giữ lại ${tally(job.counts)}` });
 
   /** Trạng thái cho màn hình. Gửi lại dữ liệu chỉ khi sổ điều khiển đã đổi (mỗi lần lưu có một mã `_viewRevision` mới). */
   async function reply(payload = {}) {
@@ -480,7 +551,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
        sẵn, khỏi gửi lại cả danh sách mỗi giây. */
     if (aside) {
       const { [KEPT]: kept } = await store.get({ [KEPT]: null }), same = Boolean(kept?.job) && payload.have === kept.job.id;
-      return { ok: true, other: { id: job.id, kind: aside.kind, label: aside.label || '', message: job.message, startedAt: job.startedAt }, ...(same ? { same: true } : { job: viewOf(kept?.job), data: kept?.data || null }), revision };
+      return { ok: true, other: { id: job.id, kind: aside.kind, label: aside.label || '', message: job.message, startedAt: job.startedAt, step: (Number(job.qi) || 0) + 1, steps: job.queryBatch?.length || 0, firms: job.criteria.firms?.length || 0 }, ...(same ? { same: true } : { job: viewOf(kept?.job), data: kept?.data || null }), revision };
     }
     if (!job) return { ok: true, job: null, data: null, revision };
     const { data } = await read();

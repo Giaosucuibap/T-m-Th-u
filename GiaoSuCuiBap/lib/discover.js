@@ -62,7 +62,7 @@ export const OWNERS_PER_QUERY = 200;
 export const STEP_LABEL = Object.freeze({
   plans: 'Kế hoạch, dự án có từ này', tenders: 'Gói mời thầu có từ này', results: 'Gói đã có kết quả có từ này', projects: 'Tên dự án của các gói vừa thấy', owners: 'Mọi gói của các chủ đầu tư vừa thấy',
   probe: 'Hỏi thử một câu chắc chắn có kết quả', awards: 'Kết quả mới nhất của các chủ đầu tư trong tỉnh',
-  links: 'Gói mời thầu của các dự án vừa thấy', follow: 'Các gói đang theo dõi', codes: 'Gói mời thầu của các kế hoạch xếp sau', area: 'Đối chiếu với gói mời thầu của cả tỉnh'
+  links: 'Gói mời thầu của các dự án vừa thấy', follow: 'Các gói đang theo dõi', firms: 'Các gói đã trúng của nhà thầu', codes: 'Gói mời thầu của các kế hoạch xếp sau', area: 'Đối chiếu với gói mời thầu của cả tỉnh'
 });
 const STEPS_BEFORE_RESULT = ['notify-contractor-step-1-tbmt', 'notify-contractor-step-2-kqmt', 'notify-contractor-step-3-dsntdkt'];
 const RESULT_STEP = 'notify-contractor-step-4-kqlcnt', ALL_STEPS = [...STEPS_BEFORE_RESULT, RESULT_STEP];
@@ -172,15 +172,26 @@ export function readWords(words, { places = false } = {}) {
   if (!list.length && wholes.length) return { phrases: wholes.slice(0, MAX_PHRASES), skipped: [], province: provinces.join(', '), locals: [] };
   return { phrases: list.slice(0, MAX_PHRASES), skipped: list.slice(MAX_PHRASES), province: provinces.join(', '), locals };
 }
+/* Xếp tên tỉnh theo từ đầu: một tên gói chỉ phải so với vài tỉnh, không phải cả trăm cách viết ở từng vị trí. Xét năng lực nhà thầu gọi hàm dưới cho hàng nghìn gói một lúc (4.30.0). */
+const BY_HEAD = { a: new Map(), p: new Map() };
+PROVINCES.forEach((row, rank) => { for (const side of ['a', 'p']) { const head = row.words[0][side]; BY_HEAD[side].set(head, [...(BY_HEAD[side].get(head) || []), { ...row, rank }]); } });
+const saidMemo = new Map();
 /** Tên tỉnh ghi trong tên chủ đầu tư, tên gói: "UBND tỉnh Đồng Nai", "Sở Xây dựng Lâm Đồng". "Hồ Hòa Bình", "xã Hòa Bình" không phải tên tỉnh. */
 export function provinceNamed(text) {
-  const words = wordsOf(text), side = sideOf(words);
-  for (const { words: name, name: province } of PROVINCES) for (let at = 0; at + name.length <= words.length; at++) {
-    if (!starts(words, at, name, side)) continue;
+  const key = String(text ?? ''); let said = saidMemo.get(key);
+  if (said === undefined) { said = findProvince(key); if (saidMemo.size >= 8000) saidMemo.clear(); saidMemo.set(key, said); }
+  return said;
+}
+/* Nhiều tỉnh cùng khớp thì lấy tỉnh đứng trước trong PROVINCES (tên dài trước). */
+function findProvince(text) {
+  const words = wordsOf(text), side = sideOf(words); let best = null;
+  words.forEach((word, at) => { for (const one of BY_HEAD[side].get(word[side]) || []) {
+    if (best && one.rank >= best.rank) break;
+    if (!starts(words, at, one.words, side)) continue;
     const before = words[at - 1]?.p || '', two = `${words[at - 2]?.p || ''} ${before}`, led = before === 'tinh' || before === 'tp' || two === 'thanh pho';
-    if (led || (at > 0 && at + name.length === words.length && (!(NAMED.has(before) || WORKS.has(before)) || two === 'moi truong'))) return province;
-  }
-  return '';
+    if (led || (at > 0 && at + one.words.length === words.length && (!(NAMED.has(before) || WORKS.has(before)) || two === 'moi truong'))) best = one;
+  } });
+  return best?.name || '';
 }
 /**
  * Gói đã có kết quả thuộc tỉnh nào? e-GP không ghi, nên xét từ chắc tới ít chắc: mã chủ đầu tư máy đã gặp ở tỉnh nào (`seen`) → tên tỉnh trong tên chủ đầu tư,

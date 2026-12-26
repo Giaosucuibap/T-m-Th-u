@@ -27,7 +27,7 @@
         <div class="wide" data-for="words"><label for="words">Từ gợi ý</label><input id="words" maxlength="500" placeholder="VD: hồ chứa, kè, kênh mương"><small class="muted">Dấu phẩy nghĩa là “hoặc”, tối đa bốn cụm</small></div>
         <div data-for="words tbmt plan"><label for="province">Tỉnh / thành phố</label><input id="province" list="province-list" maxlength="500" placeholder="VD: Lâm Đồng, Đắk Lắk"><datalist id="province-list"></datalist><small class="muted">Nhiều tỉnh cách nhau bằng dấu phẩy</small></div>
         <div data-for="words tbmt plan"><label for="category">Loại gói thầu</label><select id="category"></select></div>
-        <div data-for="words"><label for="days">Tìm trong</label><select id="days"><option value="90">3 tháng gần đây</option><option value="180">6 tháng gần đây</option><option value="365" selected>1 năm gần đây</option><option value="730">2 năm gần đây</option><option value="0">Mọi thời gian</option></select></div>
+        <div data-for="words"><label for="days">Tìm trong</label><select id="days"><option value="90">3 tháng gần đây</option><option value="180">6 tháng gần đây</option><option value="365" selected>1 năm gần đây</option><option value="730">2 năm gần đây</option><option value="1825">5 năm gần đây</option><option value="0">Mọi thời gian</option></select></div>
         <div data-for="words"><label for="side">Báo những gói nào</label><select id="side"><option value="">Mọi gói, cả kết quả</option><option value="chua">Chỉ gói chưa mở</option></select></div>
         <div data-for="tbmt plan"><label for="keyword">Từ khoá</label><input id="keyword" maxlength="500" placeholder="VD: hồ chứa, kè"></div>
         <div class="wide" data-for="tbmt plan"><label for="investor">Chủ đầu tư</label><input id="investor" maxlength="500"></div>
@@ -41,6 +41,7 @@
       <div class="more-row">
         <label class="checkline"><input id="enabled" type="checkbox" checked>Bật lịch</label>
         <label class="checkline"><input id="telegram" type="checkbox"><span id="telegram-label">Báo Telegram khi có gì mới</span></label>
+        <label class="checkline" data-for="words" id="firms-box"><input id="firms" type="checkbox" checked>Có kết quả thì nhắn kèm năng lực đơn vị trúng</label>
         <label class="checkline" data-for="tbmt" title="Chỉ cho Thông báo mời thầu. Mỗi ngày vẫn quét đầy đủ ít nhất một lần và tự đối soát; nếu e-GP không lọc đúng theo ngày đăng, phần mềm tự tắt chế độ này và báo lý do."><input id="delta" type="checkbox">Quét nhanh: chỉ hỏi gói đăng mới từ lần trước</label>
       </div>
       <div class="form-actions">

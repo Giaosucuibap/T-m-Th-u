@@ -20,11 +20,11 @@ const AREA_LIST = '/o/egp-portal-contractor-selection-v2/services/get/area-api-l
 import { realAreaList, realDataset, realBidders, REAL_TENDERS } from './mock-real.mjs';
 const REAL = /(?:^|,)real(?:,|$)/.test(String(process.env.MOCK_CHAOS || ''));
 /* MOCK_CHAOS=goiy — e-GP giả BIẾT LỌC cho trang "Tìm theo từ gợi ý" (4.26.0): xem mock-goi-y.mjs. Kèm codes=1|2|3, accents=1|2|3, owners=1|2, awards=1|2, fillers=N,
-   history=1 (4.28.0: có thêm các gói đã trúng từ những năm trước). */
+   history=1 (4.28.0: có thêm các gói đã trúng từ những năm trước), firms=1 (4.30.0: lịch sử trúng thầu của tám nhà thầu cùng nghề), winners=2 (không nhận nhiều mã số thuế một câu). */
 import { createGoiY } from './mock-goi-y.mjs';
 import { createTelegram } from './mock-telegram.mjs';
 const chaosNumber = (name, fallback) => Number((String(process.env.MOCK_CHAOS || '').match(new RegExp(`(?:^|,)${name}=(\\d+)`)) || [])[1]) || fallback;
-const GOIY = /(?:^|,)goiy(?:,|$)/.test(String(process.env.MOCK_CHAOS || '')) ? createGoiY({ fillers: chaosNumber('fillers', 90), history: chaosNumber('history', 0) > 0 }) : null;
+const GOIY = /(?:^|,)goiy(?:,|$)/.test(String(process.env.MOCK_CHAOS || '')) ? createGoiY({ fillers: chaosNumber('fillers', 90), history: chaosNumber('history', 0) > 0, firms: chaosNumber('firms', 0) > 0 }) : null;
 
 /* --------------------------------------------------------------------------
  *  DANH MỤC ĐỊA BÀN
@@ -190,7 +190,7 @@ function planDetail(id) {
  *  thời gian. Nhờ vậy phép thử chứng minh được rằng thứ bảo đảm kết quả là
  *  lớp lọc lại TẠI CHỖ, chứ không phải bộ lọc gửi lên máy chủ. */
 function datasetFor(env) {
-  if (GOIY) return GOIY.search(env?.query?.[0], { codes: chaosNumber('codes', 1), accents: chaosNumber('accents', 1), owners: chaosNumber('owners', 1), awards: chaosNumber('awards', 1) });
+  if (GOIY) return GOIY.search(env?.query?.[0], { codes: chaosNumber('codes', 1), accents: chaosNumber('accents', 1), owners: chaosNumber('owners', 1), awards: chaosNumber('awards', 1), winners: chaosNumber('winners', 1) });
   if (REAL) return realDataset(env);
   const filters = env?.query?.[0]?.filters || [];
   const type = filters.find((f) => f.fieldName === 'type');

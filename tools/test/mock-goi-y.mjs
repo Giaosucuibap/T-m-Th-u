@@ -18,10 +18,14 @@
  *    owners=1  lọc đúng theo mã chủ đầu tư     owners=2  lặng lẽ bỏ qua bộ lọc đó, trả mọi thứ
  *  Tìm theo chữ trong tên gói ở bước đã có kết quả thì chưa có bằng chứng thật:
  *    awards=1  tìm được như các bước khác      awards=2  không hiểu, trả rỗng
+ *
+ *  Từ 4.30.0: `firms: true` thêm lịch sử trúng thầu của vài nhà thầu cùng nghề, mỗi nhà thầu một mã số thuế; lọc được theo `winningCode` như e-GP thật (đã chạy thật ở trang
+ *  Nhà thầu trúng). Danh sách mã và danh sách tên của một liên danh KHÔNG cùng thứ tự, đúng như bản ghi thật.
+ *    winners=1  lọc đúng, nhận nhiều mã một lúc     winners=2  nhiều mã một lúc thì trả rỗng, từng mã thì được
  * ========================================================================== */
 const DAY = 86400000, NOW = Date.now();
 /** Dựng một bộ dữ liệu. `fillers`: số kế hoạch nền không liên quan (nhiều thì mô phỏng được tỉnh lớn, từ ngắn bị lẫn). */
-export function createGoiY({ fillers = 90, history = false } = {}) {
+export function createGoiY({ fillers = 90, history = false, firms = false } = {}) {
 /** Mỗi đơn vị một mã e-GP, đúng dạng "vnz…". */
 const codes = new Map(), codeOf = (name) => { if (!codes.has(name)) codes.set(name, `vnz99${String(codes.size + 1).padStart(7, '0')}`); return codes.get(name); };
 const iso = (days, hour = 9) => { const d = new Date(NOW + days * DAY); d.setUTCHours(hour, 0, 0, 0); return d.toISOString().slice(0, 19); };
@@ -39,14 +43,16 @@ function plan(topic, investor, place, ageDays, packs, { left = 0, title = 'Kế 
   plans.push(row);
   return row;
 }
-function tender(planRow, name, { price, step = 1, closeIn = 9, field = 'XL', planNo = planRow?.planNo, place = null, investor = planRow?.investorName, version = '00', winner = '', winPrice = null, cancelled = false } = {}) {
+/** Bộ dữ liệu cũ dùng chung một mã số thuế cho mọi đơn vị trúng; từ 4.30.0 (`firms`) thì mỗi đơn vị một mã, vì đánh giá năng lực gom theo mã. */
+const codesFor = (winner) => (!firms ? ['9900000123'] : /^Liên danh Xây lắp An Bình/.test(winner) ? ['9900000101', '9900000201'] : /Miền Cao$/.test(winner) ? ['9900000201'] : /Xây lắp An Bình$/.test(winner) ? ['9900000101'] : ['9900000123']);
+function tender(planRow, name, { price, step = 1, closeIn = 9, field = 'XL', planNo = planRow?.planNo, place = null, investor = planRow?.investorName, version = '00', winner = '', winPrice = null, cancelled = false, taxCodes = codesFor(winner), members = null, bidders = 3, form = 'DTRR' } = {}) {
   const n = 2600810000 + ++tenderSeq, locations = place ? [{ provCode: place[0], provName: place[1] }] : planRow.locations.slice(0, 1);
   const stepName = { 1: 'notify-contractor-step-1-tbmt', 2: 'notify-contractor-step-2-kqmt', 3: 'notify-contractor-step-3-dsntdkt', 4: 'notify-contractor-step-4-kqlcnt' }[step];
   const row = { id: `goi-y-tb-${tenderSeq}`, notifyId: `goi-y-tb-${tenderSeq}`, type: 'es-notify-contractor', stepCode: stepName, notifyNo: `IB${n}`, notifyVersion: version, notifyNoStand: `IB${n}-${version}`, bidNo: `BP${2600910000 + tenderSeq}`, planNo,
-    bidName: [name], bidPrice: [price], investField: [field], investorName: investor, investorCode: codeOf(investor), procuringEntityName: investor, procuringEntityCode: codeOf(investor), ...(step === 4 ? {} : { locations }), publicDate: iso(closeIn - 20), bidCloseDate: iso(closeIn), bidOpenDate: iso(closeIn), bidForm: 'DTRR', bidMode: '1_MTHS',
+    bidName: [name], bidPrice: [price], investField: [field], investorName: investor, investorCode: codeOf(investor), procuringEntityName: investor, procuringEntityCode: codeOf(investor), ...(step === 4 ? {} : { locations }), publicDate: iso(closeIn - 20), bidCloseDate: iso(closeIn), bidOpenDate: iso(closeIn), bidForm: form, bidMode: '1_MTHS',
     isInternet: 1, statusForNotify: step === 4 ? (cancelled ? 'HUY' : 'DXT') : step > 1 ? 'DHTBMT' : '' };
   if (step === 4) row.publicDateKqlcnt = iso(closeIn + 26);
-  if (step === 4 && !cancelled) Object.assign(row, { numBidderJoin: 3, winningCode: ['vn9900000123'], winningContractorName: [winner], bidWinningPrice: [winPrice], decisionDate: iso(closeIn + 25), publicDateKqlcnt: iso(closeIn + 26) });
+  if (step === 4 && !cancelled) Object.assign(row, { numBidderJoin: bidders, winningCode: taxCodes.map((code) => `vn${code}`), winningContractorName: members || [winner], ...(members ? { ventureName: winner, contractorName: [winner] } : {}), bidWinningPrice: [winPrice], decisionDate: iso(closeIn + 25), publicDateKqlcnt: iso(closeIn + 26) });
   tenders.push(row);
   return row;
 }
@@ -97,6 +103,36 @@ if (history) {
   past('Sửa chữa hồ chứa nước Đạ Hàm Nhỏ', 'Ban Quản lý dự án thủy lợi Miền Đông', 12, 3, 200, 'Công ty TNHH Xây lắp An Bình', { place: DN }); past('Tư vấn giám sát sửa chữa hồ chứa nước Đạ Lây', AB, 0.3, 0.5, 90, 'Công ty Cổ phần Tư vấn Miền Cao', { field: 'TV' });
 }
 
+/* --- NHÀ THẦU CÙNG NGHỀ (4.30.0): mỗi người một lịch sử, đủ các tình huống phải phân biệt khi đánh giá năng lực --- */
+const BAN = 'Ban Quản lý dự án thủy lợi An Bình', KHU = 'Ban Quản lý dự án đầu tư xây dựng khu vực An Bình', XA = 'Ủy ban nhân dân xã Bảo Lâm 1';
+const WHO = { caoNguyen: ['9900000201', 'Công ty Cổ phần Thủy lợi Miền Cao'], minh: ['9900000101', 'Công ty TNHH Xây lắp An Bình'], phut: ['9900000301', 'Công ty TNHH Khoan phụt Sao Biển'], may: ['9900000401', 'Công ty Cổ phần Hạ tầng Mây Trắng'],
+  doi: ['9900000501', 'Công ty TNHH Xây dựng Đồi Thông'], ben: ['9900000601', 'Công ty TNHH Cơ giới Bến Đò'], dong: ['9900000701', 'Công ty Cổ phần Xây dựng Miền Đông'], lanh: ['9900000801', 'Công ty TNHH Thủy lợi Suối Lành'] };
+/** Một gói đã trúng `ago` ngày trước. `who`: một hay nhiều nhà thầu (nhiều là liên danh, tên ghi ngược thứ tự mã). */
+const won = (who, name, investor, price, cut, ago, { plan: planRow = null, place = LD, ...more } = {}) => { const list = [].concat(who).map((key) => WHO[key]), joint = list.length > 1;
+  return tender(planRow, name, { price: price * TY, step: 4, closeIn: -ago - 25, place, investor, planNo: planRow?.planNo || `PL23008${String(10000 + tenderSeq).slice(-5)}`, winner: joint ? `Liên danh gói thầu số ${1 + (tenderSeq % 9)}` : list[0][1], taxCodes: list.map(([code]) => code), members: joint ? list.map(([, title]) => title).reverse() : null, winPrice: Math.round(price * TY * (1 - cut / 100)), ...more }); };
+if (firms) {
+  // Miền Cao: dày kinh nghiệm, có gói tự làm lớn, thắng khi có đối thủ.
+  for (const [name, investor, price, cut, ago, bidders] of [['Thi công sửa chữa hồ chứa nước Đạ Sọ', BAN, 9.8, 2.1, 70, 4], ['Nâng cấp đập và tràn xả lũ hồ chứa nước Đạ Tro', BAN, 18.6, 3.4, 520, 5], ['Thi công nâng cấp hồ chứa nước Bồng Sơn', KHU, 12.4, 1.9, 760, 3], ['Sửa chữa mái đập hồ Tà Nung', BAN, 7.2, 4.8, 900, 6],
+    ['Khoan phụt chống thấm thân đập hồ Liên Khang', BAN, 6.3, 6.6, 1130, 4], ['Xây lắp hồ chứa nước Đạ Bo', KHU, 14.9, 2.7, 1300, 2]]) won('caoNguyen', name, investor, price, cut, ago, { bidders });
+  won('caoNguyen', 'Thi công kè chống sạt lở suối Cát Hai', KHU, 8.1, 2.2, 410); won('caoNguyen', 'Đường vào hồ chứa nước Đạ Sọ', XA, 3.3, 1.1, 430);
+  // Công ty mình: đúng nghề nhưng gói còn nhỏ.
+  won('minh', 'Thi công sửa chữa hồ chứa nước Lạc Sơn', XA, 6.9, 1.6, 240, { bidders: 3 }); won('minh', 'Sửa chữa đập dâng Đạ Đum', BAN, 4.4, 2.9, 830, { bidders: 2 }); won('minh', 'Khoan phụt chống thấm hồ Đạ Nhim nhỏ', BAN, 3.7, 5.2, 1010, { bidders: 4 });
+  // Sao Biển: chuyên khoan phụt, gói nhỏ.
+  for (const [name, price, cut, ago] of [['Khoan phụt, xử lý thấm đập hồ Đa Sa', 5.2, 4.1, 60], ['Khoan phụt chống thấm hồ chứa nước Đạ Kho', 4.6, 7.7, 340], ['Khoan phụt gia cố nền đập Suối Vàng Hai', 3.9, 8.3, 610], ['Khoan phụt chống thấm đập đất Ka Đô', 2.8, 9.1, 980]]) won('phut', name, BAN, price, cut, ago, { bidders: 5 });
+  // Mây Trắng: chỉ có gói liên danh, trong đó một gói rất lớn.
+  won(['may', 'caoNguyen'], 'Xây lắp cụm đầu mối hồ chứa nước Ka Nan', BAN, 61.5, 1.2, 480, { bidders: 2 }); won(['may', 'ben'], 'Nâng cấp hồ chứa nước Đạ Quyn', KHU, 22.7, 0.8, 690, { bidders: 1 });
+  // Đồi Thông: vừa trúng gói đủ lớn, có thể chưa làm xong.
+  won('doi', 'Thi công nâng cấp hồ chứa nước Phi Liêng', BAN, 12.9, 3.6, 110, { bidders: 3 }); won('doi', 'Sửa chữa đập tạm hồ Đạ M', XA, 2.4, 0.4, 700, { bidders: 1, form: 'CDTRG' });
+  // Bến Đò: nhiều gói nhưng phần lớn là việc khác; gói hồ chứa mang tên chung chung, phải biết tên dự án mới nhận ra.
+  const cu = plan('Sửa chữa, nâng cấp hồ chứa nước Đạ Khai', KHU, LD, 1500, [['Gói thầu số 04: Thi công xây dựng', 8.7 * TY, 'XL']], { ward: 'Xã Đơn Dương' });
+  won('ben', 'Gói thầu số 04: Thi công xây dựng', KHU, 8.7, 2, 1200, { plan: cu, bidders: 2 });
+  for (let i = 0; i < 9; i++) won('ben', `Nâng cấp đường giao thông thôn ${i + 1} xã Đinh Trang`, XA, 3 + i, 1 + i / 10, 60 + i * 90, { bidders: 1 + (i % 3) });
+  // Miền Đông: đúng nghề nhưng ở tỉnh khác.
+  won('dong', 'Thi công hồ chứa nước Gia Măng', 'Ủy ban nhân dân tỉnh Đồng Nai', 40, 2, 300, { place: DN }); won('dong', 'Sửa chữa đập Đa Tôn', 'Ban Quản lý dự án thủy lợi Miền Đông', 15, 3, 500, { place: DN });
+  // Suối Lành: một gói từ hơn năm năm trước.
+  won('lanh', 'Thi công sửa chữa hồ chứa nước Đạ Lô', BAN, 5.5, 1, 2300, { bidders: 2 });
+}
+
 /* Nền: gói và kế hoạch đủ loại của Lâm Đồng để danh sách không chỉ toàn thứ cần tìm. */
 const FILL = ['Đường vào khu sản xuất thôn', 'Trường tiểu học', 'Nhà văn hóa thôn', 'Hệ thống chiếu sáng công cộng tuyến', 'Cấp nước sinh hoạt xã', 'Trạm y tế xã', 'Cầu dân sinh thôn', 'Chỉnh trang đô thị phường', 'Kênh tưới khu', 'San nền khu tái định cư'];
 for (let i = 0; i < fillers; i++) {
@@ -110,12 +146,14 @@ const tokens = (value) => fold(value).match(/[a-z0-9]+/g) || [];
 const marked = (value) => String(value ?? '').normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 const listOf = (value) => (Array.isArray(value) ? value : value === null || value === undefined ? [] : [value]);
 /** Lọc như chỉ mục của e-GP: từ khoá so theo TỪ, KHÔNG phân biệt dấu ("hồ" trúng cả "hộ", "hỗ"). */
-function search(query = {}, { codes = 1, accents = 1, owners = 1, awards = 1 } = {}) {
+function search(query = {}, { codes = 1, accents = 1, owners = 1, awards = 1, winners = 1 } = {}) {
   const filters = listOf(query.filters), values = (name) => listOf(filters.find((f) => f.fieldName === name && f.searchType === 'in')?.fieldValues).map(String), types = values('type');
   let rows = types.includes('es-plan-project-p') ? plans : tenders;
   const steps = values('stepCode'), provinces = values('locations.provCode'), fields = values('investField'), units = values('investorCode');
   if (steps.length) rows = rows.filter((row) => steps.includes(row.stepCode));
   if (units.length && owners === 1) rows = rows.filter((row) => units.includes(row.investorCode));
+  const taxes = values('winningCode');
+  if (taxes.length) rows = winners === 2 && taxes.length > 1 ? [] : rows.filter((row) => (row.winningCode || []).some((code) => taxes.includes(code)));
   if (provinces.length) rows = rows.filter((row) => (row.locations || []).some((place) => provinces.includes(place.provCode)));
   if (fields.length) rows = rows.filter((row) => row.investField.some((field) => fields.includes(field)));
   const range = filters.find((f) => f.fieldName === 'bidCloseDate' && f.searchType === 'range');
@@ -140,7 +178,9 @@ const happen = {
   /** Gói Tân Hòa đang mời thầu được gia hạn nộp thêm một tuần. */
   'gia-han': () => { const row = tenders.find((one) => one.notifyNo === 'IB2600810001'); Object.assign(row, { bidCloseDate: iso(13), bidOpenDate: iso(13), notifyVersion: '01', notifyNoStand: `${row.notifyNo}-01` }); return row.notifyNo; },
   /** Gói Sông Lúa đang chờ kết quả nay có đơn vị trúng; bản ghi đã có kết quả thì không ghi địa bàn. */
-  'co-ket-qua': () => { const row = tenders.find((one) => one.notifyNo === 'IB2600810003'); delete row.locations; Object.assign(row, { stepCode: 'notify-contractor-step-4-kqlcnt', statusForNotify: 'DXT', numBidderJoin: 4, winningCode: ['vn9900000123'], winningContractorName: ['Công ty Cổ phần Thủy lợi Miền Cao'], bidWinningPrice: [59.8 * TY], decisionDate: iso(-1), publicDateKqlcnt: iso(-1) }); return row.notifyNo; }
+  'co-ket-qua': () => { const row = tenders.find((one) => one.notifyNo === 'IB2600810003'); delete row.locations; Object.assign(row, { stepCode: 'notify-contractor-step-4-kqlcnt', statusForNotify: 'DXT', numBidderJoin: 4, winningCode: ['vn9900000123'], winningContractorName: ['Công ty Cổ phần Thủy lợi Miền Cao'], bidWinningPrice: [59.8 * TY], decisionDate: iso(-1), publicDateKqlcnt: iso(-1) }); return row.notifyNo; },
+  /** 4.30.0: gói Tân Hòa có đơn vị trúng là một nhà thầu có lịch sử trúng thầu (chỉ khi `firms`). */
+  'mien-cao-trung': () => { if (!WHO) return ''; const row = tenders.find((one) => one.notifyNo === 'IB2600810001'); delete row.locations; Object.assign(row, { stepCode: 'notify-contractor-step-4-kqlcnt', statusForNotify: 'DXT', numBidderJoin: 5, winningCode: [`vn${WHO.caoNguyen[0]}`], winningContractorName: [WHO.caoNguyen[1]], bidWinningPrice: [37.2 * TY], decisionDate: iso(-1), publicDateKqlcnt: iso(-1), notifyVersion: '02' }); return row.notifyNo; }
 };
-return { plans, tenders, search, codeOf, happen };
+return { plans, tenders, search, codeOf, happen, who: WHO };
 }

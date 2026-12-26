@@ -10,7 +10,8 @@ khi cầm dọc, thẻ gói thầu gọn), thêm trang chủ **Hôm nay** và ch
 cách mở nhanh hơn — **dấu trang đời 2** (mở từ bản lưu sẵn trong máy), **bản tự mở** (không phải chạm dấu trang) và
 **app** — xem mục J ở cuối tệp này và `HUONG-DAN-4.25.0.md`. Bản **4.26.0** thêm trang **Tìm theo từ gợi ý** — xem
 `HUONG-DAN-4.26.0.md`. Bản **4.27.0** làm lại màu sắc cả phần mềm và để iPad **tự hỏi ngay khi có bản mới** — xem `HUONG-DAN-4.27.0.md`. Bản
-**4.28.0** cho trang Tìm theo từ gợi ý **ra thẳng gói thầu**, chưa mở lẫn đã có kết quả — xem `HUONG-DAN-4.28.0.md`.
+**4.28.0** cho trang Tìm theo từ gợi ý **ra thẳng gói thầu**, chưa mở lẫn đã có kết quả — xem `HUONG-DAN-4.28.0.md`. Bản **4.29.0** gửi kết quả qua
+Telegram — xem `HUONG-DAN-4.29.0.md`. Bản **4.30.0** đánh giá **năng lực nhà thầu theo hạng mục** — xem `HUONG-DAN-4.30.0.md`.
 
 - Không cần máy tính công ty đang bật. Không quét mã QR. Không cài thêm app nào.
 - Dữ liệu vẫn do **chính trang muasamcong** trả về cho máy của anh, đúng cơ chế của tiện ích trên Chrome —
@@ -61,7 +62,14 @@ Safari trên iPad ── tab muasamcong.mof.gov.vn ── chạm dấu trang "C�
 > - **Chưa chạy trên e-GP thật.** Nếu vẫn báo lỗi, câu báo lỗi mới sẽ nêu rõ dạng câu trả lời của e-GP. Anh chụp ảnh
 >   gửi em.
 >
-> **Cập nhật 26/12/2026 — bản 4.29.0.** Bản đang phát hành là **4.29.0**.
+> **Cập nhật 26/12/2026 — bản 4.30.0.** Bản đang phát hành là **4.30.0**.
+> - Tìm xong ở trang **Gợi ý**, chạm **Nhà thầu**: ai từng làm hạng mục đó, gói tự làm lớn nhất bao nhiêu, ai có hợp đồng tương tự đủ giá trị cho gói anh nhắm, công ty mình đứng thứ mấy.
+> - Thẻ bộ săn "Theo từ gợi ý" có nút **Năng lực nhà thầu**; gói sắp mời, đang mời có nút **Ai đủ sức**.
+> - Mở **Hồ sơ 360°** hay hồ sơ gói rồi chạm nút quay lại thì về đúng chỗ đang xem, không tìm lại từ đầu.
+> - Mới thử **trong phòng thử** (nhân Safari cỡ iPad và iPhone, e-GP giả lập), có thử nâng cấp từ đúng tệp 4.29.0 đã phát hành. Bốn phép thử ngắn trên máy thật: `HUONG-DAN-4.30.0.md`, mục I.
+> - Cách cập nhật: chạm dấu trang Cùi Bắp, hộp **"Có bản mới 4.30.0"** hiện ra, bấm **Cập nhật ngay**.
+>
+> **Cập nhật 26/12/2026 — bản 4.29.0** (đã được 4.30.0 thay).
 > - Tìm xong chạm **Gửi Telegram** là danh sách gói vào Telegram của anh. Nên nối ở máy tính trước (**Cấu hình → Telegram**, ba bước), rồi bấm **Nối thêm máy khác**: bot nhắn một dòng mã, dán dòng đó vào iPad là xong.
 > - **Tự tìm mỗi ngày** ngay dưới kết quả: đến giờ tìm lại và chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả. Trên iPad việc này chỉ chạy khi Cùi Bắp đang mở và màn hình đang sáng;
 >   muốn đều đặn thì đặt ở máy tính.

@@ -15,7 +15,7 @@ export const isWordHunt = (hunt) => hunt?.kind === 'words' || hunt?.kind === 'fo
 /** Bộ săn "gói đang theo dõi" chỉ cần một: tạo hay sửa ở đâu cũng là bộ này. */
 export const FOLLOW_HUNT_ID = 'goi-theo-doi';
 /** Khoảng thời gian tìm của bộ săn theo từ, theo ngày; 0 là mọi thời gian. */
-export const WORD_DAYS = Object.freeze([90, 180, 365, 730, 0]);
+export const WORD_DAYS = Object.freeze([90, 180, 365, 730, 1825, 0]);
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_HUNTS = 12;
@@ -73,6 +73,8 @@ export function validateHunt(raw = {}) {
         ? { slot: isoOrEmpty(raw.lastCatchup.slot), time: normalizeTime(raw.lastCatchup.time), at: isoOrEmpty(raw.lastCatchup.at) } : null,
       // Quét nhanh phần mới — chỉ cho TBMT, người dùng chủ động bật (lib/delta-scan.js).
       delta: kind === 'tbmt' && raw.delta === true,
+      // Gói vừa có kết quả thì đọc hồ sơ đơn vị trúng và nhắn thêm năng lực của họ (4.30.0). Mặc định bật; bộ săn chỉ canh gói chưa mở thì không có gì để đọc.
+      firms: kind === 'words' && criteriaResult.criteria.side !== 'chua' && raw.firms !== false,
       deltaState: safeDeltaState(raw.deltaState)
     }
   };

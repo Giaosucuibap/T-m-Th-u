@@ -521,3 +521,12 @@ $('loss-stop').addEventListener('click', async () => {
   await send('CANCEL_BID_OPEN_SCAN');
   $('loss-progress').innerHTML = 'Đã dừng theo yêu cầu.';
 });
+
+/* 4.30.0 — mở từ bảng năng lực nhà thầu: mã số thuế nằm trên địa chỉ. Người dùng vừa bấm vào đúng nhà thầu đó nên tra luôn; tra xong thì bỏ mã
+   khỏi địa chỉ, để tải lại trang không tự hỏi e-GP thêm lần nữa. */
+const FROM_LINK = String(new URLSearchParams(location.search).get('mst') || '').replace(/\D/g, '').slice(0, 10);
+if (FROM_LINK.length === 10) {
+  $('mst').value = FROM_LINK;
+  try { history.replaceState(null, '', location.pathname); } catch { /* khung không cho đổi địa chỉ */ }
+  void build();
+}

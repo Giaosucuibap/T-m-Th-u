@@ -11,6 +11,8 @@ import { dedupeKhlcnt, isUnreadKhlcntPlan, planPriceFacts, buildKhlcntDetailUrl 
 import { buildProjects, filterProjects, sortProjects, STAGE_LABEL, TIER_LABEL, STEP_LABEL, phrasesText } from './discover.js';
 import { buildPackages, filterPackages, sortPackages, awardInsight, stateText, INSIGHT_MIN, SIDE_LABEL, PACK_LABEL } from './packages.js';
 import { compileKeyword } from './keyword-any.js';
+import { firmName, fitText, monthYear, ownText, awardUrl, tradeHits, FIT_LABEL, PARTS, CAPS } from './firms.js';
+import { BID_FORM_LABEL } from './kqlcnt.js';
 import { buildXlsx, XLSX_MIME } from './xlsx.js';
 
 const countValue=value=>value!==null&&value!==undefined&&value!==''&&typeof value!=='boolean'&&Number.isSafeInteger(Number(value))&&Number(value)>=0?Number(value):null;
@@ -804,5 +806,38 @@ function packagesBook({packs,c,view,coverage,where,job}){
         ...(rows.some(row=>row.source==='Kho trên máy')?[FROM_STORE]:[])]}
   };
 }
-return {packagesFile,shownDiscover,shownPacks,coverageText,exportCsv,exportMobileReport,exportBackup,backupObject,exportWinnersCsv,exportBidOpenCsv,exportProfileXlsx,exportInvestorXlsx,exportAreaXlsx,exportPlansCsv,exportDiscoverXlsx};
+/** Năng lực nhà thầu (4.30.0): trang 1 mỗi nhà thầu một dòng, trang 2 là từng gói dẫn chứng kèm đường dẫn e-GP, trang 3 ghi cách chấm. */
+function firmsBook({all,list,job}){
+  const c=job.criteria||{},percent=value=>Number.isFinite(value)?value:null,tradeCols=all.trades.length>1?all.trades.map((phrase,i)=>({header:`Gói “${phrase}”`,key:`trade${i}`,type:'number',width:15})):[];
+  const rows=list.map(firm=>({rank:firm.rank,name:firmName(firm),own:firm.own?'Công ty mình':'',code:firm.code,score:firm.score,grade:firm.grade.label,fit:FIT_LABEL[firm.fit?.state]||'',fitWhy:all.need?fitText(firm,all.need):'',count:firm.count,solo:firm.solo,joint:firm.joint,
+    ...Object.fromEntries(all.trades.map((phrase,i)=>[`trade${i}`,firm.trades.find(one=>one.phrase===phrase)?.count||0])),bestSolo:numOrNull(firm.bestSolo?.value),bestJoint:numOrNull(firm.bestJoint?.value),soloValue:numOrNull(firm.soloValue||null),jointValue:numOrNull(firm.jointValue||null),last:firm.last||'',
+    here:all.placed&&firm.here.known?firm.here.count:null,cut:percent(firm.cut?.median),open:firm.open.known?`${firm.open.many}/${firm.open.known}`:'',allCount:firm.read?firm.all.count:null,busy:firm.read?firm.busy.count:null,partners:firm.partners.map(one=>`${one.name} (${one.count})`).join('; '),owners:firm.owners.slice(0,5).map(one=>`${one.name} (${one.count})`).join('; '),
+    seen:firm.seen?`Có tên trong ${firm.seen.joined} biên bản đã đọc: trúng ${firm.seen.won}, trượt ${firm.seen.lost}${firm.seen.met?`; cùng dự với mình ${firm.seen.met}`:''}`:'',good:firm.remarks.good.join('; '),weak:firm.remarks.weak.join('; '),read:firm.read?(firm.read.whole?'Đã đọc đủ':'Đọc chưa hết'):'Tạm tính, chưa đọc hồ sơ',readAt:firm.read?.at||'',
+    ...Object.fromEntries(Object.keys(PARTS).map(id=>[`p_${id}`,firm.parts.find(part=>part.id===id)?.points??null]))}));
+  const proof=list.flatMap(firm=>firm.same.map(row=>({name:firmName(firm),code:firm.code,packageName:row.name,project:row.project,trades:tradeHits(row,all.trades).join(', '),role:row.joint?`Liên danh ${row.codes.length} bên`:'Tự làm',value:numOrNull(row.value),price:numOrNull(row.price),cut:percent(row.cut),at:row.at||'',bidders:row.bidders>0?row.bidders:null,form:BID_FORM_LABEL[row.form]||row.form||'',investorName:row.investor,notifyNo:row.no,planNo:row.plan,detailUrl:awardUrl(row)})));
+  const facts=[];const fact=(label,value,note='')=>facts.push({label,value,note});
+  fact('Hạng mục đem ra so',all.trades.map(phrase=>`“${phrase}”`).join(', '),'Gói chỉ nhắc tới công trình (đường vào hồ chứa…) không tính.');fact('Khoảng xét',`${all.years} năm`,`Từ ${monthYear(new Date(all.since+36e5*8).toISOString())} tới nay, theo ngày có kết quả.`);
+  if(all.need){if(all.title)fact('Chấm cho gói',all.title);fact('Cỡ gói đang nhắm',formatMoneyText(all.target));fact('Hợp đồng tương tự phải có',formatMoneyText(all.need),`${all.ratio}% giá gói. Tỷ lệ đúng nằm trong E-HSMT của từng gói.`);}
+  for(const [id,[label,max]] of Object.entries(PARTS))fact(`Tiêu chí ${label.toLocaleLowerCase('vi-VN')}`,`${max} điểm`,PART_NOTE[id]);
+  if(all.need)fact('Trần điểm',`${CAPS.thieu} và ${CAPS.xem} điểm`,`Chưa thấy đủ hợp đồng tương tự thì không quá ${CAPS.thieu} điểm, còn phải xem thêm thì không quá ${CAPS.xem} điểm: E-HSMT xét mục này đạt hoặc không đạt, nhiều gói nhỏ không bù được.`);
+  if(all.own)fact('Công ty mình',`Thứ ${all.own.rank} trong ${all.firms.length}`,ownText(all));
+  return {sheets:[
+    {sheetName:'Năng lực nhà thầu',columns:[{header:'Hạng',key:'rank',type:'number',width:9},{header:'Nhà thầu',key:'name',width:46,emphasis:'bold'},{header:'Ghi chú',key:'own',width:16},{header:'Mã số thuế',key:'code',width:16},{header:'Điểm',key:'score',type:'number',width:9},{header:'Xếp loại',key:'grade',width:18},
+      ...(all.need?[{header:'Hợp đồng tương tự',key:'fit',width:24},{header:'Vì sao',key:'fitWhy',type:'note',width:52}]:[]),{header:'Gói cùng hạng mục',key:'count',type:'number',width:14},{header:'Tự làm',key:'solo',type:'number',width:11},{header:'Liên danh',key:'joint',type:'number',width:12},...tradeCols,
+      {header:'Gói tự làm lớn nhất',key:'bestSolo',type:'money',width:21},{header:'Gói liên danh lớn nhất (cả liên danh)',key:'bestJoint',type:'money',width:24},{header:'Tổng giá trị tự làm',key:'soloValue',type:'money',width:22},{header:'Tổng giá trị các gói liên danh (cả liên danh)',key:'jointValue',type:'money',width:26},{header:'Gói gần nhất',key:'last',type:'datetime',width:20},
+      ...(all.placed?[{header:'Gói ở tỉnh này',key:'here',type:'number',width:13}]:[]),{header:'Giảm giá thường gặp',key:'cut',type:'percent',width:15},{header:'Thắng khi có từ 2 nhà thầu dự',key:'open',width:18},{header:'Mọi gói xây lắp đã trúng',key:'allCount',type:'number',width:16},{header:'Trúng 18 tháng qua',key:'busy',type:'number',width:14},
+      {header:'Hay liên danh với',key:'partners',type:'note',width:46},{header:'Chủ đầu tư hay làm',key:'owners',type:'note',width:52},{header:'Theo biên bản mở thầu đã đọc',key:'seen',type:'note',width:44},{header:'Điểm mạnh',key:'good',type:'note',width:48},{header:'Phải để ý',key:'weak',type:'note',width:48},
+      ...Object.entries(PARTS).map(([id,[label,max]])=>({header:`${label} (${max})`,key:`p_${id}`,type:'number',width:13})),{header:'Dữ liệu',key:'read',width:24},{header:'Đọc hồ sơ lúc',key:'readAt',type:'datetime',width:20}],rows},
+    {sheetName:'Gói dẫn chứng',columns:[{header:'Nhà thầu',key:'name',width:42,emphasis:'bold'},{header:'Mã số thuế',key:'code',width:16},{header:'Tên gói thầu',key:'packageName',width:52},{header:'Dự án, công trình',key:'project',width:44},{header:'Hạng mục',key:'trades',width:26},{header:'Vai trò',key:'role',width:18},{header:'Giá trúng thầu (cả gói)',key:'value',type:'money',width:22},{header:'Giá gói thầu',key:'price',type:'money',width:20},{header:'Giảm giá',key:'cut',type:'percent',width:12},
+      {header:'Ngày có kết quả',key:'at',type:'datetime',width:20},{header:'Số nhà thầu dự',key:'bidders',type:'number',width:13},{header:'Hình thức',key:'form',width:24},{header:'Chủ đầu tư',key:'investorName',width:42},{header:'Mã TBMT',key:'notifyNo',width:18},{header:'Mã KHLCNT',key:'planNo',width:18},{header:'Link e-GP',key:'detailUrl',type:'url',urlLabel:'Mở e-GP',width:14}],rows:proof},
+    {sheetName:'Cách chấm',columns:[{header:'Nội dung',key:'label',width:34,emphasis:'bold'},{header:'Giá trị',key:'value',width:34},{header:'Diễn giải',key:'note',type:'note',width:80}],rows:facts}],
+    exportInfo:{scope:`${list.length} nhà thầu từng trúng ${whereText(c)}.`,coverage:coverageText(job),notes:['Điểm dùng để xếp thứ tự, KHÔNG phải xác suất trúng thầu và không thay việc chấm hồ sơ.','“Đủ về giá trị” chưa xét loại kết cấu, cấp công trình: e-GP không ghi hai thứ này trong danh sách kết quả, phải đối chiếu trong hồ sơ.','“Đã trúng” không có nghĩa là đã hoàn thành: e-GP không ghi gói đã nghiệm thu hay chưa trong danh sách kết quả.',
+      'Gói liên danh: e-GP không ghi phần việc từng bên, nên giá trị ghi ở đây là của CẢ liên danh và không cộng vào phần tự làm.',...(list.some(firm=>!firm.read)?['Dòng “Tạm tính”: mới dựa trên các gói vừa tìm thấy, chưa đọc hồ sơ trúng thầu theo mã số thuế.']:[])]}};
+}
+const PART_NOTE={kn:'Số gói cùng hạng mục, gói liên danh tính một nửa; từ 8 gói là đủ điểm.',qm:'Gói tự làm lớn nhất so với mức hợp đồng tương tự phải có. Mới trúng chưa qua một năm: 24 điểm. Liên danh cao nhất 15 điểm.',gd:'Gói gần nhất trong 12 tháng: 10 điểm, 24 tháng: 7, 36 tháng: 4, 60 tháng: 2.',db:'Số gói cùng hạng mục ở đúng tỉnh đang tìm; từ 5 gói là đủ điểm. Tìm cả nước thì không chấm.',ct:'Phần gói thắng khi có từ hai nhà thầu dự. Dưới ba gói thì chia cho ba, vì mẫu quá nhỏ.'};
+const formatMoneyText=value=>`${Math.round(Number(value)||0).toLocaleString('vi-VN')} đ`;
+const firmsName=job=>`Nang-luc-nha-thau-${safeFilename((job.criteria?.words||'').slice(0,60)||'hang-muc')}-${stamp()}.xlsx`;
+function firmsFile(input){return {filename:firmsName(input.job),mime:XLSX_MIME,bytes:buildXlsx(firmsBook(input)),count:input.list.length};}
+const exportFirmsXlsx=input=>exportWorkbook(`GiaoSuCuiBap/${firmsName(input.job)}`,firmsBook(input));
+return {firmsFile,exportFirmsXlsx,packagesFile,shownDiscover,shownPacks,coverageText,exportCsv,exportMobileReport,exportBackup,backupObject,exportWinnersCsv,exportBidOpenCsv,exportProfileXlsx,exportInvestorXlsx,exportAreaXlsx,exportPlansCsv,exportDiscoverXlsx};
 }

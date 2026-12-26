@@ -126,7 +126,7 @@ const FIELD_LABEL = {
 };
 
 /** Hình thức lựa chọn nhà thầu (`bidForm`). */
-const BID_FORM_LABEL = {
+export const BID_FORM_LABEL = {
   DTRR: 'Đấu thầu rộng rãi',
   DTHC: 'Đấu thầu hạn chế',
   CHCT: 'Chào hàng cạnh tranh',

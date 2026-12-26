@@ -81,7 +81,7 @@ test('trang tìm: đủ khung, khung ẩn là ẩn hẳn, một lượt tìm hai
   const off = html.match(/((?:[^\s{}]+\[hidden\],?)+)\{display:none\}/g).join(' '); for (const name of ['.dc-back', '.dc-mode', '.pk-sides', '.pk-aside', '.pk-filters>div', '.dc-steps', '.dc-picks']) assert.ok(off.includes(`${name}[hidden]`), name);
   assert.match(js, /payload\.results = \(\(exact \? '' : readAsk\(payload\.words\)\.view\?\.side\) \|\| payload\.open\) !== 'chua';/, 'chỉ cần gói chưa mở thì khỏi hỏi các gói đã có kết quả; chữ gõ trong ô thắng ô Tình trạng');
   assert.deepEqual(['hồ chứa đã có kết quả', 'hồ chứa đang mời thầu', 'hồ chứa', 'hồ chứa sắp mời thầu', 'kè đã đấu thầu'].map((words) => d.readAsk(words).view.side || ''), ['da', 'chua', '', 'chua', 'da']); assert.match(js, /mode: modeKept\(\) \}\);\s+const reply/, 'trang khác trao sang thì không ghi đè cách xem người dùng đã chọn');
-  assert.match(js, /if \(params\.get\('xem'\) === 'du-an'\) VIEW\.mode = 'duan';/); assert.match(js, /send\('EXPORT_DISCOVER_XLSX', \{ \.\.\.VIEW \}\)/);
+  assert.match(js, /const MODE_NAME = \{ goi: 'goi-thau', nha: 'nha-thau', duan: 'du-an' \};/); assert.match(js, /VIEW\.mode = Object\.keys\(MODE_NAME\)\.find\(\(mode\) => MODE_NAME\[mode\] === params\.get\('xem'\)\) \|\| VIEW\.mode;/); assert.match(js, /send\('EXPORT_DISCOVER_XLSX', \{ \.\.\.VIEW \}\)/);
 });
 
 test('đổi qua lại hai cách xem rồi lọc không ra gói nào: câu "không có gói nào" vẫn hiện, không để khung trống', () => {

@@ -2,6 +2,52 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.30.0] — 2026-12-26
+
+**Năng lực nhà thầu theo đúng hạng mục** (người dùng yêu cầu ngày 26/12/2026, nói về bộ săn "Theo từ gợi ý" với chữ "hồ chứa, đập, khoan phụt", chọn "Mọi gói, cả kết quả": "Mình muốn bạn phát triển về chức
+năng này để đánh giá năng lực của các nhà thầu tương tự về hạng mục thi công này").
+
+### Thêm
+
+- **Cách xem Nhà thầu** ở trang Tìm theo từ gợi ý, cạnh Gói thầu và Dự án, kế hoạch. Từ các gói đã có kết quả, phần mềm gom theo mã số thuế đơn vị trúng: mỗi nhà thầu mấy gói cùng hạng mục, tự làm hay liên danh, gói
+  tự làm lớn nhất, gói gần nhất, thường giảm giá mấy phần trăm, từng hạng mục làm mấy gói. Mỗi thẻ có danh sách gói dẫn chứng, chạm là mở đúng trang kết quả trên e-GP (`lib/firms.js`, `lib/firms-view.js`, `lib/firms-panel.js`).
+- **Chấm theo gói đang nhắm.** Chọn một gói chưa mở thầu hoặc gõ số tỷ, phần mềm chia bốn nhóm: đủ về giá trị, cần xem thêm, chưa thấy đủ, chưa rõ giá. Điểm trên 100 gồm năm tiêu chí, mỗi tiêu chí ghi rõ lấy số ở đâu.
+  Có trần: chưa thấy đủ hợp đồng tương tự thì không quá 59 điểm, còn phải xem thêm thì không quá 74, vì E-HSMT xét mục này đạt hoặc không đạt.
+- **Đọc đủ hồ sơ** (`lib/runtime-firms.js`): hỏi e-GP theo mã số thuế, lấy mọi gói xây lắp nhà thầu đã trúng trong năm năm, kể cả gói liên danh và gói ngoài lượt tìm. Mỗi lần tối đa 20 nhà thầu, có thanh tiến trình và nút Dừng, kết
+  quả đang xem giữ nguyên. Hồ sơ đọc rồi nằm trên máy (60 nhà thầu gần nhất), quá 30 ngày thì mời đọc lại. Chưa bấm thì không hỏi e-GP câu nào, thẻ ghi "Tạm tính".
+- **Công ty mình trong cùng bảng**, chỉ cần ghi mã số thuế một lần: đứng thứ mấy, kém người đứng đầu nhiều nhất ở mục nào, đi liên danh thì nhận được cỡ phần nào, đơn vị nào từng liên danh với mình mà đang đủ giá trị hợp đồng tương tự.
+- **So sánh** hai đến bốn nhà thầu theo từng chỉ tiêu; lọc theo hạng mục, theo nhóm, chỉ người ngang cỡ công ty mình; theo dõi một nhà thầu ngay trên thẻ.
+- **Lối vào:** nút **Năng lực nhà thầu** trên thẻ bộ săn (tự tìm trong 5 năm rồi mở bảng), nút **Ai đủ sức** trên gói chưa có kết quả, **Năng lực đơn vị trúng** trên gói đã có kết quả, khung mặt bằng giá, trang Đối thủ, Tìm nhanh.
+- **Telegram:** gửi bảng năng lực kèm tệp Excel; bộ săn thấy gói vừa có kết quả thì nhắn tin báo trước như cũ, sau đó tự đọc hồ sơ và nhắn thêm năng lực đơn vị trúng (bỏ được ở trang Bộ săn); nhắn bot
+  `/nhathau hồ chứa, đập Lâm Đồng 15 tỷ` hoặc "nhà thầu nào làm khoan phụt ở Lâm Đồng" (`lib/firms-cards.js`, `lib/bot-ask.js`).
+- **Excel ba trang:** bảng xếp hạng, từng gói dẫn chứng, cách chấm.
+- Ô Thời gian ở trang tìm và trang Bộ săn có thêm **5 năm gần đây**.
+
+### Sửa
+
+- **Quay lại là về đúng chỗ đang xem.** Mở Hồ sơ 360°, hồ sơ gói rồi quay lại thì còn nguyên cách xem, gói đang nhắm, cỡ gói vừa gõ. Trên iPad, iPhone nút quay lại trước đây mở trang theo địa chỉ lúc mới vào, nên trang tìm mở
+  từ Tìm nhanh cứ quay lại là hỏi e-GP lại từ đầu.
+- Đoán tỉnh từ tên chủ đầu tư nhanh gấp bốn, kết quả y như cũ trên 15.089 tên đem so.
+
+### Cần biết
+
+- Sáu điều e-GP không cho biết trong danh sách kết quả: loại kết cấu và cấp công trình, gói đã nghiệm thu chưa và ngày nào, phần việc từng bên trong liên danh, địa bàn của gói, gói dự mà trượt, hợp đồng thầu phụ hoặc với tư nhân. Phần
+  mềm nói ra chứ không đoán, nên ghi "đủ về giá trị" thay vì "đủ hợp đồng tương tự", "chưa thấy đủ" thay vì "không đủ".
+- Điểm để xếp thứ tự, không phải xác suất trúng thầu.
+- Tỷ lệ 50% là mức hay gặp cho hợp đồng tương tự, số đúng nằm trong E-HSMT từng gói. Cách xét thành viên liên danh theo phần việc đảm nhận lấy từ bài hướng dẫn, chưa đối chiếu được với bản gốc Thông tư 79/2025/TT-BTC.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+Hỏi theo **một** mã số thuế đã chạy thật ở trang Nhà thầu trúng và Hồ sơ 360°. Hỏi **năm** mã số thuế trong một câu thì chưa. e-GP không nhận thì phần mềm tự hỏi lại từng nhà thầu, chậm hơn nhưng vẫn ra đủ; bài thử có cả
+hai trường hợp. Chưa chạy trên e-GP thật, Telegram thật, iPad thật.
+
+### Kiểm thử
+
+- Đơn vị và tích hợp: 1.466 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
+- Safari đầu-cuối: 297/297 bước (49 kịch bản), có nâng cấp từ đúng tệp 4.29.0 đã phát hành và mười lăm bản trước đó.
+- Chromium: kịch bản năng lực nhà thầu 12/12 bước, bấm thật từ thẻ bộ săn tới tệp Excel và tin Telegram; các kịch bản cũ chạy lại đủ.
+- Sổ đầy (60 nhà thầu, 9.000 gói, 175 nhà thầu trên bảng): chấm lại mất khoảng 0,1 giây trên máy thử.
+
 ## [4.29.0] — 2026-12-26
 
 **Tìm rồi gửi Telegram** (người dùng yêu cầu ngày 26/12/2026: "Mình muốn bạn tìm rồi gửi telegram cho mình, hãy phát triển chức năng đó thật tốt nhé").

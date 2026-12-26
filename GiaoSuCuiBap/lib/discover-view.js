@@ -166,7 +166,7 @@ export function notesFor(job, projects, packs = null) {
   return out;
 }
 
-const SPANS = { 90: '3 tháng gần đây', 180: '6 tháng gần đây', 365: '1 năm gần đây', 730: '2 năm gần đây' };
+const SPANS = { 90: '3 tháng gần đây', 180: '6 tháng gần đây', 365: '1 năm gần đây', 730: '2 năm gần đây', 1825: '5 năm gần đây' };
 const spanText = (days) => SPANS[days] || `${vn(days)} ngày gần đây`;
 /** Tóm tắt điều đang tìm, một dòng: “hồ chứa” · Tỉnh Lâm Đồng · Xây lắp · kế hoạch 12 tháng gần đây. */
 export function scopeText(criteria = {}) {

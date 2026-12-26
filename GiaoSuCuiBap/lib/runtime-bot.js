@@ -13,7 +13,9 @@
  *    · Câu hỏi được ghi sổ trước khi báo với Telegram là đã nhận: tắt máy giữa chừng thì mở lại vẫn trả lời.
  *    · Người đang ngồi trước máy bấm tìm thì câu hỏi từ Telegram nhường, chờ xong mới chạy.
  * ========================================================================== */
-import { readMessage, scopeOf, helpText, isLinkCode, linkText, BOT_COMMANDS, HELLO_TEXT, EMPTY_TEXT, UNKNOWN_TEXT } from './bot-ask.js';
+import { readMessage, scopeOf, helpText, isLinkCode, linkText, BOT_COMMANDS, HELLO_TEXT, EMPTY_TEXT, EMPTY_FIRMS_TEXT, UNKNOWN_TEXT } from './bot-ask.js';
+import { firmsMessages } from './firms-cards.js';
+import { FIRMS_PER_RUN } from './firms.js';
 import { esc, provinceShort, placedText, tellsWhat, packCard, joinBlocks, numbered, followCard, countText, clockText, plainText } from './telegram-cards.js';
 import { filterPackages, sortPackages, SIDE_LABEL } from './packages.js';
 import { followNews, liveFollows, stageNow } from './follow.js';
@@ -24,6 +26,8 @@ import { chatOf } from './runtime-telegram.js';
 
 export const LISTEN_ALARM = 'gscb-telegram-listen', BOT_KEY = 'telegramBot', SESSIONS_KEY = 'telegramBotSessions';
 export const POLL_SECONDS = 25, PAGE = 5, SESSIONS_KEPT = 6, PACKS_KEPT = 60;
+/** Hỏi về nhà thầu thì tìm trong 5 năm, bằng khoảng E-HSMT hỏi hợp đồng tương tự; một tin kể chừng này nhà thầu, nhớ chừng này gói đã có kết quả. */
+const FIRM_DAYS = 1825, FIRMS_EACH = 6, AWARDS_KEPT = 150;
 const ASKS_MAX = 6, STALE_MS = 12 * 3_600_000, LATE_MS = 10 * 60_000, CHATS_KEPT = 12, BUSY_WAIT_MS = 5_000;
 const vn = (n) => Number(n || 0).toLocaleString('vi-VN');
 /** Đúng các trường thẻ gói, nút Theo dõi và tệp Excel cần. Bản đầy đủ nặng gấp mấy lần. */
@@ -35,9 +39,10 @@ function trimPack(pack) {
 
 /**
  * @param {{local:object, readSettings:()=>Promise<object>, telegram:object, alarms:object, discover:{start:Function,cancel:Function}, follows:object, hunts:{list:Function,run:Function,save:Function,prime:Function},
- *   bulletin:()=>Promise<string>, excel:(input:object)=>object, machine?:string, now?:()=>number}} deps
+ *   bulletin:()=>Promise<string>, excel:(input:object)=>object, assess?:(input:object, view:object)=>Promise<object>, firmsExcel?:(input:object)=>object, machine?:string, now?:()=>number}} deps
+ *   assess, firmsExcel: đánh giá nhà thầu và tệp Excel của bảng đó (4.30.0, lib/runtime-firms.js)
  */
-export function createBotRuntime({ local, readSettings, telegram, alarms, discover, follows, hunts, bulletin, excel, machine = '', now = Date.now }) {
+export function createBotRuntime({ local, readSettings, telegram, alarms, discover, follows, hunts, bulletin, excel, assess = null, firmsExcel = null, machine = '', now = Date.now }) {
   /* ------------------------------------------------------------------ sổ của bot --- */
   const empty = () => ({ offset: 0, ready: false, username: '', asks: [], chats: [], status: { state: 'off', at: '', message: '' }, lastAsk: '' });
   const read = async () => { const raw = (await local.get({ [BOT_KEY]: null }))[BOT_KEY]; return { ...empty(), ...(raw && typeof raw === 'object' ? raw : {}), asks: Array.isArray(raw?.asks) ? raw.asks : [], chats: Array.isArray(raw?.chats) ? raw.chats : [] }; };
@@ -131,9 +136,9 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
     const ask = { chat: chat.id, group, msg: message.message_id, at: Number(message.date) * 1000 || now() };
     switch (read0.cmd) {
       case 'search': {
-        if (!read0.words) { await say(s, ask, EMPTY_TEXT); return null; }
+        if (!read0.words) { await say(s, ask, read0.firms ? EMPTY_FIRMS_TEXT : EMPTY_TEXT); return null; }
         if (now() - ask.at > STALE_MS) { await say(s, ask, `Câu hỏi “${esc(read0.words.slice(0, 80))}” gửi lúc ${clockText(ask.at)}, quá 12 giờ nên bỏ qua. Nhắn lại nếu vẫn cần.`); return null; }
-        return { ...ask, id: `${update.update_id}`, words: read0.words, side: read0.side, stage: read0.stage, nation: read0.nation };
+        return { ...ask, id: `${update.update_id}`, words: read0.words, side: read0.side, stage: read0.stage, nation: read0.nation, ...(read0.firms ? { firms: true, target: read0.target } : {}) };
       }
       case 'follows': await listFollows(s, ask); return null;
       case 'hunts': await listHunts(s, ask); return null;
@@ -155,13 +160,16 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
     const [ask] = (await read()).asks; if (!ask) return;
     // `job`: lượt tìm của câu này đang chạy. Quá lâu mà không thấy kết quả thì coi như lượt đó đã mất (tắt máy giữa chừng), hỏi lại từ đầu.
     if (ask.job && now() - ask.began < 9 * 60_000) return;
-    const scope = ask.follow ? null : scopeOf(ask.words, { nation: ask.nation, last: await lastScope() });
+    const scope = ask.follow || ask.read ? null : scopeOf(ask.words, { nation: ask.nation, last: await lastScope() });
     const aside = { kind: 'bot', id: ask.id, label: ask.words || 'gói đang theo dõi' };
-    const reply = await discover.start(ask.follow ? { follow: true, focusTab: false, aside } : { words: ask.words, province: scope.province, category: scope.category, days: scope.days, results: ask.side !== 'chua', focusTab: false, aside });
+    // Đọc hồ sơ nhà thầu: phần còn thiếu tính lại ngay lúc chạy, vì lượt trước có thể đã đọc được một nửa.
+    const codes = ask.read ? await stillToRead(ask) : null;
+    if (codes && !codes.length) { const session = (await sessions()).find((one) => one.id === ask.read); await drop(ask.id); if (session) await sendFirms(s, ask, session, { again: true }); later(50); return; }
+    const reply = await discover.start(ask.read ? { firms: codes, focusTab: false, aside } : ask.follow ? { follow: true, focusTab: false, aside } : { words: ask.words, province: scope.province, category: scope.category, days: ask.firms ? FIRM_DAYS : scope.days, results: ask.side !== 'chua', focusTab: false, aside });
     if (reply.ok) {
       const late = now() - ask.at > LATE_MS ? ` (câu hỏi lúc ${clockText(ask.at)}, máy vừa mở lại)` : '';
       await change((bot) => ({ ...bot, asks: bot.asks.map((one) => (one.id === ask.id ? { ...one, job: reply.id, began: now(), borrowed: Boolean(scope?.borrowed) } : one)) }));
-      if (!ask.told) void tellWaiting(s, ask, ask.follow ? 'Đang hỏi e-GP từng gói đang theo dõi, chờ chút.' : `Đang tìm “${esc(ask.words.slice(0, 120))}”${scope.province ? ` ở ${esc(provinceShort(scope.province))}` : ''} trên e-GP, chờ chút${late}.`);
+      if (!ask.told) void tellWaiting(s, ask, ask.follow ? 'Đang hỏi e-GP từng gói đang theo dõi, chờ chút.' : ask.read ? `Đang đọc hồ sơ trúng thầu của ${codes.length} nhà thầu trên e-GP, chờ chút.` : `Đang tìm${ask.firms ? ' các gói đã có kết quả của' : ''} “${esc(ask.words.slice(0, 120))}”${scope.province ? ` ở ${esc(provinceShort(scope.province))}` : ''} trên e-GP, chờ chút${late}.`);
       return;
     }
     if (reply.busy) {
@@ -194,9 +202,11 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
     if (yielded) { await change((bot) => ({ ...bot, asks: bot.asks.map((one) => (one.id === ask.id ? { ...one, job: '', began: 0 } : one)) })); later(); return; }
     if (ask.wait) void telegram.ask(String(s.telegramBotToken).trim(), 'deleteMessage', { chat_id: ask.chat, message_id: ask.wait });
     if (ask.follow) { await say(s, ask, esc(report?.message || job.message)); await drop(ask.id); later(50); return; }
+    if (ask.read) { const session = (await sessions()).find((one) => one.id === ask.read); if (session) await sendFirms(s, ask, session, { again: true, report }); await drop(ask.id); later(50); return; }
     const any = packs.some((pack) => !pack.aside);
     if (job.cancelled && !any) { await drop(ask.id); later(50); return; }
     if (job.status === 'ERROR') { await say(s, ask, `Chưa tìm được: ${esc(job.message)}`); await drop(ask.id); later(50); return; }
+    if (ask.firms && assess) { await sendFirms(s, ask, await openFirms(job, packs, ask)); await drop(ask.id); later(50); return; }
     const session = await openSession(job, packs, ask);
     await sendPage(s, ask, session, session.side, 0); await drop(ask.id); later(50);
   }
@@ -213,6 +223,29 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
     await local.set({ [SESSIONS_KEY]: [...(await sessions()), session].slice(-SESSIONS_KEPT) });
     return session;
   }
+  /* ------------------------------------------------------------------ hỏi về nhà thầu (4.30.0) --- */
+  /** Nhớ các gói đã có kết quả của câu hỏi, để đọc hồ sơ xong thì chấm lại, và để làm tệp Excel. */
+  async function openFirms(job, packs, ask) {
+    const c = job.criteria, done = packs.filter((pack) => !pack.aside && pack.stage === 'DONE'), id = now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 4);
+    const session = { id, kind: 'firms', at: now(), chat: ask.chat, words: c.words, province: c.province || '', target: ask.target || 0, borrowed: Boolean(ask.borrowed), silent: !heardFrom(job), partial: Boolean(job.partial || job.cancelled), problem: job.problem || '', total: done.length,
+      criteria: { words: c.words, phrases: c.phrases, wide: c.wide, province: c.province, former: c.former, category: c.category, days: c.days }, packs: done.slice(0, AWARDS_KEPT).map((pack) => ({ ...trimPack(pack), winnerCodes: pack.winnerCodes, tender: { form: pack.tender?.form || '' } })) };
+    await local.set({ [SESSIONS_KEY]: [...(await sessions()), session].slice(-SESSIONS_KEPT) });
+    return session;
+  }
+  const judge = (session) => assess({ packs: session.packs, criteria: session.criteria }, { target: session.target });
+  const stillToRead = async (ask) => { const session = (await sessions()).find((one) => one.id === ask.read); return session ? (await judge(session)).toRead.slice(0, FIRMS_PER_RUN) : []; };
+  /** Bảng năng lực, kèm nút đọc đủ hồ sơ và nút tệp Excel. */
+  async function sendFirms(s, ask, session, { again = false, report = null } = {}) {
+    const all = await judge(session), left = all.toRead.length, notes = [];
+    if (!all.firms.some((firm) => !firm.own)) { await say(s, ask, `🔎 <b>${esc(placedText(phrasesText(session.criteria), session.province))}</b>\nChưa thấy nhà thầu nào đã trúng gói cùng hạng mục trong 5 năm.${session.silent ? ' e-GP không trả lời, thử lại sau.' : session.borrowed ? ` Tin nhắn không ghi tỉnh nên tìm ở ${esc(provinceShort(session.province))}; muốn tìm hết thì ghi thêm “cả nước”.` : ''}`); return; }
+    if (session.borrowed && !again) notes.push(`<i>Tin nhắn không ghi tỉnh nên xem ở ${esc(provinceShort(session.province))}. Muốn xem hết thì ghi thêm “cả nước”.</i>`);
+    if (session.partial && !again) notes.push('⚠️ Lượt tìm lấy chưa hết, có thể còn sót nhà thầu.');
+    if (report && !report.ok) notes.push(`⚠️ ${esc(report.message || 'Chưa đọc hết hồ sơ các nhà thầu.')}`);
+    if (!session.target && !again) notes.push(`<i>Chưa ghi cỡ gói nên chấm theo gói hay gặp. Ghi kèm, ví dụ “${esc(session.criteria.phrases?.[0] || 'hồ chứa')} 15 tỷ”, thì chấm sát hơn.</i>`);
+    const rows = []; if (left) rows.push([{ text: `Đọc đủ hồ sơ ${Math.min(left, FIRMS_PER_RUN)} nhà thầu`, callback_data: `r:${session.id}` }]); if (firmsExcel) rows.push([{ text: 'Tệp Excel', callback_data: `e:${session.id}` }]);
+    await say(s, ask, firmsMessages(all, all.firms, { province: session.province, each: FIRMS_EACH, now: now(), foot: notes.join('\n') }), rows.length ? { buttons: rows } : {});
+  }
+
   /** Một trang năm gói, kèm nút: theo dõi từng gói · xem tiếp · chỉ chưa mở / đã mở · tự báo mỗi ngày · tệp Excel. */
   async function sendPage(s, ask, session, side, from) {
     const list = session.packs.filter((pack) => (!side || pack.side === side) && (!session.stage || side !== session.side || pack.stage === session.stage)), page = list.slice(from, from + PAGE), code = session.criteria.notice || session.criteria.code;
@@ -246,6 +279,13 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
     if (kind === 'h') { const out = await hunts.run(id); await answer(out?.ok ? 'Đã bắt đầu, có gì mới sẽ nhắn.' : out?.message || 'Chưa chạy được.', !out?.ok); return null; }
     const session = (await sessions()).find((one) => one.id === id && one.chat === chat.id);
     if (!session) { await answer('Kết quả này cũ quá, máy không còn giữ. Nhắn lại câu hỏi.', true); return null; }
+    if (kind === 'r') { void answer('Đang đọc hồ sơ…'); return { ...ask, id: `r${query.id}`.slice(0, 40), read: session.id, words: session.words }; }
+    if (kind === 'e') {
+      void answer('Đang làm tệp…');
+      const all = await judge(session), sent = await telegram.sendTelegramDocument(s, { ...firmsExcel({ all, list: all.firms, job: { criteria: session.criteria, partial: session.partial, steps: [] } }), caption: `Năng lực ${all.firms.length} nhà thầu, kèm từng gói dẫn chứng` }, { chatId: chat.id, kind: 'answer' });
+      if (!sent.ok) await say(s, ask, `Chưa gửi được tệp: ${esc(sent.message)}`);
+      return null;
+    }
     if (kind === 'v') { void answer(); await sendPage(s, ask, session, a === 'all' ? '' : a, Math.max(0, Number(b) || 0)); return null; }
     if (kind === 'f') {
       const pack = session.packs[Number(a)]; if (!pack) { await answer('Không thấy gói này.', true); return null; }

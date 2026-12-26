@@ -71,6 +71,8 @@ import {EGP_SEARCH_PAGE,PAGE_SIZE,normalizeTaxCodeForEgp,normalizeKqlcntRecord,e
 import {buildBbmtQuery,bbmtDateRange,bbmtInDateRange,bbmtStamp,bbmtReadState,bbmtReadStateOf,READ_STATE,normalizeBbmtPackage,normalizeBidderTable,findBidder,notifyNoFromUrl,summarizeBidOpenings,STEPS_DECIDED,sameBbmtDetailPage} from './lib/bbmt.js';
 import {normalizeKhlcntPlan,restoreLegacyKhlcntView,applyKhlcntPackageDetail,listPriceTrusted,needsKhlcntPackageDetails,isUnreadKhlcntPlan,dedupeKhlcnt,summarizeKhlcnt,auditPlans,buildKhlcntQuery,filterPlansByArea,filterPlansByCategory,filterPlansByLocalCriteria,khlcntDateRange,khlcntInDateRange,khlcntStamp,classifyPlansByCriteria} from './lib/khlcnt.js';
 import {createDiscoverRuntime,rememberPlanNames} from './lib/runtime-discover.js';
+import { createFirmsRuntime, FIRM_ALARM } from './lib/runtime-firms.js';
+import { firmHandlers } from './lib/handlers/firms.js';
 import {createFollowRuntime} from './lib/runtime-follow.js';
 import {wardCore} from './lib/province-names.js';
 import {normalizeCategory,categoryLabel,matchesTenderCategory,isUnknownCategory} from './lib/tender-categories.js';
@@ -3875,6 +3877,7 @@ const ingestRuntime=createIngestRuntime({getState:(...args)=>getState(...args),s
 const huntRuntime=createHuntRuntime({getState:(...args)=>getState(...args),save:(...args)=>save(...args),escapeHtml:(...args)=>escapeHtml(...args),sendTelegram:(...args)=>sendTelegram(...args),nextDailyTime:(...args)=>nextDailyTime(...args),startPlanLookup:(...args)=>startPlanLookup(...args),startTbmtSearch:(...args)=>startTbmtSearch(...args),KEYS,HUNT_RETRY_PREFIX,withLock,chrome,
   // 4.29.0 — bộ săn theo từ gợi ý và bộ săn các gói đang theo dõi.
   startDiscover:payload=>discoverRuntime.start(payload),post:(...args)=>telegramRuntime.postTelegram(...args),local:chrome.storage.local,
+  readWinners:entry=>firmsRuntime.enqueue(entry),assessFirms:(...args)=>firmsRuntime.assess(...args),
   notify:({title,message})=>chrome.notifications.create({type:'basic',iconUrl:'icons/icon128.png',title,message}).catch(()=>{})});
 const searchStateRuntime=createSearchStateRuntime({storage:appStorage});
 /* Tìm theo từ gợi ý (4.26.0): dự án → kế hoạch → gói thầu trong một tỉnh. */
@@ -3888,10 +3891,17 @@ async function tellFollows(){
     if(!reply.ok)throw new Error(reply.message);        // chưa xếp được vào hàng gửi thì chưa đánh dấu là đã nhắn
   });
 }
-const discoverRuntime=createDiscoverRuntime({follows:followRuntime,
+/* NĂNG LỰC NHÀ THẦU (4.30.0): sổ các gói đã trúng của từng nhà thầu, đọc theo mã số thuế. */
+const shownPackages=async()=>{const {job,data}=await discoverRuntime.current();return {job,packs:job&&data?discoverRuntime.packsOf(job,data):[]};};
+const firmsRuntime=createFirmsRuntime({store:appStorage,withLock,alarms:chrome.alarms,shown:shownPackages,
+  ownTax:async()=>(await readSafetyState()).settings.capability?.taxCode||'',observations:async()=>(await appStorage.get({[KEYS.observations]:[]}))[KEYS.observations]||[],
+  provincesOf:codes=>directoryRuntime.provincesOf(codes),
+  startRead:async payload=>schemaIsRed(await readSafetyState())?{ok:false,message:SCHEMA_STOP_MESSAGE}:discoverRuntime.start(payload),
+  onRead:entry=>huntRuntime.tellWinners(entry)});
+const discoverRuntime=createDiscoverRuntime({follows:followRuntime,firms:firmsRuntime,
   // 4.29.0 — lượt của bộ săn, của câu hỏi từ Telegram: người dùng bấm tìm thì nhường; xong thì giao kết quả về đúng nơi đã đặt.
   cancel:id=>cancelLookups('discover','Nhường cho lượt vừa bấm.',id),
-  onAside:result=>result.job.aside?.kind==='bot'?botRuntime.settleAsk(result):huntRuntime.settleWords(result),
+  onAside:result=>result.job.aside?.kind==='bot'?botRuntime.settleAsk(result):result.job.aside?.kind==='firms'?firmsRuntime.settled(result):huntRuntime.settleWords(result),
 store:appStorage,local:chrome.storage.local,withLock,save:(...a)=>save(...a),claim:claimLookupJob,acquire:active=>ensureEgpSearchTab(active),
   bind:bindLookupTab,dispatch:dispatchBatchTask,acknowledge:acknowledgeFinalPage,newId:newLookupId,resolveProvinces:resolveProvinceCodes,
   setAlarm:id=>chrome.alarms.create(TIMEOUT_PREFIX+id,{when:Date.now()+RUN_STALE_MS}),clearAlarm:id=>chrome.alarms.clear(TIMEOUT_PREFIX+id).catch(()=>{}),
@@ -3939,10 +3949,13 @@ const botRuntime=createBotRuntime({local:chrome.storage.local,readSettings,teleg
   hunts:{list:async()=>(await readHealthState()).hunts,run:id=>runHuntById(id),save:saveHunt,prime:(...a)=>huntRuntime.prime(...a)},
   bulletin:async()=>{const s=await getState();return buildBulletin({tenders:s.tenders,follows:s.follows,hunts:s.hunts,minScore:Number(s.settings.telegramMinScore)||70,lastRun:s.runs?.[0]||null,liveCanary:s.liveCanary}).text;},
   excel:({packs,criteria,view,partial})=>exportRuntime.packagesFile({packs,criteria,view,coverage:exportRuntime.coverageText({partial,steps:[]})}),
+  assess:(...a)=>firmsRuntime.assess(...a),firmsExcel:input=>exportRuntime.firmsFile(input),
   machine:sameThread()?'iPad/iPhone':'Máy tính'});
+const patchSettings=patch=>withLock(async()=>{const {settings}=await readSafetyState();await save({[KEYS.settings]:{...settings,...patch}});});
+messageRegistry.register('nha-thau',firmHandlers({firms:firmsRuntime,shown:shownPackages,readSettings,saveSettings:patchSettings,telegram:telegramRuntime,exporter:exportRuntime}));
 messageRegistry.register('telegram',telegramHandlers({readSettings,readHunts:async()=>(await readHealthState()).hunts,telegram:telegramRuntime,bot:botRuntime,exporter:exportRuntime,
   hunts:{save:saveHunt,remove:async id=>(await messageRegistry.dispatch({type:'DELETE_HUNT',payload:{id}})).response,prime:(...a)=>huntRuntime.prime(...a)},
-  saveSettings:patch=>withLock(async()=>{const {settings}=await readSafetyState();await save({[KEYS.settings]:{...settings,...patch}});})}));
+  saveSettings:patchSettings}));
 
 // 4.22.0 — sao lưu tự động lên Telegram: tệp an toàn (không token) gửi vào chính chat của người dùng.
 const backupRuntime=createBackupRuntime({getState:(...a)=>getState(...a),local:chrome.storage.local,backupObject:()=>exportRuntime.backupObject(),
@@ -4034,6 +4047,7 @@ chrome.alarms.onAlarm.addListener(async alarm=>{
     // Đối thủ đang theo dõi: so kho với lần xem trước; đến lượt (mỗi ngày một lần) thì tra e-GP các gói họ đã trúng.
     void rivalRuntime.evaluate().then(()=>rivalRuntime.sweep()).catch(()=>{});}
   else if(alarm.name===BULLETIN_ALARM){await maybeSendBulletin();await ensureBulletinAlarm(await getState());}
+  else if(alarm.name===FIRM_ALARM)await firmsRuntime.pump().catch(()=>{});
   else if(alarm.name.startsWith(HUNT_RETRY_PREFIX))await runHuntById(alarm.name.slice(HUNT_RETRY_PREFIX.length));
   else if(alarm.name.startsWith(TIMEOUT_PREFIX)){
     await handleJobTimeout(alarm.name.slice(TIMEOUT_PREFIX.length));
@@ -4046,7 +4060,7 @@ chrome.notifications.onClicked.addListener(id=>{const u=notifUrls.get(id);if(u)c
 chrome.notifications.onButtonClicked.addListener(id=>{const u=notifUrls.get(id);if(u)chrome.tabs.create({url:u});});
 
 /** Lệnh bắt đầu một lượt tra do CHÍNH NGƯỜI DÙNG bấm: phần đọc giá từng gói đang chạy dở (việc phụ) nhường ngay. */
-const USER_RUN_TYPES=new Set(['START_SCAN','SCAN_ALL','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','DISCOVER_START','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW']);
+const USER_RUN_TYPES=new Set(['START_SCAN','SCAN_ALL','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW']);
 chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
   (async()=>{
     const source=runtimeSenderKind(sender);
@@ -4068,8 +4082,8 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
     if(source==='content'&&bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id)&&!['CONTENT_READY','BBMT_BIDDERS','BBMT_PRICE_BASIS','BBMT_DOM_RESULT'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&queryRuntime.isProbeTab(sender.tab?.id)&&!['KQLCNT_RESULTS','KQLCNT_DONE','CONTENT_READY'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&!queryRuntime.isProbeTab(sender.tab?.id)&&!(bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id))&&schemaIsRed(await readSafetyState())){sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_PAIR','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW']);
+    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
+    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_PAIR','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FIRMS_TO_TELEGRAM','FETCH_AND_DOWNLOAD','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW']);
     const mutating=/^(SAVE_|DELETE_|CLEAR_|SET_|IMPORT_)/.test(type)||WRITE_TYPES.has(type)||CONTENT_MESSAGE_TYPES.has(type)||type==='UPDATE_SETTINGS'||type==='APPLY_WAREHOUSE_CLEANUP'||type==='PREVIEW_WAREHOUSE_CLEANUP';
     if(mutating&&USER_RUN_TYPES.has(type)&&source!=='content'&&!(await readSafetyState()).settings.readOnlyMode)await pausePlanDetails();
     if(mutating&&(await readSafetyState()).settings.readOnlyMode){
@@ -4332,11 +4346,11 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
         });break;
       }
       case 'DELETE_TENDER': {const s=await getState();await save({[KEYS.tenders]:s.tenders.filter(t=>t.key!==message.payload.key)});sendResponse({ok:true});break;}
-      case 'CLEAR_DATA': await directoryRuntime.clear();await save({[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.discover]:null,discoverData:null,discoverKept:null,telegramBotSessions:[],planNames:{}});sendResponse({ok:true});break;
+      case 'CLEAR_DATA': await directoryRuntime.clear();await firmsRuntime.clear();await save({[KEYS.tenders]:[],[KEYS.runs]:[],[KEYS.activeRun]:null,[KEYS.participations]:[],[KEYS.winnerLookup]:null,[KEYS.winnerCache]:{},[KEYS.discover]:null,discoverData:null,discoverKept:null,telegramBotSessions:[],planNames:{}});sendResponse({ok:true});break;
       case 'FACTORY_RESET': {
         obsQueue=[];notifUrls.clear();
         await botRuntime.halt();await chrome.alarms.clearAll();
-        await appStorage.clear();followRuntime.forget();
+        await appStorage.clear();followRuntime.forget();firmsRuntime.forget();
         await appStorage.set({[KEYS.settings]:{...DEFAULT_SETTINGS}});
         sendResponse({ok:true});
         break;

@@ -66,7 +66,7 @@ export function packageCard(pack, ctx = {}) {
     + `<p class="pk-state">${icon(state.glyph, 17)}<span>${state.html}</span></p>`
     + `<div class="dc-meta">${pack.investor ? `<span>${icon('building', 15)}<span>${markHtml(pack.investor, around)}</span></span>` : ''}${pack.location ? `<span>${icon('pin', 15)}<span>${markHtml(pack.location, around)}${pack.guessPlace ? ' (theo tên chủ đầu tư)' : ''}</span></span>` : pack.guessPlace ? `<span>${icon('pin', 15)}<span>Đúng tỉnh, theo tên chủ đầu tư</span></span>` : ''}<span class="pk-codes">${pack.notifyNo ? `<span class="code">${esc(pack.notifyNo)}</span>` : ''}${pack.planNo ? `<span class="code">${esc(pack.planNo)}</span>` : ''}</span></div>`
     + `<div class="pk-foot"><span class="pk-acts">`
-    + act('follow', 'bell', on ? 'Đang theo dõi' : 'Theo dõi', ` aria-pressed="${on}"`) + (similarAsk(pack, ctx.criteria || {}) ? act('similar', 'compare', 'Gói tương tự') : '') + (pack.siblings > 0 && pack.project ? act('project', 'flow', 'Cả dự án') : '') + act('share', 'external', 'Gửi')
+    + act('follow', 'bell', on ? 'Đang theo dõi' : 'Theo dõi', ` aria-pressed="${on}"`) + (similarAsk(pack, ctx.criteria || {}) ? act('similar', 'compare', 'Gói tương tự') + (['SOON', 'OPEN', 'WAIT'].includes(pack.stage) && pack.work ? act('able', 'chart', 'Ai đủ sức') : '') : '') + (pack.stage === 'DONE' && pack.work && pack.winnerCodes.length ? act('firm', 'chart', 'Năng lực đơn vị trúng') : '') + (pack.siblings > 0 && pack.project ? act('project', 'flow', 'Cả dự án') : '') + act('share', 'external', 'Gửi')
     + `</span><span class="pk-open">${brief ? `<a class="btn light sm" href="brief.html?key=${encodeURIComponent(pack.key)}">Hồ sơ</a>` : ''}${url ? `<a class="btn light sm" href="${esc(url)}" target="_blank" rel="noopener">${pack.url ? 'Mở e-GP' : 'Mở kế hoạch'}</a>` : ''}</span></div></article>`;
 }
 
@@ -85,7 +85,7 @@ export function insightHtml(insight, label = '') {
     + (insight.median === null ? `<p>Mới có ${vn(insight.priced)} gói đủ giá để so, giảm nhiều nhất ${percent(insight.most)}. Từ năm gói trở lên phần mềm mới tính mức thường gặp.</p>`
       : `<p>Giá trúng thường thấp hơn giá gói khoảng <b>${percent(insight.median)}</b>. Một nửa số gói giảm từ ${percent(insight.low)} đến ${percent(insight.high)}, gói giảm nhiều nhất ${percent(insight.most)}. Tính trên ${vn(insight.priced)} gói đã có kết quả.</p>`) + '</div>'
     + (insight.median === null ? '' : `<div class="pk-bar" role="img" aria-label="Thanh từ 0 đến ${top}%: khoảng thường gặp ${percent(insight.low)} đến ${percent(insight.high)}, ở giữa ${percent(insight.median)}"><i style="left:${at(insight.low)}%;width:${Math.max(1.5, at(insight.high) - at(insight.low))}%"></i><u style="left:${at(insight.median)}%"></u><span>0%</span><span>${top}%</span></div>`)
-    + (winners ? `<div class="pk-winners"><span>Trúng nhiều nhất:</span>${winners}</div>` : '') + '</section>';
+    + `<div class="pk-winners">${winners ? `<span>Trúng nhiều nhất:</span>${winners}` : ''}<button type="button" class="btn light sm" data-firms>Xem năng lực các nhà thầu</button></div></section>`;
 }
 /** Ô chọn lọc theo chủ đầu tư, xã, năm. `rows` rỗng thì ô ẩn. */
 export const optionsOf = (rows, all, current = '') => `<option value="">${esc(all)}</option>${rows.map((row) => `<option value="${esc(row.value)}"${String(row.value) === String(current) ? ' selected' : ''}>${esc(row.value)} (${vn(row.count)})</option>`).join('')}`;

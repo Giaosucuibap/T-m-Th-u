@@ -36,8 +36,13 @@ const KIND_TELEGRAM = { tbmt: 'Báo Telegram khi có gói mới đạt ngưỡng
 function paintKind() {
   const kind = $('kind').value; $('kind-hint').textContent = KIND_HINT[kind] || ''; $('telegram-label').textContent = KIND_TELEGRAM[kind] || 'Báo Telegram khi có gì mới';
   for (const box of $('hunt-form').querySelectorAll('[data-for]')) box.hidden = !box.dataset.for.split(' ').includes(kind);
+  // Chỉ canh gói chưa mở thì không bao giờ có kết quả để đọc năng lực.
+  if ($('side').value === 'chua') $('firms-box').hidden = true;
   $('words').required = kind === 'words';
 }
+$('side').addEventListener('change', paintKind);
+/** Bộ săn này có lúc nào báo "đã có kết quả" không? Có thì mới có đơn vị trúng để xem năng lực. Bộ săn tạo từ trước 4.30.0 chưa có mục `firms`: coi như đang bật. */
+const tellsWinners = (h) => h?.kind === 'words' && h.criteria?.side !== 'chua';
 $('kind').addEventListener('change', () => { paintKind(); if (!$('name').value.trim() && $('kind').value === 'follow') $('name').value = 'Các gói đang theo dõi'; });
 
 $('category').innerHTML = TENDER_CATEGORIES.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
@@ -68,7 +73,7 @@ function formCriteria() {
 function fillHunt(h) {
   $('hunt-id').value = h?.id || '';
   $('name').value = h?.name || '';
-  $('kind').value = h?.kind || 'words'; paintKind();
+  $('kind').value = h?.kind || 'words'; $('side').value = h?.criteria?.side === 'chua' ? 'chua' : ''; $('firms').checked = !tellsWinners(h) || h.firms !== false; paintKind();
   $('enabled').checked = h ? h.enabled !== false : true;
   $('telegram').checked = h ? Boolean(h.telegram) : true;
   $('delta').checked = Boolean(h?.delta);
@@ -80,7 +85,7 @@ function fillHunt(h) {
     // Khoảng giá đã lưu là số đồng; ô nhập hiện lại theo tỷ cho dễ đọc. Chuỗi người dùng gõ (từ trang khác chuyển sang) thì để nguyên.
     if ($(key)) $(key).value = ['minPrice', 'maxPrice'].includes(key) && typeof c[key] === 'number' ? (c[key] ? (c[key] % 1e6 ? c[key].toLocaleString('vi-VN') : `${billionText(c[key])} tỷ`) : '') : c[key] ?? '';
   }
-  $('words').value = h?.kind === 'words' ? c.keyword || '' : ''; $('days').value = String(WORD_DAYS.includes(Number(c.days)) && c.days !== undefined ? c.days : 365); $('side').value = c.side === 'chua' ? 'chua' : '';
+  $('words').value = h?.kind === 'words' ? c.keyword || '' : ''; $('days').value = String(WORD_DAYS.includes(Number(c.days)) && c.days !== undefined ? c.days : 365);
   noteExclude();noteWords.forEach(paint=>paint());
   wardPicker.load();
 }
@@ -95,10 +100,11 @@ async function refresh() {
     <div class="row-main">
     <div class="row-title"><b>${esc(h.name)}</b><span class="tag">${esc(huntKind(h.kind).short)}</span><span class="tag ${h.enabled ? 'tag-ok' : ''}">${h.enabled ? 'Đang bật' : 'Đang tắt'}</span></div>
     <p>${esc(huntLabel(h))}${h.criteria?.investor?`<br>Chủ đầu tư: ${esc(h.criteria.investor)}`:''}</p>
-    <p class="muted small">Chạy lúc ${esc((h.times || []).join(', ') || 'chưa hẹn')} · ${h.telegram ? 'có báo Telegram' : 'không báo Telegram'} · ${h.lastRunAt ? `lần gần nhất ${esc(new Date(h.lastRunAt).toLocaleString('vi-VN'))}: ${esc(h.lastStatus || '')} ${esc(h.lastMessage || '')}` : 'chưa chạy lần nào'}</p>
+    <p class="muted small">Chạy lúc ${esc((h.times || []).join(', ') || 'chưa hẹn')} · ${h.telegram ? `có báo Telegram${tellsWinners(h) && h.firms !== false ? ', kèm năng lực đơn vị trúng' : ''}` : 'không báo Telegram'} · ${h.lastRunAt ? `lần gần nhất ${esc(new Date(h.lastRunAt).toLocaleString('vi-VN'))}: ${esc(h.lastStatus || '')} ${esc(h.lastMessage || '')}` : 'chưa chạy lần nào'}</p>
     ${deltaLine(h)}${splitLine(h)}
     </div>
     <div class="result-links">
+      ${tellsWinners(h) ? `<button type="button" data-firms="${esc(h.id)}" title="Tìm các gói đã có kết quả của bộ săn này trong 5 năm rồi xếp các nhà thầu đã trúng">Năng lực nhà thầu</button>` : ''}
       <button type="button" data-edit="${esc(h.id)}">Sửa</button>
       <button type="button" data-run="${esc(h.id)}">Chạy ngay</button>
       ${h.delta && h.deltaState?.broken ? `<button type="button" data-delta-reset="${esc(h.id)}" title="Xóa kết luận cũ và kiểm chứng lại từ đầu">Thử lại quét nhanh</button>` : ''}
@@ -168,6 +174,7 @@ $('hunt-form').onsubmit = async (e) => {
     enabled: $('enabled').checked,
     telegram: $('telegram').checked,
     delta: $('delta').checked && $('kind').value === 'tbmt',
+    firms: $('firms').checked,
     telegramChatId: $('telegramChatId') ? $('telegramChatId').value : '',
     times: $('times').value,
     criteria
@@ -186,6 +193,8 @@ $('hunt-list').onclick = async (e) => {
   const del = e.target.closest('[data-del]');
   const resetDelta = e.target.closest('[data-delta-reset]');
   const split = e.target.closest('[data-split]');
+  const firms = e.target.closest('[data-firms]');
+  if (firms) { const hunt = (window.__hunts || []).find((h) => h.id === firms.dataset.firms); if (hunt) seeFirms(hunt); return; }
   if (split) {
     const hunt = (window.__hunts || []).find((h) => h.id === split.dataset.split), fix = hunt && excludeNote(hunt.criteria?.excludeKeywords).fix;
     if (fix) {
@@ -218,6 +227,15 @@ $('hunt-list').onclick = async (e) => {
   }
 };
 
+/**
+ * "Năng lực nhà thầu" của một bộ săn: sang trang Tìm theo từ gợi ý, tìm đúng từ, tỉnh, loại gói của bộ săn trong 5 năm (bằng khoảng E-HSMT hỏi hợp đồng tương tự) rồi mở sẵn
+ * cách xem Nhà thầu. Người dùng vừa bấm nên sang đó chạy luôn, cùng cách trao việc với ô tìm ở trang Hôm nay.
+ */
+function seeFirms(hunt) {
+  const c = hunt.criteria || {};
+  try { localStorage.setItem('gscb_discover_handoff', JSON.stringify({ at: Date.now(), run: true, mode: 'nha', criteria: { words: c.keyword || '', province: c.province || '', category: c.category || '', days: 1825, open: '' } })); } catch { /* bị khoá: sang trang rồi gõ tay */ }
+  location.href = 'discover.html?xem=nha-thau';
+}
 /** Vừa bấm Chạy ngay: vẽ lại danh sách cho tới khi lượt đó xong, khỏi phải tải lại trang mới biết kết quả. */
 async function follow(id) {
   for (let i = 0; i < 60; i++) {

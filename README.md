@@ -1,6 +1,10 @@
-# Giáo Sư Cùi Bắp 4.29.0
+# Giáo Sư Cùi Bắp 4.30.0
 
-**Bản 4.29.0 (26/12/2026)** nối việc tìm gói thầu với Telegram: tìm xong chạm **Gửi Telegram**; đặt giờ một lần thì mỗi ngày tự tìm và chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả; gói đang theo dõi có tin thì nhắn; nhắn cho bot "hồ chứa Lâm Đồng" là được trả lời. Mạng chặn Telegram thì nói rõ và giữ tin gửi lại. Đọc `HUONG-DAN-4.29.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+**Bản 4.30.0 (26/12/2026)** đánh giá năng lực các nhà thầu theo đúng hạng mục đang tìm: ai từng làm hồ chứa, đập, khoan phụt, gói tự làm lớn nhất bao nhiêu, ai có hợp đồng tương tự đủ giá trị cho gói mình nhắm, công ty mình đứng thứ mấy. Con số nào cũng mở được gói dẫn chứng trên e-GP. Mở từ bộ săn (**Năng lực nhà thầu**), từ kết quả tìm (**Nhà thầu**) hoặc từ một gói (**Ai đủ sức**). Đọc `HUONG-DAN-4.30.0.md`; mọi thay đổi từng bản nằm ở `CHANGELOG.md`.
+
+### 4.29.0
+
+Bản 4.29.0 nối việc tìm gói thầu với Telegram: tìm xong chạm **Gửi Telegram**; đặt giờ một lần thì mỗi ngày tự tìm và chỉ nhắn khi có gói mới, đổi hạn nộp hoặc vừa có kết quả; gói đang theo dõi có tin thì nhắn; nhắn cho bot "hồ chứa Lâm Đồng" là được trả lời. Mạng chặn Telegram thì nói rõ và giữ tin gửi lại. Đọc `HUONG-DAN-4.29.0.md`.
 
 ### 4.28.0
 

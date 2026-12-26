@@ -5,6 +5,7 @@ import { activeListJob, schemaIsRed, SCHEMA_STOP_MESSAGE } from './runtime-query
 import { MEMORY_KEY, NEWS_LABEL, NEWS_ORDER, compareHunt, comparePlans, wantedPacks, signatureOf, newsText } from './hunt-news.js';
 import { heardFrom } from './discover.js';
 import { huntMessages, planMessages, quietMessage, countText } from './telegram-cards.js';
+import { winnersMessages } from './firms-cards.js';
 import { STATION_KEY, missedHuntSlots, catchupSchedule, notePending, takePending, takeUnnotified, noteAlive, catchupNotice, safeStation, stationSummary, slotLabel } from './station.js';
 
 /** hunt operations execute here; Chrome/storage boundaries are injected for replay tests. */
@@ -15,7 +16,9 @@ export const YIELD_RETRY_MS=3*60_000;
  * `local`: kho cục bộ giữ sổ "đã báo gói nào" · `notify`: thông báo trên máy.
  */
 export function createHuntRuntime({getState,save,escapeHtml,sendTelegram,nextDailyTime,startPlanLookup,startTbmtSearch,KEYS,HUNT_RETRY_PREFIX,withLock,chrome,now=Date.now,
-  startDiscover=async()=>({ok:false,message:'Chưa có bộ máy tìm theo từ gợi ý.'}),post=null,local=null,notify=()=>{}}) {
+  startDiscover=async()=>({ok:false,message:'Chưa có bộ máy tìm theo từ gợi ý.'}),post=null,local=null,notify=()=>{},
+  /* 4.30.0: xếp việc đọc hồ sơ đơn vị vừa trúng, và đánh giá khi đã đọc xong (lib/runtime-firms.js). */
+  readWinners=async()=>false,assessFirms=null}) {
 /* Sổ trạm săn nằm ở chrome.storage.local, có hàng đợi RIÊNG: ensureHuntAlarms
    được gọi cả bên trong withLock (SAVE_HUNT) — dùng withLock ở đây sẽ tự khoá. */
 let stationQueue=Promise.resolve();
@@ -158,7 +161,21 @@ async function settleWords({job,packs=[],report=null,yielded=false}){
     :s.settings.telegramDailySummary?[quietMessage({hunt,packs:wanted,partial,now:now()})]:[];
   const sent=await tell(hunt,s.settings,parts,seen.news.length||seen.first?'word-hunt':'summary',memory);
   if(seen.news.length)notify({title:`Bộ săn ${hunt.name}`,message:`${told[0].toUpperCase()}${told.slice(1)}.`});
+  /* 4.30.0 — gói vừa có kết quả: tin trên đã đi rồi, giờ mới đọc hồ sơ đơn vị trúng và nhắn thêm năng lực của họ. Đọc hỏng thì mất phần thêm, không mất tin. */
+  const winners=seen.news.filter(one=>one.type==='result'&&one.pack.winnerCodes?.length).map(one=>one.pack).slice(0,WINNERS_MAX),{phrases=[],province='',former=[]}=job.criteria;
+  if(hunt.firms!==false&&winners.length)await readWinners({huntId,label:hunt.name,codes:winners.flatMap(pack=>pack.winnerCodes),criteria:{phrases,province,former},packs:winners.map(winnerPack)}).catch(()=>{});
   await outcome(`${countText(wanted)}. ${seen.first?'Lượt đầu, đã ghi sổ để lượt sau chỉ báo gói mới':told||'Không có gì mới'}${sent?', đã nhắn Telegram':''}.${partial?' e-GP trả thiếu vài bước.':''}`);
+}
+
+/** Một tin năng lực kể tối đa chừng này gói; nhiều hơn thì mở trang xem. */
+const WINNERS_MAX=8;
+const winnerPack=({id,stage,name,project,investor,owner,planNo,price,winningPrice,cut,awardDate,winner,winnerCodes,bidders,notifyNo,url,unknownPlace,tender,relevance})=>({id,stage,aside:false,name,project,investor,owner,planNo,price,winningPrice,cut,awardDate,winner,winnerCodes,bidders,notifyNo,url,unknownPlace,tender:{form:tender?.form||''},relevance:{tier:relevance?.tier||5}});
+/** Máy đã đọc xong hồ sơ các đơn vị vừa trúng: nhắn năng lực của họ ở đúng hạng mục bộ săn đang canh. */
+async function tellWinners(entry){
+  const s=await getState(),hunt=(s.hunts||[]).find(h=>h.id===entry.huntId);if(!hunt||hunt.firms===false||!assessFirms)return;
+  // Một gói thì chấm theo đúng giá gói đó; nhiều gói thì theo cỡ ở giữa. Tin nhắn ghi rõ chấm theo cỡ nào.
+  const all=await assessFirms({packs:entry.packs,criteria:entry.criteria,codes:entry.codes},{target:entry.packs.length===1?Number(entry.packs[0].price)||0:0});
+  await tell(hunt,s.settings,winnersMessages(entry,all,{now:now()}),'firms',null);
 }
 
 /** Ghi sẵn sổ "đã báo" cho bộ săn vừa tạo từ một kết quả đang xem: lượt chạy đầu chỉ báo cái mới, không gửi lại cả danh sách vừa đọc. */
@@ -208,5 +225,5 @@ async function settlePlans(hunt,settings,job){
   const parts=seen.first||seen.news.length?planMessages({hunt,news:seen.news,first:seen.first,plans,note,now:now()}):settings.telegramDailySummary?[quietMessage({hunt,packs:plans,partial:Boolean(note),now:now(),what:'kế hoạch'})]:[];
   await tell(hunt,settings,parts,seen.first||seen.news.length?'plan-hunt':'summary',withMemory(all,(await getState()).hunts||[hunt],hunt.id,seen.memory));
 }
-return {ensureHuntAlarms,scheduleCatchups,heartbeat,stationStatus,runHuntById,recordHuntOutcome,settleWords,prime};
+return {ensureHuntAlarms,scheduleCatchups,heartbeat,stationStatus,runHuntById,recordHuntOutcome,settleWords,prime,tellWinners};
 }

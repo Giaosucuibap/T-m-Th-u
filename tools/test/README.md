@@ -377,6 +377,35 @@ Kịch bản đóng vai người dùng Telegram và e-GP của ngày hôm sau qu
 | Nhận câu hỏi, nút bấm, người lạ, nhóm | `tests/nhan-bot-429.test.mjs` | `lib/bot-ask.js`, `lib/runtime-bot.js` |
 | Trang Cấu hình, trang tìm, trang Bộ săn | `tests/giao-dien-telegram-429.test.mjs` | `options.*`, `discover.*`, `hunts.*` |
 
-Trên nhân Safari là kịch bản cuối của `safari-app.mjs`. Bản đó gọi Telegram từ một trang web nên mọi lệnh phải đi bằng biểu mẫu; nhật ký có dòng `TELEGRAM HỎI TRƯỚC` là hỏng.
+Trên nhân Safari là kịch bản "TÌM RỒI GỬI TELEGRAM…" của `safari-app.mjs`. Bản đó gọi Telegram từ một trang web nên mọi lệnh phải đi bằng biểu mẫu; nhật ký có dòng `TELEGRAM HỎI TRƯỚC` là hỏng.
 
 Muốn đo việc nghe khi không mở trang nào: thêm `telepoll=25000` vào `MOCK_CHAOS` để `getUpdates` chờ đúng 25 giây như thật. Chrome tắt phần nền sau 30 giây không có việc, nên đừng tăng `POLL_SECONDS`.
+
+## 16. Năng lực nhà thầu theo hạng mục (4.30.0)
+
+```bash
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log MOCK_CHAOS=autoload,goiy,firms=1 node tools/test/mock-egp.mjs >> /tmp/mock.log 2>&1 &
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/nang-luc-nha-thau.mjs "$PWD/GiaoSuCuiBap" /tmp/anh-nang-luc
+```
+
+Tám nhà thầu trong `mock-goi-y.mjs` đều là bịa, mã số thuế bắt đầu bằng 99. Mỗi người là một tình huống phải phân biệt được: dày kinh nghiệm, có gói tự làm lớn (Miền Cao); công ty mình, đúng nghề mà gói còn nhỏ (An
+Bình); chuyên khoan phụt (Sao Biển); chỉ có gói liên danh (Mây Trắng); vừa trúng gói đủ lớn (Đồi Thông); nhiều gói nhưng là việc khác, gói hồ chứa thì mang tên chung chung (Bến Đò); đúng nghề nhưng ở tỉnh khác (Miền
+Đông); chỉ có gói từ hơn năm năm trước (Suối Lành). Hai nút vặn thêm vào chế độ `goiy`:
+
+| Nút | Nghĩa |
+|---|---|
+| `firms=1` | có lịch sử trúng thầu của tám nhà thầu đó |
+| `winners=2` | e-GP không nhận nhiều mã số thuế trong một câu (trả rỗng): phần mềm phải tự hỏi lại từng nhà thầu |
+
+`/__mock/goiy/mien-cao-trung`: nhà thầu mạnh nhất vừa trúng gói Tân Hòa, để thử bộ săn nhắn thêm năng lực đơn vị trúng.
+
+| Thứ cần thử | Bài đơn vị | Mã |
+|---|---|---|
+| Gom gói theo nhà thầu, tách liên danh, chấm điểm, trần điểm, tên của mã số thuế chỉ thấy trong liên danh | `tests/nang-luc-nha-thau-430.test.mjs` | `lib/firms.js` |
+| Hỏi e-GP theo mã số thuế, câu hỏi qua được cổng của `page-hook.js`, rớt mạng giữa chừng, sổ trên máy, nhường người dùng | `tests/doc-ho-so-nha-thau-430.test.mjs` | `lib/runtime-firms.js`, `lib/runtime-discover.js` |
+| Bộ săn nhắn kèm năng lực, `/nhathau`, tin Telegram | `tests/bo-san-nang-luc-430.test.mjs` | `lib/runtime-hunt.js`, `lib/runtime-bot.js`, `lib/firms-cards.js` |
+| Thẻ, bảng so sánh, mọi ô và nút có thật trên trang | `tests/giao-dien-nha-thau-430.test.mjs` | `lib/firms-view.js`, `lib/firms-panel.js` |
+
+Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("NĂNG LỰC NHÀ THẦU…"), lượt iPhone chạy với `winners=2`.
+
+Sửa cách chấm thì sửa cùng lúc ba nơi nói về nó: `scoreOf` và `CAPS` trong `lib/firms.js`, mục "Cách chấm" ở `howHtml` (`lib/firms-view.js`), trang "Cách chấm" của tệp Excel (`lib/runtime-export.js`).

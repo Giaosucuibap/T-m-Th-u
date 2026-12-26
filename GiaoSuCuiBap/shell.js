@@ -46,6 +46,8 @@ export const NAV_GROUPS = [
     ['diagnostics.html', 'shield', 'Kiểm tra dữ liệu']] }
 ];
 export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items.map((item) => [...item, g.label]));
+/* Chức năng nằm trong một trang khác, không có mục riêng ở thanh trái nhưng gõ tên trong Tìm nhanh (Ctrl K) phải ra (4.30.0). */
+const FIND_ITEMS = [...NAV_ITEMS, ['discover.html?xem=nha-thau', 'chart', 'Năng lực nhà thầu theo hạng mục', 'Tra cứu e-GP · Tìm theo từ gợi ý']];
 /* DẢI ĐIỀU HƯỚNG HẸP (4.24.0). Cửa sổ rộng 720–1179 px — đúng cỡ iPad cầm dọc — không đủ chỗ cho thanh trái 256 px:
    nhãn xuống hai dòng, phần nội dung chỉ còn chừng 680 px. Ở cỡ đó thanh trái thu thành một dải 88 px gồm các
    trang dùng hằng ngày; nút "Tất cả" mở toàn bộ danh mục dạng ngăn kéo. Nhãn ngắn để vừa một dòng dưới biểu tượng. */
@@ -72,7 +74,7 @@ export const PAGE_COLORS = {
 };
 /* Một câu dẫn nằm trên băng màu đầu trang. Trang đã có đoạn giới thiệu riêng (.ws-intro) thì dùng đoạn đó. */
 const PAGE_LEADS = {
-  'discover.html': 'Nhớ vài chữ là ra gói thầu: sắp mời, đang mời, đã mở, đã có kết quả, kèm dự án và kế hoạch.',
+  'discover.html': 'Nhớ vài chữ là ra gói thầu: sắp mời, đang mời, đã mở, đã có kết quả, kèm dự án, kế hoạch và năng lực các nhà thầu.',
   'search.html': 'Thông báo mời thầu trên e-GP, xếp theo mức hợp với công ty và hạn đóng thầu.',
   'plans.html': 'Gói sắp được mời thầu: xem trước để kịp chuẩn bị hồ sơ và vật tư.',
   'bidopen.html': 'Ai đã nộp hồ sơ, chào giá bao nhiêu, giảm bao nhiêu phần trăm.',
@@ -252,7 +254,7 @@ let quickFind = null;
 async function openQuickFind() {
   try {
     quickFind ||= await import('./lib/quick-find.js');
-    quickFind.openQuickFind({ navItems: NAV_ITEMS, current: file });
+    quickFind.openQuickFind({ navItems: FIND_ITEMS, current: file });
   } catch (error) { console.warn('Tìm nhanh chưa mở được', error); }
 }
 

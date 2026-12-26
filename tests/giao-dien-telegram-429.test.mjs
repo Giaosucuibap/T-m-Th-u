@@ -84,7 +84,7 @@ test('địa chỉ lệnh Telegram viết đúng như tài liệu: dấu hai ch�
 
 test('chưa nối hoặc mạng chặn: có ngay đường khác là bảng chia sẻ của iPad, hoặc chép dán trên máy tính; chữ phải soạn sẵn trước cú chạm', () => {
   const js = read('discover.js'); assert.match(js, /data-other>\$\{TOUCH \? 'Chia sẻ danh sách' : 'Chép danh sách'\}/); assert.match(js, /\[reply\?\.needsSetup \? 'connect' : reply\?\.reason !== undefined \? 'check' : '', SHARE \? 'other' : ''\]\.filter\(Boolean\)/);
-  const click = js.match(/\$\('told'\)\.addEventListener\('click'[\s\S]*?\n\}\);/)[0]; assert.ok(click.indexOf('await') === click.indexOf('await sendText(SHARE)'), 'chờ việc khác trước khi mở bảng chia sẻ là Safari không cho mở nữa'); assert.match(js, /\}, 5000\);\n\s+const reply = await send\('DISCOVER_TO_TELEGRAM'/);
+  const click = js.match(/\$\('told'\)\.addEventListener\('click'[\s\S]*?\n\}\);/)[0]; assert.ok(click.indexOf('await') === click.indexOf('await sendText(SHARE)'), 'chờ việc khác trước khi mở bảng chia sẻ là Safari không cho mở nữa'); assert.match(js, /\}, 5000\);\n\s+const reply = await send\(nha \? 'FIRMS_TO_TELEGRAM' : 'DISCOVER_TO_TELEGRAM'/);
 });
 
 test('Bộ săn: mỗi loại một biểu mẫu đúng các ô nó dùng, loại nào cũng có lời giải thích', () => {
@@ -99,7 +99,7 @@ test('Bộ săn: mỗi loại một biểu mẫu đúng các ô nó dùng, loạ
 
 test('lệnh nào các trang gửi đi cũng có chỗ nhận ở phần nền', () => {
   const list = (dir, keep) => fs.readdirSync(new URL(`../GiaoSuCuiBap/${dir}`, import.meta.url)).filter((name) => keep.test(name)).map((name) => read(`${dir}${name}`)), nen = [read('background.js'), ...list('lib/handlers/', /\.js$/), ...list('lib/', /^runtime-.*\.js$/)].join('\n');
-  for (const name of ['options.js', 'discover.js', 'hunts.js', 'home.js']) {
+  for (const name of ['options.js', 'discover.js', 'hunts.js', 'home.js', 'lib/firms-panel.js']) {
     const sent = [...read(name).matchAll(/\b(?:send|msg)\(([^()]*?'[A-Z][A-Z_]{4,}'[^()]*?)[,)]/g)].flatMap(([, inside]) => inside.match(/[A-Z][A-Z_]{4,}/g)); assert.ok(sent.length > 0, name);
     for (const type of new Set(sent)) assert.match(nen, new RegExp(`case '${type}'|\\b${type}\\s*[:(,}]`), `${name} gửi ${type} nhưng không ai nhận`);
   }
@@ -108,8 +108,8 @@ test('lệnh nào các trang gửi đi cũng có chỗ nhận ở phần nền',
 test('trang tìm: ba nút dưới kết quả, câu trả lời hiện ngay dưới nút; đặt lịch lấy đúng khoảng giá đang lọc', () => {
   const html = read('discover.html'), js = read('discover.js'), row = html.match(/class="dc-send"[\s\S]*?<\/div>/)[0];
   assert.deepEqual([...row.matchAll(/id="(\w+)"/g)].map((one) => one[1]), ['tele', 'hunt', 'excel']); assert.match(html, /id="told"[^>]*role="status"/); assert.match(js, /box\.scrollIntoView\?\.\(\{ block: 'nearest'/);
-  assert.match(js, /SAVE_DISCOVER_DAILY', \{ times, onlyOpen: \$\('daily-open'\)\.checked, minPrice: VIEW\.minPrice, maxPrice: VIEW\.maxPrice \}/);
-  assert.match(js, /if \(busy && !OTHER\) void loadFollows\(\)/, 'bot hoặc bộ săn vừa xong thì xem lại danh sách theo dõi');
+  assert.match(js, /SAVE_DISCOVER_DAILY', \{ times, onlyOpen: \$\('daily-open'\)\.checked, firms: \$\('daily-firms'\)\.checked, minPrice: VIEW\.minPrice, maxPrice: VIEW\.maxPrice \}/);
+  assert.match(js, /if \(busy && !OTHER && busy\.kind !== 'firms'\) void loadFollows\(\)/, 'bot hoặc bộ săn vừa xong thì xem lại danh sách theo dõi; đọc hồ sơ nhà thầu thì không dính gì tới danh sách đó');
 });
 
 test('chỉ báo gói chưa mở thầu thì không hứa báo kết quả: khung đặt lịch, tin lượt đầu, câu trả lời của bot dùng chung một câu', () => {

@@ -435,6 +435,15 @@ function createUi() {
 
   /* ---------------------------------------------------------------- trang tiện ích */
   const trail = [];                       // các màn hình đã đi qua (để ◀ và thao tác lùi quay về)
+  let shown = null;                       // mục trong `trail` mà khung đang hiện được dựng từ đó
+  /**
+   * Trang tự sửa địa chỉ của nó (4.30.0): bỏ "?q=" khi đã tìm xong, ghi cách xem đang mở. Nút quay lại, tải lại và lần mở sau khi cập nhật phải theo địa chỉ mới, như trình duyệt
+   * vẫn làm. Trước đó quay lại trang tìm là chạy lại lượt tìm cũ, xem dở bảng nhà thầu thì về danh sách gói.
+   */
+  function settleSpot() {
+    if (!shown || shown !== current) return;          // đang chuyển sang trang khác: khung trên màn hình còn là trang cũ
+    try { const { search, hash } = frame.contentWindow.location; if (search !== current.search || hash !== current.hash) trail[trail.length - 1] = shown = current = { ...current, search, hash }; } catch { /* khung vừa bị thay */ }
+  }
   let current = null, frame = null, ctx = null, loads = 0;
 
   function locationFacade(win) {
@@ -446,7 +455,7 @@ function createUi() {
       get hash() { return real.hash; }, set hash(value) { real.hash = value; },
       get pathname() { return real.pathname; }, get origin() { return real.origin; }, get host() { return real.host; },
       get hostname() { return real.hostname; }, get protocol() { return real.protocol; }, get port() { return real.port; },
-      assign: go, replace: go, reload() { void render(current); }, toString() { return real.href; }
+      assign: go, replace: go, reload() { settleSpot(); void render(current); }, toString() { return real.href; }
     };
   }
   /** Điều hướng do trang tiện ích yêu cầu: trang tiện ích khác → đổi trang; còn lại → tab Safari mới. */
@@ -503,6 +512,7 @@ function createUi() {
     const win = frame.contentWindow, d = frame.contentDocument;
     d.open();
     win.history.replaceState(null, '', `${VIRT}${entry.page}${entry.search}${entry.hash}`);
+    shown = entry;
     ctx = newContext('page', win, { page: entry.page, url: () => { try { return extensionUrl(entry.page, win.location.search, win.location.hash); } catch { return extensionUrl(entry.page); } } });
     win.chrome = makeChrome(ctx);
     patchFetch(win);
@@ -580,9 +590,10 @@ function createUi() {
     touched();
     if (parsed.page === 'mobile/iphone.html') { toast({ title: 'Anh đang dùng chính bản Safari', message: 'Cùi Bắp đang chạy ngay trên Safari — không cần bản hướng dẫn iPhone cũ nữa.' }); return false; }
     if (!FILES[parsed.page] || extOf(parsed.page) !== '.html') { toast({ title: 'Trang này không có trên Safari', message: parsed.page }); return false; }
+    settleSpot();
     // Cùng trang, chỉ khác dấu #: cuộn tại chỗ như trình duyệt thường làm.
     if (current && frame && current.page === parsed.page && current.search === parsed.search && parsed.hash && parsed.hash !== current.hash) {
-      try { frame.contentWindow.location.hash = parsed.hash; current = { ...current, hash: parsed.hash }; trail[trail.length - 1] = current; return true; } catch { /* dựng lại */ }
+      try { frame.contentWindow.location.hash = parsed.hash; trail[trail.length - 1] = shown = current = { ...current, hash: parsed.hash }; return true; } catch { /* dựng lại */ }
     }
     trail.push(parsed);
     if (trail.length > 40) trail.shift();
@@ -872,8 +883,8 @@ function createUi() {
     prefs: () => ({ ...prefs, dark: isDark(), wakeHeld: wakeHeld() }),
     backTrap: () => ({ on: trapOn, armed: trapArmed, count: trapped }),
     currentPage: () => (current ? current.page : ''),
-    currentSpot: () => (current ? current.page + current.search : ''),
-    currentUrl: () => (current ? extensionUrl(current.page, current.search, current.hash) : extensionUrl('search.html')),
+    currentSpot: () => { settleSpot(); return current ? current.page + current.search : ''; },
+    currentUrl: () => { settleSpot(); return current ? extensionUrl(current.page, current.search, current.hash) : extensionUrl('search.html'); },
     currentFrame: () => frame,
     hasPage: () => trail.length > 0
   };

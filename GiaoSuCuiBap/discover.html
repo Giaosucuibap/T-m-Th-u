@@ -57,12 +57,15 @@
   .dc-mode button:hover{background:var(--brand-50)}
   .dc-mode button[aria-pressed="true"]{background-color:var(--p1);background-image:var(--nut);color:var(--p-on)}
   .dc-mode button[aria-pressed="true"] b{background:var(--surface);color:var(--ink)}
-  html[data-room="xs"] .dc-mode,html[data-room="s"] .dc-mode{display:grid;grid-template-columns:1fr 1fr;width:100%}
-  html[data-room="xs"] .dc-mode button,html[data-room="s"] .dc-mode button{justify-content:center;padding:0 8px}
+  html[data-room="xs"] .dc-mode,html[data-room="s"] .dc-mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  html[data-room="xs"] .dc-mode button,html[data-room="s"] .dc-mode button{justify-content:center;padding:0 6px}
+  html[data-room="xs"] .dc-mode button{gap:5px;font-size:13.5px}
+  html[data-room="xs"] .dc-mode button b{padding:1px 6px;font-size:12px}
+  html[data-room="xs"] .dc-wide{display:none}
   html[data-touch] .dc-mode button{min-height:44px}
 
   /* Các khối dưới đây tự đặt display nên phải nói rõ: có thuộc tính hidden là ẩn. */
-  .dc-back[hidden],.dc-mode[hidden],.pk-sides[hidden],.pk-aside[hidden],.pk-filters>div[hidden],.dc-steps[hidden]{display:none}
+  .dc-back[hidden],.dc-mode[hidden],.pk-sides[hidden],.pk-aside[hidden],.pk-filters>div[hidden],.dc-steps[hidden],.fm-top[hidden],.fm-ask>div[hidden],.fm-tray[hidden],.dc-stages[hidden]{display:none}
 
   /* Hai khung CHƯA MỞ THẦU, ĐÃ MỞ THẦU. */
   .pk-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0 14px}
@@ -120,6 +123,7 @@
   .pk-bar u{position:absolute;top:-5px;width:4px;height:24px;margin-left:-2px;border-radius:3px;background:var(--ink)}
   .pk-bar span{position:relative;top:18px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
   .pk-winners{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+  .pk-bar+.pk-winners{margin-top:30px}
   .pk-winners>span{color:var(--muted);font-size:var(--fs-sm);font-weight:600}
   .pk-winner{min-height:36px;padding:5px 14px;border:1px solid var(--line-strong);border-radius:18px;background:var(--surface);color:var(--text-2);font:inherit;font-size:14px;font-weight:500;line-height:1.4;text-align:left;cursor:pointer}
   .pk-winner b{color:var(--ink);white-space:nowrap}
@@ -187,6 +191,149 @@
   .fw-acts{flex:none;display:flex;gap:8px}
   html[data-room="xs"] .fw-row{flex-wrap:wrap}
   html[data-room="xs"] .fw-acts{flex:1 1 100%}
+  /* Năng lực nhà thầu (4.30.0). */
+  .fm-top{margin:16px 0 14px}
+  .fm-basis{padding:18px 20px 16px;border:1px solid var(--brand-100);border-radius:var(--radius);background:linear-gradient(180deg,var(--brand-50),var(--surface) 78%);box-shadow:var(--shadow-sm)}
+  .fm-ask{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.8fr) minmax(0,.95fr) minmax(0,.95fr);gap:12px;align-items:end}
+  .fm-ask:has(#fm-pack-box[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fm-ask>div{min-width:0}
+  .fm-ask label{display:block;margin:0 0 6px}
+  .fm-ask input,.fm-ask select{width:100%;height:46px;margin:0;text-overflow:ellipsis}
+  .fm-basis>p{max-width:112ch;margin:13px 0 0;color:var(--text);font-size:14.5px;line-height:1.65}
+  .fm-basis>p b{color:var(--ink)}
+  html[data-room="s"] .fm-ask,html[data-room="xs"] .fm-ask,html[data-room="s"] .fm-ask:has(#fm-pack-box[hidden]),html[data-room="xs"] .fm-ask:has(#fm-pack-box[hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  html[data-room="s"] #fm-pack-box,html[data-room="xs"] #fm-pack-box,html[data-room="s"] .fm-ask:has(#fm-pack-box:not([hidden]))>div:nth-child(2),html[data-room="xs"] .fm-ask>div:nth-child(2){grid-column:1/-1}
+  html[data-room="xs"] .fm-basis{padding:14px}
+  .fm-read,.fm-own{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 0 0;padding:14px 18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow-sm)}
+  .fm-read>.grow,.fm-own>.grow{flex:1;min-width:min(280px,100%)}
+  .fm-read p,.fm-own p{margin:0;max-width:96ch;color:var(--text);font-size:14.5px;line-height:1.6}
+  .fm-read p b,.fm-own b{color:var(--ink)}
+  .fm-read>.ico{flex:none;color:var(--brand-700)}
+  .fm-read[data-state="ask"]{border-color:var(--warn-line);background:var(--warn-bg)}
+  .fm-read[data-state="ask"]>.ico{color:var(--warn)}
+  .fm-read[data-state="ask"] .btn{min-height:46px;padding:0 20px}
+  .fm-read[data-state="done"]{border-color:var(--ok-line);background:var(--ok-bg)}
+  .fm-read[data-state="done"]>.ico{color:var(--ok)}
+  .fm-read[data-state="busy"]{border-color:var(--brand-100)}
+  .fm-bar{height:9px;margin-top:9px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+  .fm-bar i{display:block;height:100%;border-radius:999px;background-color:var(--p1);background-image:var(--nut);transition:width .5s ease}
+  .fm-own{margin-top:12px;border-color:var(--brand-100);background:linear-gradient(100deg,var(--brand-50),var(--surface) 70%)}
+  .fm-own .grow>b{display:flex;align-items:center;gap:8px;margin-bottom:3px;font-size:16px}
+  .fm-own .grow>b .ico{flex:none;color:var(--brand-700)}
+  .fm-own ul{display:grid;gap:3px;margin:6px 0 0;padding:0 0 0 19px;color:var(--text);font-size:14.5px;line-height:1.55}
+  .fm-own li::marker{color:var(--brand-700)}
+  .fm-own-ask{flex:0 1 330px}
+  .fm-own-ask label{display:block;margin:0 0 5px}
+  .fm-own-ask>div{display:flex;gap:8px}
+  .fm-own-ask input{flex:1;min-width:0;height:46px;margin:0}
+  .fm-own-ask .btn{min-height:46px;padding:0 18px}
+  .fm-own .fm-warn{margin-top:5px;color:var(--bad);font-weight:600}
+  .fm-top .dc-stages{margin:14px 0 0}
+  .fm-picks{margin:0 0 14px}
+  .fm-picks .chip b{margin-left:3px;font-variant-numeric:tabular-nums}
+  html[data-room="xs"] .fm-read .btn[data-read]{width:100%}
+  html[data-room="xs"] .fm-read>.ico{display:none}
+  /* Thẻ nhà thầu: vòng điểm bên trái, câu đủ hay chưa đủ nằm ngay dưới tên. */
+  .fm-head{display:flex;align-items:flex-start;gap:18px}
+  .fm-head>.grow{flex:1;min-width:0}
+  .fm-card .dc-top{margin-bottom:6px}
+  .fm-card .dc-fit{color:var(--text-2);font-weight:600}
+  .fm-score{position:relative;display:grid;place-content:center;flex:none;width:78px;height:78px;border-radius:50%;background:conic-gradient(var(--dc-tone) calc(var(--diem)*1%),var(--dc-line) 0);text-align:center}
+  .fm-score::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--surface)}
+  .fm-score b{position:relative;color:var(--dc-tone);font-size:25px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.05}
+  .fm-score small{position:relative;color:var(--muted);font-size:12px;line-height:1.2}
+  .fm-line{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
+  .fm-line .code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:600}
+  .pill.fm-rough{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn)}
+  .fm-card .pill.ok{border-color:var(--ok-line);background:var(--ok-bg);color:var(--ok)}
+  .pill.fm-joint{border-color:var(--info-line);background:var(--info-bg);color:var(--info)}
+  .pill.fm-mine{border-color:transparent;background-color:var(--p1);background-image:var(--nut);color:var(--p-on)}
+  .fm-card[data-own="true"]{border-color:var(--dc-line);background:linear-gradient(100deg,var(--dc-soft),var(--surface) 42%)}
+  .fm-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:14px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);overflow:hidden}
+  .fm-facts>div{min-width:0;padding:11px 14px}
+  .fm-facts>div+div{border-left:1px solid var(--line)}
+  .fm-facts dt{color:var(--muted);font-size:13px;font-weight:600;line-height:1.4}
+  .fm-facts dd{margin:2px 0 0;color:var(--ink);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.3}
+  .fm-facts dd.fm-note{margin-top:1px;color:var(--muted);font-size:13px;font-weight:500;letter-spacing:0;line-height:1.45}
+  .fm-trades{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 24px;margin:14px 0 0;padding:0;list-style:none}
+  .fm-trades li{display:grid;grid-template-columns:minmax(0,auto) minmax(40px,1fr) auto;align-items:center;gap:10px;color:var(--text-2);font-size:14px}
+  .fm-trades i,.fm-parts i{display:block;height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+  .fm-trades u,.fm-parts u{display:block;height:100%;border-radius:999px;background-color:var(--dc-tone);background-image:linear-gradient(90deg,var(--dc-tone),var(--dc-tone2));text-decoration:none}
+  .fm-trades b{min-width:1.4em;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+  .fm-trades li[data-none="true"],.fm-trades li[data-none="true"] b{color:var(--subtle);font-weight:500}
+  .fm-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 24px;margin:13px 0 0;padding:0;list-style:none}
+  .fm-notes li{display:flex;align-items:flex-start;gap:8px;color:var(--text);font-size:14.5px;line-height:1.5}
+  .fm-notes .ico{flex:none;margin-top:3px}
+  .fm-notes li[data-kind="good"] .ico{color:var(--ok)}
+  .fm-notes li[data-kind="weak"] .ico{color:var(--warn)}
+  /* Hai mục gập đứng cạnh nhau cho thẻ gọn; mở mục nào thì mục đó trải hết bề ngang. */
+  .fm-folds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0}
+  .fm-folds>[open],.fm-folds>:only-child{grid-column:1/-1}
+  .fm-fold{border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+  .fm-fold>summary{display:flex;align-items:center;min-height:42px;padding:0 14px;color:var(--brand-700);font-size:14.5px;font-weight:600;cursor:pointer;list-style:none}
+  .fm-fold>summary::-webkit-details-marker{display:none}
+  .fm-fold>summary::after{content:"";flex:none;width:8px;height:8px;margin-left:auto;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+  .fm-fold[open]>summary::after{transform:rotate(-135deg)}
+  .fm-fold>div{padding:2px 14px 13px}
+  .fm-fold>div>p{margin:9px 0 0;max-width:none;color:var(--text);font-size:14px;line-height:1.6}
+  html[data-touch] .fm-fold>summary{min-height:46px}
+  .fm-parts{display:grid;gap:11px;margin:4px 0 0;padding:0;list-style:none}
+  .fm-parts li>div{display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;color:var(--ink);font-size:14.5px}
+  .fm-parts li>div span{color:var(--text-2);font-weight:600;font-variant-numeric:tabular-nums}
+  .fm-parts small{display:block;margin-top:3px;color:var(--muted);font-size:13.5px;line-height:1.5}
+  .fm-parts li[data-none="true"] b,.fm-parts li[data-none="true"]>div span{color:var(--subtle)}
+  .fm-proofs{margin:0;padding:0;list-style:none}
+  .fm-proofs li{display:flex;align-items:flex-start;gap:14px;padding:10px 0;border-top:1px solid var(--line)}
+  .fm-proofs li:first-child{border-top:0}
+  .fm-proofs .grow{flex:1;min-width:0}
+  .fm-proofs .grow>a,.fm-proofs .grow>b{font-size:14.5px;font-weight:600;line-height:1.45}
+  .fm-proofs small{display:block;margin-top:2px;color:var(--muted);font-size:13.5px;line-height:1.55}
+  .fm-proofs small .pill{display:inline-block;margin:1px 7px 1px 0;padding:0 8px;white-space:nowrap}
+  .fm-value{flex:none;text-align:right}
+  .fm-value b{color:var(--ink);font-size:15.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  html[data-touch] .fm-proofs .grow>a{display:flex;align-items:center;min-height:44px}
+  html[data-touch] .fm-proofs li{padding:3px 0 10px}
+  html[data-touch] .fm-value{padding-top:11px}
+  html[data-touch][data-room="xs"] .fm-value{padding-top:0}
+  html[data-room="s"] .fm-facts,html[data-room="xs"] .fm-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-room="s"] .fm-facts>div:nth-child(3),html[data-room="xs"] .fm-facts>div:nth-child(3){border-left:0}
+  html[data-room="s"] .fm-facts>div:nth-child(n+3),html[data-room="xs"] .fm-facts>div:nth-child(n+3){border-top:1px solid var(--line)}
+  html[data-room="s"] .fm-notes,html[data-room="xs"] .fm-notes{grid-template-columns:minmax(0,1fr)}
+  html[data-room="xs"] .fm-head{gap:12px}
+  html[data-room="xs"] .fm-score{width:62px;height:62px}
+  html[data-room="xs"] .fm-score::before{inset:6px}
+  html[data-room="xs"] .fm-score b{font-size:20px}
+  html[data-room="xs"] .fm-score small{font-size:12px}
+  html[data-room="xs"] .fm-facts>div{padding:10px 11px}
+  html[data-room="xs"] .fm-facts dd:not(.fm-note){font-size:17.5px}
+  html[data-room="xs"] .fm-facts dd.fm-note{font-size:12.5px}
+  html[data-room="xs"] .fm-card .dc-fit{flex-basis:auto}
+  html[data-room="xs"] .fm-card .dc-top .pill.ok{display:none}
+  html[data-room="xs"] .fm-card .pk-acts{flex:0 1 auto}
+  html[data-room="xs"] .fm-card h3{font-size:16.5px}
+  html[data-room="xs"] .fm-line{font-size:13.5px}
+  html[data-room="xs"] .fm-trades{gap:5px;margin-top:12px}
+  html[data-room="xs"] .fm-trades li{grid-template-columns:minmax(0,7.2em) minmax(40px,1fr) auto}
+  html[data-room="xs"] .fm-fold>summary{padding:0 11px;font-size:14px}
+  html[data-room="xs"] .fm-proofs li{flex-direction:column;gap:3px}
+  html[data-room="xs"] .fm-value{display:flex;align-items:baseline;gap:9px;text-align:left}
+  html[data-room="xs"] .fm-value small{margin:0}
+  /* So sánh vài nhà thầu, và thanh nhắc khi đang chọn. */
+  .fm-compare{margin:0 0 16px;padding:16px 18px;border:1px solid var(--brand-100);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);scroll-margin-top:86px}
+  .fm-vs-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+  .fm-vs-head h3{display:flex;align-items:center;gap:9px;margin:0;color:var(--ink);font-size:18px}
+  .fm-vs-head .ico{color:var(--brand-700)}
+  .fm-vs thead th{vertical-align:bottom;background:var(--brand-50);color:var(--ink);line-height:1.4}
+  .fm-vs tbody th{background:var(--surface-2);color:var(--text-2);font-weight:600;line-height:1.5}
+  .fm-vs tbody th,.fm-vs tbody td{vertical-align:middle}
+  .fm-vs thead small{display:block;margin-top:2px;color:var(--muted);font-size:12.5px;font-weight:500}
+  .fm-vs thead th[data-own="true"]{background:var(--brand-100)}
+  .fm-vs td{font-variant-numeric:tabular-nums}
+  /* theme.css bỏ nền ở dòng chẵn của mọi bảng: phải viết đủ dài mới giữ được ô tô màu ở các dòng đó. */
+  body.workspace main .fm-vs tbody tr>td.fm-best{background:var(--ok-bg);color:var(--ok);font-weight:700}
+  .fm-tray{position:sticky;bottom:14px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 0;padding:12px 16px;border:1px solid var(--brand-600);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-lg)}
+  .fm-tray p{flex:1;min-width:min(230px,100%);max-width:none;margin:0;color:var(--text);font-size:14.5px;line-height:1.5}
+  html[data-touch] .fm-tray{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
   .dc-stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin:14px 0 12px}
   html[data-room="s"] .dc-stages{grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
   .dc-stage-note{margin:-4px 0 14px;color:var(--muted);font-size:var(--fs-sm)}
@@ -322,11 +469,13 @@
   .dc-first{margin-top:16px;padding:22px 24px}
   .dc-first h2{margin:0 0 6px;font-size:var(--fs-lg)}
   .dc-first p{margin:0;max-width:78ch;color:var(--muted);line-height:1.7}
-  .dc-chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 0;padding:0;list-style:none}
+  .dc-chain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 0;padding:0;list-style:none}
   .dc-chain li{position:relative;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);line-height:1.55}
   .dc-chain b{display:block;margin-bottom:2px;color:var(--ink);font-size:var(--fs-base)}
   .dc-chain span{color:var(--muted);font-size:var(--fs-sm)}
   .dc-chain li:not(:last-child)::after{content:"";position:absolute;right:-11px;top:50%;width:8px;height:8px;margin-top:-5px;border-top:2px solid var(--brand-600);border-right:2px solid var(--brand-600);transform:rotate(45deg)}
+  html[data-room="m"] .dc-chain,html[data-room="s"] .dc-chain{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  html[data-room="m"] .dc-chain li:nth-child(2n)::after,html[data-room="s"] .dc-chain li:nth-child(2n)::after{display:none}
   html[data-room="xs"] .dc-chain{grid-template-columns:minmax(0,1fr);gap:18px}
   html[data-room="xs"] .dc-chain li:not(:last-child)::after{right:50%;top:auto;bottom:-13px;transform:rotate(135deg)}
   .dc-try{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -336,7 +485,7 @@
   .dc-log p{margin:0 0 8px;max-width:96ch}
   .dc-log table{margin-top:8px}
   @media (prefers-reduced-motion:reduce){.dc-spin,.dc-steps li::before{animation:none}}
-  @media print{.dc-run,.dc-other,.dc-tools,.dc-try,.dc-acts,.dc-plan-acts,.dc-mode,.pk-more,.pk-acts,.pk-open,.fw,.dc-back{display:none!important}.dc-card,.pk-card{break-inside:avoid;box-shadow:none}}
+  @media print{.dc-run,.dc-other,.dc-tools,.fm-tray,.fm-read,.fm-ask,.fm-picks,.dc-try,.dc-acts,.dc-plan-acts,.dc-mode,.pk-more,.pk-acts,.pk-open,.fw,.dc-back{display:none!important}.dc-card,.pk-card{break-inside:avoid;box-shadow:none}}
 </style>
 </head><body class="workspace">
 <aside id="workspace-nav" class="ws-sidebar"></aside>
@@ -353,7 +502,7 @@
       <div><label for="province">Tỉnh / thành phố</label><input id="province" data-suggest="province" placeholder="Để trống là cả nước" autocomplete="off"></div>
       <div><label for="category">Loại gói thầu</label><select id="category"></select></div>
       <div><label for="open">Tình trạng</label><select id="open"><option value="">Mọi tình trạng</option><option value="chua">Chưa mở thầu</option><option value="da">Đã mở thầu</option></select></div>
-      <div><label for="days">Thời gian</label><select id="days"><option value="90">3 tháng gần đây</option><option value="180">6 tháng gần đây</option><option value="365" selected>1 năm gần đây</option><option value="730">2 năm gần đây</option><option value="0">Mọi thời gian</option></select></div>
+      <div><label for="days">Thời gian</label><select id="days"><option value="90">3 tháng gần đây</option><option value="180">6 tháng gần đây</option><option value="365" selected>1 năm gần đây</option><option value="730">2 năm gần đây</option><option value="1825">5 năm gần đây</option><option value="0">Mọi thời gian</option></select></div>
       <button id="go" class="btn" type="button"><span data-icon="search"></span>Tìm gói thầu</button>
     </div>
     <p id="words-hint" class="dc-hint">Nhớ thiếu, nhớ sai dấu hay quên bật bộ gõ vẫn tìm được. Gõ kèm được cả giá, năm và tình trạng, ví dụ “kè dưới 20 tỷ”, “hồ chứa 2025 đã có kết quả”. Dấu phẩy nghĩa là “hoặc”, tối đa bốn cụm. Có mã PL… hoặc IB… thì dán thẳng vào, dán cả tin nhắn cũng được.</p>
@@ -371,15 +520,30 @@
   <section id="first" class="card dc-first" hidden>
     <h2>Chỉ nhớ vài chữ cũng tìm ra gói thầu</h2>
     <p>Nhớ tên con suối, tên hồ hay tên xã là đủ, không cần biết của Ban quản lý nào. Phần mềm tìm trong kế hoạch, thông báo mời thầu và kết quả lựa chọn nhà thầu rồi chia làm hai nhóm.</p>
-    <ol class="dc-chain"><li><b>Dự án, kế hoạch</b><span>Công trình gồm những gói nào, gói nào còn chưa mời</span></li><li><b>Chưa mở thầu</b><span>Gói sắp mời, gói đang mời và còn bao lâu tới hạn nộp</span></li><li><b>Đã mở thầu</b><span>Gói chờ kết quả, gói đã có kết quả: ai trúng, giảm giá bao nhiêu</span></li></ol>
+    <ol class="dc-chain"><li><b>Dự án, kế hoạch</b><span>Công trình gồm những gói nào, gói nào còn chưa mời</span></li><li><b>Chưa mở thầu</b><span>Gói sắp mời, gói đang mời và còn bao lâu tới hạn nộp</span></li><li><b>Đã mở thầu</b><span>Gói chờ kết quả, gói đã có kết quả: ai trúng, giảm giá bao nhiêu</span></li><li><b>Nhà thầu</b><span>Ai từng trúng hạng mục này, mạnh tới đâu, ai đủ sức làm gói mình nhắm</span></li></ol>
     <div id="recent" class="dc-picks" role="group" aria-label="Lượt tìm gần đây" hidden></div>
   </section>
 
   <section id="result" hidden>
-    <div class="dc-title"><div class="grow"><h2 id="result-title"></h2><p id="result-sub"></p></div><div id="mode" class="dc-mode" role="group" aria-label="Xem kết quả theo"><button type="button" data-mode="goi" aria-pressed="true">Gói thầu <b id="mode-goi">0</b></button><button type="button" data-mode="duan" aria-pressed="false">Dự án, kế hoạch <b id="mode-duan">0</b></button></div></div>
+    <div class="dc-title"><div class="grow"><h2 id="result-title"></h2><p id="result-sub"></p></div><div id="mode" class="dc-mode" role="group" aria-label="Xem kết quả theo"><button type="button" data-mode="goi" aria-pressed="true">Gói thầu <b id="mode-goi">0</b></button><button type="button" data-mode="nha" aria-pressed="false">Nhà thầu <b id="mode-nha">0</b></button><button type="button" data-mode="duan" aria-pressed="false"><span>Dự án<span class="dc-wide">, kế hoạch</span></span> <b id="mode-duan">0</b></button></div></div>
     <div id="notes"></div>
     <div id="sides" class="pk-sides" role="group" aria-label="Lọc theo tình trạng gói thầu"></div>
     <div id="stages" class="dc-stages" role="group" aria-label="Lọc theo giai đoạn"></div>
+    <!-- Năng lực nhà thầu theo hạng mục (4.30.0): chấm cho gói nào, đã đọc hồ sơ tới đâu, công ty mình đứng đâu. -->
+    <section class="fm-top only-nha" aria-label="Chấm năng lực nhà thầu" hidden>
+      <div class="fm-basis">
+        <div class="fm-ask">
+          <div id="fm-pack-box"><label for="fm-pack">Chấm cho gói</label><select id="fm-pack"></select></div>
+          <div><label for="fm-target">Giá gói (tỷ đồng)</label><input id="fm-target" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="VD: 15"></div>
+          <div><label for="fm-ratio">Hợp đồng tương tự</label><select id="fm-ratio"><option value="40">40% giá gói</option><option value="50" selected>50% giá gói</option><option value="60">60% giá gói</option><option value="70">70% giá gói</option><option value="80">80% giá gói</option></select></div>
+          <div><label for="fm-years">Tính các gói trúng</label><select id="fm-years"><option value="3">3 năm qua</option><option value="5" selected>5 năm qua</option></select></div>
+        </div>
+        <p id="fm-need"></p>
+      </div>
+      <div id="fm-read" aria-live="polite"></div>
+      <div id="fm-own"></div>
+      <div id="fm-tiles" class="dc-stages" role="group" aria-label="Lọc theo hợp đồng tương tự"></div>
+    </section>
     <p id="stage-note" class="dc-stage-note" hidden>Dự án có nhiều gói thì có thể nằm ở hơn một ô, ví dụ vừa có gói đang mời vừa còn gói chưa mời.</p>
     <div id="tools" class="dc-tools">
       <div class="dc-send" role="group" aria-label="Gửi kết quả, đặt lịch tự tìm, xuất tệp">
@@ -395,12 +559,14 @@
           <div><label for="daily-1">Lúc</label><input id="daily-1" type="time" value="06:30"></div>
           <div><label for="daily-2">Thêm một lần (tuỳ ý)</label><input id="daily-2" type="time"></div>
           <label class="checkline"><input id="daily-open" type="checkbox">Chỉ báo gói chưa mở thầu</label>
+          <label id="daily-firms-box" class="checkline"><input id="daily-firms" type="checkbox" checked>Có kết quả thì nhắn kèm năng lực đơn vị trúng</label>
           <button id="daily-save" class="btn" type="button">Đặt lịch</button><button id="daily-close" class="btn light" type="button">Thôi</button>
         </div>
         <p id="daily-note" class="muted"></p>
       </section>
       <div><label for="quick">Lọc nhanh trong kết quả</label><input id="quick" type="search" placeholder="Tên hồ, tên xã, chủ đầu tư, nhà thầu, mã…" autocomplete="off" enterkeyhint="search"></div>
-      <div><label for="sort">Xếp theo</label><select id="sort"><option value="relevance">Phù hợp nhất</option><option value="closing">Sát hạn nộp</option><option value="newest">Mới nhất</option><option value="price">Giá lớn nhất</option></select></div>
+      <div class="only-nha" hidden><label for="fm-sort">Xếp theo</label><select id="fm-sort"><option value="score">Điểm năng lực</option><option value="count">Số gói cùng hạng mục</option><option value="best">Gói tự làm lớn nhất</option><option value="last">Trúng gần đây nhất</option></select></div>
+      <div class="not-nha"><label for="sort">Xếp theo</label><select id="sort"><option value="relevance">Phù hợp nhất</option><option value="closing">Sát hạn nộp</option><option value="newest">Mới nhất</option><option value="price">Giá lớn nhất</option></select></div>
     </div>
     <details id="more" class="pk-more"><summary id="more-head">Lọc thêm theo giá, chủ đầu tư, xã, năm</summary><div class="pk-filters">
       <div><label for="from">Giá từ (tỷ đồng)</label><input id="from" inputmode="decimal" placeholder="VD: 3" maxlength="20" autocomplete="off"></div>
@@ -409,15 +575,21 @@
       <div class="only-goi"><label for="local">Xã, phường, huyện</label><select id="local"></select></div>
       <div class="only-goi"><label for="year">Năm</label><select id="year"></select></div>
     </div></details>
+    <div id="fm-trades" class="dc-picks fm-picks only-nha" role="group" aria-label="Lọc nhà thầu theo hạng mục" hidden></div>
     <div id="active" class="pk-active"></div>
+    <section id="fm-vs" class="fm-compare" aria-label="So sánh nhà thầu" hidden></section>
     <div id="groups" aria-live="off"></div>
     <div id="packs" aria-live="off"></div>
     <div id="pack-pages" class="pagination list-pages hidden"></div>
+    <div id="firms" aria-live="off"></div>
+    <div id="firm-pages" class="pagination list-pages hidden"></div>
+    <details id="fm-how" class="help-more dc-log only-nha" hidden><summary>Điểm chấm thế nào, và điều gì e-GP không cho biết</summary><div id="fm-how-body"></div></details>
     <p id="aside" class="pk-aside" hidden></p>
     <div id="list" aria-live="off"></div>
     <div id="pages" class="pagination list-pages hidden"></div>
     <details id="dropped" class="help-more dc-log hidden"><summary id="dropped-title"></summary><div><p class="muted small">Đứng trước là thứ đúng từ nhưng khác tỉnh, khác loại gói hoặc ngoài khoảng thời gian: cần thì đổi ô đó rồi tìm lại. Đứng sau là thứ chỉ trùng chữ khi bỏ dấu, vì e-GP so chữ không dấu. Một dòng có thể được đếm hơn một lần nếu nhiều câu hỏi cùng trả về nó.</p><div id="dropped-body" class="drop-box"></div></div></details>
     <details id="log" class="help-more dc-log"><summary>Phần mềm đã hỏi e-GP những gì</summary><div id="log-body"></div></details>
+    <div id="fm-tray" class="fm-tray" role="status" hidden></div>
   </section>
   <footer class="ws-footer"><span>Giáo Sư Cùi Bắp <span data-version></span> · Dữ liệu công khai của Hệ thống mạng đấu thầu quốc gia</span><span>Đối chiếu hồ sơ gốc trên e-GP trước khi quyết định.</span></footer>
 </main>

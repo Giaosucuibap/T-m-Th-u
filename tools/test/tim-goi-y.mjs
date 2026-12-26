@@ -188,7 +188,7 @@ await step('Mở lại trang: thấy ngay kết quả lượt trước, không h
   await mode('goi'); await page.goto(`chrome-extension://${ID}/${href}`); await until(() => document.querySelector('.brief-title'), 'hồ sơ quyết định');
   assert.match(await text('#head'), /Gói thầu số 04: Thi công xây dựng Dự án: Sửa chữa, nâng cấp hồ chứa nước Tân Hòa/); await shot('8-ho-so');
   await page.click('#head a[href^="discover.html"]'); assert.match(await finished(), /^1 dự án, 1 kế hoạch, 2 gói mời thầu$/, 'từ hồ sơ sang là xem trọn dự án, dù người dùng đang quen cách xem Gói thầu'); assert.match(await text('#result-sub'), /^PL26001\d{5} · /);
-  await page.reload(); await until(() => document.querySelectorAll('.pk-card').length > 0, 'mở lại thì về cách xem người dùng đã chọn', 8000); assert.equal(await page.$eval('#mode [data-mode="goi"]', (el) => el.getAttribute('aria-pressed')), 'true');
+  await page.reload(); await until(() => document.querySelectorAll('#list .dc-card').length === 1, 'tải lại thì vẫn đúng chỗ đang xem', 8000); await page.goto(`chrome-extension://${ID}/discover.html`); await until(() => document.querySelectorAll('.pk-card').length > 0, 'mở lại từ menu thì về cách xem người dùng đã chọn', 8000); assert.equal(await page.$eval('#mode [data-mode="goi"]', (el) => el.getAttribute('aria-pressed')), 'true');
   await page.goto(`chrome-extension://${ID}/dashboard.html`); assert.ok(await until(() => [...document.querySelectorAll('.result-project')].some((el) => el.textContent.trim() === 'Dự án: Sửa chữa, nâng cấp hồ chứa nước Tân Hòa'), 'tên dự án dưới tên gói ở Kho gói'));
 });
 await step('Tìm nhanh Ctrl K: gõ từ gợi ý rồi Enter là sang trang này và chạy; không có gì khớp thì nói thẳng, bấm nút nới là tìm lại', async () => {

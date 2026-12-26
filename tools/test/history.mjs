@@ -60,7 +60,9 @@ const loi = [];
 await page.fill('#hMonths', '2'); await page.selectOption('#hSchedule', 'now'); await page.uncheck('#hWatched');
 await page.click('#hStart');
 await waitUntil(page, () => document.querySelectorAll('#h-table tbody tr').length === 2, { timeout: 10000 });
-async function waitScan(ms = 240000) {
+/* Lượt này trên máy rảnh mất chừng 205 giây (bốn biên bản chờ hết hạn), nên hạn 240 giây là quá sát: ngày 26/12/2026 máy thử chạy nhiều kịch bản cùng lúc thì bài báo hỏng oan,
+   chạy riêng thì bản mới và bản 4.29.0 đều đạt, xong cách nhau chưa tới một giây. */
+async function waitScan(ms = 420000) {
   const t = Date.now();
   while (Date.now() - t < ms) {
     const s = (await send('GET_BID_OPEN_STATE'))?.scan;
