@@ -153,7 +153,7 @@ test('gửi tệp: biểu mẫu nhiều phần (không thân JSON), đúng bot v
     fetchImpl: async (url, init) => { calls.push({ url, init }); const r = replies.shift(); return { ok: r.status < 300, status: r.status, json: async () => r.body }; } });
   const file = { bytes: new TextEncoder().encode('{"a":1}'), filename: 'sao-luu.json', mime: 'application/json', caption: 'Sao lưu' };
   assert.equal((await rt.sendTelegramDocument(s.settings, file, { kind: 'backup' })).ok, true);
-  assert.equal(calls[0].url, 'https://api.telegram.org/bot123%3Aabc/sendDocument');
+  assert.equal(calls[0].url, 'https://api.telegram.org/bot123:abc/sendDocument');
   assert.ok(calls[0].init.body instanceof FormData, 'thân phải là biểu mẫu nhiều phần để trình duyệt không hỏi trước');
   assert.equal(calls[0].init.headers, undefined, 'không tự đặt content-type: trình duyệt phải tự ghi ranh giới');
   assert.equal(calls[0].init.body.get('chat_id'), '555666');

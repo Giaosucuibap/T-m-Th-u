@@ -11,6 +11,8 @@ import { DEFAULT_SETTINGS } from '../GiaoSuCuiBap/lib/core.js';
 import { HUNT_KINDS, FOLLOW_HUNT_ID } from '../GiaoSuCuiBap/lib/hunts.js';
 import { buildHomeSummary } from '../GiaoSuCuiBap/lib/home-summary.js';
 import { huntMessages, tellsWhat } from '../GiaoSuCuiBap/lib/telegram-cards.js';
+import { botUrl, readLink, readChatId, pairText } from '../GiaoSuCuiBap/lib/telegram-link.js';
+import { plainText } from '../GiaoSuCuiBap/lib/telegram-cards.js';
 
 const file = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), read = (name) => file(`GiaoSuCuiBap/${name}`);
 const pages = fs.readdirSync(new URL('../GiaoSuCuiBap/', import.meta.url)).filter((name) => name.endsWith('.html'));
@@ -23,12 +25,13 @@ test('có thuộc tính hidden là ẩn, ở mọi trang: nút, nhãn, ô lướ
 
 test('Cấu hình: ba bước nối, mã bí mật không hiện ra; nhận câu hỏi mặc định tắt; đường dẫn mở thẳng ứng dụng Telegram, không đi qua trang web đang bị chặn', () => {
   const html = read('options.html'), js = read('options.js');
-  for (const id of ['telegram', 'tg-steps', 'telegramBotToken', 'tg-connect', 'tg-open', 'tg-again', 'tgMsg', 'telegramChatId', 'telegramTest', 'telegramDetect', 'tg-check', 'tg-outbox', 'telegramEnabled', 'telegramFollowNews', 'telegramListen', 'listen-state', 'telegramMorningBulletin', 'telegramDailySummary', 'telegramBackupDaily', 'telegramGroupChatId'])
+  for (const id of ['telegram', 'tg-steps', 'telegramBotToken', 'tg-connect', 'tg-open', 'tg-again', 'tg-more', 'tgMsg', 'telegramChatId', 'telegramTest', 'telegramDetect', 'tg-check', 'tg-outbox', 'telegramEnabled', 'telegramFollowNews', 'telegramListen', 'listen-state', 'telegramMorningBulletin', 'telegramDailySummary', 'telegramBackupDaily', 'telegramGroupChatId'])
     assert.equal(html.split(`id="${id}"`).length - 1, 1, id);
   assert.equal((html.match(/<ol id="tg-steps"[\s\S]*?<\/ol>/)[0].match(/<li>/g) || []).length, 3); assert.match(html, /id="telegramBotToken" type="password" autocomplete="off"/);
   assert.deepEqual([DEFAULT_SETTINGS.telegramListen, DEFAULT_SETTINGS.telegramFollowNews, DEFAULT_SETTINGS.telegramEnabled], [false, true, false]);
   for (const text of [html, js, read('discover.js'), read('hunts.html')]) assert.doesNotMatch(text, /(?:t|telegram)\.me\//, 'nhà mạng chặn cả trang t.me: phải mở bằng tg://');
   assert.match(html, /href="tg:\/\/resolve\?domain=BotFather"/); assert.match(js, /tg:\/\/resolve\?domain=\$\{encodeURIComponent\(who\.username\)\}/); assert.match(html, /Nhà mạng trong nước chặn Telegram/);
+  assert.match(html, /<div class="tg-token">[\s\S]*?<\/div><p class="small">Đã nối ở một máy khác\? Ở máy đó bấm <b>Nối thêm máy khác<\/b>/, 'người đã nối ở máy tính phải thấy lối tắt ngay chỗ dán');
   // Thử đường truyền là việc đầu tiên: nút nằm trước ba bước, không giấu trong mục gập; câu trả lời hiện ngay dưới chỗ vừa bấm, khuất thì cuộn tới.
   assert.ok(html.indexOf('id="tg-check"') < html.indexOf('id="tg-steps"') && html.indexOf('id="tg-why"') < html.indexOf('id="tg-check"')); assert.doesNotMatch(html.match(/<details id="telegramHelp"[\s\S]*?<\/details>/)[0], /tg-check/);
   for (const near of ['tg-tools', 'tg-steps', 'telegramTest', 'telegramDetect', 'tg-outbox']) assert.ok(js.includes(`tgNear('${near}')`), near); const finish = js.match(/async function finishConnect\([\s\S]*?\n\}/)[0]; assert.ok(finish.indexOf('await loadTelegramState()') > 0 && finish.indexOf('await loadTelegramState()') < finish.indexOf('Xong. Đã gửi'), 'ba bước thu lại rồi mới báo "Xong", không thì câu báo trôi khỏi màn hình');
@@ -37,7 +40,7 @@ test('Cấu hình: ba bước nối, mã bí mật không hiện ra; nhận câu
 
 test('nối bot: chỉ nối thẳng khi START mang đúng mã của lần nối này; còn lại phải hỏi, kể cả khi chỉ có một người', () => {
   const js = read('options.js'); assert.match(js, /crypto\.getRandomValues/); assert.match(js, /&start=\$\{code\}/); assert.match(js, /const me = found\?\.chats\?\.find\(\(chat\) => chat\.start === code\)/);
-  assert.equal((js.match(/finishConnect\(token, /g) || []).length, 3, 'định nghĩa, nối bằng mã, và nối khi người dùng bấm chọn'); assert.match(js, /Đúng là bạn thì bấm vào tên để nhận tin ở đó/);
+  assert.equal((js.match(/finishConnect\(token, /g) || []).length, 5, 'định nghĩa, START đúng mã, người dùng bấm chọn tên, dòng mã từ máy đã nối, và tự dán Chat ID'); assert.match(js, /Đúng là bạn thì bấm vào tên để nhận tin ở đó/);
   // Người lạ bấm trước thì chỉ hiện thành một lựa chọn, vòng chờ không được dừng: người thật có khi chưa kịp bấm.
   const loop = js.match(/for \(let late = false; waitingFor === mine && !late;\)[\s\S]*?\n  \}/)[0]; assert.match(loop, /late = Date\.now\(\) - mine > 180_000;\n\s+const found = /, 'quá giờ thì vẫn hỏi thêm một lần rồi mới thôi');
   assert.match(js, /if \(!linked\) void msg\('UPDATE_SETTINGS', \{ telegramBotToken: token \}\)/, 'token ghi ngay, trừ khi đang nối bot khác'); assert.match(loop, /if \(found\?\.ok\) \{ if \(seen !== offered\) \{ offered = seen; offerChats\(token, found\.chats, intro\); \} \} else/);
@@ -60,10 +63,23 @@ test('dò Chat ID: tên nhóm thì điền vào ô nhóm, tên người thì đi
   assert.deepEqual(run('555666777', { id: '-1001', name: 'Phòng đấu thầu' }), ['555666777', '-1001', true]); assert.deepEqual(run('', { id: '-1001', name: 'Phòng đấu thầu' }), ['-1001', '', false], 'chưa có chat riêng thì nhóm là nơi nhận chính'); assert.deepEqual(run('1', { id: '555666777', name: 'Tôi' }), ['555666777', '', false]);
 });
 
-test('dán cả tin của BotFather vào ô token: chỉ lấy đúng mã', () => {
-  const js = read('options.js'), at = js.match(/text\.match\((\/.+?\/)\)\?\.\[1\]/)[1], find = (text) => text.match(new RegExp(at.slice(1, -1)))?.[1] || '', token = '7123456789:AAHb2c_d-E5f6G7h8I9j0K1l2M3n4O5p6Q7';
-  for (const text of [token, `Done! Use this token to access the HTTP API:\n${token}\nKeep your token secure and store it safely`, `  ${token}  `, `"${token}"`]) assert.equal(find(text), token, text);
-  for (const text of ['', 'xin chào', '12345:ngan', 'Bot 7123456789 vừa tạo']) assert.equal(find(text), '', text);
+test('dán vào ô token: riêng mã, cả tin của BotFather (kể cả khi mất dấu xuống dòng), hoặc dòng "token#Chat ID" từ máy đã nối', () => {
+  const token = '7123456789:AAHb2c_d-E5f6G7h8I9j0K1l2M3n4O5p6Q7', tin = `Done! Congratulations on your new bot. You will find it at t.me/ThauGiaBot. You can now add a description.\n\nUse this token to access the HTTP API:\n${token}\nKeep your token secure and store it safely, it can be used by anyone to control your bot.\n\nFor a description of the Bot API, see this page: https://core.telegram.org/bots/api`;
+  for (const text of [token, `  ${token}  `, `"${token}"`]) assert.deepEqual(readLink(text), { token, chatId: '', username: '' }, text);
+  assert.deepEqual(readLink(tin), { token, chatId: '', username: 'ThauGiaBot' }); assert.equal(readLink(tin.replace(/\n/g, '')).token, token, 'ô một dòng bỏ hết dấu xuống dòng');
+  assert.deepEqual(readLink(`${token}#555666777`), { token, chatId: '555666777', username: '' }); assert.deepEqual(readLink(plainText(pairText({ token, chatId: '555666777' }))), { token, chatId: '555666777', username: '' }, 'chép cả tin của bot cũng được');
+  for (const text of ['', 'xin chào', '12345:ngan', 'Bot 7123456789 vừa tạo']) assert.equal(readLink(text).token, '', text);
+});
+
+test('dán Chat ID: riêng con số, hoặc cả đoạn chữ Telegram hiện ra ở tab mới', () => {
+  const page = '{"ok":true,"result":[{"update_id":123456789,"message":{"message_id":3,"from":{"id":555666777,"is_bot":false,"first_name":"A"},"chat":{"id":555666777,"first_name":"A","type":"private"},"date":1766714400,"text":"/start"}}]}';
+  for (const text of ['555666777', ' 555666777 ', '555666777,', page, '"chat":{"id":555666777,"first_name"', '{"id":555666777']) assert.equal(readChatId(text), '555666777', text); assert.equal(readChatId('"chat":{"id":-1001234567890,"title"'), '-1001234567890');
+  for (const text of ['', '{"ok":true,"result":[]}', 'chưa có gì', '12']) assert.equal(readChatId(text), '', text);
+});
+
+test('địa chỉ lệnh Telegram viết đúng như tài liệu: dấu hai chấm trong token để nguyên, ký tự lạ thì mã hoá', () => {
+  assert.equal(botUrl(' 123:AB-c_d ', 'getMe'), 'https://api.telegram.org/bot123:AB-c_d/getMe'); assert.equal(botUrl('1:a/../b?', 'getMe'), 'https://api.telegram.org/bot1:a%2F..%2Fb%3F/getMe');
+  const js = read('options.js'); assert.match(js, /if \(who\?\.blind\) \{ askChatId\(token, link\?\.username\); return; \}/); assert.match(js, /target="_blank" rel="noopener noreferrer" href="\$\{esc\(botUrl\(token, 'getUpdates\?offset=-1'\)\)\}"/);
 });
 
 test('chưa nối hoặc mạng chặn: có ngay đường khác là bảng chia sẻ của iPad, hoặc chép dán trên máy tính; chữ phải soạn sẵn trước cú chạm', () => {

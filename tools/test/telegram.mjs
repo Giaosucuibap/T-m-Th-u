@@ -118,6 +118,11 @@ await step('Ba bước: dán token → nhận ra bot → bấm START từ nút c
   await open('options.html'); assert.match(await text('#tg-state'), /^Đang bật/); assert.equal(await page.isChecked('#telegramEnabled'), true); assert.equal(await page.isChecked('#telegramListen'), false, 'nhận câu hỏi mặc định tắt'); await shot('1-noi-xong');
 });
 
+await step('Nối thêm máy khác: bot gửi dòng mã vào chat riêng; dán dòng đó ở máy chưa nối, bấm Nối là xong, không phải START lần nữa', async () => {
+  await open('options.html'); const from = await count(); await page.click('#tg-more'); await until(() => /Bot vừa gửi cho bạn một tin có dòng mã/.test(document.getElementById('tgMsg').textContent), 'báo đã gửi dòng mã', 15000); await shot('1a-noi-them-may');
+  const line = (await phone()).sent.slice(from).at(-1).text.match(/\n(\S+#\d+)\n/)[1]; assert.equal(line, `${TOKEN}#${ME}`); await send('UPDATE_SETTINGS', { telegramBotToken: '', telegramChatId: '', telegramEnabled: false }); await open('options.html'); assert.equal(await text('#tg-state'), 'Chưa nối'); assert.equal(await page.isVisible('#tg-more'), false);
+  await page.fill('#telegramBotToken', line); await page.click('#tg-connect'); await until(() => /^Xong\./.test(document.getElementById('tgMsg').textContent), 'nối bằng dòng mã', 15000); assert.deepEqual([await page.inputValue('#telegramBotToken'), await page.inputValue('#telegramChatId')], [TOKEN, String(ME)]); assert.equal((await phone()).sent.length, from + 2); assert.equal((await send('TELEGRAM_STATUS')).enabled, true);
+});
 await step('Thêm bot vào nhóm của phòng: bấm Dò Chat ID, chọn tên nhóm là số tự điền vào ô nhóm, bấm Lưu ngay tại đó', async () => {
   const GROUP = -1001234567890; await mock('telegram/say', { text: 'chào cả phòng', chat: GROUP }); await open('options.html'); await page.click('#telegramHelp > summary'); await page.click('#telegramDetect'); await page.locator('#tgMsg .pick', { hasText: 'Nhóm' }).click();
   assert.deepEqual([await page.inputValue('#telegramGroupChatId'), await page.inputValue('#telegramChatId')], [String(GROUP), String(ME)]); await page.locator('#tgMsg button[type=submit]').click(); await until(() => /^Đã lưu$/.test(document.querySelector('#tgMsg button[type=submit]')?.textContent || ''), 'nút lưu trả lời tại chỗ', 5000);

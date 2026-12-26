@@ -15,7 +15,8 @@ Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi B�
 - **Gói đang theo dõi tự kiểm tra theo giờ** và nhắn khi có tin; nhắc cả gói theo dõi sắp hết hạn nộp mà chưa từng nằm trong kho. 4.28.0 chỉ hỏi e-GP khi người dùng bấm.
 - **Nhắn cho bot để tìm** (`lib/bot-ask.js`, `lib/runtime-bot.js`), mặc định tắt. Nhắn "hồ chứa Lâm Đồng", dán mã hoặc cả tin nhắn thì bot tìm rồi trả lời, có nút theo dõi từng gói, xem tiếp, tự báo mỗi ngày, tệp
   Excel. Có lệnh /mo, /ketqua, /theodoi, /homnay, /bosan, /dung. Chỉ chat và nhóm đã khai được trả lời.
-- **Nối Telegram theo ba bước** ở Cấu hình: dán token, bấm Nối, bấm START. Phần mềm tự nhận chat, gửi tin thử rồi bật luôn; không phải chép Chat ID, không phải bấm Lưu.
+- **Nối Telegram theo ba bước** ở Cấu hình: dán token, bấm Nối, bấm START. Phần mềm tự nhận chat, gửi tin thử rồi bật luôn, không phải bấm Lưu.
+  **Nối thêm máy khác**: bot nhắn một dòng mã vào chat riêng, dán sang iPad là nối xong. Safari không cho đọc câu trả lời của Telegram thì phần mềm chỉ cách lấy Chat ID (`lib/telegram-link.js`).
   Muốn cả phòng cùng nhận thì thêm bot vào nhóm, bấm Dò Chat ID rồi chạm tên nhóm. Chép cả tin của BotFather cũng được, phần mềm tự lấy đúng mã. Sang ứng dụng Telegram lâu rồi mới quay lại vẫn nhận ra.
 - **Tin không mất khi mất đường** (`lib/runtime-telegram.js`). Tin được ghi sổ trước khi gửi; hỏng vì đường truyền thì giữ tối đa hai ngày và tự gửi lại. Nút **Kiểm tra đường tới Telegram** phân biệt máy mất mạng, mạng
   chặn Telegram, tường lửa trả trang khác, và trình duyệt không cho đọc câu trả lời; chưa có bot vẫn thử được.
@@ -41,11 +42,12 @@ Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi B�
 ### Chưa có bằng chứng trên hệ thống thật
 
 Chưa gửi được tin nào tới Telegram thật và chưa chạy trên e-GP thật. Luật của Telegram (4.096 ký tự tính trên chữ hiện ra, nút bấm 64 byte, chờ dài khi đọc tin, giữ tin chưa đọc 24 giờ) lấy từ tài liệu Bot API. Trang web trên
-Safari có được đọc câu trả lời của Telegram hay không thì tài liệu không ghi; phần mềm chạy được ở cả hai trường hợp, nhưng nếu không được đọc thì việc tự nhận chat và nhận câu hỏi phải làm ở máy tính.
+Safari có được đọc câu trả lời của Telegram hay không thì tài liệu không ghi, và vài lập trình viên báo là không được. Phần mềm chạy được ở cả hai trường hợp; không được đọc thì vẫn gửi được tin, còn việc nhận câu hỏi phải làm ở
+máy tính.
 
 ### Kiểm thử
 
-- Đơn vị và tích hợp: 1.424 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
+- Đơn vị và tích hợp: 1.427 đạt, 0 hỏng (19 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng.
 - Kết quả chạy trên trình duyệt ghi khi phát hành.
 
 ## [4.28.0] — 2026-12-25

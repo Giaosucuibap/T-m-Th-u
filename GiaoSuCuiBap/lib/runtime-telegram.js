@@ -15,12 +15,12 @@
  * ========================================================================== */
 import { safeChatId } from './channels.js';
 import { packCard, plainText, shownLength, joinBlocks, clockText, RAW_LIMIT } from './telegram-cards.js';
+import {botUrl} from './telegram-link.js';
 
 const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export const TELEGRAM_LIMIT=3800;          // chữ hiện ra trong một tin, chừa biên an toàn dưới mức 4.096
 const TELEGRAM_LOG_MAX=20;
-const HOST='https://api.telegram.org';
 /** Mạng bị chặn thường không báo lỗi mà im lặng: quá ngần này thì coi là không tới được. */
 export const SEND_TIMEOUT_MS=20_000;
 /** Chưa có câu trả lời sau ngần này thì hỏi thử song song xem có tới được Telegram không; phép thử đó được chờ tối đa PROBE_MS. Người bấm Gửi biết là bị chặn sau khoảng 12 giây, không phải 28. */
@@ -96,7 +96,7 @@ export function telegramTenderLine(t,{index=0,now=Date.now()}={}){
 export const GROUP_KINDS=new Set(['matches','bulletin','deadline','plan-hunt','rival','word-hunt','follow']);
 
 /** Tên loại tin cho nhật ký và cho màn hình. */
-export const KIND_LABEL=Object.freeze({test:'Gửi thử',matches:'Gói mới',summary:'Báo định kỳ',send:'Gửi',bulletin:'Bản tin sáng',deadline:'Nhắc hạn nộp',rival:'Đối thủ',backup:'Sao lưu',station:'Trạm săn',canary:'Kiểm tra e-GP',
+export const KIND_LABEL=Object.freeze({test:'Gửi thử',pair:'Nối thêm máy',matches:'Gói mới',summary:'Báo định kỳ',send:'Gửi',bulletin:'Bản tin sáng',deadline:'Nhắc hạn nộp',rival:'Đối thủ',backup:'Sao lưu',station:'Trạm săn',canary:'Kiểm tra e-GP',
   'plan-hunt':'Bộ săn kế hoạch','word-hunt':'Bộ săn theo từ','hunt-health':'Tình trạng bộ săn',follow:'Gói theo dõi',results:'Kết quả tìm',answer:'Trả lời câu hỏi','phone-link':'Link điện thoại',document:'Tệp'});
 
 const chatName=chat=>[chat.title,chat.first_name,chat.last_name].filter(Boolean).join(' ')||chat.username||'(không tên)';
@@ -133,7 +133,7 @@ async function callTelegram(token,method,payload,{timeoutMs=SEND_TIMEOUT_MS,sign
   const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),timeoutMs),forward=()=>stop.abort();
   signal?.addEventListener?.('abort',forward);
   try{
-    const res=await fetchImpl(`${HOST}/bot${encodeURIComponent(String(token||'').trim())}/${method}`,
+    const res=await fetchImpl(botUrl(token,method),
       {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload||{}),signal:stop.signal});
     const data=await res.json().catch(()=>({}));
     return {httpOk:res.ok,status:res.status,data};
@@ -153,7 +153,7 @@ function verdict({httpOk,status,data}){
  */
 async function reachable(){
   const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),PROBE_MS);
-  try{await fetchImpl(`${HOST}/bot0/getMe`,{method:'GET',mode:'no-cors',cache:'no-store',signal:stop.signal});return true;}catch{return false;}finally{clearTimeout(timer);}
+  try{await fetchImpl(botUrl('0','getMe'),{method:'GET',mode:'no-cors',cache:'no-store',signal:stop.signal});return true;}catch{return false;}finally{clearTimeout(timer);}
 }
 /**
  * Lệnh gọi bị ném lỗi (không có câu trả lời). Phân biệt ba chuyện: máy mất mạng · mạng chặn Telegram · tới nơi rồi nhưng trình duyệt không cho đọc trả lời
@@ -341,7 +341,7 @@ async function sendTelegramDocument(settings,file={},opts={}){
     if(opts.replyTo)form.append('reply_parameters',JSON.stringify({message_id:opts.replyTo,allow_sending_without_reply:true}));
     form.append('disable_content_type_detection','true');
     form.append('document',new Blob([file.bytes],{type:file.mime||'application/octet-stream'}),String(file.filename||'tep.bin').slice(0,120));
-    const res=await fetchImpl(`${HOST}/bot${encodeURIComponent(token)}/sendDocument`,{method:'POST',body:form,signal:stop.signal});
+    const res=await fetchImpl(botUrl(token,'sendDocument'),{method:'POST',body:form,signal:stop.signal});
     out=verdict({httpOk:res.ok,status:res.status,data:await res.json().catch(()=>({}))});
   }catch(e){out=await explain(token,e);}
   finally{clearTimeout(timer);}
@@ -351,7 +351,7 @@ async function sendTelegramDocument(settings,file={},opts={}){
 }
 
 /* ------------------------------------------------------------------ nối bot --- */
-const BLIND_LINK={ok:false,blind:true,message:'Tới được Telegram nhưng trình duyệt này không cho đọc câu trả lời, nên không tự dò được. Vẫn gửi tin được nếu điền tay Chat ID.'};
+const BLIND_LINK={ok:false,blind:true,message:'Máy này gửi được tin cho Telegram, nhưng trình duyệt không cho đọc câu trả lời, nên lúc nối phải có thêm Chat ID.'};
 const whyNot=out=>out.message===BLOCKED_TEXT?`${BLOCKED_TEXT} ${BLOCKED_WHY}`:out.message;
 /** Chưa có bot vẫn thử được đường truyền: hỏi bằng một token không ai có. Telegram thật thì từ chối và nói lý do; tường lửa, trang đăng nhập Wi-Fi thì không nói gì như vậy. */
 async function telegramPath(){

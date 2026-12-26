@@ -23,16 +23,17 @@ Mới chạy thử **trong phòng thử**: nhân Safari cỡ iPad và iPhone, Ch
 
 ## B. Nối Telegram, làm một lần
 
-Mở **Cấu hình**, mục **Telegram**, làm ba bước ghi sẵn ở đó:
+**Nên nối ở máy tính trước**, vì ở đó phần mềm tự nhận ra anh. Mở **Cấu hình**, mục **Telegram**, làm ba bước ghi sẵn ở đó:
 
 1. Trong Telegram, mở **BotFather**, gõ `/newbot`, đặt tên. BotFather trả lại một dòng dài gọi là **Bot Token**, anh chép dòng đó, chép cả tin cũng được.
 2. Dán vào ô rồi bấm **Nối Telegram**.
 3. Mở bot vừa tạo, bấm **START**.
 
-Phần mềm tự nhận ra anh, gửi một tin chào và bật luôn. Không phải chép Chat ID, không phải bấm Lưu.
+Phần mềm tự nhận ra anh, gửi một tin chào và bật luôn, không phải bấm Lưu.
 
 - **Thử đường truyền trước:** nút **Kiểm tra đường tới Telegram** ở ngay đầu mục, chưa có bot vẫn thử được. Báo "Mạng của máy này không tới được Telegram" nghĩa là mạng đang dùng chặn, không phải anh nhập sai. Đổi sang mạng khác rồi bấm lại.
-- iPad và máy tính là hai nơi riêng: nối ở máy nào thì máy đó gửi được. Dùng chung một bot cho cả hai cũng được. Nối máy thứ hai mà nó cứ báo đang chờ thì xem tin bot vừa nhắn, trong đó có cách làm tiếp.
+- **Đưa sang iPad:** iPad và máy tính là hai nơi riêng, nối ở máy nào thì máy đó gửi được. Ở máy tính đã nối, bấm **Nối thêm máy khác**, bot nhắn cho anh một dòng mã. Trên iPad mở tin đó, chạm dòng mã để chép, vào Cấu hình, mục Telegram, dán vào ô Bot Token rồi bấm **Nối Telegram**. Xong thì xoá tin có dòng mã.
+- **Chỉ dùng iPad:** Safari có thể gửi được tin mà không cho phần mềm đọc câu trả lời của Telegram. Khi đó bấm Nối, phần mềm chỉ cách lấy thêm một con số gọi là Chat ID, dán vào là xong.
 - **Muốn cả phòng cùng nhận:** thêm bot vào nhóm Telegram của phòng, mở **Điền tay, gửi thử**, bấm **Dò Chat ID**, chạm tên nhóm rồi bấm **Lưu cấu hình**. Nhóm nhận gói mới, tin gói đang theo dõi, bản tin sáng, nhắc hạn nộp.
 - Bot Token như chìa khoá của bot. Đừng gửi cho ai, kể cả cho em. Lộ thì vào BotFather gõ `/revoke` để lấy cái mới.
 

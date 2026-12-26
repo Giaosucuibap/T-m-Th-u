@@ -6,6 +6,7 @@ import { listMessages, sideGroups, countText, clockText, esc, provinceShort, pla
 import { phrasesText } from '../discover.js';
 import { SIDE_LABEL, PACK_LABEL } from '../packages.js';
 import { FOLLOW_HUNT_ID, normalizeTime } from '../hunts.js';
+import { pairText } from '../telegram-link.js';
 
 /** Trong tin nhắn hiện tối đa chừng này gói mỗi nhóm; nhiều hơn thì kèm tệp Excel có đủ. */
 export const SEND_EACH = 10;
@@ -47,7 +48,8 @@ export function telegramHandlers({ readSettings, readHunts, telegram, bot, hunts
       const file = exporter.packagesFile({ packs, criteria: c, view, coverage: exporter.coverageText(job), job }), doc = await telegram.sendTelegramDocument(s, { ...file, caption: `${packs.length} gói thầu, kèm mặt bằng giá trúng` }, { kind: 'results' });
       if (!doc.ok) return { ok: true, count: packs.length, blind: Boolean(sent.blind), message: `Đã gửi ${packs.length} gói, nhưng tệp Excel chưa gửi được: ${doc.message}` };
     }
-    return { ok: true, count: packs.length, blind: Boolean(sent.blind), message: sent.blind ? sent.message : more ? `Đã gửi ${packs.length} gói vào Telegram, kèm tệp Excel.` : `Đã gửi ${packs.length} gói vào Telegram.` };
+    return { ok: true, count: packs.length, blind: Boolean(sent.blind),
+      message: `${sent.blind ? 'Đã chuyển' : 'Đã gửi'} ${packs.length} gói ${sent.blind ? 'sang' : 'vào'} Telegram${more ? ', kèm tệp Excel' : ''}.${sent.blind ? ' Safari không cho đọc câu trả lời của Telegram, nên mở Telegram xem cho chắc.' : ''}` };
   }
 
   /** "Tự tìm mỗi ngày" ngay trên kết quả đang xem: tạo bộ săn, ghi sẵn sổ để lần chạy đầu chỉ báo cái mới. */
@@ -76,6 +78,13 @@ export function telegramHandlers({ readSettings, readHunts, telegram, bot, hunts
     const s = await readSettings(), given = String(token || '').trim(), use = /^•*$/.test(given) ? s.telegramBotToken : given;
     return use ? telegram.telegramWho(use) : telegram.telegramPath();
   }
+  /** Nối thêm máy: bot gửi cho chính người dùng một dòng có đủ token và Chat ID để dán sang máy kia. Chỉ gửi vào chat riêng, không ghi sổ chờ, không bao giờ vào nhóm. */
+  async function pair() {
+    const s = await readSettings(), chatId = String(s.telegramChatId || '').trim(); if (!configured(s)) return { ok: false, needsSetup: true, message: NEEDS };
+    if (!/^\d+$/.test(chatId)) return { ok: false, message: 'Nơi nhận tin đang là một nhóm. Gửi dòng mã vào đó thì cả nhóm đều thấy, nên phần mềm không gửi. Nối lại với chat riêng của bạn trước.' };
+    const sent = await telegram.sendTelegram(s, pairText({ token: String(s.telegramBotToken).trim(), chatId }), { force: true, kind: 'pair' });
+    return sent.ok ? { ok: true } : { ok: false, message: sent.message, reason: sent.reason || '' };
+  }
   /** Dò Chat ID. Vòng nghe của bot (nếu đang bật) phải dừng trong lúc dò, không thì hai bên tranh nhau đọc tin; tin nó đã đọc thì lấy từ sổ của nó. */
   async function detect({ token = '' } = {}) {
     const s = await readSettings(), given = String(token || '').trim(), use = /^•*$/.test(given) ? s.telegramBotToken : given, own = use === s.telegramBotToken;
@@ -93,7 +102,7 @@ export function telegramHandlers({ readSettings, readHunts, telegram, bot, hunts
     return { ok: true, configured: configured(s), enabled: Boolean(s.telegramEnabled), readOnly: Boolean(s.readOnlyMode), outbox: box, bot: { ...listening, chats: undefined }, hunts: list.filter((hunt) => hunt.enabled && hunt.telegram).length, followDaily: follow?.enabled ? { times: follow.times, lastRunAt: follow.lastRunAt, lastMessage: follow.lastMessage } : null };
   }
   return {
-    TELEGRAM_CHECK: check, TELEGRAM_DETECT_CHAT: detect, TELEGRAM_STATUS: status, TELEGRAM_FLUSH: () => telegram.flush({ all: true }), CLEAR_TELEGRAM_OUTBOX: async () => { await telegram.clearOutbox(); return { ok: true }; },
+    TELEGRAM_CHECK: check, TELEGRAM_PAIR: pair, TELEGRAM_DETECT_CHAT: detect, TELEGRAM_STATUS: status, TELEGRAM_FLUSH: () => telegram.flush({ all: true }), CLEAR_TELEGRAM_OUTBOX: async () => { await telegram.clearOutbox(); return { ok: true }; },
     DISCOVER_TO_TELEGRAM: sendShown, DISCOVER_SHARE_TEXT: shareText, SAVE_DISCOVER_DAILY: daily, SAVE_FOLLOW_DAILY: (payload = {}) => followDaily({ ...payload, times: String(payload.times || '').split(/[,;\s]+/).map(normalizeTime).filter(Boolean).join(',') || '07:00' })
   };
 }

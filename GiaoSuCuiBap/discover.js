@@ -468,7 +468,7 @@ $('tele').addEventListener('click', async () => {
   const slow = setTimeout(async () => { await text; if (!over && SHARE) tell(`Vẫn đang gửi, Telegram trả lời chậm hoặc mạng này chặn. Cần ngay thì ${how}.`, 'info', ['other']); }, 5000);
   const reply = await send('DISCOVER_TO_TELEGRAM', view); over = true; clearTimeout(slow); await text;
   $('tele').disabled = borrowed; label.textContent = 'Gửi Telegram';
-  if (reply?.ok) { tell(reply.message, reply.blind ? 'warn' : 'ok'); return; }
+  if (reply?.ok) { tell(reply.message, 'ok'); return; }
   // Chỉ mời kiểm tra đường truyền khi lỗi là ở khâu gửi; danh sách trống hay đang khoá chỉnh sửa thì không liên quan.
   tell(`${reply?.message || 'Chưa gửi được.'}${SHARE ? ` Cần gửi ngay thì ${how}.` : ''}`, reply?.needsSetup ? 'info' : 'warn', [reply?.needsSetup ? 'connect' : reply?.reason !== undefined ? 'check' : '', SHARE ? 'other' : ''].filter(Boolean));
 });

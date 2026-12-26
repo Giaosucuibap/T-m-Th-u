@@ -42,7 +42,7 @@ test('gửi tin dài: nhiều khúc theo thứ tự, ghi nhật ký; lỗi thì 
   const r = await h.rt.sendTelegram(h.state().settings, Array.from({ length: 300 }, (_, i) => `Dòng ${i} ${'y'.repeat(40)}`).join('\n'), { kind: 'test' });
   assert.equal(r.ok, true);
   assert.match(r.message, /Đã gửi \(\d+ tin nhắn\)/);
-  assert.ok(h.calls.length > 1 && h.calls.every((c) => c.url === 'https://api.telegram.org/bot123%3Aabc/sendMessage' && c.body.parse_mode === 'HTML' && c.body.chat_id === '-100'));
+  assert.ok(h.calls.length > 1 && h.calls.every((c) => c.url === 'https://api.telegram.org/bot123:abc/sendMessage' && c.body.parse_mode === 'HTML' && c.body.chat_id === '-100'));
   assert.equal(h.state().telegramLog[0].kind, 'test');
   const bad = harness({ replies: [{ status: 401, body: { ok: false, description: 'Unauthorized' } }] });
   const r2 = await bad.rt.sendTelegram(bad.state().settings, 'x');
