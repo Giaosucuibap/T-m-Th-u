@@ -312,7 +312,8 @@ test('Gói đã gửi: bấm lần đầu chỉ nhắc; bấm đúp theo thói q
   assert.deepEqual([resendStep(0, 5000), resendStep(undefined, 5000), resendStep(5000, 5150), resendStep(5000, 6199), resendStep(5000, 6200), resendStep(5000, 90_000)], ['remind', 'remind', 'ignore', 'ignore', 'send', 'send']);
   const panel = read('lib/reports-panel.js');
   // Lời nhắc sống cùng dòng báo đang hiện (không có sổ riêng nhớ "đã nhắc"): dòng báo nào khác thay vào cũng làm mất dấu, nên lần bấm sau lại được nhắc.
-  assert.match(panel, /const step = resendStep\(notes\.get\(pack\.no\)\?\.remind, now\(\)\);\n\s+if \(step === 'ignore'\) return null;\n\s+if \(step === 'remind'\) \{ notes\.set\(pack\.no, \{ text: `Đã gửi [^`]+Bấm nút lần nữa nếu muốn gửi lại\.`, tone: 'info', remind: now\(\) \}\); patch\(pack\); return null; \}/);
+  // Giữa các dòng dùng \s+ chứ không dùng \n: trên Windows tệp được lấy về với kiểu xuống dòng CRLF.
+  assert.match(panel, /const step = resendStep\(notes\.get\(pack\.no\)\?\.remind, now\(\)\);\s+if \(step === 'ignore'\) return null;\s+if \(step === 'remind'\) \{ notes\.set\(pack\.no, \{ text: `Đã gửi [^`]+Bấm nút lần nữa nếu muốn gửi lại\.`, tone: 'info', remind: now\(\) \}\); patch\(pack\); return null; \}/);
   assert.equal((panel.match(/remind:/g) || []).length, 1, 'chỉ lời nhắc mới mang dấu remind'); assert.doesNotMatch(panel, /\bagain\.(?:add|has|delete)\(/);
 });
 test('Trang tìm: gói đã tải có nút Gửi tệp Telegram, gửi rồi thì bấm hai lần mới gửi lại; có ô "tải xong gửi luôn"; trang chính sách bảo mật nói rõ việc gửi tệp', () => {

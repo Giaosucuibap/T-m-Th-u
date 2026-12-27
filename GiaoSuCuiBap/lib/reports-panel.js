@@ -48,7 +48,6 @@ export function reportsPanel({ send, list, button = null, dialog = null, auto = 
    * lượt hỏi nền về muộn không xoá mất.
    */
   const busy = new Set(), waiting = new Set(), posting = new Set(), notes = new Map(), mine = {};
-  /** Gói đã gửi rồi mà vừa bấm nút gửi một lần: lần bấm kế tiếp mới gửi lại, để khỏi lỡ tay gửi trùng. */
   const packs = () => list().filter((pack) => pack.no && pack.url), keyNow = () => [...new Set(packs().map((pack) => pack.no))].join();
   /** Gói đã tải đủ. Lần trước còn tệp chưa tải được thì chưa coi là xong: nút vẫn là nút tải, bấm là tải lại. */
   const got = (no) => Boolean(book[no]) && !book[no].partial;
