@@ -519,7 +519,8 @@ Kịch bản có ba phần, 19 bước. Có thư mục ảnh thì ngoài ảnh m
 
 Ba điều bài này **không** chứng minh:
 
-1. Chưa có tệp nào do **Microsoft Excel thật** ghi (máy phát triển không có Excel). Bộ đọc `lib/xlsx-read.js` được thử với tệp do LibreOffice 24.2 ghi, tệp do chính phần mềm ghi, và các kiểu Excel hay ghi được dựng tay ở
+1. Chưa có tệp nào do **Microsoft Excel thật** ghi (máy phát triển không có Excel). Bộ đọc `lib/xlsx-read.js` được thử với tệp do LibreOffice 24.2 ghi, tệp do xlsxwriter 3.3.7 và openpyxl 3.1.5 ghi (ba bảng kê kiểu doanh nghiệp ở
+   `tests/fixtures/`, dựng bằng `tao-bang-ke-thu.py`, đọc ở hai bài cuối của `tests/bang-ke-excel-434.test.mjs`), tệp do chính phần mềm ghi, và các kiểu Excel hay ghi được dựng tay ở
    `tests/doc-excel-434.test.mjs` (chữ nhiều đoạn, tiền tố `x:`, đường dẫn tuyệt đối, lịch 1904, mục ZIP để trống cỡ ở đầu).
 2. Hai ngưỡng 50% và 40% của mức hợp lấy theo lời Báo Đấu thầu trích ghi chú (13) Mẫu số 3A kèm Thông tư 79/2025/TT-BTC. **Bản gốc thông tư chưa được đối chiếu.** Các bài kiểm khoá cách tính theo hai ngưỡng đó, không chứng minh
    hai ngưỡng đó đúng với mọi hồ sơ; vì vậy trên màn hình và trong tin, kết quả luôn mang chữ "ước lượng" và tên hợp đồng đem ra so.

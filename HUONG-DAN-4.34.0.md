@@ -8,7 +8,7 @@ Bản này trả lời ba câu anh hỏi ngày 27/12/2026:
 
 **Phần nào đã thử, phần nào chưa.** Em đã thử trên Chromium thật và trên nhân Safari với e-GP giả và Telegram giả. Ba điều em chưa có bằng chứng, nói trước để anh khỏi tin quá:
 
-- **Chưa thử với tệp do Microsoft Excel thật ghi.** Máy em không có Excel. Em thử với tệp do LibreOffice ghi và tệp do chính phần mềm ghi. Tệp của anh mà đọc sai, anh chụp khung xem trước gửi em.
+- **Chưa thử với tệp do Microsoft Excel thật ghi.** Máy em không có Excel. Em thử với tệp do LibreOffice ghi, tệp do hai thư viện ghi Excel khác ghi (trong đó xlsxwriter ghi rất giống Microsoft Excel) và tệp do chính phần mềm ghi; cả ba loại đều đọc đúng. Tệp của anh mà đọc sai, anh chụp khung xem trước gửi em.
 - **Mức hợp là ước lượng.** Em tính theo mức "khoảng 50% giá trị phần xây lắp của gói, có nơi 40–50%" mà Báo Đấu thầu trích từ ghi chú của Mẫu số 3A kèm Thông tư 79/2025/TT-BTC. Em **chưa đọc được bản gốc thông tư** để đối chiếu. Chương III của từng gói mới là căn cứ.
 - **Chưa chạy với e-GP thật và Telegram thật** cho phần mới này.
 

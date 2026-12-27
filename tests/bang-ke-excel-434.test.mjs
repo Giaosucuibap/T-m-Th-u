@@ -7,15 +7,18 @@
  *  lib/xlsx.js); bảng kê riêng của công ty không theo mẫu vẫn đọc được; ba chỗ dễ đọc sai (đơn vị tiền, số kiểu Việt Nam, ngày kiểu Việt Nam) đọc đúng hoặc
  *  nói là không đọc được; lệnh nạp ở phần nền không bao giờ xoá sạch danh sách vì một tệp hỏng (lib/handlers/contracts.js).
  *  Tệp đọc ở đây do chính phần mềm ghi hoặc dựng tay thành các dòng. Tệp do LibreOffice ghi nằm ở tests/doc-excel-434.test.mjs.
+ *  Bài cuối đọc ba bảng kê kiểu doanh nghiệp do HAI THƯ VIỆN GHI EXCEL KHÁC ghi (xlsxwriter 3.3.7, ghi rất giống Microsoft Excel, và openpyxl 3.1.5), dựng bằng
+ *  tests/fixtures/tao-bang-ke-thu.py. Vẫn CHƯA có tệp nào do chính Microsoft Excel ghi.
  *  Mọi tên hợp đồng, đơn vị, mã số thuế là bịa.
  * ========================================================================== */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { normalizeContract, worthOf, doneOf, contractKey, mergeContracts, safeContracts, isoDay, gradeRank, gradeLabel, roleLabel, workTypeLabel, WORK_TYPES, ROLES, GRADES, CONTRACTS_MAX } from '../GiaoSuCuiBap/lib/contracts.js';
 import { contractsBook, readContractSheets, numberVN, moneyOf, unitOfHeader, dayOf, kindOf, gradeOf, roleOf, shareOf, headerKey, unitLabel, UNITS, SHEET_COLUMNS, SHEET_NAME, GENERAL_SHEET, GUIDE_SHEET, SPARE_ROWS, EXAMPLE_MARK, KIND_ON_SHEET, GENERAL_LABEL } from '../GiaoSuCuiBap/lib/contracts-sheet.js';
 import { contractHandlers } from '../GiaoSuCuiBap/lib/handlers/contracts.js';
 import { buildXlsx } from '../GiaoSuCuiBap/lib/xlsx.js';
-import { readXlsx } from '../GiaoSuCuiBap/lib/xlsx-read.js';
+import { readXlsx, readTableFile } from '../GiaoSuCuiBap/lib/xlsx-read.js';
 
 const NOW = Date.parse('2026-12-27T03:00:00Z');
 const BAN = 'Ban Quản lý dự án đầu tư xây dựng khu vực Bình An';
@@ -331,4 +334,45 @@ test('lệnh xuất: chưa có hợp đồng thì tải tệp mẫu; có rồi t
     // Bấm "Tải tệp mẫu" khi đã có hợp đồng: vẫn là tệp mẫu, không lộ danh sách và số liệu công ty.
     assert.deepEqual(await h.handlers.EXPORT_CONTRACTS_XLSX({ template: true }), { ok: true, count: 0, template: true }); assert.equal(h.files[1].filename, 'GiaoSuCuiBap/Mau-ke-khai-hop-dong-tuong-tu.xlsx'); assert.ok(h.files[1].spec.sheets[1].rows.every((row) => row.value === ''));
   }
+});
+
+/* ------------------------------------------------------------------ tệp do thư viện ghi Excel khác ghi --- */
+const fixture = (name) => new Uint8Array(fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
+const loadFile = (name) => { const book = readTableFile(fixture(name), name); assert.equal(book.ok, true, book.message); return { book, got: readContractSheets(book.sheets, { now: NOW }) }; };
+const brief = (row) => [row.line, row.state, row.contract.name, row.contract.price, row.contract.ownValue || 0, row.contract.doneDate || row.contract.year || '', row.contract.role || '', row.contract.workType || '', row.contract.grade || '', row.contract.contractNo || ''];
+test('bảng kê kiểu doanh nghiệp do xlsxwriter ghi (ghi giống Microsoft Excel): tiêu đề nằm dưới hai dòng gộp ô, chữ nhiều kiểu trong một ô, ô phần trăm, ô ngày, dòng tổng là công thức, trang ẩn, lọc tự động', () => {
+  const { book, got } = loadFile('bang-ke-xlsxwriter.xlsx');
+  assert.deepEqual(book.sheets.map((sheet) => [sheet.name, sheet.hidden, sheet.rows.length]), [['NĂNG LỰC KINH NGHIỆM', false, 9], ['Nháp', true, 2], ['Sheet3', false, 0]]);
+  assert.deepEqual(book.sheets[0].at, [1, 2, 4, 5, 6, 7, 8, 9, 10], 'dòng 3 để trống: số dòng vẫn đúng như trên Excel'); assert.deepEqual(book.sheets[0].rows[0], ['CÔNG TY TNHH XÂY LẮP AN BÌNH']);
+  assert.deepEqual([got.ok, got.sheet, got.headerLine, got.guessed, got.unit.value, got.unit.guessed, got.unused], [true, 'NĂNG LỰC KINH NGHIỆM', 4, false, 1, false, []], 'trang ẩn “Nháp” không được chọn; tiêu đề ở dòng 4');
+  assert.deepEqual(got.columns.map((column) => [column.key, column.header]), [['name', 'Tên công trình / gói thầu'], ['contractNo', 'Số, ngày hợp đồng'], ['owner', 'Chủ đầu tư'], ['province', 'Địa điểm'], ['price', 'Giá trị hợp đồng (đồng)'], ['share', 'Tỷ lệ tham gia'],
+    ['doneDate', 'Ngày hoàn thành'], ['role', 'Tư cách tham gia'], ['kind', 'Loại công trình'], ['grade', 'Cấp công trình'], ['works', 'Quy mô, hạng mục chính']], 'tiêu đề có xuống dòng trong ô vẫn nhận ra');
+  assert.deepEqual([got.counts.usable, got.counts.error, got.counts.warn, got.counts.totals], [5, 0, 0, 1], 'dòng Tổng cộng (ô công thức) không thành hợp đồng');
+  assert.deepEqual(got.rows.map(brief), [
+    [5, 'ok', 'Sửa chữa, nâng cấp hồ chứa nước Suối Đá', 18_650_000_000, 0, '2024-06-30', '', 'thuy-loi', 'III', '12/2023/HĐ-XD ngày 15/03/2023'],
+    [6, 'ok', 'Kè chống sạt lở bờ suối Đạ Ròn đoạn qua thôn 3', 9_400_000_000, 5_640_000_000, '2022-12-20', 'lien-danh', 'thuy-loi', 'IV', '07/2022/HĐTC'],
+    [7, 'ok', 'Kiên cố hoá kênh N2 xã Tân Lập', 7_200_000_000, 0, 2019, '', 'thuy-loi', 'IV', '03/2019/HĐ'],
+    [8, 'ok', 'Trạm bơm điện Phú Hội', 12_000_000_000, 0, '2025-09-15', '', 'thuy-loi', 'III', '21/2025/HĐXL'],
+    [9, 'ok', 'Đường giao thông nông thôn thôn 4 xã Tân Lập', 4_100_000_000, 0, '2023-11-10', 'thau-phu', 'giao-thong', 'IV', '15/2023/HĐ']],
+  'ô chữ nhiều kiểu (một nửa in đậm) đọc liền thành một tên; ô 60% thành phần mình làm 5,64 tỷ; ô ngày thành ngày; năm 2019 là năm');
+  assert.equal(got.rows[0].contract.works, 'Đập đất cao 14 m, tràn xả lũ, khoan phụt chống thấm 850 m'); assert.equal(got.rows[0].contract.owner, BAN); assert.equal(got.rows[2].contract.province, 'Đắk Lắk');
+});
+test('bảng kê ghi theo tỷ đồng với lịch 1904 (xlsxwriter) và theo triệu đồng có dòng trống xen giữa (openpyxl): đơn vị lấy từ tiêu đề, ngày đọc đúng, dòng CỘNG không thành hợp đồng, “Cống…” không bị coi là dòng cộng', () => {
+  const a = loadFile('bang-ke-xlsxwriter-ty-dong-1904.xlsx');
+  assert.deepEqual([a.got.sheet, a.got.headerLine, a.got.unit.value, a.got.unit.guessed, a.got.counts.usable, a.got.counts.error, a.got.counts.totals], ['HĐ tương tự', 1, 1e9, false, 3, 0, 0]);
+  assert.deepEqual(a.got.columns.map((column) => column.key), ['name', 'price', 'ownValue', 'doneDate', 'role', 'note']);
+  assert.deepEqual(a.got.rows.map(brief), [
+    [2, 'ok', 'Sửa chữa, nâng cấp hồ chứa nước Suối Đá', 18_650_000_000, 0, '2024-06-30', '', 'thuy-loi', '', ''],
+    [3, 'ok', 'Kè chống sạt lở bờ suối Đạ Ròn đoạn qua thôn 3', 9_400_000_000, 5_640_000_000, '2022-12-20', 'lien-danh', 'ke-bo', '', ''],
+    [4, 'ok', 'Trạm bơm điện Phú Hội', 12_000_000_000, 0, '2025-09-30', '', 'thuy-loi', '', '']],
+  'ô ngày của sổ dùng lịch 1904 không lệch bốn năm; “20/12/2022” gõ thành chữ vẫn là ngày; “Tháng 9/2025” là cuối tháng 9; 18,65 và 5,64 nhân với một tỷ ra số đồng chẵn');
+  assert.equal(a.got.rows[2].contract.note, 'đã quyết toán');
+  const b = loadFile('bang-ke-openpyxl-trieu-dong.xlsx');
+  assert.deepEqual(b.book.sheets.map((sheet) => [sheet.name, sheet.rows.length]), [['Hợp đồng tương tự', 6], ['Ghi chú', 1]]); assert.deepEqual(b.book.sheets[0].at, [1, 3, 4, 6, 7, 8]);
+  assert.deepEqual([b.got.sheet, b.got.headerLine, b.got.unit.value, b.got.unit.guessed, b.got.counts.usable, b.got.counts.error, b.got.counts.totals], ['Hợp đồng tương tự', 3, 1e6, false, 3, 0, 1]);
+  assert.deepEqual(b.got.rows.map(brief), [
+    [4, 'ok', 'Sửa chữa, nâng cấp hồ chứa nước Suối Đá', 18_650_000_000, 0, 2024, '', 'thuy-loi', '', '12/2023/HĐ-XD'],
+    [6, 'ok', 'Cống tiêu Đạ Mí', 3_500_000_000, 0, '2023-05-12', '', '', '', ''],
+    [7, 'ok', 'Khoan phụt chống thấm đập Đạ Tô Tôn', 3_000_500_000, 0, 2023, '', 'thuy-loi', '', '05/2023/HĐ']],
+  'dòng 5 để trống không làm lệch số dòng; 3000,5 triệu là 3,0005 tỷ; dòng “CỘNG” có công thức chưa tính không thành hợp đồng');
 });

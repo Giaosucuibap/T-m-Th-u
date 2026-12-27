@@ -74,12 +74,15 @@ tự tìm hằng ngày dựa vào các kê khai năng lực của mình để b�
 
 ### Chưa có bằng chứng trên hệ thống thật
 
-**Chưa có tệp nào do Microsoft Excel thật ghi được đem thử** (máy phát triển không có Excel): bộ đọc được thử với tệp do LibreOffice 24.2 ghi, tệp do chính phần mềm ghi, và các kiểu Excel hay ghi được dựng tay. Phần bộ săn mới chạy với e-GP giả và
+**Chưa có tệp nào do Microsoft Excel thật ghi được đem thử** (máy phát triển không có Excel): bộ đọc được thử với tệp do LibreOffice 24.2 ghi, tệp do hai thư viện ghi Excel khác ghi (xlsxwriter 3.3.7, ghi rất giống Microsoft Excel, và openpyxl 3.1.5), tệp do
+chính phần mềm ghi, và các kiểu Excel hay ghi được dựng tay. Phần bộ săn mới chạy với e-GP giả và
 Telegram giả. Chưa chạy trên iPad thật.
 
 ### Kiểm thử
 
-- Đơn vị: thêm 61 bài trong ba tệp `tests/doc-excel-434.test.mjs` (15), `tests/bang-ke-excel-434.test.mjs` (24), `tests/vua-suc-434.test.mjs` (22, trong đó sáu bài chạy nguyên phần nền với e-GP giả và Telegram giả).
+- Đơn vị: thêm 63 bài trong ba tệp `tests/doc-excel-434.test.mjs` (15), `tests/bang-ke-excel-434.test.mjs` (26), `tests/vua-suc-434.test.mjs` (22, trong đó sáu bài chạy nguyên phần nền với e-GP giả và Telegram giả).
+- Ba bảng kê kiểu doanh nghiệp do xlsxwriter và openpyxl ghi (`tests/fixtures/bang-ke-xlsxwriter*.xlsx`, `bang-ke-openpyxl-trieu-dong.xlsx`, dựng bằng `tests/fixtures/tao-bang-ke-thu.py`): tiêu đề dưới hai dòng gộp ô, chữ nhiều kiểu trong một ô, ô phần
+  trăm, ô ngày, lịch 1904, đơn vị tỷ và triệu đồng, dòng tổng là công thức, trang ẩn. Phần mềm đọc đúng từng hợp đồng ngay lần chạy đầu, không phải sửa gì.
 - Bộ giải nén: 9.600 lượt nén bằng zlib rồi giải nén bằng bộ đọc của phần mềm, không lượt nào sai; 3.000 tệp cố tình làm hỏng đều bị từ chối hoặc bị mã CRC bắt.
 - Thử phá mã: cố tình sửa sai 83 chỗ trong mã mới, cả 83 chỗ bị bài kiểm bắt. Hai chỗ lọt ở lượt đầu (gói rất lớn chọn nhầm hợp đồng làm mốc tính phần liên danh; bỏ quy tắc "khoan phụt là việc chuyên biệt" mà không bài nào hay) đã được bịt bằng bài kiểm thêm.
 - Chromium: `tools/test/nang-luc-excel.mjs`, 19 bước (khai bằng Excel 10, sức của công ty và bộ săn 8, cửa sổ hẹp 1), có trong CI.
