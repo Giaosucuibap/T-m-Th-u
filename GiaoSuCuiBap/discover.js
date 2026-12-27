@@ -261,7 +261,7 @@ const NEEDS = needsPanel({ send, store, bar: $('needs-bar'), list: () => (VIEW.m
 /* BÁO CÁO ĐÁNH GIÁ (4.32.0): nút trên thẻ gói đã có kết quả, nút tải cả loạt ở hàng công cụ. Máy tính tải qua phần mềm hỗ trợ của e-GP; iPad chỉ được chỉ đường. */
 let AWARDED = []; const reportMemo = new WeakMap(), awarded = (pack) => pack.stage === 'DONE' && Boolean(pack.url && pack.notifyNo);
 const reportOf = (pack) => { if (!reportMemo.has(pack)) reportMemo.set(pack, { id: pack.id, no: pack.notifyNo, url: safeSource(pack.url), title: titlesOf(pack).title, investor: pack.investor, winner: pack.winner, winningPrice: pack.winningPrice, awardDate: pack.awardDate }); return reportMemo.get(pack); };
-const REPORTS = reportsPanel({ send, list: () => (VIEW.mode === 'goi' ? AWARDED : []), button: $('reports'), dialog: $('cloud'), tell: (text, tone, links, still) => tell(text, tone, links, still) });
+const REPORTS = reportsPanel({ send, list: () => (VIEW.mode === 'goi' ? AWARDED : []), button: $('reports'), dialog: $('cloud'), auto: $('reports-auto'), tell: (text, tone, links, still) => tell(text, tone, links, still) });
 const LIST = pagedList({ host: $('list'), nav: $('pages'), size: pageSize(20, 10), noun: 'dự án', row: (project) => projectCard(project, { ...context(), all: EXPANDED.has(project.id) }), empty: emptyHtml });
 const FIRMS = firmsPanel({ $, send, store, repaint: () => render(), follow: async () => { revision = null; await refresh(); }, tell: (text, tone) => tell(text, tone) });
 const PACK_LIST = pagedList({ host: $('packs'), nav: $('pack-pages'), size: pageSize(20, 10), noun: 'gói thầu', row: (pack) => packageCard(pack, context()), empty: emptyHtml });
@@ -345,7 +345,7 @@ function render() {
   $('firms').hidden = !nha; $('firm-pages').hidden = !nha;
   if (goi) renderPacks(running, seen); else if (nha) renderFirms(); else renderProjects();
   if (goi && !running) NEEDS.sync(); else $('needs-bar').hidden = true;
-  if (goi) REPORTS.sync(); else $('reports').hidden = true;
+  if (goi) REPORTS.sync(); else { $('reports').hidden = true; $('reports-tele').hidden = true; }
   const dropped = DATA?.dropped || [], total = Math.max(Number(JOB.droppedCount) || 0, dropped.length);
   show($('dropped'), !running && dropped.length > 0);
   $('dropped-title').textContent = `Đã bỏ ${total.toLocaleString('vi-VN')} dòng e-GP trả về mà không khớp: xem vì sao`;
@@ -431,7 +431,8 @@ function onResult(event) {
   if (winner) { Object.assign(VIEW, { winner, side: 'da', stage: 'DONE' }); render(); $('active').scrollIntoView?.({ block: 'start', behavior: 'instant' }); return; }
   const act = event.target.closest?.('[data-act]'), pack = act && packOf(event);
   if (pack) void { follow: toggleFollow, similar: findSimilar, project: openProject, share: shareOne, able: whoCan, firm: (one) => toFirms(() => FIRMS.onlyWinners(one)),
-    report: (one) => REPORTS.press(reportOf(one)), 'report-folder': (one) => REPORTS.folder(reportOf(one)), 'report-cloud': () => REPORTS.cloud(), 'report-settings': () => downloadSettings() }[act.dataset.act]?.(pack, act);
+    report: (one) => REPORTS.press(reportOf(one)), 'report-folder': (one) => REPORTS.folder(reportOf(one)), 'report-cloud': () => REPORTS.cloud(), 'report-settings': () => downloadSettings(),
+    'report-send': (one) => REPORTS.post(reportOf(one)), 'report-copy': (one, button) => REPORTS.copy(button) }[act.dataset.act]?.(pack, act);
 }
 /** Sang cách xem Nhà thầu. `aim`: việc phải làm trước khi vẽ (chấm cho gói nào, chỉ xem đơn vị nào). */
 function toFirms(aim) {

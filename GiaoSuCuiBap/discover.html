@@ -374,6 +374,10 @@
   .dc-send .btn[aria-pressed="true"]{border-color:var(--brand-600);background:var(--brand-50)}
   html[data-room="xs"] .dc-send:has(#reports:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
   .pk-told{margin-top:10px;font-size:13.5px;line-height:1.55}
+  /* Ô "tải xong gửi luôn tệp vào Telegram" (4.33.0): một dòng riêng dưới hàng nút, chữ thường, bấm vào chữ cũng được. */
+  .dc-tools .dc-auto{grid-column:1/-1;display:flex;align-items:center;gap:9px;min-height:32px;margin:-2px 0 0;font-size:14px;font-weight:600;color:var(--text);cursor:pointer}
+  .dc-tools .dc-auto input{width:18px;height:18px;margin:0;flex:none}
+  html[data-touch] .dc-tools .dc-auto{min-height:44px}
   .pk-act[aria-disabled="true"]{opacity:.62;cursor:progress}
   .pk-act[data-done]{color:var(--ok)}
   .dc-cloud{width:min(680px,calc(100vw - 30px))}
@@ -569,6 +573,8 @@
         <!-- Tải quyết định phê duyệt và báo cáo đánh giá của các gói đã có kết quả đang hiện (4.32.0). Chỉ có trên máy tính: e-GP phát tệp qua phần mềm Agent chạy trên Windows. -->
         <button id="reports" class="btn light" type="button" aria-pressed="false" title="Tải quyết định phê duyệt và báo cáo đánh giá của các gói đã có kết quả đang hiện, lần lượt từng gói" hidden><span data-icon="archive"></span><span class="tx">Tải báo cáo đánh giá</span></button>
       </div>
+      <!-- Tải xong gửi luôn tệp vào Telegram (4.33.0). Hiện cùng lúc với nút tải cả loạt, chỉ trên máy tính; lựa chọn được nhớ giữa các lần mở. -->
+      <label id="reports-tele" class="dc-auto" hidden><input id="reports-auto" type="checkbox"><span>Tải báo cáo xong thì gửi luôn tệp vào Telegram</span></label>
       <div id="told" class="dc-told notice" role="status" hidden></div>
       <section id="daily" class="dc-daily" aria-labelledby="daily-title" hidden>
         <h3 id="daily-title"></h3>

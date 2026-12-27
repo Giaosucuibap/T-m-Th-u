@@ -17,6 +17,13 @@
  *            bấm được vào hộp thoại của hệ điều hành): nói đúng chuyện đó kèm cách tắt, không bật hộp cho tệp sau, tải cả loạt dừng ở gói đầu, nút mở đúng trang cài đặt.
  *            Nhánh người dùng bấm Lưu chưa thử được trên trình duyệt thật; nó được kiểm bằng chrome.downloads giả ở tests/tai-bao-cao-432.test.mjs.
  *
+ *    PHẦN E  (4.33.0, người dùng 27/12/2026: "có, bạn làm thêm gửi tệp báo cáo vào Telegram nhé") gửi tệp vào Telegram GIẢ LẬP: nút Gửi tệp Telegram trên thẻ gói đã tải (gửi rồi thì bấm hai lần mới gửi lại), chưa nối thì
+ *            chỉ sang Cấu hình, tệp tới đúng chat đúng nội dung kèm chú thích, Agent được hỏi không kèm Origin, ô "tải xong gửi luôn" nhớ qua lần mở sau, Telegram trả lời chậm
+ *            thì lệnh vẫn được trả lời ngay và thẻ cho thấy đang gửi tệp nào, Telegram bị chặn, tệp 60 MB (có và không báo trước cỡ), Agent tắt lúc gửi, tải cả loạt kèm gửi,
+ *            nhắn /baocao và bấm 📄 cho bot, và rời hết các trang giữa lượt gửi thì việc gửi vẫn chạy tới cùng.
+ *    PHẦN F  (4.33.0) Chrome chạy thẳng: để yên thì Chrome tắt phần nền của tiện ích sau khoảng 30 giây; một lượt gửi 45 giây khi không còn trang nào mở vẫn đi trọn nhờ nhịp giữ thức.
+ *            Phải mở Chrome thẳng: Playwright gắn bộ gỡ lỗi vào phần nền, mà phần nền đang bị gỡ lỗi thì Chrome không bao giờ tắt (đã thử: bỏ hẳn nhịp giữ thức, bước tương tự ở phần E vẫn đạt).
+ *
  *  MOCK_CHAOS=autoload,goiy,history=1,firms=1,ketqua=150 node tools/test/mock-egp.mjs &   (cổng MOCK_PORT, mặc định 9443; MOCK_LOG để đếm)
  *  xvfb-run -a node tools/test/bao-cao-danh-gia.mjs <thư-mục-tiện-ích> [thư-mục-ảnh]        (cổng 1234 phải đang trống)
  * ========================================================================== */
@@ -26,6 +33,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createAgent, fakePdf, fileIdOf } from './mock-ket-qua.mjs';
 
@@ -55,7 +63,7 @@ function bookText(file) {
 /* ================================================================== PHẦN A — giao diện thật qua Playwright === */
 const UD = fs.mkdtempSync(path.join(os.tmpdir(), 'gscb-bao-cao-'));
 /* Bảng mã UTF-8 như Windows, để tên tệp có dấu được Chrome nhận ngay; máy để POSIX thì Chrome từ chối tên có dấu, chuyện đó thử riêng ở phần C. */
-const UTF8 = { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' }, PARTS = process.env.BCDG_PHAN || 'ABCD';
+const UTF8 = { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' }, PARTS = process.env.BCDG_PHAN || 'ABCDEF';
 const ctx = await chromium.launchPersistentContext(UD, { headless: false, viewport: { width: 1366, height: 860 }, acceptDownloads: true, args: FLAGS, env: UTF8 });
 const first = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 15000 });
 const ID = new URL(first.url()).host, page = await ctx.newPage(), errors = [];
@@ -214,6 +222,138 @@ await step('Cửa sổ hẹp 400 px: bốn nút công cụ và dòng báo trong 
 });
 await step('Suốt phần A trang không báo lỗi nào', async () => { assert.deepEqual(errors.filter((line) => !/ERR_CONNECTION_REFUSED|net::ERR_/.test(line)), []); });
 } else await agent.start();
+
+/* ================================================================== PHẦN E — gửi tệp vào Telegram (4.33.0) === */
+console.log('■ PHẦN E — gửi tệp báo cáo vào Telegram (Telegram giả lập)');
+if (PARTS.includes('E')) {
+const TOKEN = '424242:THU-GUI-BAO-CAO', ME = 555666777;
+const mock = (what, data = {}) => page.evaluate(async ([url, body]) => (await fetch(url, { method: 'POST', body: JSON.stringify(body) })).json(), [`${EGP}/__mock/${what}`, data]);
+/** Những gì bot giả đã nhận. */
+const phone = async () => { const state = await mock('telegram/state', { token: TOKEN }); for (const file of state.files) file.caption = file.caption.replace(/\r\n/g, '\n'); return state; };   // trình duyệt gửi biểu mẫu thì đổi xuống dòng thành CRLF
+const sendBtn = (no) => `${card(no)} [data-act="report-send"]`, sendFace = (no) => page.$eval(sendBtn(no), (el) => el.innerText.trim()), has = (selector) => page.$(selector).then(Boolean);
+const sha = (no, n) => crypto.createHash('sha256').update(fakePdf(label(fileIdOf(no, n)))).digest('hex').slice(0, 16), size = (no, n) => fakePdf(label(fileIdOf(no, n))).length;
+/** Dòng báo chung phía trên danh sách. */
+const top = (pattern, timeout = 20000) => until((source) => { const said = document.querySelector('#told p')?.textContent || ''; return new RegExp(source).test(said) ? said : ''; }, `dòng báo chung khớp ${pattern}`, timeout, pattern.source);
+/** Tải một gói bằng nút trên thẻ, chờ tới khi dòng báo khớp. */
+const fetchOne = async (no, pattern = /Đã tải 2\/2 tệp/) => { await press(no); return told(no, pattern, 60000); };
+/** Bấm nút gửi của một gói ĐÃ gửi rồi: lần đầu chỉ nhắc đã gửi lúc nào, lần hai mới gửi lại. */
+const resend = async (no) => { await page.click(sendBtn(no)); const said = await told(no, /Bấm nút lần nữa nếu muốn gửi lại\./); assert.match(said, new RegExp(`^Đã gửi \\d tệp của ${no} vào Telegram lúc \\d\\d:\\d\\d ngày \\d\\d/\\d\\d\\. Bấm nút lần nữa nếu muốn gửi lại\\.$`)); await page.click(sendBtn(no)); return said; };
+let Q = [];
+if (!agent.running()) await agent.start();
+await mock('telegram/setup', { token: TOKEN, chats: [ME] });
+
+await step('Chưa nối Telegram: gói đã tải có nút Gửi tệp Telegram và ô “tải xong gửi luôn”; bấm thì chỉ sang Cấu hình, không đọc tệp nào từ Agent', async () => {
+  await page.setViewportSize({ width: 1366, height: 860 }); await open('discover.html'); await worker(); await search('trường tiểu học, trạm y tế, san nền, chỉnh trang đô thị');
+  await page.click('#sides [data-side="da"][data-stage="DONE"]'); await until(() => !document.getElementById('reports').hidden, 'nút tải cả loạt', 8000);
+  Q = await awarded(); assert.ok(Q.length >= 11, `cần ít nhất 11 gói đã có kết quả để thử, mới có ${Q.length}`);
+  assert.equal(await has(sendBtn(Q[0])), false, 'chưa tải thì chưa có nút gửi'); assert.deepEqual([await page.isVisible('#reports-tele'), await page.isChecked('#reports-auto')], [true, false]);
+  assert.equal(await text('#reports-tele'), 'Tải báo cáo xong thì gửi luôn tệp vào Telegram');
+  const got = await fetchOne(Q[0]); assert.doesNotMatch(got, /Telegram/); assert.equal(await sendFace(Q[0]), 'Gửi tệp Telegram');
+  const calls = agent.log.length; await page.click(sendBtn(Q[0])); const said = await told(Q[0], /Chưa nối Telegram/);
+  assert.equal(said, 'Chưa nối Telegram. Mở Cấu hình, mục Telegram, làm ba bước là xong.'); assert.equal(await page.$eval(`${card(Q[0])} [data-report-note] a`, (el) => `${el.textContent} ${el.getAttribute('href')}`), 'Nối Telegram options.html#telegram');
+  assert.equal(agent.log.length, calls, 'chưa nối mà đã đọc tệp từ Agent'); assert.equal((await phone()).files.length, 0);
+  // Đánh dấu ô khi chưa nối: vẫn nhớ, và nói còn thiếu gì.
+  await page.click('#reports-auto'); const hint = await top(/Đã ghi nhớ, nhưng chưa gửi được: Chưa nối Telegram/); assert.equal(await has('#told a[href="options.html#telegram"]'), true); await page.click('#reports-auto'); await top(/Đã tắt/);
+  await shot('e1-chua-noi'); return `${Q.length} gói đã có kết quả; ${hint.slice(0, 70)}`;
+});
+await step('Đã nối Telegram, bấm Gửi tệp Telegram: hai tệp tới đúng chat, đúng tên, đúng nội dung, kèm chú thích; Agent được hỏi không kèm Origin; công tắc gửi tự động đang tắt vẫn gửi; lỡ tay bấm lại thì không gửi trùng', async () => {
+  assert.equal((await send('UPDATE_SETTINGS', { telegramBotToken: TOKEN, telegramChatId: String(ME), telegramEnabled: false })).ok, true); await asked();
+  const calls = agent.log.length; await page.click(sendBtn(Q[0])); const said = await told(Q[0], /Đã gửi 2 tệp của/);
+  assert.match(said, new RegExp(`^Đã gửi 2 tệp của ${Q[0]} vào Telegram \\([\\d,]+ (?:KB|MB)\\)\\. Muốn lần sau tải xong là tự gửi thì đánh dấu ô “Tải báo cáo xong thì gửi luôn tệp vào Telegram” phía trên danh sách\\.$`));
+  const { files } = await phone(); assert.deepEqual(files.map((file) => [file.chat, file.name, file.size, file.sha, file.head, file.mime]), [[String(ME), `${Q[0]}_scan0012.pdf`, size(Q[0], 2), sha(Q[0], 2), '25504446', 'application/pdf'], [String(ME), `${Q[0]}_QuyetDinhPheDuyetKQLCNT_27_12_2026.pdf`, size(Q[0], 1), sha(Q[0], 1), '25504446', 'application/pdf']]);
+  assert.match(files[0].caption, new RegExp(`^📄 Báo cáo đánh giá · ${Q[0]} · tệp 1/2\\n.+\\nChủ đầu tư: .+\\nTrúng thầu: .+, [\\d,]+ (tỷ|triệu)$`)); assert.match(files[1].caption, new RegExp(`^📑 Quyết định phê duyệt kết quả · ${Q[0]} · tệp 2/2\\n`));
+  // Hai lần đọc để gửi, đúng địa chỉ của Agent. Phần nền của tiện ích gọi nên không có Origin, không có Referer (đo trên Chromium 158; bài này chạy lại phép đo đó mỗi lần).
+  const reads = agent.log.slice(calls); assert.deepEqual(reads.map((one) => [one.method, one.path, one.fileId, one.origin, one.referer]), [['GET', '/api/download/file/browser/public', fileIdOf(Q[0], 2), '', ''], ['GET', '/api/download/file/browser/public', fileIdOf(Q[0], 1), '', '']]);
+  assert.deepEqual(await asked(), [], 'gửi không kéo theo lượt tải nào về máy'); assert.equal(await sendFace(Q[0]), 'Đã gửi Telegram'); assert.match(await page.$eval(sendBtn(Q[0]), (el) => el.title), /^Đã gửi 2 tệp vào Telegram lúc \d\d:\d\d ngày \d\d\/\d\d\. Bấm hai lần để gửi lại\.$/);
+  // Lỡ tay bấm vào nút của gói đã gửi: chỉ nhắc là đã gửi, không gửi trùng.
+  await page.click(sendBtn(Q[0])); await told(Q[0], /Bấm nút lần nữa nếu muốn gửi lại\./); await page.waitForTimeout(600); assert.equal((await phone()).files.length, 2, 'bấm một lần mà đã gửi lại');
+  assert.equal((await send('GET_REPORTS', { nos: [Q[0]] })).reports[Q[0]].tele.sent, 2); await shot('e2-da-gui'); return said.slice(0, 80);
+});
+await step('Đánh dấu ô “tải xong gửi luôn”: gói tải xong là tệp tự vào Telegram; mở lại trang ô vẫn được đánh dấu', async () => {
+  await page.click('#reports-auto'); await top(/^Từ giờ tải báo cáo xong là gửi luôn tệp vào Telegram của bạn\.$/);
+  const said = await fetchOne(Q[1], /Đã gửi 2 tệp của/); assert.match(said, new RegExp(`^Đã tải 2/2 tệp của ${Q[1]} vào .+\\. Đã gửi 2 tệp của ${Q[1]} vào Telegram \\([\\d,]+ (?:KB|MB)\\)\\.$`));
+  assert.deepEqual((await phone()).files.slice(2).map((file) => [file.name, file.sha]), [[`${Q[1]}_scan0012.pdf`, sha(Q[1], 2)], [`${Q[1]}_QuyetDinhPheDuyetKQLCNT_27_12_2026.pdf`, sha(Q[1], 1)]]);
+  assert.equal(await sendFace(Q[1]), 'Đã gửi Telegram'); assert.equal(await page.$eval(`${card(Q[1])} [data-report-note]`, (el) => el.className.includes(' ok ')), true);
+  await open('discover.html'); await done(); await page.click('#sides [data-side="da"][data-stage="DONE"]'); await until((sel) => /^Đã tải/.test(document.querySelector(sel)?.innerText || ''), 'dấu đã tải', 10000, button(Q[1]));
+  assert.equal(await page.isChecked('#reports-auto'), true); assert.deepEqual([await sendFace(Q[0]), await sendFace(Q[1])], ['Đã gửi Telegram', 'Đã gửi Telegram']);
+});
+await step('Telegram nhận tệp chậm (3 giây mỗi tệp): lệnh gửi được trả lời ngay, thẻ cho thấy đang gửi tệp nào, nút đứng yên; xong thì báo đủ', async () => {
+  await mock('telegram/mode', { mode: 'cham=3000' }); const before = (await phone()).files.length;
+  const t = Date.now(), reply = await send('SEND_REPORTS', { notifyNo: Q[1] }), took = Date.now() - t; assert.deepEqual([reply.ok, reply.sending], [true, true]); assert.ok(took < 1500, `lệnh gửi mất ${took} ms mới trả lời`);
+  assert.equal((await send('SEND_REPORTS', { notifyNo: Q[1] })).already, true, 'đang gửi mà bấm nữa thì không xếp thêm lượt');
+  await resend(Q[0]); const going = await told(Q[0], /Đang (?:gửi tệp \d\/2 vào Telegram|chờ tới lượt gửi|lấy tệp \d\/2|xem danh sách tệp)/);
+  assert.deepEqual(await page.$eval(sendBtn(Q[0]), (el) => [el.innerText.trim(), el.getAttribute('aria-disabled')]), ['Đang gửi…', 'true']);
+  const seen = await told(Q[0], /Đang gửi tệp \d\/2 vào Telegram \([\d,]+ (?:KB|MB)\): /, 30000); await shot('e4-dang-gui');
+  const said = await told(Q[0], /Đã gửi 2 tệp của/, 60000); await mock('telegram/mode', { mode: '' });
+  assert.equal((await phone()).files.length, before + 4, 'mỗi gói đúng hai tệp, không trùng'); assert.equal(await sendFace(Q[0]), 'Đã gửi Telegram'); return `trả lời sau ${took} ms; “${going.slice(0, 50)}” → “${seen.slice(0, 60)}” → “${said.slice(0, 40)}”`;
+});
+await step('Mạng chặn Telegram: tệp vẫn tải về máy, nói rõ là chưa gửi được, có nút kiểm tra đường tới Telegram; thông lại thì gửi được', async () => {
+  await mock('telegram/mode', { mode: 'blocked' }); const before = (await phone()).files.length;
+  const said = await fetchOne(Q[2], /Chưa gửi được tệp nào/); assert.match(said, new RegExp(`^Đã tải 2/2 tệp của ${Q[2]} vào .+\\. Chưa gửi được tệp nào của ${Q[2]} vào Telegram\\. Mạng của máy này không tới được Telegram\\.$`));
+  assert.equal(await page.$eval(`${card(Q[2])} [data-report-note] a`, (el) => el.textContent), 'Kiểm tra đường tới Telegram'); assert.equal(await face(Q[2]), 'Đã tải báo cáo'); assert.equal(await sendFace(Q[2]), 'Gửi tệp Telegram');
+  await mock('telegram/mode', { mode: '' }); assert.equal((await phone()).files.length, before);
+  await page.click(sendBtn(Q[2])); await told(Q[2], /Đã gửi 2 tệp của/); assert.equal((await phone()).files.length, before + 2); return said.slice(-90);
+});
+await step('Tệp báo cáo 60 MB: không gửi tệp đó, nói rõ nặng bao nhiêu và xem ở đâu; quyết định vẫn gửi. Agent không báo trước cỡ tệp thì dừng đọc ở 49 MB', async () => {
+  agent.modes.set(fileIdOf(Q[3], 2), 'big'); const before = (await phone()).files.length;
+  const said = await fetchOne(Q[3], /Đã gửi 1\/2 tệp của/); assert.match(said, new RegExp(`Đã gửi 1/2 tệp của ${Q[3]} vào Telegram \\([\\d,]+ (?:KB|MB)\\)\\. “scan0012\\.pdf”: Tệp nặng 60 MB, quá mức 50 MB mà Telegram nhận\\. Xem tệp này trong thư mục HoSo trên máy tính, hoặc qua thư mục đám mây\\.$`));
+  assert.deepEqual((await phone()).files.slice(before).map((file) => file.name), [`${Q[3]}_QuyetDinhPheDuyetKQLCNT_27_12_2026.pdf`]); assert.equal(await page.$eval(`${card(Q[3])} [data-report-note]`, (el) => el.className.includes(' warn ')), true);
+  agent.modes.set(fileIdOf(Q[4], 2), 'bigblind'); const blind = await fetchOne(Q[4], /Đã gửi 1\/2 tệp của/); assert.match(blind, /“scan0012\.pdf”: Tệp nặng hơn 49 MB: Telegram chỉ nhận tệp tới 50 MB, phần mềm gửi tới 49 MB cho chắc lọt\./);
+  assert.equal((await phone()).files.length, before + 2); agent.modes.clear(); return said.slice(-150);
+});
+await step('Agent tắt lúc gửi (tệp đã tải từ trước): nói đúng chuyện đó, không gửi gì; bật lại thì gửi được. Agent chỉ sang địa chỉ khác: không đi theo, không gọi nhầm là Agent tắt', async () => {
+  await agent.stop(); const before = (await phone()).files.length; await resend(Q[0]); const said = await told(Q[0], /Chưa gửi được tệp nào/);
+  assert.match(said, new RegExp(`^Chưa gửi được tệp nào của ${Q[0]} vào Telegram\\. Không liên lạc được với phần mềm hỗ trợ e-GP trên máy \\(localhost:1234\\)`)); assert.equal((await phone()).files.length, before);
+  await agent.start(); await resend(Q[0]); await told(Q[0], /Đã gửi 2 tệp của/); assert.equal((await phone()).files.length, before + 2);
+  agent.modes.set(fileIdOf(Q[0], 2), '302'); const calls = agent.log.length; await resend(Q[0]); const moved = await told(Q[0], /Đã gửi 1\/2 tệp của/);
+  assert.match(moved, /“scan0012\.pdf”: Phần mềm hỗ trợ e-GP không đưa tệp mà chỉ sang một địa chỉ khác\. Phần mềm không đi theo địa chỉ đó nên chưa gửi được tệp này\./); assert.equal((await phone()).files.length, before + 3);
+  assert.deepEqual(agent.log.slice(calls).map((one) => one.path), ['/api/download/file/browser/public', '/api/download/file/browser/public'], 'không có yêu cầu nào tới địa chỉ được chỉ sang'); agent.modes.clear(); return moved.slice(-170);
+});
+await step('Tải cả loạt khi đã bật gửi luôn: gói nào tải xong thì gửi gói đó rồi mới sang gói sau; dừng được; Telegram hỏng giữa chừng thì các gói sau chỉ tải về máy', async () => {
+  const left = Q.length - 5, before = (await phone()).files.length; assert.equal(await text('#reports'), `Tải báo cáo đánh giá (${left} gói)`);
+  await page.click('#reports'); await top(/(?:Đang tải báo cáo|Đang gửi vào Telegram tệp của) gói 3\//, 90000); await page.click('#reports');
+  const halted = await top(/Đã dừng theo yêu cầu/, 60000); assert.match(halted, /^Đã tải tệp của 3\/\d+ gói vào .+ Đã gửi tệp của 3 gói vào Telegram\./);
+  const first = (await phone()).files.slice(before).map((file) => file.name); assert.deepEqual(first, [Q[5], Q[6], Q[7]].flatMap((no) => [`${no}_scan0012.pdf`, `${no}_QuyetDinhPheDuyetKQLCNT_27_12_2026.pdf`]), 'tệp của từng gói đi liền nhau, theo đúng thứ tự tải');
+  for (const no of [Q[5], Q[6], Q[7]]) assert.match(await note(no), /^Đã gửi 2 tệp của/);
+  await mock('telegram/mode', { mode: 'blocked' }); await page.click('#reports');
+  const finished = await top(/^Đã tải tệp của \d+\/\d+ gói.*chỉ tải về máy, chưa gửi\./, 120000); await mock('telegram/mode', { mode: '' });
+  assert.match(finished, new RegExp(`^Đã tải tệp của ${left - 3}/${left - 3} gói vào .+\\. Chưa gửi được tệp nào của ${Q[8]} vào Telegram\\. Mạng của máy này không tới được Telegram\\. ${left - 4} gói sau đó chỉ tải về máy, chưa gửi\\.$`));
+  assert.equal(await page.$eval('#told a', (el) => el.textContent), 'Kiểm tra đường tới Telegram'); assert.equal((await phone()).files.length, before + 6); assert.equal(await text('#reports'), 'Mở thư mục báo cáo');
+  assert.equal(tabs(), base || tabs(), 'còn tab nền chưa đóng'); await shot('e8-ca-loat'); return finished.slice(0, 200);
+});
+await step('Nhắn cho bot “/baocao IB…”, và bấm 📄 dưới một gói đã có kết quả: máy tải rồi gửi tệp vào Telegram, báo xong kèm chỗ lưu trên máy', async () => {
+  assert.equal((await send('UPDATE_SETTINGS', { telegramEnabled: true, telegramListen: true })).ok, true); await until(async () => (await chrome.runtime.sendMessage({ type: 'TELEGRAM_STATUS' })).bot.state === 'listening', 'bot đang nghe', 20000);
+  let before = await phone(); await mock('telegram/say', { token: TOKEN, text: `/baocao ${Q[9]}` });
+  let after = before; for (const t = Date.now(); !after.sent.slice(before.sent.length).some((one) => /^✅/.test(one.text));) { assert.ok(Date.now() - t < 60000, `chưa thấy câu báo xong: ${after.sent.slice(before.sent.length).map((one) => one.text.slice(0, 60)).join(' / ')}`); await pause(400); after = await phone(); }
+  const done1 = after.sent.slice(before.sent.length).find((one) => /^✅/.test(one.text)); assert.match(done1.text, new RegExp(`^✅ Đã gửi 2 tệp của ${Q[9]} vào Telegram \\([\\d,]+ (?:KB|MB)\\)\\.\\nTệp cũng nằm trên máy tính, thư mục .+\\.$`));
+  assert.deepEqual(after.files.slice(before.files.length).map((file) => [file.name, file.sha]), [[`${Q[9]}_scan0012.pdf`, sha(Q[9], 2)], [`${Q[9]}_QuyetDinhPheDuyetKQLCNT_27_12_2026.pdf`, sha(Q[9], 1)]]);
+  before = after; await mock('telegram/say', { token: TOKEN, text: '/ketqua trạm y tế' });
+  let list = null; for (const t = Date.now(); !list;) { assert.ok(Date.now() - t < 60000, 'chưa thấy danh sách gói'); await pause(400); list = (await phone()).sent.slice(before.sent.length).find((one) => /^🔎/.test(one.text)); }
+  assert.match(list.text, /📄 kèm số để nhận tệp báo cáo đánh giá/); const row = list.buttons.find((one) => one[0].text.startsWith('📄')); assert.ok(row, 'thiếu hàng nút 📄');
+  await mock('telegram/press', { token: TOKEN, id: list.id, label: row[0].text });
+  for (const t = Date.now(); ;) { after = await phone(); if (after.sent.slice(before.sent.length).some((one) => /^✅/.test(one.text))) break; assert.ok(Date.now() - t < 60000, 'bấm 📄 mà chưa thấy báo xong'); await pause(400); }
+  assert.equal(after.files.length, before.files.length + 2); assert.match(after.files.at(-2).caption, /^📄 Báo cáo đánh giá · IB\d+ · tệp 1\/2\n/);
+  assert.equal((await send('UPDATE_SETTINGS', { telegramListen: false })).ok, true); return done1.text.replace(/\n/g, ' ').slice(0, 130);
+});
+await step('Cửa sổ hẹp 400 px: thẻ có thêm nút gửi tệp và ô “tải xong gửi luôn” vẫn không tràn ngang', async () => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  let over = 0; for (const t = Date.now(); ;) { await page.evaluate(() => new Promise((next) => { requestAnimationFrame(() => requestAnimationFrame(next)); setTimeout(next, 1500); })); over = await wide(); if (over <= 1 || Date.now() - t > 4000) break; }
+  assert.ok(over <= 1, `tràn ngang ${over}px`); assert.equal(await page.isVisible('#reports-tele'), true); await page.$eval(card(Q[0]), (el) => el.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(500); await shot('e10-hep'); await page.setViewportSize({ width: 1366, height: 860 });
+});
+await step('Rời hết các trang của phần mềm giữa lượt gửi (Telegram 8 giây mới nhận xong tệp): việc gửi vẫn chạy tới cùng, tệp tới và sổ vẫn ghi', async () => {
+  // Một gói chưa đụng tới, trang kết quả chỉ có quyết định: đúng một tệp. Chuyện Chrome tắt phần nền đang rảnh thì thử ở phần F: dưới Playwright phần nền không bao giờ bị tắt.
+  const LONG = 'IB2600810038'; await kind(LONG, 'qd'); await send('REPORTS_OPTIONS', { telegram: false });
+  const got = await send('FETCH_REPORTS', { notifyNo: LONG, detailUrl: `${EGP}/vi/web/guest/contractor-selection?step=kqlcnt&notifyNo=${LONG}`, name: 'Gói thử lượt gửi dài' }); assert.deepEqual([got.ok, got.downloaded, got.sending], [true, 1, undefined]);
+  const before = (await phone()).files.length; await mock('telegram/mode', { mode: 'cham=8000' }); assert.equal((await send('SEND_REPORTS', { notifyNo: LONG })).sending, true);
+  // Rời khỏi trang của tiện ích: không còn ai hỏi tiến độ, không còn tin nhắn nào đánh thức phần nền.
+  await page.goto('about:blank'); for (const tab of ctx.pages().filter((one) => one !== page)) await tab.close();
+  await pause(11000);
+  await page.goto(`chrome-extension://${ID}/discover.html`); await page.waitForTimeout(500); await mock('telegram/mode', { mode: '' });
+  const files = (await phone()).files.slice(before); assert.deepEqual(files.map((file) => [file.name, file.sha]), [[`${LONG}_QuyetDinhPheDuyetKQLCNT_27_12_2026.pdf`, sha(LONG, 1)]], 'rời trang thì việc gửi dừng theo');
+  const entry = (await send('GET_REPORTS', { nos: [LONG] })).reports[LONG]; assert.deepEqual([entry.tele.sent, entry.tele.total], [1, 1], 'gửi xong mà sổ không ghi');
+});
+await step('Suốt phần E trang không báo lỗi nào', async () => { assert.deepEqual(errors.filter((line) => !/ERR_CONNECTION_REFUSED|ERR_CONNECTION_CLOSED|ERR_EMPTY_RESPONSE|net::ERR_/.test(line)), []); });
+}
 await ctx.close();
 
 /* ================================================================== PHẦN B — Chrome chạy thẳng, tệp rơi đúng chỗ trên đĩa === */
@@ -245,7 +385,7 @@ async function direct(lang, work, { ask = false } = {}) {
     await call('Page.navigate', { url: `chrome-extension://${ID}/privacy.html` });
     let ready = false; for (let i = 0; i < 100 && !ready; i++) { ready = await run('typeof chrome !== "undefined" && Boolean(chrome.runtime?.id)').catch(() => false); if (!ready) await pause(100); }
     assert.ok(ready, `trang mở thẳng không phải trang của tiện ích: ${await run('location.href').catch(() => '?')}`);
-    await work({ run, call, home, targets: () => http('/json/list'), tell: (type, payload = {}) => run(`chrome.runtime.sendMessage(${JSON.stringify({ type, payload })})`), listed: () => (fs.existsSync(home) ? fs.readdirSync(home).sort() : []),
+    await work({ run, call, home, targets: () => http('/json/list'), close: (id) => fetch(`http://127.0.0.1:${port}/json/close/${id}`).then(() => true, () => false), tell: (type, payload = {}) => run(`chrome.runtime.sendMessage(${JSON.stringify({ type, payload })})`), listed: () => (fs.existsSync(home) ? fs.readdirSync(home).sort() : []),
       /** Gọi từ trong Chrome, nơi đã tin chứng chỉ của máy chủ thử. */
       setKind: (no, name) => run(`fetch(${JSON.stringify(`${EGP}/__mock/ket-qua-kieu?no=${no}&kieu=${name}`)}).then(() => true)`) });
   } catch (error) { failures.push(`Mở Chrome thẳng (${lang})`); console.log(`  HỎNG Mở Chrome thẳng (${lang})\n       ${String(error?.stack || error).split('\n').slice(0, 6).join('\n       ')}`); }
@@ -333,6 +473,51 @@ if (PARTS.includes('D')) await direct('C.UTF-8', async ({ tell, run, call, targe
     assert.ok(opened, `không mở trang cài đặt: ${(await targets()).map((one) => one.url).join(' | ')}`); return opened;
   });
 }, { ask: true });
+
+/* ================================================================== PHẦN F — Chrome chạy thẳng: lượt gửi dài hơn mức Chrome tắt phần nền đang rảnh === */
+/*
+ * Vì sao phải mở Chrome thẳng: Playwright gắn bộ gỡ lỗi vào phần nền, mà phần nền đang bị gỡ lỗi thì Chrome không bao giờ tắt. Đã thử ngày 27/12/2026: bỏ hẳn nhịp giữ thức khỏi background.js,
+ * bước "Telegram 40 giây mới nhận xong" của phần E vẫn đạt. Ở đây bài thử chỉ nối vào một TRANG, và biết phần nền còn sống hay không qua danh sách đích của cổng gỡ lỗi (đọc danh sách
+ * thì không gắn vào đâu cả).
+ */
+console.log('■ PHẦN F — Chrome không qua Playwright: lượt gửi dài hơn 30 giây, là mức Chrome tắt phần nền đang rảnh');
+if (!agent.running()) await agent.start();
+if (PARTS.includes('F')) await direct('C.UTF-8', async ({ tell, run, call, targets, close, setKind }) => {
+  const TOKEN = '464646:THU-GIU-THUC', ME = 555666777, one = pack('06'), SLOW = 45000, mine = `chrome-extension://${ID}/`;
+  const mock = (what, data = {}) => run(`fetch(${JSON.stringify(`${EGP}/__mock/${what}`)}, { method: 'POST', body: ${JSON.stringify(JSON.stringify(data))} }).then((reply) => reply.json())`);
+  const alive = async () => (await targets()).some((target) => target.url === `${mine}background.js`);
+  /** Đưa trang đang điều khiển ra khỏi tiện ích, và đóng mọi trang khác của tiện ích (trang chào lúc mới cài): không còn ai nhắn cho phần nền. */
+  const leave = async () => { await call('Page.navigate', { url: 'about:blank' }); await pause(300); for (const target of await targets()) if (target.type === 'page' && target.url.startsWith(mine)) await close(target.id); };
+  const back = async () => { await call('Page.navigate', { url: `${mine}privacy.html` }); for (let i = 0; i < 100; i++) { if (await run('typeof chrome !== "undefined" && Boolean(chrome.runtime?.id) && document.readyState === "complete"').catch(() => false)) return; await pause(100); } throw new Error('không quay lại được trang của tiện ích'); };
+  await stepB('Để yên, không trang nào của phần mềm mở: Chrome tắt phần nền (không có điều này thì phép thử bên dưới vô nghĩa)', async () => {
+    let after = 0; for (const t = Date.now(); Date.now() - t < 90000 && !after;) { await leave(); await pause(2500); if (!(await alive())) after = Date.now() - t; }
+    assert.ok(after, 'để yên 90 giây mà phần nền vẫn sống: Chrome này không tắt phần nền, không thử được nhịp giữ thức'); return `tắt sau khoảng ${Math.round(after / 1000)} giây`;
+  });
+  await stepB(`Gửi một tệp mà Telegram ${SLOW / 1000} giây mới nhận xong, không còn trang nào của phần mềm mở: phần nền thức suốt lượt gửi, tệp tới, sổ ghi đã gửi`, async () => {
+    await back(); await mock('telegram/setup', { token: TOKEN, chats: [ME] });
+    assert.equal((await tell('UPDATE_SETTINGS', { telegramBotToken: TOKEN, telegramChatId: String(ME), telegramEnabled: false })).ok, true);
+    await setKind(one.notifyNo, 'qd'); const got = await tell('FETCH_REPORTS', { ...one, telegram: false }); assert.deepEqual([got.ok, got.downloaded, got.sending], [true, 1, undefined], got.message);
+    await mock('telegram/mode', { mode: `cham=${SLOW}` }); assert.equal((await tell('SEND_REPORTS', { notifyNo: one.notifyNo })).sending, true);
+    await leave(); const beat = []; for (const t = Date.now(); Date.now() - t < SLOW + 7000;) { await pause(3000); beat.push((await alive()) ? 1 : 0); }
+    await back(); await mock('telegram/mode', { mode: '' }); const view = await tell('GET_REPORTS', { nos: [one.notifyNo] }), state = await mock('telegram/state', { token: TOKEN });
+    assert.ok(beat.every(Boolean), `Chrome đã tắt phần nền giữa lượt gửi (xem mỗi 3 giây, 1 là còn sống: ${beat.join('')})`);
+    assert.deepEqual(state.files.map((file) => file.name), [`${one.notifyNo}_QuyetDinhPheDuyetKQLCNT_27_12_2026.pdf`], 'tệp không tới Telegram');
+    assert.deepEqual([view.sends[one.notifyNo]?.state, view.sends[one.notifyNo]?.reply?.ok, view.reports[one.notifyNo]?.tele?.sent], ['done', true, 1], 'phần nền không còn nhớ lượt gửi, hoặc sổ không ghi: nó đã bị tắt giữa chừng');
+    return `phần nền, xem mỗi 3 giây: ${beat.join('')}`;
+  });
+  await stepB('Nhắn “/baocao IB…” cho bot sau khi máy để yên 40 giây, không trang nào của phần mềm mở: máy vẫn nghe, tìm gói theo mã, tải tệp, gửi vào Telegram và báo xong', async () => {
+    // Gói này có trong kết quả tìm của máy chủ thử và đã có kết quả lựa chọn nhà thầu (bot phải tự tìm ra nó theo mã).
+    const two = { notifyNo: 'IB2600810013' }; await back(); await setKind(two.notifyNo, 'du'); assert.equal((await tell('UPDATE_SETTINGS', { telegramEnabled: true, telegramListen: true })).ok, true);
+    for (let i = 0; (await tell('TELEGRAM_STATUS')).bot?.state !== 'listening'; i++) { assert.ok(i < 80, 'bot chưa vào thế nghe'); await pause(250); }
+    await leave(); const idle = []; for (const t = Date.now(); Date.now() - t < 40000;) { await pause(4000); idle.push((await alive()) ? 1 : 0); }
+    // Trang Chính sách bảo mật chỉ là chỗ đứng để gọi máy chủ thử; nó không nhắn gì cho phần nền.
+    await back(); const before = await mock('telegram/state', { token: TOKEN }); await mock('telegram/say', { token: TOKEN, text: `/baocao ${two.notifyNo}` });
+    let after = before, done = null;
+    for (const t = Date.now(); !done;) { assert.ok(Date.now() - t < 150000, `chưa thấy câu báo xong: ${after.sent.slice(before.sent.length).map((one_) => one_.text.slice(0, 70)).join(' / ')}`); await pause(2000); after = await mock('telegram/state', { token: TOKEN }); done = after.sent.slice(before.sent.length).find((one_) => /^✅/.test(one_.text)); }
+    assert.match(done.text, new RegExp(`^✅ Đã gửi 2 tệp của ${two.notifyNo} vào Telegram`)); assert.deepEqual(after.files.slice(before.files.length).map((file) => file.name), [`${two.notifyNo}_scan0012.pdf`, `${two.notifyNo}_QuyetDinhPheDuyetKQLCNT_27_12_2026.pdf`]);
+    assert.equal((await tell('UPDATE_SETTINGS', { telegramListen: false })).ok, true); return `lúc để yên, xem mỗi 4 giây: ${idle.join('')}; ${done.text.replace(/\n/g, ' ').slice(0, 100)}`;
+  });
+});
 await agent.stop();
 console.log(failures.length ? `\nHỎNG ${failures.length}/${passed + failures.length} bước: ${failures.join(' · ')}` : `\nĐẠT ${passed}/${passed} bước.`);
 process.exit(failures.length ? 1 : 0);

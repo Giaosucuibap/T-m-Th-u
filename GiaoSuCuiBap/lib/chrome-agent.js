@@ -5,7 +5,7 @@
  *
  *  e-GP không phát tệp qua máy chủ web: bấm tên tệp trên trang e-GP là trình duyệt gọi phần mềm hỗ trợ (Agent) ở localhost:1234 (xem đầu tệp lib/attachments.js). Tệp này nhờ
  *  Chrome tải đúng địa chỉ đó bằng `chrome.downloads`, tức đúng việc trình duyệt làm khi người dùng bấm. Không đọc nội dung tệp, không gọi địa chỉ nào khác của Agent, không cần
- *  quyền với localhost. Tệp nằm trong thư mục Tải xuống của Chrome, thư mục con GiaoSuCuiBap/HoSo, trùng với thư mục mặc định của cầu nối: máy có cầu nối hay không thì tệp vẫn về
+ *  quyền với localhost (quyền đó, thêm ở 4.33.0, chỉ dùng cho việc gửi tệp vào Telegram: lib/agent-file.js). Tệp nằm trong thư mục Tải xuống của Chrome, thư mục con GiaoSuCuiBap/HoSo, trùng với thư mục mặc định của cầu nối: máy có cầu nối hay không thì tệp vẫn về
  *  một chỗ. Muốn xem trên iPad thì cho thư mục đó đồng bộ lên đám mây (thư mục dam-may/ ở gốc kho).
  *
  *  Chrome không cho xem nội dung tệp vừa tải, nên chỉ soát được những gì Chrome báo: tải xong chưa, bao nhiêu byte, kiểu nội dung. Agent trả một trang báo lỗi thay cho tệp thì xoá
@@ -60,8 +60,9 @@ export function createChromeAgent({ downloads, wait = (ms) => new Promise((resol
   /**
    * Chờ một lượt tải ngã ngũ. Quá hạn mà Chrome vẫn đang tải thì trả `pending`: Chrome tải tiếp, không coi là hỏng.
    * `prompted`: Chrome đã bật hộp hỏi chỗ lưu cho lượt này (đang tải mà quá `ask` mili giây vẫn chưa có tên tệp đích).
+   * `unattended` (4.33.0): lệnh đến từ Telegram, không có ai ngồi trước máy để bấm Lưu. Chrome hỏi chỗ lưu thì huỷ lượt tải ngay, khỏi chờ hai phút và để hộp treo trên màn hình.
    */
-  async function settle(id) {
+  async function settle(id, { unattended = false } = {}) {
     let blank = null, prompted = false; const mark = () => (prompted ? { prompted: true } : {});
     for (const end = now() + max.settle; ;) {
       const [item] = await downloads.search({ id }); if (!item) return { ok: false, code: 'LOST', message: 'Chrome không tìm thấy lượt tải.' };
@@ -74,6 +75,10 @@ export function createChromeAgent({ downloads, wait = (ms) => new Promise((resol
       // Chrome coi tệp là loại cần hỏi lại (nén, lạ): chờ người dùng bấm "Giữ" ở ô tải xuống.
       if (item.danger && !['safe', 'accepted'].includes(item.danger)) return { ok: true, pending: true, held: true, filename: item.filename || '', message: 'Chrome đang hỏi có giữ tệp này không: bấm Giữ ở ô tải xuống của Chrome.', ...mark() };
       if (item.filename) blank = null; else { blank ??= now(); if (now() - blank >= max.ask) prompted = true; }
+      if (prompted && unattended && !item.filename) {
+        await quiet(() => downloads.cancel(id)); await quiet(() => downloads.erase({ id }));
+        return { ok: false, code: 'ASKING', prompted: true, message: 'Chrome đang hỏi chỗ lưu cho từng tệp mà không có ai ở máy để bấm Lưu, nên tệp chưa được lưu vào máy tính.' };
+      }
       if (now() >= end) {
         return prompted && !item.filename ? { ok: false, code: 'ASKING', prompted: true, message: 'Chrome đang hỏi chỗ lưu cho tệp này mà chưa được trả lời. Tìm hộp lưu tệp của Chrome (có thể nằm sau cửa sổ khác) rồi bấm Lưu.' }
           : { ok: true, pending: true, filename: item.filename || '', message: 'Tệp lớn, Chrome còn đang tải.', ...mark() };
@@ -92,9 +97,9 @@ export function createChromeAgent({ downloads, wait = (ms) => new Promise((resol
       return Number.isInteger(id) ? { id } : { message: 'Chrome không nhận lượt tải.' };
     } catch (error) { return { message: `Chrome không nhận lượt tải: ${String(error?.message || error).slice(0, 160)}` }; }
   }
-  async function one(file, notifyNo) {
+  async function one(file, notifyNo, unattended = false) {
     const { id, message } = await start(agentDownloadUrl(file.fileId.trim()), safeDownloadName(notifyNo, file)); if (id === undefined) return { ok: false, code: 'REFUSED', message };
-    const got = await settle(id);
+    const got = await settle(id, { unattended });
     if (got.ok && !got.pending && (got.bytes < TINY || ERROR_MIME.test(got.mime))) {
       await quiet(() => downloads.removeFile(id)); await quiet(() => downloads.erase({ id }));
       return { ok: false, code: 'NOT_A_FILE', message: `Phần mềm hỗ trợ e-GP trả về một trang báo lỗi thay cho tệp (${got.bytes} byte${got.mime ? `, ${got.mime}` : ''}). Mã tệp có thể đã cũ: mở trang gói trên e-GP rồi tải lại.` };
@@ -108,7 +113,7 @@ export function createChromeAgent({ downloads, wait = (ms) => new Promise((resol
     const results = [];
     for (const file of files) {
       if (!looksLikeFileId(file?.fileId)) { results.push({ ...file, ok: false, code: 'INVALID_FILE_ID', message: 'Mã tệp không hợp lệ.' }); continue; }
-      results.push({ ...file, ...(await one(file, file.notifyNo || payload.notifyNo || '')) });
+      results.push({ ...file, ...(await one(file, file.notifyNo || payload.notifyNo || '', Boolean(payload.unattended))) });
       // Agent không chạy thì tệp nào cũng hỏng như nhau: thôi, khỏi để Chrome báo lỗi chục lần.
       if (results.at(-1).code === 'AGENT_UNREACHABLE') { for (const rest of files.slice(results.length)) results.push({ ...rest, ok: false, code: 'SKIPPED', message: 'Chưa thử vì không liên lạc được phần mềm hỗ trợ e-GP.' }); break; }
       // Chrome hỏi chỗ lưu mà người dùng bấm Huỷ hoặc không trả lời: đừng bật thêm hộp cho các tệp sau.

@@ -62,6 +62,8 @@ export function telegramError(status,description){
     return 'Telegram đang chặn tạm vì gửi quá nhiều. Chờ vài phút rồi thử lại.';
   if(/can.t parse entities/i.test(d))
     return 'Nội dung tin nhắn có ký tự làm Telegram hiểu nhầm định dạng. Đã ghi nhận để sửa.';
+  if(status===413||/entity too large|file is too big/i.test(d))
+    return 'Tệp quá nặng: Telegram chỉ nhận tệp tới 50 MB.';
   return d||(status?`Telegram trả lỗi HTTP ${status}.`:'Không gọi được Telegram.');
 }
 
@@ -97,7 +99,7 @@ export const GROUP_KINDS=new Set(['matches','bulletin','deadline','plan-hunt','r
 
 /** Tên loại tin cho nhật ký và cho màn hình. */
 export const KIND_LABEL=Object.freeze({test:'Gửi thử',pair:'Nối thêm máy',matches:'Gói mới',summary:'Báo định kỳ',send:'Gửi',bulletin:'Bản tin sáng',deadline:'Nhắc hạn nộp',rival:'Đối thủ',backup:'Sao lưu',station:'Trạm săn',canary:'Kiểm tra e-GP',
-  'plan-hunt':'Bộ săn kế hoạch','word-hunt':'Bộ săn theo từ','hunt-health':'Tình trạng bộ săn',follow:'Gói theo dõi',results:'Kết quả tìm',answer:'Trả lời câu hỏi','phone-link':'Link điện thoại',document:'Tệp'});
+  'plan-hunt':'Bộ săn kế hoạch','word-hunt':'Bộ săn theo từ','hunt-health':'Tình trạng bộ săn',follow:'Gói theo dõi',results:'Kết quả tìm',answer:'Trả lời câu hỏi','phone-link':'Link điện thoại',document:'Tệp',report:'Báo cáo đánh giá'});
 
 const chatName=chat=>[chat.title,chat.first_name,chat.last_name].filter(Boolean).join(' ')||chat.username||'(không tên)';
 /**
@@ -327,27 +329,42 @@ async function postTelegram(settings,text,opts={}){
  * Gửi MỘT TỆP vào chat (4.22.0 — sao lưu tự động). Dùng biểu mẫu nhiều phần
  * (multipart/form-data): trình duyệt không phải "hỏi trước" (preflight) nên chạy được
  * cả trong bản Safari, nơi phần mềm là một trang web gọi sang api.telegram.org.
+ *
+ * 4.33.0 (gửi tệp báo cáo đánh giá, có tệp vài chục MB):
+ *   opts.timeoutMs  chờ tối đa bao lâu; mặc định 120 giây như trước
+ *   opts.quiet      không ghi nhật ký cho từng tệp: người gọi tự ghi một dòng cho cả gói
+ * Gửi dồn bị Telegram bảo chờ (HTTP 429, tới 30 giây) thì chờ rồi gửi lại; nhóm đổi Chat ID thì gửi sang mã mới. Trả thêm `status` khi Telegram từ chối, `reason` khi hỏng vì đường truyền
+ * (`slow`: hết giờ chờ mà chưa gửi xong).
  */
 async function sendTelegramDocument(settings,file={},opts={}){
   const token=String(settings.telegramBotToken||'').trim();
-  const chatId=String(opts.chatId||settings.telegramChatId||'').trim();
+  let chatId=String(opts.chatId||settings.telegramChatId||'').trim();
   if(!token||!chatId)return {ok:false,message:'Thiếu Bot Token hoặc Chat ID.'};
-  const kind=opts.kind||'document',stop=new AbortController(),timer=setTimeout(()=>stop.abort(),120_000);
+  const kind=opts.kind||'document',wait=Number(opts.timeoutMs)>0?Number(opts.timeoutMs):120_000;
   let out;
-  try{
-    const form=new FormData();
-    form.append('chat_id',chatId);
-    if(file.caption)form.append('caption',String(file.caption).slice(0,1000));
-    if(opts.replyTo)form.append('reply_parameters',JSON.stringify({message_id:opts.replyTo,allow_sending_without_reply:true}));
-    form.append('disable_content_type_detection','true');
-    form.append('document',new Blob([file.bytes],{type:file.mime||'application/octet-stream'}),String(file.filename||'tep.bin').slice(0,120));
-    const res=await fetchImpl(botUrl(token,'sendDocument'),{method:'POST',body:form,signal:stop.signal});
-    out=verdict({httpOk:res.ok,status:res.status,data:await res.json().catch(()=>({}))});
-  }catch(e){out=await explain(token,e);}
-  finally{clearTimeout(timer);}
+  for(let turn=0;;turn++){
+    const stop=new AbortController();let late=false;const timer=setTimeout(()=>{late=true;stop.abort();},wait);
+    try{
+      const form=new FormData();
+      form.append('chat_id',chatId);
+      if(file.caption)form.append('caption',String(file.caption).slice(0,1000));
+      if(opts.replyTo)form.append('reply_parameters',JSON.stringify({message_id:opts.replyTo,allow_sending_without_reply:true}));
+      form.append('disable_content_type_detection','true');
+      form.append('document',new Blob([file.bytes],{type:file.mime||'application/octet-stream'}),String(file.filename||'tep.bin').slice(0,120));
+      const res=await fetchImpl(botUrl(token,'sendDocument'),{method:'POST',body:form,signal:stop.signal});
+      out=verdict({httpOk:res.ok,status:res.status,data:await res.json().catch(()=>({}))});
+    }catch(e){
+      out=late?{ok:false,retry:true,network:true,reason:'slow',message:`Gửi tệp chưa xong sau ${Math.round(wait/1000)} giây: đường truyền lên Telegram chậm, hoặc bị ngắt giữa chừng.`}:await explain(token,e);
+    }
+    finally{clearTimeout(timer);}
+    if(out.ok||turn>=2)break;
+    if(out.moved){await moveChat(chatId,out.moved).catch(()=>{});chatId=out.moved;continue;}
+    if(out.status===429&&out.wait>0&&out.wait<=30){await sleep((out.wait+1)*1000);continue;}
+    break;
+  }
   const message=!out.ok?out.message:out.blind?BLIND_TEXT:`Đã gửi tệp ${String(file.filename||'')}.`;
-  await logTelegram({ok:out.ok,message,kind});
-  return {ok:out.ok,message,...(out.reason?{reason:out.reason}:{})};
+  if(!opts.quiet)await logTelegram({ok:out.ok,message,kind});
+  return {ok:out.ok,message,...(out.blind?{blind:true}:{}),...(out.reason?{reason:out.reason}:{}),...(!out.ok&&out.status?{status:out.status}:{})};
 }
 
 /* ------------------------------------------------------------------ nối bot --- */

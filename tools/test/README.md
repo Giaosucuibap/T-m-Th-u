@@ -444,7 +444,7 @@ Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("HỒ SƠ M�
 
 Ba tệp PDF mẫu ở `tests/fixtures/chuong3-*.pdf` in từ Chrome và LibreOffice, số liệu bịa. Thêm kiểu trang mới của e-GP thật thì thêm một kiểu vào `mock-hsmt.mjs` trước, rồi mới sửa `hsmt-content.js`.
 
-## 18. Tải báo cáo đánh giá về máy tính (4.32.0)
+## 18. Tải báo cáo đánh giá về máy tính (4.32.0), gửi tệp vào Telegram (4.33.0)
 
 ```bash
 MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log MOCK_CHAOS=autoload,goiy,history=1,firms=1,ketqua=150 node tools/test/mock-egp.mjs >> /tmp/mock.log 2>&1 &
@@ -463,14 +463,26 @@ trả lời thật mà tác giả ghi ở đầu `lib/attachments.js`; Agent th�
 | `trong` | trang kết quả chưa đăng tệp nào |
 | `im` | trang không gọi gì |
 
-Agent giả đổi được cách trả lời theo từng mã tệp (`agent.modes.set(fileId, 'html' | '403' | '500' | 'cut' | 'slow' | 'empty')`), và tắt hẳn được (`agent.stop()`).
+Agent giả đổi được cách trả lời theo từng mã tệp (`agent.modes.set(fileId, 'html' | '302' | '403' | '500' | 'cut' | 'slow' | 'empty' | 'big' | 'bigblind')`), và tắt hẳn được (`agent.stop()`). `big` và `bigblind` là tệp 60 MB, có và không báo trước
+cỡ tệp; `302` là Agent chỉ sang địa chỉ khác thay vì đưa tệp (4.33.0). Agent giả ghi lại đầu trang Origin và Referer của mỗi lần được gọi (`agent.log`).
 
-Kịch bản có bốn phần. `BCDG_PHAN=BC` chạy riêng phần B và C.
+Kịch bản có sáu phần. `BCDG_PHAN=BC` chạy riêng phần B và C; `BCDG_PHAN=EF` chạy riêng hai phần gửi Telegram.
 
 - **Phần A**, qua Playwright: bấm thật trên trang Tìm theo từ gợi ý. Playwright tự đổi chỗ lưu và tên của mọi tệp tải về, nên phần này không kiểm được tên tệp trên đĩa.
 - **Phần B**, mở Chrome thẳng rồi nói chuyện qua cổng gỡ lỗi, bảng mã UTF-8 như Windows: tệp phải nằm đúng `Tải xuống/GiaoSuCuiBap/HoSo`, đúng tên, đúng nội dung, có bảng kê Excel, tải lại thì ghi đè.
 - **Phần C**, như B nhưng để bảng mã POSIX: Chrome trên Linux khi đó từ chối mọi tên tệp có dấu ("Invalid filename"), phần mềm phải tải lại bằng tên không dấu. Lỗi này lộ ra đúng nhờ phần B chạy lần đầu trên máy để POSIX.
 - **Phần D**, như B nhưng bật mục "Hỏi vị trí lưu từng tệp trước khi tải xuống" của Chrome. Đo ngày 27/12/2026 trên Chromium 158: khi đó mỗi lượt tải của tiện ích bật một hộp Lưu dù đã xin `saveAs: false`; lượt tải có mã ngay, nhận đủ byte, nhưng đứng ở `in_progress` với `filename` rỗng tới khi người dùng trả lời. Bài thử không bấm được vào hộp thoại của hệ điều hành, nên nó đóng vai người dùng bấm Huỷ bằng `chrome.downloads.cancel`: phần mềm phải nói đúng chuyện đó kèm cách tắt, không bật hộp cho tệp thứ hai, dừng việc tải cả loạt ở gói đầu, và nút **Mở cài đặt tải xuống** phải mở đúng `chrome://settings/downloads`. Nhánh người dùng bấm Lưu chưa thử được trên trình duyệt thật; nó được kiểm bằng `chrome.downloads` giả ở `tests/tai-bao-cao-432.test.mjs`.
+
+- **Phần E** (4.33.0), qua Playwright, gửi tệp vào **Telegram giả** (`mock-telegram.mjs`, điều khiển qua `/__mock/telegram/…`): chưa nối thì chỉ sang Cấu hình; đã nối thì hai tệp tới đúng chat, đúng tên, đúng nội dung (so mã băm), kèm
+  chú thích; Agent giả phải thấy hai lượt đọc **không có Origin, không có Referer**; ô "tải xong gửi luôn" còn nguyên sau khi mở lại trang; Telegram trả lời chậm (`mode: 'cham=3000'`) thì lệnh gửi vẫn được trả lời trong 1,5 giây và thẻ
+  hiện đang gửi tệp nào; Telegram bị chặn; tệp 60 MB; Agent tắt lúc gửi; tải cả loạt kèm gửi, dừng giữa chừng, Telegram hỏng giữa chừng; Agent chỉ sang địa chỉ khác (`302`) thì không đi theo và không gọi nhầm là Agent tắt; nhắn `/baocao` và bấm 📄 cho bot; rời hẳn mọi trang của tiện ích giữa
+  lượt gửi thì việc gửi vẫn chạy tới cùng. Trình duyệt gửi biểu mẫu thì đổi xuống dòng trong chú thích thành CRLF; kịch bản đổi lại trước khi so.
+- **Phần F** (4.33.0), mở Chrome thẳng như phần B, thử **nhịp giữ phần nền thức**. Phải mở thẳng: Playwright gắn bộ gỡ lỗi vào phần nền của tiện ích, mà phần nền đang bị gỡ lỗi thì Chrome không bao giờ tắt. Đã thử ngày 27/12/2026:
+  bỏ hẳn nhịp giữ thức khỏi `background.js`, bước "Telegram 40 giây mới nhận xong" từng nằm ở phần E vẫn đạt, tức là bước đó không chứng minh được gì. Ở phần F bài thử chỉ nối vào một trang, và biết phần nền còn sống hay không
+  qua danh sách đích của cổng gỡ lỗi (`/json/list`, đọc thì không gắn vào đâu). Ba bước: (1) để yên, không trang nào của phần mềm mở, thì Chrome phải tắt phần nền (trên Chromium 158: sau 31 giây), không có điều này thì hai bước sau
+  vô nghĩa; (2) gửi một tệp mà Telegram giả 45 giây mới nhận xong (`mode: 'cham=45000'`), sau khi rời hết các trang: phần nền phải còn sống ở mọi lần xem (mỗi 3 giây), tệp phải tới, sổ phải ghi; (3) bật "Nhận câu hỏi từ Telegram",
+  để yên 40 giây, rồi nhắn `/baocao IB…`: máy phải tìm gói theo mã, tải, gửi tệp và báo xong. Đối chứng đã chạy tay: bỏ nhịp giữ thức thì bước (2) hỏng, phần nền bị tắt ở khoảng giây 27 của lượt gửi.
+  Với `cham=N`, Telegram giả chỉ ghi nhận tệp sau N mili giây; bên gửi bỏ đi giữa chừng thì coi như chưa nhận tệp nào.
 
 Chrome chỉ đi xem một tệp đã tải còn hay mất mỗi 10 giây một lần (giới hạn của `chrome.downloads.search`), nên bước "xoá tệp rồi bấm lại" chờ 10,5 giây trước khi bấm.
 
@@ -480,5 +492,12 @@ Chrome chỉ đi xem một tệp đã tải còn hay mất mỗi 10 giây một 
 | Tải bằng `chrome.downloads`, từng kiểu Chrome ngắt lượt tải, trang báo lỗi thay cho tệp, tên tệp Chrome chịu nhận, tên không dấu | `tests/tai-bao-cao-432.test.mjs` | `lib/chrome-agent.js` |
 | Mở trang kết quả ở tab nền, sổ các gói đã tải, bảng kê, tải lại, iPad | `tests/tai-bao-cao-432.test.mjs` | `lib/runtime-reports.js` |
 | Tập lệnh nối thư mục đám mây (chạy thật chỉ trên Windows) | `tests/dam-may-432.test.mjs` | `dam-may/noi-thu-muc-dam-may.ps1` |
+| Đọc tệp từ Agent: đúng một địa chỉ, Agent tắt, từ chối, trang báo lỗi, tệp quá cỡ thì dừng đọc, chậm, đứt giữa chừng | `tests/gui-bao-cao-telegram-433.test.mjs` | `lib/agent-file.js` |
+| Gửi một tệp vào Telegram: hạn chờ theo cỡ tệp, bị bảo gửi chậm lại, tệp quá nặng, mạng chặn | `tests/gui-bao-cao-telegram-433.test.mjs` | `lib/runtime-telegram.js` |
+| Gửi các tệp của một gói ở nền, tiến độ để trang hỏi, không gửi trùng, ô "tải xong gửi luôn", chưa nối Telegram, đang khoá, iPad | `tests/gui-bao-cao-telegram-433.test.mjs` | `lib/runtime-reports.js` |
+| Bot: `/baocao` kèm mã, nút 📄, gói chưa có kết quả, Agent tắt, Chrome hỏi chỗ lưu mà không ai ở máy, trong nhóm, máy khởi động lại giữa chừng | `tests/bot-bao-cao-433.test.mjs` | `lib/runtime-bot.js`, `lib/bot-ask.js` |
 
-Trên nhân Safari là một bước trong kịch bản "TÌM THEO TỪ GỢI Ý…" của `safari-app.mjs`: chạm nút trên iPad thì được chỉ đường, không mở trang nào.
+Trên nhân Safari là một bước trong kịch bản "TÌM THEO TỪ GỢI Ý…" của `safari-app.mjs`: chạm nút trên iPad thì được chỉ đường, không mở trang nào; từ 4.33.0 dòng báo có sẵn lệnh `/baocao IB…` kèm nút Chép lệnh, và iPad không có nút gửi tệp.
+
+`tests/nen-gia-426.mjs` (khung chạy nguyên phần nền) từ 4.33.0 nhận thêm `agent` (Agent giả: một hàm `fetch`), `page` (câu trả lời của trang kết quả khi một tab e-GP được mở) và `askSave` (Chrome đang hỏi chỗ lưu); `chrome.downloads` giả của nó
+đủ lệnh để `lib/chrome-agent.js` chạy thật.

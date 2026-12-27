@@ -25,9 +25,9 @@
       <h3>3. Tiện ích truy cập những gì</h3>
       <ul>
         <li><b>muasamcong.mof.gov.vn</b> (địa chỉ cũ muasamcong.mpi.gov.vn): đọc dữ liệu gói thầu <i>công khai</i> mà chính trang e-GP tải, để chuẩn hóa, chống trùng và chấm điểm.</li>
-        <li><b>api.telegram.org</b> (tùy chọn): chỉ khi bạn tự nối bằng Bot Token của bạn. Phần mềm gửi vào chat và nhóm bạn đã khai: kết quả tìm khi bạn bấm Gửi Telegram, gói mới, năng lực đơn vị vừa trúng, tin của gói đang theo dõi, bản tin sáng, tệp Excel, tệp sao lưu nếu bạn bật. Nội dung đó đi qua máy chủ của Telegram. Token, tin chờ gửi lại và tên các cuộc trò chuyện của bot lưu cục bộ trên máy bạn, không nằm trong tệp sao lưu.</li>
+        <li><b>api.telegram.org</b> (tùy chọn): chỉ khi bạn tự nối bằng Bot Token của bạn. Phần mềm gửi vào chat và nhóm bạn đã khai: kết quả tìm khi bạn bấm Gửi Telegram, gói mới, năng lực đơn vị vừa trúng, tin của gói đang theo dõi, bản tin sáng, tệp Excel, tệp sao lưu nếu bạn bật, và tệp quyết định phê duyệt, báo cáo đánh giá của gói khi bạn yêu cầu. Nội dung đó đi qua máy chủ của Telegram. Token, tin chờ gửi lại và tên các cuộc trò chuyện của bot lưu cục bộ trên máy bạn, không nằm trong tệp sao lưu.</li>
         <li><b>Nhận câu hỏi từ Telegram</b> (tùy chọn, mặc định tắt): khi bạn bật ở một máy, máy đó đọc tin nhắn gửi cho bot của bạn để tìm và trả lời. Chỉ chat và nhóm bạn đã khai được trả lời; tin của người khác không được xử lý.</li>
-        <li><b>localhost:1234</b>: gọi phần mềm hỗ trợ e-GP đang chạy trên máy bạn để tải hồ sơ mời thầu, khi bạn bấm nút tải E-HSMT.</li>
+        <li><b>localhost:1234</b>: phần mềm hỗ trợ e-GP (Agent) đang chạy trên chính máy bạn. Khi bạn bấm nút tải, phần mềm nhờ Chrome tải tệp hồ sơ mời thầu, quyết định phê duyệt và báo cáo đánh giá từ đó về thư mục Tải xuống. Từ bản 4.33.0, khi bạn bấm Gửi tệp Telegram trên thẻ của một gói, đã đánh dấu “Tải báo cáo xong thì gửi luôn tệp vào Telegram”, hoặc tự nhắn lệnh /baocao cho bot của bạn, phần mềm đọc các tệp đó từ Agent rồi gửi tệp báo cáo vào chat Telegram bạn đã khai. Nội dung tệp chỉ nằm trong bộ nhớ trong lúc gửi, không lưu vào kho của tiện ích. Phần mềm không gọi địa chỉ nào khác trên máy bạn.</li>
         <li><b>tile.openstreetmap.org</b>: chỉ tải ảnh nền sau khi bạn bấm “Bật nền bản đồ” tại Phân tích địa bàn. Mỗi lần mở trang, nền bản đồ mặc định tắt. Nhà cung cấp nhận yêu cầu tải ô bản đồ và địa chỉ IP; tiện ích không gửi danh sách gói thầu, checklist hay hợp đồng tới dịch vụ bản đồ. Bảng số liệu vẫn xem được khi tắt nền bản đồ.</li>
       </ul>
 
@@ -41,6 +41,7 @@
         <li><code>alarms</code>: chạy quét theo lịch.</li>
         <li><code>downloads</code>: xuất Excel/báo cáo/backup và tải tệp E-HSMT khi bạn yêu cầu.</li>
         <li><code>notifications</code>: báo gói mới đạt ngưỡng.</li>
+        <li>Quyền với địa chỉ <code>http://localhost:1234/*</code> (từ bản 4.33.0): đọc tệp báo cáo từ phần mềm hỗ trợ e-GP trên máy bạn để gửi vào Telegram khi bạn yêu cầu. Chỉ đúng cổng đó của máy bạn, không phải một trang web nào.</li>
       </ul>
 
       <h3>6. Liên hệ</h3>

@@ -319,22 +319,23 @@ test('Xem gói nào đã tải, mở thư mục; tệp đã mất thì báo đ�
   const gone = await runtime.open({ notifyNo: NO }); assert.deepEqual([gone.ok, gone.code], [false, 'MISSING']);
   await runtime.clear(); assert.equal((await runtime.view({ nos: [NO] })).total, 0);
 });
-test('Bốn lệnh của mảng báo cáo đánh giá đi đúng việc', async () => {
-  const seen = [], handlers = reportsHandlers({ fetch: (p) => seen.push(['fetch', p]), view: (p) => seen.push(['view', p]), open: (p) => seen.push(['open', p]), reindex: () => seen.push(['reindex']) });
-  assert.deepEqual(Object.keys(handlers).sort(), ['FETCH_REPORTS', 'GET_REPORTS', 'REPORTS_INDEX', 'SHOW_REPORT']);
-  handlers.FETCH_REPORTS(1); handlers.GET_REPORTS(2); handlers.SHOW_REPORT(3); handlers.REPORTS_INDEX(4);
-  assert.deepEqual(seen, [['fetch', 1], ['view', 2], ['open', 3], ['reindex']]);
+test('Sáu lệnh của mảng báo cáo đánh giá đi đúng việc (4.33.0 thêm gửi Telegram và công tắc tải xong gửi luôn)', async () => {
+  const seen = [], handlers = reportsHandlers({ fetch: (p) => seen.push(['fetch', p]), view: (p) => seen.push(['view', p]), open: (p) => seen.push(['open', p]), reindex: () => seen.push(['reindex']), send: (p) => seen.push(['send', p]), options: (p) => seen.push(['options', p]) });
+  assert.deepEqual(Object.keys(handlers).sort(), ['FETCH_REPORTS', 'GET_REPORTS', 'REPORTS_INDEX', 'REPORTS_OPTIONS', 'SEND_REPORTS', 'SHOW_REPORT']);
+  handlers.FETCH_REPORTS(1); handlers.GET_REPORTS(2); handlers.SHOW_REPORT(3); handlers.REPORTS_INDEX(4); handlers.SEND_REPORTS(5); handlers.REPORTS_OPTIONS(6);
+  assert.deepEqual(seen, [['fetch', 1], ['view', 2], ['open', 3], ['reindex'], ['send', 5], ['options', 6]]);
 });
 
 /* ------------------------------------------------------------------ nối vào phần mềm --- */
-test('Nền: chưa cài cầu nối thì nhờ Chrome tải, có cầu nối thì dùng cầu nối; iPad không thử gì; không xin thêm quyền nào', () => {
+test('Nền: chưa cài cầu nối thì nhờ Chrome tải, có cầu nối thì dùng cầu nối; iPad không thử gì; việc tải không đụng tới quyền với localhost', () => {
   const bg = read('background.js'), manifest = JSON.parse(read('manifest.json'));
   assert.match(bg, /async function downloadAttachments\(payload=\{\}\)\{\s*if\(sameThread\(\)\)return \{ok:false,code:'NO_AGENT'/);
   assert.match(bg, /const bridge=await nativeAgent\.agentStatus\(\);\s*if\(!bridge\.installed\)return chromeAgent\.downloadAttachments\(payload\);/);
   assert.match(bg, /messageRegistry\.register\('bao-cao-danh-gia',reportsHandlers\(reportsRuntime\)\)/);
-  assert.match(bg, /WRITE_TYPES=new Set\(\[[^\]]*'FETCH_REPORTS','REPORTS_INDEX'/, 'đang khoá chỉnh sửa thì không tải');
+  assert.match(bg, /WRITE_TYPES=new Set\(\[[^\]]*'FETCH_REPORTS','REPORTS_INDEX','SEND_REPORTS','REPORTS_OPTIONS'/, 'đang khoá chỉnh sửa thì không tải, không gửi');
   assert.doesNotMatch(bg, /confirmDownload/, 'hàm soát lượt tải cũ không còn ai gọi đã được bỏ');
-  assert.equal(manifest.host_permissions.some((host) => /localhost|127\.0\.0\.1/.test(host)), false, 'tải bằng chrome.downloads không cần quyền với localhost');
+  // 4.33.0: người dùng đồng ý (27/12/2026) thêm quyền đọc tệp từ Agent để gửi vào Telegram. Đúng một địa chỉ, đúng cổng của Agent; việc tải về máy vẫn không dùng tới quyền này.
+  assert.deepEqual(manifest.host_permissions.filter((host) => /localhost|127\.0\.0\.1|\[::1\]/.test(host)), ['http://localhost:1234/*']);
   assert.ok(manifest.permissions.includes('downloads')); assert.equal(manifest.permissions.includes('downloads.open'), false);
   const lib = read('lib/chrome-agent.js'); assert.doesNotMatch(lib, /\bfetch\(/, 'không đọc nội dung tệp, không gọi địa chỉ nào khác của Agent'); assert.equal((lib.match(/agentDownloadUrl\(/g) || []).length, 1);
 });

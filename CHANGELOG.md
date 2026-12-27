@@ -2,6 +2,81 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.33.0] — 2026-12-27
+
+**Gửi tệp báo cáo đánh giá vào Telegram** (người dùng yêu cầu ngày 27/12/2026: "có, bạn làm thêm gửi tệp báo cáo vào Telegram nhé", sau khi được hỏi rõ rằng việc này phải thêm cho tiện ích một quyền đọc tệp từ Agent của e-GP).
+
+### Thêm
+
+- **Nút "Gửi tệp Telegram"** trên thẻ gói đã tải báo cáo, ở trang Tìm theo từ gợi ý. Bấm là phần mềm đọc từng tệp của trang kết quả từ Agent rồi gửi vào Telegram đã nối: báo cáo đánh giá trước, quyết định phê duyệt sau. Dòng báo trong thẻ
+  cho thấy đang tới tệp nào, nặng bao nhiêu. Xong thì nút thành **Đã gửi Telegram**; bấm vào lần đầu chỉ nhắc đã gửi lúc nào, bấm lần nữa mới gửi lại, để lỡ tay không thành gửi trùng. Công tắc gửi tự động của Telegram đang tắt vẫn gửi,
+  vì đây là người dùng tự bấm (`lib/reports-panel.js`, `lib/runtime-reports.js`).
+- **Ô "Tải báo cáo xong thì gửi luôn tệp vào Telegram"** dưới hàng nút phía trên danh sách, nhớ qua các lần mở. Đánh dấu rồi thì tải gói nào gửi gói đó. Tải cả loạt: gói nào tải xong thì gửi xong mới sang gói sau; Telegram hỏng giữa
+  chừng thì thôi gửi, các gói còn lại vẫn tải về máy, câu tổng kết ghi rõ bao nhiêu gói đã gửi, bao nhiêu gói mới chỉ tải. Chưa nối Telegram mà đánh dấu thì vẫn nhớ, và nói là còn thiếu gì.
+- **Nhắn cho bot.** Lệnh mới `/baocao IB…` (viết thường cũng hiểu: "báo cáo đánh giá IB…", "gửi báo cáo IB…"), và hàng nút **📄** kèm số dưới các gói đã có kết quả trong câu trả lời của bot. Máy tính đang nghe tìm gói theo mã, tải tệp về
+  thư mục HoSo, gửi tệp vào đúng cuộc trò chuyện đã hỏi (trong nhóm thì trả lời đúng tin đó), rồi báo xong kèm chỗ lưu trên máy. Gói chưa có kết quả thì nói gói đang ở bước nào; không thấy mã thì nói vậy (`lib/runtime-bot.js`, `lib/bot-ask.js`).
+- **Trên iPad, iPhone**, chạm Báo cáo đánh giá thì dòng báo có sẵn lệnh `/baocao IB…` của đúng gói đó và nút **Chép lệnh**. iPad không có nút gửi tệp và không có ô "tải xong gửi luôn", vì nó không lấy được tệp.
+- **Chú thích đi kèm mỗi tệp**: loại tệp, mã thông báo mời thầu, thứ tự tệp, tên gói (tên dự án khi tên gói chung chung), chủ đầu tư, đơn vị trúng và giá trúng. Tên tệp mở đầu bằng mã gói và giữ phần đuôi dù tên dài, để iPad biết mở
+  bằng gì.
+- **Bộ đọc tệp từ Agent** (`lib/agent-file.js`): hỏi đúng địa chỉ trang e-GP vẫn gọi, đọc theo từng khúc, phân biệt Agent tắt, Agent từ chối, Agent chỉ sang địa chỉ khác, mã tệp cũ, trang báo lỗi thay cho tệp, tệp quá cỡ, chậm quá hạn, đứt giữa chừng.
+
+### Đổi
+
+- **Việc gửi chạy ở nền, lệnh của trang được trả lời ngay.** Chrome cắt một lệnh chạy quá 5 phút, mà một tệp vài chục MB trên đường truyền chậm có thể lâu hơn. Trang hỏi tiến độ mỗi giây rưỡi; đóng trang thì việc gửi vẫn chạy tới khi
+  xong. Mỗi lúc gửi một gói; việc đọc tệp từ Agent xếp chung hàng với việc tải, để Agent không bị hỏi hai việc một lúc.
+- **Nhịp giữ phần nền thức trong lúc gửi.** Đo trên Chromium 158: không có nhịp thì Chrome tắt phần nền ở giây thứ 30, lượt gửi đứt giữa chừng; gọi một lệnh nhẹ của tiện ích mỗi 10 giây thì lượt chờ 100 giây và lượt gửi 150 giây đều đi
+  trọn (`background.js`).
+- Hàm gửi một tệp vào Telegram nhận hạn chờ theo cỡ tệp (120 giây, cộng một giây cho mỗi 100 KB, không quá 10 phút); bị bảo gửi chậm lại tới 30 giây thì chờ rồi gửi lại; hết hạn thì nói là đường lên chậm chứ không đổ cho đứt mạng; Telegram
+  chê tệp quá nặng thì nói đúng chuyện đó (`lib/runtime-telegram.js`).
+- Bộ tải bằng Chrome có thêm chế độ "không có ai ở máy" cho lệnh đến từ Telegram: Chrome hỏi chỗ lưu thì huỷ lượt tải ngay, không chờ hai phút và không để hộp Lưu treo trên màn hình; tệp vẫn được gửi vào Telegram, và câu trả lời nói rõ
+  là chưa lưu được vào máy tính (`lib/chrome-agent.js`).
+
+### An toàn
+
+- **Thêm đúng một quyền:** `http://localhost:1234/*`, cổng của Agent trên chính máy người dùng. Quyền này có trong bản gốc 4.2.0, được bỏ khi chuyển sang cầu nối, nay trở lại với sự đồng ý của người dùng. Ba bài kiểm khoá danh sách quyền
+  được sửa cho khớp và ghi rõ lý do; một bài mới dò cả mã nguồn, chỉ cho phép đúng địa chỉ này. Trang Chính sách bảo mật ghi việc đọc tệp, việc gửi tệp và quyền mới.
+- Chỉ `lib/agent-file.js` đọc nội dung tệp của Agent, bằng một lệnh GET tới đúng một đường dẫn, không gửi cookie, không theo chuyển hướng (Agent chỉ sang địa chỉ khác thì dừng và nói đúng chuyện đó, không gọi nhầm là Agent chưa chạy). Đo trên Chromium 158 và kiểm lại ở mỗi lần chạy kịch bản: yêu cầu này không mang đầu trang Origin
+  hay Referer, giống lượt tải thường của Chrome.
+- Chỉ đọc khi người dùng bấm gửi, đã đánh dấu "tải xong gửi luôn", hoặc tự nhắn lệnh cho bot. Nội dung tệp chỉ nằm trong bộ nhớ trong lúc gửi, không ghi vào kho của tiện ích.
+- Tệp quá cỡ thì không nuốt vào bộ nhớ: Agent báo trước cỡ tệp thì không đọc byte nào, không báo thì dừng đọc ngay khi vượt mức.
+- Đang khoá chỉnh sửa thì không gửi. Bot chỉ nghe lệnh từ cuộc trò chuyện riêng và nhóm đã khai; lệnh quá 12 giờ thì bỏ; máy khởi động lại giữa chừng hai lần thì thôi và báo lại, không làm kẹt các câu hỏi sau.
+- Vẫn như trước: không gọi API của e-GP để lấy tệp, không giả phiên đăng nhập, không viết phần mềm đóng giả Agent.
+
+### Cần biết
+
+- **Tệp trên 49 triệu byte không gửi.** Bot API của Telegram nhận tệp "tới 50 MB"; tài liệu không nói rõ đó là 50 triệu byte hay 50 × 1.024 × 1.024, nên phần mềm dừng ở 49 triệu byte cho chắc lọt. Mức thật chưa đo trên Telegram. Gặp tệp như vậy
+  phần mềm bỏ qua tệp đó, gửi các tệp còn lại, và chỉ sang thư mục HoSo hoặc thư mục đám mây của bản 4.32.0.
+- **Mỗi tệp bị lấy từ e-GP hai lần** (Chrome tải về đĩa, rồi phần mềm đọc để gửi), vì Chrome không cho tiện ích đọc lại tệp nó vừa tải.
+- **Vẫn phải có máy tính đang bật.** iPad không lấy được tệp của e-GP; nó chỉ nhận tệp qua Telegram sau khi máy tính gửi.
+- Trình duyệt gửi biểu mẫu thì đổi dấu xuống dòng trong chú thích thành CRLF. Telegram thật hiện chú thích đó thế nào thì chưa xem được.
+- Cỡ tệp trong các câu báo tính theo MB thập phân (như cách Telegram nêu giới hạn), tệp dưới 0,1 MB thì ghi theo KB.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+Phần gửi mới chạy với **Agent giả** và **Telegram giả**. Ba điều chưa có bằng chứng: Agent thật có chịu đưa tệp cho một yêu cầu đọc từ phần nền của tiện ích hay không (yêu cầu này không mang Origin, Referer, đã đo; lượt tải của Chrome ở
+bản 4.32.0 cũng vậy và cũng chưa được thử với Agent thật); Telegram thật nhận tệp tới cỡ nào; mạng của người dùng có tới được Telegram hay không. Agent từ chối thì câu báo ghi rõ mã HTTP, và đường dự phòng là để cầu nối riêng đọc tệp đã
+tải trên đĩa.
+
+### Kiểm thử
+
+- Đơn vị và tích hợp: 1.561 đạt, 0 hỏng (22 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng. Có 31 bài mới: 21 bài cho bộ đọc tệp từ Agent, hàm gửi một tệp, việc gửi ở nền, ô "tải xong gửi luôn", bộ tải khi không có ai ở
+  máy và phần giao diện; 10 bài cho lệnh `/baocao` và nút 📄 của bot.
+- Thử phá mã: sửa sai 46 chỗ trong mã mới, cả 46 đều bị bài kiểm bắt.
+- Chromium: kịch bản "Báo cáo đánh giá" nay 36 bước, đạt cả 36 (bản 4.32.0 có 21). Phần E mới, 12 bước qua Playwright với Telegram giả: chưa nối thì chỉ sang Cấu hình; hai tệp tới đúng chat, đúng tên, đúng nội dung (so mã băm),
+  kèm chú thích; Agent giả thấy hai lượt đọc không có Origin, không có Referer; ô "tải xong gửi luôn" còn nguyên sau khi mở lại trang; Telegram nhận chậm thì lệnh gửi vẫn được trả lời trong vài mili giây và thẻ hiện đang gửi tệp
+  nào; mạng chặn Telegram; tệp 60 MB có và không báo trước cỡ; Agent tắt lúc gửi; Agent chỉ sang địa chỉ khác; tải cả loạt kèm gửi; nhắn `/baocao` và bấm 📄; rời hết các trang giữa lượt gửi; cửa sổ hẹp 400 px. 26 kịch bản cũ chạy
+  lại đủ.
+- **Nhịp giữ thức được thử trên Chrome mở thẳng** (phần F mới, 3 bước). Lần thử phá đầu lộ ra một lỗ hổng của chính bài kiểm: bỏ hẳn nhịp giữ thức khỏi `background.js` mà bước "Telegram 40 giây mới nhận xong" khi đó nằm ở phần E
+  vẫn đạt, vì công cụ điều khiển gắn bộ gỡ lỗi vào phần nền, và phần nền đang bị gỡ lỗi thì Chrome không bao giờ tắt. Phần F mở Chrome thẳng, chỉ nối vào một trang, và biết phần nền còn sống hay không qua danh sách đích của cổng gỡ
+  lỗi. Trên Chromium 158: để yên thì Chrome tắt phần nền sau 31 giây; một lượt gửi 45 giây khi không còn trang nào của phần mềm mở vẫn đi trọn, phần nền sống ở cả 18 lần xem; bật "Nhận câu hỏi từ Telegram", để yên 40 giây rồi nhắn
+  `/baocao IB…` thì máy vẫn nghe, tìm gói theo mã, tải, gửi và báo xong. Đối chứng: bỏ nhịp giữ thức thì Chrome tắt phần nền ở khoảng giây 27 của lượt gửi và bước này hỏng.
+- Safari đầu-cuối, chạy trên máy phát triển trước khi đẩy: 16 trong 53 kịch bản, 111 bước, đều đạt; gồm bước mới trên iPad (dòng báo ghi sẵn lệnh `/baocao IB…` kèm nút Chép lệnh, không có nút gửi tệp, không có ô "tải xong gửi
+  luôn") và kịch bản nâng cấp từ đúng tệp 4.32.0 đã phát hành. Cả 53 kịch bản chạy ở CI.
+- Bản máy tính, thử trên Chromium thật: đang dùng 4.32.0 có sẵn dữ liệu, đã nối Telegram, đã tải báo cáo của một gói; chép đè 4.33.0 rồi bấm nạp lại ở `chrome://extensions`: 8/8 bước đạt. Tiện ích lên đúng 4.33.0, vẫn bật, Chrome
+  không hỏi gì, quyền với cổng của Agent có hiệu lực ngay; 26 khoá dữ liệu giữ nguyên; gói tải bằng bản cũ có ngay nút **Gửi tệp Telegram** và gửi được; 26 trang mở không lỗi.
+- Một chỗ sửa sau khi soát lại mã, trước khi phát hành: bộ đọc tệp từng để `redirect: 'error'`, nên nếu Agent thật trả lời bằng chuyển hướng thì người dùng sẽ thấy câu "Agent chưa chạy", bị chỉ sai chỗ. Nay dùng
+  `redirect: 'manual'`: vẫn không đi theo, và nói đúng là Agent chỉ sang địa chỉ khác. Kiểm bằng bài đơn vị và một bước trên Chromium thật, với Agent giả trả 302.
+
 ## [4.32.0] — 2026-12-27
 
 **Tải báo cáo đánh giá về máy tính, xem trên iPad qua thư mục đám mây** (người dùng yêu cầu ngày 27/12/2026: "mục đích của mình là tải được các biên bản kết quả để mình gửi xem và rút kinh nghiệm về lập hồ sơ dự thầu do trong các kết

@@ -1,6 +1,10 @@
-# Giáo Sư Cùi Bắp 4.32.0
+# Giáo Sư Cùi Bắp 4.33.0
 
-**Bản 4.32.0 (27/12/2026)** tải **báo cáo đánh giá** và quyết định phê duyệt của các gói đã có kết quả về máy tính: một nút trên thẻ gói, hoặc một nút tải cả loạt. Không cần cài cầu nối riêng, chỉ cần phần mềm Agent của e-GP đang chạy. Tệp nằm trong `Tải xuống › GiaoSuCuiBap › HoSo` kèm bảng kê Excel; cho thư mục đó đồng bộ lên iCloud Drive, Google Drive hoặc OneDrive (thư mục `dam-may/`) là mở được trên iPad. iPad không tải thẳng được vì e-GP chỉ phát tệp qua Agent chạy trên Windows. Phần tải mới thử với Agent giả lập, chưa chạy với Agent thật. Đọc `HUONG-DAN-4.32.0.md`.
+**Bản 4.33.0 (27/12/2026)** gửi **tệp báo cáo đánh giá vào Telegram**: gói đã tải có nút **Gửi tệp Telegram**; đánh dấu ô **Tải báo cáo xong thì gửi luôn tệp vào Telegram** thì tải gói nào gửi gói đó, kể cả tải cả loạt; nhắn cho bot `/baocao` kèm mã IB, hoặc bấm 📄 dưới một gói đã có kết quả, thì máy tính đang bật tải rồi gửi. Tệp đi kèm chú thích (loại tệp, mã gói, tên gói, chủ đầu tư, đơn vị trúng), mở đọc ngay trên iPad. Tiện ích xin thêm một quyền, đọc tệp từ phần mềm Agent của e-GP trên chính máy tính (`localhost:1234`), chỉ để gửi tệp vào Telegram đã nối. Tệp trên 49 MB Telegram không nhận, xem qua thư mục đám mây như bản 4.32.0. Mới thử với Agent và Telegram giả lập. Đọc `HUONG-DAN-4.33.0.md`.
+
+### 4.32.0
+
+Bản 4.32.0 tải **báo cáo đánh giá** và quyết định phê duyệt của các gói đã có kết quả về máy tính: một nút trên thẻ gói, hoặc một nút tải cả loạt. Không cần cài cầu nối riêng, chỉ cần phần mềm Agent của e-GP đang chạy. Tệp nằm trong `Tải xuống › GiaoSuCuiBap › HoSo` kèm bảng kê Excel; cho thư mục đó đồng bộ lên iCloud Drive, Google Drive hoặc OneDrive (thư mục `dam-may/`) là mở được trên iPad. iPad không tải thẳng được vì e-GP chỉ phát tệp qua Agent chạy trên Windows. Phần tải mới thử với Agent giả lập, chưa chạy với Agent thật. Đọc `HUONG-DAN-4.32.0.md`.
 
 ### 4.31.0
 

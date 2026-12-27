@@ -76,6 +76,7 @@ import { firmHandlers } from './lib/handlers/firms.js';
 import { createNeedsRuntime } from './lib/runtime-needs.js';
 import { needsHandlers } from './lib/handlers/needs.js';
 import { createChromeAgent, folderOf } from './lib/chrome-agent.js';
+import { createAgentReader } from './lib/agent-file.js';
 import { createReportsRuntime, NO_AGENT_TEXT } from './lib/runtime-reports.js';
 import { reportsHandlers } from './lib/handlers/reports.js';
 import {createFollowRuntime} from './lib/runtime-follow.js';
@@ -3870,6 +3871,16 @@ async function handleJobTimeout(id){
 
 const nativeAgent=createNativeAgent({runtime:chrome.runtime});
 const chromeAgent=createChromeAgent({downloads:chrome.downloads});
+/* 4.33.0 — đọc tệp từ Agent để gửi vào Telegram (lib/agent-file.js). Chỉ chạy khi người dùng bấm gửi, đã bật "tải xong gửi luôn", hoặc tự nhắn lệnh cho bot. */
+const agentReader=createAgentReader();
+/**
+ * Nhịp giữ phần nền thức trong lúc gửi một tệp lớn. Đo trên Chromium 158 (27/12/2026): không có nhịp thì Chrome tắt phần nền ở giây thứ 30 dù đang gửi tệp hay đang chờ câu trả lời, lượt
+ * gửi đứt giữa chừng; gọi một lệnh nhẹ của tiện ích mỗi 10 giây thì lượt gửi 150 giây đi trọn. Trả về hàm dừng nhịp.
+ */
+function keepAwake(){
+  const beat=setInterval(()=>{try{chrome.runtime.getPlatformInfo?.(()=>{void chrome.runtime.lastError;});}catch{}},10_000);
+  return ()=>clearInterval(beat);
+}
 const queryRuntime=createQueryRuntime({getState:()=>readQueryControlState(chrome.storage.local),tabs:chrome.tabs,sendToTab:(...args)=>sendToTab(...args),waitForTab,routeResults:(...args)=>routeKqlcntResults(...args),routeDone:(...args)=>routeKqlcntDone(...args),markCacheHit});
 const liveCanaryRuntime=createLiveCanaryRuntime({automatic:()=>!sameThread(),getState:readLookupState,readStatus:readHealthState,save,runProbe:(...args)=>queryRuntime.runProbe(...args),readOpening,fetchProvinces,stopScans:stopScansForSchema,alarms:chrome.alarms,loadCases:async()=>(await fetch(chrome.runtime.getURL('data/live-canary-cases.json'))).json(),sourceDigest:()=>canarySourceDigest(async file=>(await fetch(chrome.runtime.getURL(file))).arrayBuffer(),crypto),version:chrome.runtime.getManifest().version,
   // Báo ĐỎ/hồi phục qua Telegram khi người dùng đã bật Telegram (4.17.0).
@@ -3951,7 +3962,8 @@ const botRuntime=createBotRuntime({local:chrome.storage.local,readSettings,teleg
   bulletin:async()=>{const s=await getState();return buildBulletin({tenders:s.tenders,follows:s.follows,hunts:s.hunts,minScore:Number(s.settings.telegramMinScore)||70,lastRun:s.runs?.[0]||null,liveCanary:s.liveCanary}).text;},
   excel:({packs,criteria,view,partial})=>exportRuntime.packagesFile({packs,criteria,view,coverage:exportRuntime.coverageText({partial,steps:[]})}),
   assess:(...a)=>firmsRuntime.assess(...a),firmsExcel:input=>exportRuntime.firmsFile(input),
-  machine:sameThread()?'iPad/iPhone':'Máy tính'});
+  reports:{fetch:payload=>reportsRuntime.fetch(payload),sendNow:payload=>reportsRuntime.sendNow(payload),known:async no=>(await reportsRuntime.view({nos:[no]})).reports[no]||null},
+  desktop:!sameThread(),machine:sameThread()?'iPad/iPhone':'Máy tính'});
 const patchSettings=patch=>withLock(async()=>{const {settings}=await readSafetyState();await save({[KEYS.settings]:{...settings,...patch}});});
 /* HỒ SƠ MỜI THẦU ĐÒI GÌ (4.31.0): mở Chương III của gói ở một tab nền, bóc yêu cầu hợp đồng tương tự, tài chính. Chỉ chạy khi người dùng bấm; đang có lượt tra nào thì chờ xong. */
 const needsRuntime=createNeedsRuntime({store:appStorage,withLock,tabs:chrome.tabs,session:sameThread()?null:chrome.storage.session,readSettings,shared:sameThread,version:chrome.runtime.getManifest().version,
@@ -3967,10 +3979,12 @@ const needsRuntime=createNeedsRuntime({store:appStorage,withLock,tabs:chrome.tab
   }});
 messageRegistry.register('ho-so-moi-thau',needsHandlers(needsRuntime));
 void needsRuntime.sweep().catch(()=>{});
-/* BÁO CÁO ĐÁNH GIÁ (4.32.0): mở trang kết quả của gói ở một tab nền, tải quyết định phê duyệt và báo cáo đánh giá về máy, ghi sổ và bảng kê. Chỉ chạy khi người dùng bấm. */
+/* BÁO CÁO ĐÁNH GIÁ (4.32.0): mở trang kết quả của gói ở một tab nền, tải quyết định phê duyệt và báo cáo đánh giá về máy, ghi sổ và bảng kê. Chỉ chạy khi người dùng bấm.
+   4.33.0: gửi các tệp đó vào Telegram của người dùng (đọc từ Agent rồi gửi cho bot), khi bấm Gửi Telegram, đã bật "tải xong gửi luôn", hoặc nhắn /baocao cho bot. */
 const reportsRuntime=createReportsRuntime({store:appStorage,withLock,tabs:chrome.tabs,waitForTab,shared:sameThread,
   known:async no=>{const entry=(await getAttachments({notifyNo:no})).entry;return {files:entry?.files||[],resultAt:entry?.resultAt||''};},
-  download:payload=>downloadAttachments(payload),show:id=>chromeAgent.show(id),saveIndex:(name,url)=>chromeAgent.saveData(name,url)});
+  download:payload=>downloadAttachments(payload),show:id=>chromeAgent.show(id),saveIndex:(name,url)=>chromeAgent.saveData(name,url),
+  readSettings,readFile:id=>agentReader.read(id),sendDocument:(...a)=>telegramRuntime.sendTelegramDocument(...a),logTelegram:entry=>telegramRuntime.logTelegram(entry),awake:keepAwake});
 messageRegistry.register('bao-cao-danh-gia',reportsHandlers(reportsRuntime));
 messageRegistry.register('nha-thau',firmHandlers({firms:firmsRuntime,shown:shownPackages,readSettings,saveSettings:patchSettings,telegram:telegramRuntime,exporter:exportRuntime}));
 messageRegistry.register('telegram',telegramHandlers({readSettings,readHunts:async()=>(await readHealthState()).hunts,telegram:telegramRuntime,bot:botRuntime,exporter:exportRuntime,
@@ -4110,8 +4124,8 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
     if(source==='content'&&bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id)&&!['CONTENT_READY','BBMT_BIDDERS','BBMT_PRICE_BASIS','BBMT_DOM_RESULT'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&queryRuntime.isProbeTab(sender.tab?.id)&&!['KQLCNT_RESULTS','KQLCNT_DONE','CONTENT_READY'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&!queryRuntime.isProbeTab(sender.tab?.id)&&!(bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id))&&schemaIsRed(await readSafetyState())){sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','FETCH_REPORTS','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_PAIR','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FIRMS_TO_TELEGRAM','FETCH_AND_DOWNLOAD','FETCH_REPORTS','REPORTS_INDEX','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW','READ_NEEDS','PASTE_NEEDS','NEEDS_FILE']);
+    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','FETCH_REPORTS','SEND_REPORTS','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
+    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_PAIR','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FIRMS_TO_TELEGRAM','FETCH_AND_DOWNLOAD','FETCH_REPORTS','REPORTS_INDEX','SEND_REPORTS','REPORTS_OPTIONS','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW','READ_NEEDS','PASTE_NEEDS','NEEDS_FILE']);
     const mutating=/^(SAVE_|DELETE_|CLEAR_|SET_|IMPORT_)/.test(type)||WRITE_TYPES.has(type)||CONTENT_MESSAGE_TYPES.has(type)||type==='UPDATE_SETTINGS'||type==='APPLY_WAREHOUSE_CLEANUP'||type==='PREVIEW_WAREHOUSE_CLEANUP';
     if(mutating&&USER_RUN_TYPES.has(type)&&source!=='content'&&!(await readSafetyState()).settings.readOnlyMode){needsRuntime.giveWay();await pausePlanDetails();}
     if(mutating&&(await readSafetyState()).settings.readOnlyMode){

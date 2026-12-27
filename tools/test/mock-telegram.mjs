@@ -46,7 +46,11 @@ export function createTelegram({ token = '123456:TESTTOKEN', username = 'ThauGia
       const id = ++messageId, message = { id, chat: String(p.chat_id), text, html: String(p.text), buttons: p.reply_markup?.inline_keyboard || [], replyTo: p.reply_parameters?.message_id || null, silent: Boolean(p.disable_notification), at: Date.now() };
       sent.push(message); messages.set(id, message); log(`TELEGRAM ${JSON.stringify(p.text)}`); return good({ message_id: id, chat: chatInfo(p.chat_id) });
     },
-    sendDocument: (p) => { if (!knows(p.chat_id)) return fail(400, 'Bad Request: chat not found'); const file = { chat: String(p.chat_id), name: p.document?.name || '', bytes: p.document?.bytes || null, size: p.document?.size || p.document?.bytes?.length || 0, caption: p.caption || '' }; if (!file.name || !file.size) return fail(400, 'Bad Request: document missing'); files.push(file); log(`TELEGRAM TỆP ${JSON.stringify({ chat: file.chat, caption: file.caption, name: file.name, bytes: file.size, gz: file.bytes?.[0] === 0x1f && file.bytes?.[1] === 0x8b })}`); return good({ message_id: ++messageId }); },
+    sendDocument: (p) => { if (!knows(p.chat_id)) return fail(400, 'Bad Request: chat not found'); let replyTo = null; try { replyTo = JSON.parse(p.reply_parameters || 'null')?.message_id || null; } catch { /* để null */ }
+      const file = { chat: String(p.chat_id), name: p.document?.name || '', bytes: p.document?.bytes || null, size: p.document?.size || p.document?.bytes?.length || 0, caption: p.caption || '', mime: p.document?.type || '', replyTo }; if (!file.name || !file.size) return fail(400, 'Bad Request: document missing');
+      // Bot API nhận tệp "tới 50 MB". Mức thật tính theo byte nào thì chưa đo; ở đây lấy mức rộng nhất (50 × 1.024 × 1.024) để phần mềm phải tự dừng trước đó.
+      if (file.size > 50 * 1024 * 1024) return fail(413, 'Request Entity Too Large');
+      if (String(file.caption).length > 1024) return fail(400, 'Bad Request: message caption is too long'); files.push(file); log(`TELEGRAM TỆP ${JSON.stringify({ chat: file.chat, caption: file.caption, name: file.name, bytes: file.size, gz: file.bytes?.[0] === 0x1f && file.bytes?.[1] === 0x8b })}`); return good({ message_id: ++messageId }); },
     getUpdates: async (p) => {
       if (waiter) { waiter.kick(); waiter = null; }
       const offset = Number(p.offset) || 0; if (offset > 0) updates = updates.filter((update) => update.update_id >= offset); else if (offset < 0) updates = updates.slice(offset);
@@ -69,7 +73,7 @@ export function createTelegram({ token = '123456:TESTTOKEN', username = 'ThauGia
     if (/^portal/.test(mode)) { const status = Number(mode.slice(6)) || 200; calls.push({ method, params: {} }); return { ok: status < 300, status, json: async () => { throw new SyntaxError('Unexpected token < in JSON'); } }; }
     if (init.mode === 'no-cors') return { ok: false, status: 0, type: 'opaque', json: async () => { throw Error('opaque'); } };
     if (init.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
-    const params = typeof init.body === 'string' ? JSON.parse(init.body) : init.body?.entries ? Object.fromEntries(await Promise.all([...init.body.entries()].map(async ([key, value]) => [key, typeof value === 'object' ? { name: value.name, bytes: Buffer.from(await value.arrayBuffer()), size: value.size } : value]))) : {};
+    const params = typeof init.body === 'string' ? JSON.parse(init.body) : init.body?.entries ? Object.fromEntries(await Promise.all([...init.body.entries()].map(async ([key, value]) => [key, typeof value === 'object' ? { name: value.name, bytes: Buffer.from(await value.arrayBuffer()), size: value.size, type: value.type || '' } : value]))) : {};
     const reply = await Promise.race([handle(given, method, params), new Promise((_, reject) => init.signal?.addEventListener?.('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })), { once: true }))]);
     if (mode === 'blind') throw new TypeError('Load failed');
     return { ok: reply.status < 300, status: reply.status, json: async () => reply.body };

@@ -75,7 +75,8 @@ export function fakePdf(label) {
   return Buffer.from(parts.join(''), 'utf8');
 }
 /**
- * Agent giả ở cổng 1234. `modes`: mã tệp → 'html' (trang báo lỗi, HTTP 200), '403', '500', 'cut' (đứt giữa chừng), 'slow' (chậm 1,5 giây), 'empty' (0 byte).
+ * Agent giả ở cổng 1234. `modes`: mã tệp → 'html' (trang báo lỗi, HTTP 200), '403', '500', 'cut' (đứt giữa chừng), 'slow' (chậm 1,5 giây), 'empty' (0 byte),
+ * 'big' (tệp 60 MB, có báo trước cỡ tệp), 'bigblind' (tệp 60 MB, không báo cỡ): quá mức Telegram nhận (4.33.0).
  * `log`: các lần được gọi, kèm đầu trang Origin và Referer để biết Chrome gửi gì.
  */
 export function createAgent({ port = 1234, label = (fileId) => fileId } = {}) {
@@ -86,8 +87,16 @@ export function createAgent({ port = 1234, label = (fileId) => fileId } = {}) {
     if (req.method !== 'GET' || url.pathname !== '/api/download/file/browser/public' || [...url.searchParams.keys()].join() !== 'fileId') { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Agent gia chi biet mot dia chi'); return; }
     const mode = modes.get(fileId) || modes.get('*') || '', body = fakePdf(label(fileId));
     if (mode === 'html') { res.writeHead(200, { 'content-type': 'text/html;charset=UTF-8' }); res.end(`<html><body><h1>Lỗi</h1><p>Không tìm thấy tệp ${esc(fileId)} ${'. '.repeat(200)}</p></body></html>`); return; }
+    // Agent chỉ sang địa chỉ khác (chưa ai thấy Agent thật làm vậy; có để chắc rằng phần mềm không đi theo và nói đúng chuyện đó).
+    if (mode === '302') { res.writeHead(302, { location: `http://localhost:${port}/noi-khac?fileId=${encodeURIComponent(fileId)}` }); res.end(); return; }
     if (mode === '403' || mode === '500') { res.writeHead(Number(mode), { 'content-type': 'text/plain' }); res.end('tu choi'); return; }
     if (mode === 'empty') { res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': '0' }); res.end(); return; }
+    if (mode === 'big' || mode === 'bigblind') {
+      // 60 khúc 1 MB, mở đầu bằng tệp PDF thật. Bên nhận cắt ngang thì thôi viết.
+      const chunk = Buffer.alloc(1_000_000, 0x20), total = 60; let sent = 0; res.writeHead(200, { 'content-type': 'application/pdf', ...(mode === 'big' ? { 'content-length': String(body.length + total * chunk.length) } : {}) }); res.write(body);
+      const more = () => { while (sent < total && !res.destroyed) { sent += 1; if (!res.write(chunk)) { res.once('drain', more); return; } } if (!res.destroyed) res.end(); };
+      more(); return;
+    }
     if (mode === 'cut') { res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': String(body.length + 5000) }); res.write(body); setTimeout(() => res.destroy(), 60); return; }
     const send = () => { res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': String(body.length), 'content-disposition': 'attachment; filename="tep-tu-agent.pdf"' }); res.end(body); };
     if (mode === 'slow') setTimeout(send, 1500); else send();

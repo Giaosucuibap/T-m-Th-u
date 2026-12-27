@@ -305,7 +305,7 @@ function telegramParams(type, body) {
       const part = body.subarray(at + mark.length + 2, next - 2), split = part.indexOf('\r\n\r\n');
       if (split <= 0) continue;
       const head = part.subarray(0, split).toString('utf8'), data = Buffer.from(part.subarray(split + 4)), field = (head.match(/name="([^"]+)"/) || [])[1], name = (head.match(/filename="([^"]*)"/) || [])[1];
-      out[field] = name === undefined ? data.toString('utf8') : { name, bytes: data, size: data.length };
+      out[field] = name === undefined ? data.toString('utf8') : { name, bytes: data, size: data.length, type: ((head.match(/content-type:\s*([^\r\n;]+)/i) || [])[1] || '').trim() };
     }
   } else if (/json/i.test(type)) out = JSON.parse(body.toString('utf8') || '{}');
   else out = Object.fromEntries(new URLSearchParams(body.toString('utf8')));
@@ -415,6 +415,8 @@ const server = https.createServer(
       req.on('data', (c) => chunks.push(c));
       req.on('end', async () => {
         const token = decodeURIComponent(toBot[1]);
+        // cham=N: như khi tệp nặng mà đường lên chậm, N mili giây sau Telegram mới nhận xong tệp (4.33.0). Bên gửi bỏ đi giữa chừng (Chrome tắt phần nền của tiện ích) thì coi như chưa nhận tệp nào.
+        if (/^cham/.test(telegramMode) && toBot[2] === 'sendDocument') { await new Promise((resolve) => setTimeout(resolve, Number(telegramMode.split('=')[1]) || 2500)); if (res.destroyed || res.socket?.destroyed) return; }
         let reply;
         if (token === '0') reply = { status: 404, body: { ok: false, error_code: 404, description: 'Not Found' } };   // phép thử "có tới được Telegram không": không được đẻ thêm một bot
         else try {
@@ -447,7 +449,7 @@ const server = https.createServer(
           else if (what === 'mode') telegramMode = given.mode || '';
           else if (what === 'say') out.id = bot().say(given.text, { chat: given.chat || 555666777, at: Date.now() - (Number(given.ago) || 0) });
           else if (what === 'press') { const message = bot().sent.find((one) => one.id === Number(given.id)); out.data = bot().press(message, given.label); }
-          else if (what === 'state') { const own = bot(), { sent, answers, deleted, commands, pending } = own, methods = {}; for (const call of own.calls) methods[call.method] = (methods[call.method] || 0) + 1; out = { ok: true, sent, visible: own.visible(given.chat), files: own.files.map(({ bytes, ...file }) => ({ ...file, head: bytes ? bytes.subarray(0, 4).toString('hex') : '' })), answers, deleted, commands, pending, methods }; }
+          else if (what === 'state') { const own = bot(), { sent, answers, deleted, commands, pending } = own, methods = {}; for (const call of own.calls) methods[call.method] = (methods[call.method] || 0) + 1; out = { ok: true, sent, visible: own.visible(given.chat), files: own.files.map(({ bytes, ...file }) => ({ ...file, head: bytes ? bytes.subarray(0, 4).toString('hex') : '', sha: bytes ? createHash('sha256').update(bytes).digest('hex').slice(0, 16) : '' })), answers, deleted, commands, pending, methods }; }
           else out = { ok: false, message: `không có lệnh ${what}` };
         } catch (error) { out = { ok: false, message: error.message }; }
         res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });

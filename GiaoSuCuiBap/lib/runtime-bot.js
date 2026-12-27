@@ -12,12 +12,15 @@
  *    · Chỉ trả lời chat riêng và nhóm đã khai trong Cấu hình. Người lạ nhắn cho bot thì bỏ qua, không trả lời gì.
  *    · Câu hỏi được ghi sổ trước khi báo với Telegram là đã nhận: tắt máy giữa chừng thì mở lại vẫn trả lời.
  *    · Người đang ngồi trước máy bấm tìm thì câu hỏi từ Telegram nhường, chờ xong mới chạy.
+ *
+ *  4.33.0 — XIN TỆP BÁO CÁO ĐÁNH GIÁ: nhắn "/baocao IB…" hoặc bấm 📄 kèm số dưới một gói đã có kết quả. Máy tính đang nghe tải tệp về thư mục HoSo, đọc tệp từ Agent của e-GP
+ *  rồi gửi vào đúng chat đó (lib/runtime-reports.js). Chỉ máy tính làm được: e-GP phát tệp qua Agent chạy trên Windows.
  * ========================================================================== */
-import { readMessage, scopeOf, helpText, isLinkCode, linkText, BOT_COMMANDS, HELLO_TEXT, EMPTY_TEXT, EMPTY_FIRMS_TEXT, UNKNOWN_TEXT } from './bot-ask.js';
+import { readMessage, scopeOf, helpText, isLinkCode, linkText, BOT_COMMANDS, HELLO_TEXT, EMPTY_TEXT, EMPTY_FIRMS_TEXT, UNKNOWN_TEXT, EMPTY_REPORT_TEXT, REPORT_NEEDS_PC_TEXT } from './bot-ask.js';
 import { firmsMessages } from './firms-cards.js';
 import { FIRMS_PER_RUN } from './firms.js';
 import { esc, provinceShort, placedText, tellsWhat, packCard, joinBlocks, numbered, followCard, countText, clockText, plainText } from './telegram-cards.js';
-import { filterPackages, sortPackages, SIDE_LABEL } from './packages.js';
+import { filterPackages, sortPackages, SIDE_LABEL, titlesOf } from './packages.js';
 import { followNews, liveFollows, stageNow } from './follow.js';
 import { huntLabel } from './hunts.js';
 import { phrasesText, heardFrom } from './discover.js';
@@ -30,6 +33,12 @@ export const POLL_SECONDS = 25, PAGE = 5, SESSIONS_KEPT = 6, PACKS_KEPT = 60;
 const FIRM_DAYS = 1825, FIRMS_EACH = 6, AWARDS_KEPT = 150;
 const ASKS_MAX = 6, STALE_MS = 12 * 3_600_000, LATE_MS = 10 * 60_000, CHATS_KEPT = 12, BUSY_WAIT_MS = 5_000;
 const vn = (n) => Number(n || 0).toLocaleString('vi-VN');
+/** Mã thông báo mời thầu trần của một gói (bỏ đuôi phiên bản "-01" nếu có). */
+const noticeOf = (pack) => String(pack?.notifyNo || '').toUpperCase().match(/IB\d{6,}/)?.[0] || '';
+/** Gói đã có kết quả và có đường dẫn trang kết quả: xin được tệp báo cáo đánh giá. */
+const awarded = (pack) => pack?.stage === 'DONE' && Boolean(pack.url) && Boolean(noticeOf(pack));
+/** Đúng những gì việc lấy báo cáo cần ở một gói. Tên là tên người dùng nhớ: tên gói chung chung ("Gói thầu số 04: Thi công xây dựng") thì lấy tên dự án, như trên thẻ gói. */
+const reportOf = (pack) => ({ no: noticeOf(pack), url: pack.url || '', name: titlesOf(pack).title || pack.name || '', investor: pack.investor || '', winner: pack.winner || '', winningPrice: pack.winningPrice ?? null, awardDate: pack.awardDate || '' });
 /** Đúng các trường thẻ gói, nút Theo dõi và tệp Excel cần. Bản đầy đủ nặng gấp mấy lần. */
 function trimPack(pack) {
   const { id, name, project, siblings, investor, owner, location, local, planNo, planVersion, planSource, decisionDate, notifyNo, url, stage, side, sure, priceHow, opened, price, winner, winningPrice, cut, bidders, closeDate, publicDate, awardDate, date, years, aside, unknownPlace, guessPlace, fromStore } = pack, r = pack.relevance || {};
@@ -41,8 +50,9 @@ function trimPack(pack) {
  * @param {{local:object, readSettings:()=>Promise<object>, telegram:object, alarms:object, discover:{start:Function,cancel:Function}, follows:object, hunts:{list:Function,run:Function,save:Function,prime:Function},
  *   bulletin:()=>Promise<string>, excel:(input:object)=>object, assess?:(input:object, view:object)=>Promise<object>, firmsExcel?:(input:object)=>object, machine?:string, now?:()=>number}} deps
  *   assess, firmsExcel: đánh giá nhà thầu và tệp Excel của bảng đó (4.30.0, lib/runtime-firms.js)
+ *   reports: {fetch, sendNow, known} tải báo cáo đánh giá về máy, gửi tệp vào Telegram, tra gói đã tải (4.33.0, lib/runtime-reports.js) · desktop: máy này là máy tính
  */
-export function createBotRuntime({ local, readSettings, telegram, alarms, discover, follows, hunts, bulletin, excel, assess = null, firmsExcel = null, machine = '', now = Date.now }) {
+export function createBotRuntime({ local, readSettings, telegram, alarms, discover, follows, hunts, bulletin, excel, assess = null, firmsExcel = null, reports = null, desktop = true, machine = '', now = Date.now }) {
   /* ------------------------------------------------------------------ sổ của bot --- */
   const empty = () => ({ offset: 0, ready: false, username: '', asks: [], chats: [], status: { state: 'off', at: '', message: '' }, lastAsk: '' });
   const read = async () => { const raw = (await local.get({ [BOT_KEY]: null }))[BOT_KEY]; return { ...empty(), ...(raw && typeof raw === 'object' ? raw : {}), asks: Array.isArray(raw?.asks) ? raw.asks : [], chats: Array.isArray(raw?.chats) ? raw.chats : [] }; };
@@ -140,6 +150,12 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
         if (now() - ask.at > STALE_MS) { await say(s, ask, `Câu hỏi “${esc(read0.words.slice(0, 80))}” gửi lúc ${clockText(ask.at)}, quá 12 giờ nên bỏ qua. Nhắn lại nếu vẫn cần.`); return null; }
         return { ...ask, id: `${update.update_id}`, words: read0.words, side: read0.side, stage: read0.stage, nation: read0.nation, ...(read0.firms ? { firms: true, target: read0.target } : {}) };
       }
+      case 'reports': {
+        if (!read0.code) { await say(s, ask, EMPTY_REPORT_TEXT); return null; }
+        if (!reports || !desktop) { await say(s, ask, REPORT_NEEDS_PC_TEXT); return null; }
+        if (now() - ask.at > STALE_MS) { await say(s, ask, `Lệnh xin báo cáo của ${esc(read0.code)} gửi lúc ${clockText(ask.at)}, quá 12 giờ nên bỏ qua. Nhắn lại nếu vẫn cần.`); return null; }
+        return { ...ask, id: `${update.update_id}`, words: read0.code, side: '', stage: '', nation: true, report: { no: read0.code } };
+      }
       case 'follows': await listFollows(s, ask); return null;
       case 'hunts': await listHunts(s, ask); return null;
       case 'today': await say(s, ask, await bulletin()); return null;
@@ -160,6 +176,8 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
     const [ask] = (await read()).asks; if (!ask) return;
     // `job`: lượt tìm của câu này đang chạy. Quá lâu mà không thấy kết quả thì coi như lượt đó đã mất (tắt máy giữa chừng), hỏi lại từ đầu.
     if (ask.job && now() - ask.began < 9 * 60_000) return;
+    // Xin tệp báo cáo đánh giá: đã biết trang kết quả của gói (bấm 📄, gói có trong một câu trả lời gần đây, hoặc đã tải trước đó) thì lấy tệp luôn; chưa thì tìm gói theo mã trước.
+    if (ask.report) { const found = ask.report.url ? ask.report : await findReport(ask); if (found) { await sendReport(s, { ...ask, report: found }); return; } }
     const scope = ask.follow || ask.read ? null : scopeOf(ask.words, { nation: ask.nation, last: await lastScope() });
     const aside = { kind: 'bot', id: ask.id, label: ask.words || 'gói đang theo dõi' };
     // Đọc hồ sơ nhà thầu: phần còn thiếu tính lại ngay lúc chạy, vì lượt trước có thể đã đọc được một nửa.
@@ -177,6 +195,39 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
       later(); return;
     }
     await say(s, ask, esc(reply.message || 'Chưa bắt đầu tìm được.')); await drop(ask.id); later(50);
+  }
+
+  /* ------------------------------------------------------------------ gửi tệp báo cáo đánh giá (4.33.0) --- */
+  /** Gói của câu xin báo cáo, nếu máy đã biết trang kết quả của nó: trong các câu trả lời gần đây của chính chat này, hoặc trong sổ các báo cáo đã tải. */
+  async function findReport(ask) {
+    const no = ask.report.no, pack = (await sessions()).filter((one) => one.chat === ask.chat).reverse().flatMap((one) => one.packs || []).find((one) => noticeOf(one) === no && awarded(one));
+    if (pack) return reportOf(pack);
+    const saved = await Promise.resolve(reports?.known?.(no)).catch(() => null);
+    return saved?.url ? { no, url: saved.url, name: saved.name || '', investor: saved.investor || '', winner: saved.winner || '', winningPrice: saved.winningPrice ?? null, awardDate: saved.awardDate || '' } : null;
+  }
+  /**
+   * Tải các tệp của trang kết quả về máy tính rồi gửi vào chat đã hỏi. Tải về máy hỏng (Chrome hỏi chỗ lưu mà không ai ở máy) vẫn gửi; Agent tắt hoặc trang kết quả chưa có tệp thì thôi.
+   * Máy khởi động lại giữa chừng thì làm lại từ đầu, không quá hai lần, kẻo một gói hỏng làm kẹt mọi câu hỏi sau.
+   */
+  async function sendReport(s, ask) {
+    const r = ask.report, token = String(s.telegramBotToken).trim(), reply = ask.group ? { reply_parameters: { message_id: ask.msg, allow_sending_without_reply: true } } : {};
+    if ((ask.tries || 0) >= 2) { await say(s, ask, `Chưa gửi được báo cáo của ${esc(r.no)}: máy khởi động lại giữa chừng hai lần. Nhắn lại nếu vẫn cần.`); await drop(ask.id); later(50); return; }
+    await change((bot) => ({ ...bot, asks: bot.asks.map((one) => (one.id === ask.id ? { ...one, report: r, tries: (one.tries || 0) + 1, told: true } : one)) }));
+    void telegram.ask(token, 'sendChatAction', { chat_id: ask.chat, action: 'upload_document' });
+    const waitId = (await telegram.ask(token, 'sendMessage', { chat_id: ask.chat, text: `Đang lấy tệp kết quả của ${esc(r.no)} qua phần mềm hỗ trợ e-GP trên máy tính, tệp nặng thì mất vài phút.`, parse_mode: 'HTML', disable_notification: true, ...reply })).result?.message_id;
+    const about = { notifyNo: r.no, detailUrl: r.url, name: r.name, investor: r.investor, winner: r.winner, winningPrice: r.winningPrice };
+    let text;
+    try {
+      const saved = await reports.fetch({ ...about, awardDate: r.awardDate, telegram: false, unattended: true });
+      if (!saved?.ok && (saved?.code === 'NO_FILES' || saved?.agentDown || saved?.code === 'NO_AGENT' || saved?.code === 'NO_PACK')) text = `⚠️ ${esc(saved.message)}`;
+      else {
+        const sent = await reports.sendNow({ ...about, chatId: ask.chat, ...(ask.group ? { replyTo: ask.msg } : {}) });
+        const kept = saved?.ok ? `Tệp cũng nằm trên máy tính${saved.folder ? `, thư mục ${saved.folder}` : ''}.` : `Chưa lưu được vào máy tính: ${saved?.message || 'không rõ lý do'}`;
+        text = sent?.ok ? `${sent.partial ? '⚠️' : '✅'} ${esc(sent.message)}\n<i>${esc(kept)}</i>` : `⚠️ ${esc(sent?.message || 'Chưa gửi được tệp vào Telegram.')}${saved?.ok ? `\n<i>${esc(kept)}</i>` : ''}`;
+      }
+    } catch (error) { text = `⚠️ Chưa gửi được báo cáo của ${esc(r.no)}: ${esc(String(error?.message || error).slice(0, 200))}`; }
+    if (waitId) void telegram.ask(token, 'deleteMessage', { chat_id: ask.chat, message_id: waitId });
+    await say(s, ask, text); await drop(ask.id); later(50);
   }
   /** Câu "đang tìm, chờ chút": nhớ mã tin để có kết quả thì xoá đi, khung chat chỉ còn câu trả lời. */
   async function tellWaiting(s, ask, text) {
@@ -206,6 +257,14 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
     const any = packs.some((pack) => !pack.aside);
     if (job.cancelled && !any) { await drop(ask.id); later(50); return; }
     if (job.status === 'ERROR') { await say(s, ask, `Chưa tìm được: ${esc(job.message)}`); await drop(ask.id); later(50); return; }
+    if (ask.report) {
+      // Vừa tìm gói theo mã để biết trang kết quả của nó. Có kết quả thì ghi lại rồi để hàng chờ lấy tệp; chưa có thì nói gói đang ở bước nào.
+      const no = ask.report.no, pack = packs.find((one) => !one.aside && noticeOf(one) === no) || packs.find((one) => noticeOf(one) === no);
+      if (pack && awarded(pack)) { await change((bot) => ({ ...bot, asks: bot.asks.map((one) => (one.id === ask.id ? { ...one, job: '', began: 0, wait: 0, report: reportOf(pack) } : one)) })); later(50); return; }
+      await say(s, ask, pack ? joinBlocks([`Gói <b>${esc(no)}</b> chưa có kết quả lựa chọn nhà thầu trên e-GP, nên chưa có báo cáo đánh giá để gửi.`, packCard(trimPack(pack), { now: now() })])
+        : `Không thấy gói <b>${esc(no)}</b> trên e-GP${!heardFrom(job) ? ': e-GP không trả lời, thử lại sau' : job.partial ? ': lượt tìm lấy chưa hết, thử lại sau' : '. Xem lại mã thông báo mời thầu'}.`);
+      await drop(ask.id); later(50); return;
+    }
     if (ask.firms && assess) { await sendFirms(s, ask, await openFirms(job, packs, ask)); await drop(ask.id); later(50); return; }
     const session = await openSession(job, packs, ask);
     await sendPage(s, ask, session, session.side, 0); await drop(ask.id); later(50);
@@ -261,9 +320,12 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
       if (!session.packs.length && session.hints.length) lines.push(`Có phải tìm: ${session.hints.map((hint) => `“${esc(hint)}”`).join(', ')}?`);
     }
     const title = from ? `<b>${scope}</b>, tiếp theo` : `🔎 <b>${scope}</b>`, parts = numbered(joinBlocks([[title, ...lines].join('\n'), ...page.map((pack, i) => packCard(pack, { now: now(), index: from + i + 1 }))]));
-    if (page.length && !from) parts[parts.length - 1] += '\n\n<i>Bấm 🔔 kèm số để theo dõi gói đó.</i>';
+    // Gói đã có kết quả thì xin được tệp báo cáo đánh giá ngay dưới tin (4.33.0), khi máy đang nghe là máy tính.
+    const files = reports && desktop ? page.map((pack, i) => [pack, from + i + 1]).filter(([pack]) => awarded(pack)) : [];
+    if (page.length && !from) parts[parts.length - 1] += `\n\n<i>Bấm 🔔 kèm số để theo dõi gói đó${files.length ? ', 📄 kèm số để nhận tệp báo cáo đánh giá' : ''}.</i>`;
     const rows = [], count = (one) => session.packs.filter((pack) => pack.side === one).length, left = list.length - from - page.length, tag = side || 'all';
     if (page.length) rows.push(page.map((pack, i) => ({ text: `🔔 ${from + i + 1}`, callback_data: `f:${session.id}:${session.packs.indexOf(pack)}` })));
+    if (files.length) rows.push(files.map(([pack, n]) => ({ text: `📄 ${n}`, callback_data: `b:${session.id}:${session.packs.indexOf(pack)}` })));
     if (left > 0) rows.push([{ text: `Xem tiếp ${Math.min(PAGE, left)} gói (còn ${vn(left)})`, callback_data: `v:${session.id}:${tag}:${from + PAGE}` }]);
     if (!from && count('chua') && count('da')) rows.push([['chua', `Chưa mở (${count('chua')})`], ['da', `Đã mở (${count('da')})`]].filter(([one]) => one !== side).map(([one, text]) => ({ text, callback_data: `v:${session.id}:${one}:0` })));
     if (!from && session.packs.length && !code) rows.push([{ text: 'Tự báo mỗi ngày', callback_data: `d:${session.id}` }, { text: 'Tệp Excel', callback_data: `x:${session.id}` }]);
@@ -290,6 +352,12 @@ export function createBotRuntime({ local, readSettings, telegram, alarms, discov
     if (kind === 'f') {
       const pack = session.packs[Number(a)]; if (!pack) { await answer('Không thấy gói này.', true); return null; }
       const out = await follows.set({ pack, on: true }); await answer(out.ok ? (/đang được/.test(out.message) ? 'Gói này đang được theo dõi rồi.' : 'Đã theo dõi. Mời thầu, đổi hạn hay có kết quả thì nhắn.') : out.message, !out.ok); return null;
+    }
+    if (kind === 'b') {
+      const pack = session.packs[Number(a)]; if (!pack || !awarded(pack)) { await answer('Gói này chưa có trang kết quả để lấy tệp.', true); return null; }
+      if (!reports || !desktop) { await answer('Máy đang nhận câu hỏi không phải máy tính nên không lấy được tệp của e-GP.', true); return null; }
+      void answer('Đang lấy tệp…');
+      return { ...ask, id: `b${query.id}`.slice(0, 40), words: noticeOf(pack), report: reportOf(pack) };
     }
     if (kind === 'q') { const words = session.hints[Number(a)]; void answer(); return words ? { ...ask, id: `q${query.id}`.slice(0, 40), words, side: '', stage: '', nation: false } : null; }
     if (kind === 'd') { const out = await everyDay(session, ask); await answer(out.ok ? 'Đã đặt.' : out.message, !out.ok); if (out.ok) await say(s, ask, out.text); return null; }
