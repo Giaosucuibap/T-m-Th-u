@@ -17,6 +17,7 @@ import { moneyShort } from './nl-query.js';
 import { safeSource, deadlineInfo } from './workspace.js';
 import { buildKhlcntDetailUrl, planPriceFacts } from './khlcnt.js';
 import { stageNow } from './follow.js';
+import { skipText } from './own-fit.js';
 
 /** Chữ hiện ra trong một tin: chừa gần 200 ký tự dưới mức 4.096 cho dòng "tin 2/3" và sai khác cách đếm. */
 export const SHOWN_LIMIT = 3900;
@@ -61,6 +62,8 @@ function asksLines(asks) {
   if (!asks?.similar) return []; const money = asks.finance > 0 ? `. Tiền sẵn có hoặc vay được: ${moneyShort(asks.finance)}` : '';
   return [`📄 Hợp đồng tương tự: ${esc(clip(asks.similar, 300))}${esc(money)}`, asks.title ? `<i>${esc(asks.title)}</i>` : ''];
 }
+/** Mức hợp với năng lực công ty (4.34.0, lib/own-fit.js), một dòng. Gói đã đọc Chương III thì thôi: hai dòng ở trên đã là kết luận theo hồ sơ. */
+const fitLines = (pack) => (pack.fit?.text && !pack.asks?.title ? [`${pack.fit.mark || ''} ${esc(clip(pack.fit.text, 460))}`.trim()] : []);
 /**
  * Thẻ của một gói. `index`: số thứ tự (0 thì không ghi) · `note`: dòng nói vì sao gói này được báo, đứng ngay dưới tên.
  */
@@ -75,6 +78,7 @@ export function packCard(pack, { now = Date.now(), index = 0, note = '' } = {}) 
     `${esc(stateText(pack))}${left ? ` (${urgent(pack, now) ? '⏰ ' : ''}${esc(left)})` : ''}`,
     [cost, esc(where)].filter(Boolean).join(' · '),
     ...asksLines(pack.asks),
+    ...fitLines(pack),
     pack.investor ? esc(clip(pack.investor, 150)) : '',
     [pack.notifyNo, pack.planNo].filter(Boolean).map((code) => `<code>${esc(code)}</code>`).join('  ')
   ].filter(Boolean).join('\n');
@@ -155,13 +159,20 @@ export const tellsWhat = (side) => (side === 'chua' ? 'có gói mới hoặc đ�
 /** Một tin liệt kê tối đa chừng này gói; nhiều hơn thì nói còn bao nhiêu và chỉ chỗ xem. */
 export const NEWS_MAX = 20;
 const DUE_NOTE = (before, pack) => `Hạn cũ ${clockText(before)}, hạn mới ${clockText(pack.closeDate)}`;
+/** Bộ săn có xét năng lực công ty (4.34.0): một câu nói máy đang lọc hay ghi gì, và rằng đó là ước lượng. `fit`: {mode, none, skipped} của lib/runtime-hunt.js. */
+export function fitNote(fit) {
+  if (!fit) return '';
+  if (fit.none) return 'Bộ săn này xét năng lực công ty nhưng chưa có hợp đồng tương tự nào được khai, nên chưa chấm được mức hợp. Khai ở trang Năng lực công ty › Hợp đồng tương tự.';
+  const skipped = fit.skipped ? ` Không báo ${skipText(fit)}; xem đủ ở trang Tìm theo từ gợi ý.` : '';
+  return `${fit.mode === 'vua' ? 'Chỉ báo gói vừa sức hoặc sát ngưỡng' : 'Mỗi gói chưa mở có một dòng mức hợp'}, ước lượng theo hợp đồng đã khai: Chương III của từng gói mới là căn cứ.${skipped}`;
+}
 /**
  * Tin của một lượt săn theo từ.
- * @param {{hunt:object, news:object[], first:boolean, packs:object[], partial?:boolean, now?:number, labels:object, order:string[]}} what `news`: xem compareHunt ở lib/hunt-news.js
+ * @param {{hunt:object, news:object[], first:boolean, packs:object[], partial?:boolean, now?:number, labels:object, order:string[], fit?:object|null}} what `news`: xem compareHunt ở lib/hunt-news.js
  */
-export function huntMessages({ hunt, news = [], first = false, packs = [], partial = false, now = Date.now(), labels, order }) {
-  const c = hunt.criteria || {}, scope = placedText(`“${c.keyword || ''}”`, c.province), times = (hunt.times || []).join(', ');
-  const foot = [partial ? '⚠️ Lượt này e-GP trả thiếu vài bước, có thể còn sót.' : ''].filter(Boolean);
+export function huntMessages({ hunt, news = [], first = false, packs = [], partial = false, now = Date.now(), labels, order, fit = null }) {
+  const c = hunt.criteria || {}, scope = placedText(`“${c.keyword || ''}”`, c.province), times = (hunt.times || []).join(', '), fitText = fitNote(fit);
+  const foot = [fitText ? `<i>${esc(fitText)}</i>` : '', partial ? '⚠️ Lượt này e-GP trả thiếu vài bước, có thể còn sót.' : ''].filter(Boolean);
   if (first) {
     const groups = sideGroups(packs, 6);
     return listMessages({ title: `✅ <b>Đã bật tự tìm: ${esc(hunt.name)}</b>`, now, groups, foot,

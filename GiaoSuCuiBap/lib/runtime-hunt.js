@@ -7,6 +7,7 @@ import { heardFrom } from './discover.js';
 import { huntMessages, planMessages, quietMessage, countText } from './telegram-cards.js';
 import { winnersMessages } from './firms-cards.js';
 import { WINNERS_MAX } from './runtime-firms.js';
+import { fitPacks, fitFor, fitKept, skipText } from './own-fit.js';
 import { STATION_KEY, missedHuntSlots, catchupSchedule, notePending, takePending, takeUnnotified, noteAlive, catchupNotice, safeStation, stationSummary, slotLabel } from './station.js';
 
 /** hunt operations execute here; Chrome/storage boundaries are injected for replay tests. */
@@ -19,7 +20,9 @@ export const YIELD_RETRY_MS=3*60_000;
 export function createHuntRuntime({getState,save,escapeHtml,sendTelegram,nextDailyTime,startPlanLookup,startTbmtSearch,KEYS,HUNT_RETRY_PREFIX,withLock,chrome,now=Date.now,
   startDiscover=async()=>({ok:false,message:'Chưa có bộ máy tìm theo từ gợi ý.'}),post=null,local=null,notify=()=>{},
   /* 4.30.0: xếp việc đọc hồ sơ đơn vị vừa trúng, và đánh giá khi đã đọc xong (lib/runtime-firms.js). */
-  readWinners=async()=>false,assessFirms=null}) {
+  readWinners=async()=>false,assessFirms=null,
+  /* 4.34.0: `withNeeds` gắn bản gọn Chương III cho gói đã đọc · `readOwn` hợp đồng tự khai và gói đã trúng của công ty mình, để chấm mức hợp (lib/own-fit.js). */
+  withNeeds=async packs=>packs,readOwn=async()=>null}) {
 /* Sổ trạm săn nằm ở chrome.storage.local, có hàng đợi RIÊNG: ensureHuntAlarms
    được gọi cả bên trong withLock (SAVE_HUNT) — dùng withLock ở đây sẽ tự khoá. */
 let stationQueue=Promise.resolve();
@@ -141,6 +144,21 @@ async function tell(hunt,settings,parts,kind,memory){
   return Boolean(sent?.ok||sent?.queued);
 }
 /**
+ * Các gói bộ săn này quan tâm, đã gắn Chương III (gói nào đã đọc) và mức hợp với năng lực công ty (bộ săn nào có xét, 4.34.0).
+ * Kiểu "chỉ gói vừa sức" bỏ gói lớn hơn sức và gói khác loại. Gói bị bỏ KHÔNG vào sổ đã báo: công ty khai thêm hợp đồng mà gói thành vừa sức thì nó được báo như gói mới.
+ * Chưa khai hợp đồng nào thì không chấm, không bỏ gói nào, và tin nhắn nói ra điều đó.
+ * @returns {Promise<{wanted:object[], fit:null|{mode:string, none:boolean, skipped:number, why:Record<string, number>}}>} `why`: số gói bị bỏ theo từng lý do (lon, khac, cu)
+ */
+async function judge(hunt,packs){
+  const found=wantedPacks(packs,hunt.criteria),marked=await Promise.resolve().then(()=>withNeeds(found)).catch(()=>found);
+  if(!hunt.fit)return {wanted:marked,fit:null};
+  const own=await Promise.resolve().then(()=>readOwn()).catch(()=>null);
+  if(!((own?.contracts?.length||0)+(own?.rows?.length||0)))return {wanted:marked,fit:{mode:hunt.fit,none:true,skipped:0,why:{}}};
+  const judged=fitPacks(marked,own,{now:now()}),kept=pack=>pack.side==='da'||fitKept(fitFor(pack)),wanted=hunt.fit==='vua'?judged.filter(kept):judged,why={};
+  if(hunt.fit==='vua')for(const pack of judged)if(!kept(pack)){const state=fitFor(pack)?.state||'';why[state]=(why[state]||0)+1;}
+  return {wanted,fit:{mode:hunt.fit,none:false,skipped:judged.length-wanted.length,why}};
+}
+/**
  * Một lượt săn theo từ (hoặc lượt kiểm tra các gói đang theo dõi) vừa xong. `lib/runtime-discover.js` gọi trước khi trả lại kết quả người dùng đang xem.
  * `yielded`: lượt bị ngắt vì người dùng vừa bấm tìm.
  */
@@ -157,10 +175,10 @@ async function settleWords({job,packs=[],report=null,yielded=false}){
   const outcome=message=>recordHuntOutcome({id:job.id,huntId,status:job.cancelled?'CANCELLED':usable||hunt.kind==='follow'?job.status:'ERROR',message});
   if(hunt.kind==='follow'){await outcome(report?.message||job.message);return;}          // tin của từng gói theo dõi đi đường riêng (lib/runtime-follow.js)
   if(!usable){await outcome(job.cancelled?'Lượt săn đã bị dừng.':job.problem||job.message);return;}
-  const wanted=wantedPacks(packs,hunt.criteria),all=await readMemory(),seen=compareHunt(all[huntId],wanted,{now:now(),job:job.id,sig:signatureOf(hunt)});
+  const {wanted,fit}=await judge(hunt,packs),all=await readMemory(),seen=compareHunt(all[huntId],wanted,{now:now(),job:job.id,sig:signatureOf(hunt)});
   if(seen.repeated)return;
   const memory=withMemory(all,s.hunts,huntId,seen.memory),told=newsText(seen.news);
-  const parts=seen.first||seen.news.length?huntMessages({hunt,news:seen.news,first:seen.first,packs:wanted,partial,now:now(),labels:NEWS_LABEL,order:NEWS_ORDER})
+  const parts=seen.first||seen.news.length?huntMessages({hunt,news:seen.news,first:seen.first,packs:wanted,partial,now:now(),labels:NEWS_LABEL,order:NEWS_ORDER,fit})
     :s.settings.telegramDailySummary?[quietMessage({hunt,packs:wanted,partial,now:now()})]:[];
   const sent=await tell(hunt,s.settings,parts,seen.news.length||seen.first?'word-hunt':'summary',memory);
   if(seen.news.length)notify({title:`Bộ săn ${hunt.name}`,message:`${told[0].toUpperCase()}${told.slice(1)}.`});
@@ -168,7 +186,7 @@ async function settleWords({job,packs=[],report=null,yielded=false}){
      Bộ săn không nhắn Telegram thì thôi: đọc xong không có chỗ nào để nói, chỉ bắt máy hỏi e-GP ngầm. */
   const winners=seen.news.filter(one=>one.type==='result'&&one.pack.winnerCodes?.length).map(one=>one.pack).slice(0,WINNERS_MAX),{phrases=[],province='',former=[]}=job.criteria;
   if(hunt.firms!==false&&winners.length&&talks(hunt,s.settings))await readWinners({huntId,label:hunt.name,codes:winners.flatMap(pack=>pack.winnerCodes),criteria:{phrases,province,former},packs:winners.map(winnerPack)}).catch(()=>{});
-  await outcome(`${countText(wanted)}. ${seen.first?'Lượt đầu, đã ghi sổ để lượt sau chỉ báo gói mới':told||'Không có gì mới'}${sent?', đã nhắn Telegram':''}.${partial?' e-GP trả thiếu vài bước.':''}`);
+  await outcome(`${countText(wanted)}. ${seen.first?'Lượt đầu, đã ghi sổ để lượt sau chỉ báo gói mới':told||'Không có gì mới'}${sent?', đã nhắn Telegram':''}.${fit?.skipped?` Không báo ${skipText(fit)}.`:''}${fit?.none?' Chưa khai hợp đồng tương tự nên chưa chấm được mức hợp.':''}${partial?' e-GP trả thiếu vài bước.':''}`);
 }
 
 const winnerPack=({id,stage,name,project,investor,owner,planNo,price,winningPrice,cut,awardDate,winner,winnerCodes,bidders,notifyNo,url,unknownPlace,tender,relevance})=>({id,stage,aside:false,name,project,investor,owner,planNo,price,winningPrice,cut,awardDate,winner,winnerCodes,bidders,notifyNo,url,unknownPlace,tender:{form:tender?.form||''},relevance:{tier:relevance?.tier||5}});
@@ -183,7 +201,7 @@ async function tellWinners(entry){
 /** Ghi sẵn sổ "đã báo" cho bộ săn vừa tạo từ một kết quả đang xem: lượt chạy đầu chỉ báo cái mới, không gửi lại cả danh sách vừa đọc. */
 async function prime(huntId,packs){
   const s=await getState(),hunt=(s.hunts||[]).find(h=>h.id===huntId);if(!hunt||hunt.kind!=='words')return false;
-  const seen=compareHunt(null,wantedPacks(packs,hunt.criteria),{now:now(),sig:signatureOf(hunt)});
+  const seen=compareHunt(null,(await judge(hunt,packs)).wanted,{now:now(),sig:signatureOf(hunt)});
   await (local||stationStore).set({[MEMORY_KEY]:withMemory(await readMemory(),s.hunts,huntId,seen.memory)});return true;
 }
 

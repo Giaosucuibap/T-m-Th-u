@@ -1790,3 +1790,43 @@ html[data-touch] .nd-manual textarea{font-size:16px}
 .nd-slim .ico{flex:none}
 html[data-touch] .nd-slim button{min-height:44px;padding:6px 13px}
 @media print{.nd-slim{display:none!important}}
+
+/* ====================================================================================
+ *  TRANG HỢP ĐỒNG TƯƠNG TỰ — nạp từ Excel, sức của công ty, tự tìm gói hợp năng lực (4.34.0)
+ * ==================================================================================== */
+body.workspace main .hd-actions{margin-top:14px}
+.hd-paste{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.hd-paste>summary{color:var(--brand-700);font-size:14.5px;font-weight:600;cursor:pointer}
+.hd-paste>div{margin-top:10px}
+.hd-paste textarea{width:100%;min-height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
+.hd-preview{margin:18px 0 0;padding-top:16px;border-top:2px solid var(--brand-100)}
+.hd-sum{margin:0 0 10px;font-size:15.5px;line-height:1.6}
+.hd-sum b{color:var(--ink)}
+.hd-cols{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:14px}
+.hd-unit{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px;padding:10px 14px;border:1px solid var(--warn-line);border-radius:10px;background:#fffbeb}
+.hd-unit label{margin:0;color:var(--text);font-weight:600}
+.hd-unit select{width:auto;min-width:150px;margin:0}
+.hd-unit span{flex:1 1 260px}
+body.workspace main .hd-general{margin:0 0 12px}
+table.hd-table{width:100%;margin:6px 0 0}
+table.hd-table :is(th,td).num{text-align:right;white-space:nowrap}
+table.hd-table td{vertical-align:top}
+table.hd-table td .sub{color:var(--muted);font-size:13px}
+table.hd-table td.num .sub{white-space:nowrap!important;width:auto!important}          /* "phần mình 5,64 tỷ" đứng trên một dòng: bảng thu hẹp (fit-mb) vốn ép dòng phụ về bề rộng một chữ */
+table.hd-table td .sub.hd-why{margin-top:3px;font-weight:500}
+table.hd-table tr.hd-error>td{background:var(--bad-bg)}
+table.hd-table tr.hd-error>td b{color:var(--text-2);font-weight:600}
+table.hd-table tr.hd-error .hd-why{color:var(--bad)}
+table.hd-table tr.hd-warn .hd-why{color:var(--warn)}
+table.hd-table td .tag,#auto-words .tag{white-space:nowrap}                             /* nhãn không gãy làm hai mảnh giữa chừng (“Thành” / “viên liên danh”): hết chỗ thì cả nhãn xuống dòng */
+table.hd-table .hd-money{white-space:nowrap}                                             /* “5,64 tỷ” đi liền nhau, chữ “tỷ” không rớt xuống dòng dưới */
+@media(min-width:900px){table.hd-cap td:first-child{white-space:nowrap}}                 /* màn rộng: “Đường giao thông” nằm trên một dòng */
+.hd-classes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 0;font-size:14px}
+.hd-hunts{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none;counter-reset:hd}
+.hd-hunts li{counter-increment:hd;display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 10px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.hd-hunts li::before{content:counter(hd);grid-row:span 2;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--brand-50);color:var(--brand-800);font-size:13.5px;font-weight:700}
+.hd-hunts b{color:var(--ink);font-weight:600}
+.hd-hunts li>span{color:var(--muted);font-size:13.5px}
+#replace-ask .btn{width:auto;margin:8px 6px 0 0}
+html[data-touch] .hd-paste>summary{display:flex;align-items:center;min-height:44px}
+html[data-touch] .hd-paste textarea{font-size:16px}

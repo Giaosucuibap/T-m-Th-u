@@ -1,6 +1,10 @@
-# Giáo Sư Cùi Bắp 4.33.0
+# Giáo Sư Cùi Bắp 4.34.0
 
-**Bản 4.33.0 (27/12/2026)** gửi **tệp báo cáo đánh giá vào Telegram**: gói đã tải có nút **Gửi tệp Telegram**; đánh dấu ô **Tải báo cáo xong thì gửi luôn tệp vào Telegram** thì tải gói nào gửi gói đó, kể cả tải cả loạt; nhắn cho bot `/baocao` kèm mã IB, hoặc bấm 📄 dưới một gói đã có kết quả, thì máy tính đang bật tải rồi gửi. Tệp đi kèm chú thích (loại tệp, mã gói, tên gói, chủ đầu tư, đơn vị trúng), mở đọc ngay trên iPad. Tiện ích xin thêm một quyền, đọc tệp từ phần mềm Agent của e-GP trên chính máy tính (`localhost:1234`), chỉ để gửi tệp vào Telegram đã nối. Tệp trên 49 MB Telegram không nhận, xem qua thư mục đám mây như bản 4.32.0. Mới thử với Agent và Telegram giả lập. Đọc `HUONG-DAN-4.33.0.md`.
+**Bản 4.34.0 (27/12/2026)** cho **khai hợp đồng tương tự bằng Excel** và **tự tìm gói hợp năng lực mỗi ngày**. Ở Năng lực công ty › Hợp đồng tương tự: nạp thẳng bảng kê sẵn có của công ty (phần mềm nhận cột theo tên cột, đọc tiền và ngày kiểu Việt Nam, đoán đơn vị tỷ hay triệu đồng và nói là đang đoán), hoặc tải tệp mẫu về điền; trước khi nạp có bảng xem trước từng dòng; xuất lại ra Excel được. Có bảng kê là có bảng **Sức của công ty** theo từng loại việc, và nút **Tạo bộ săn**: mỗi ngày phần mềm tự tìm, chấm từng gói chưa mở thầu là vừa sức, sát ngưỡng hay phải liên danh (kèm tên hợp đồng đem ra so), nhắn Telegram. Trang Tìm theo từ gợi ý cũng ghi mức hợp trên từng gói. Tệp chỉ đọc trên máy, không thêm quyền nào. Mức hợp là **ước lượng** theo mức 50% và 40% giá gói do Báo Đấu thầu trích từ mẫu hồ sơ; bản gốc thông tư chưa được đối chiếu, Chương III của từng gói mới là căn cứ. Chưa thử với tệp do Microsoft Excel thật ghi. Đọc `HUONG-DAN-4.34.0.md`.
+
+### 4.33.0
+
+Bản 4.33.0 gửi **tệp báo cáo đánh giá vào Telegram**: gói đã tải có nút **Gửi tệp Telegram**; đánh dấu ô **Tải báo cáo xong thì gửi luôn tệp vào Telegram** thì tải gói nào gửi gói đó, kể cả tải cả loạt; nhắn cho bot `/baocao` kèm mã IB, hoặc bấm 📄 dưới một gói đã có kết quả, thì máy tính đang bật tải rồi gửi. Tệp đi kèm chú thích (loại tệp, mã gói, tên gói, chủ đầu tư, đơn vị trúng), mở đọc ngay trên iPad. Tiện ích xin thêm một quyền, đọc tệp từ phần mềm Agent của e-GP trên chính máy tính (`localhost:1234`), chỉ để gửi tệp vào Telegram đã nối. Tệp trên 49 MB Telegram không nhận, xem qua thư mục đám mây như bản 4.32.0. Mới thử với Agent và Telegram giả lập. Đọc `HUONG-DAN-4.33.0.md`.
 
 ### 4.32.0
 

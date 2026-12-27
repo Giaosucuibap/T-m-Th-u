@@ -1,10 +1,10 @@
 # Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, viết cho người dùng đọc.
 # Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
-Trên máy tính: gói đã tải báo cáo có nút Gửi tệp Telegram, bấm là quyết định và báo cáo đánh giá vào Telegram, đọc ngay trên iPad.
-Đánh dấu ô Tải báo cáo xong thì gửi luôn tệp vào Telegram: khỏi bấm từng gói, tải cả loạt cũng gửi lần lượt.
-Nhắn bot /baocao kèm mã IB của gói, hoặc bấm 📄 dưới gói đã có kết quả: máy tính đang bật sẽ gửi tệp vào Telegram.
-Trên iPad, chạm Báo cáo đánh giá là có sẵn dòng lệnh đó và nút Chép lệnh.
-Tệp trên 49 MB Telegram không nhận: xem tệp đó qua thư mục đám mây như bản 4.32.0.
-Máy tính xin thêm một quyền: đọc tệp từ phần mềm Agent của e-GP trên chính máy đó, chỉ để gửi vào Telegram đã nối.
-Mới thử với Agent và Telegram giả lập, chưa chạy với đồ thật. Không gửi được thì chụp dòng báo trong thẻ gói rồi gửi lại.
+Khai hợp đồng tương tự bằng Excel: ở Năng lực công ty › Hợp đồng tương tự, chạm Chọn tệp Excel để nạp. Bảng kê sẵn có của công ty nạp thẳng được.
+Chưa có bảng kê thì chạm Tải tệp mẫu, điền rồi nạp lại. Tệp chỉ đọc trên máy này, không gửi đi đâu.
+Chạm Tạo bộ săn: mỗi ngày tự tìm gói hợp năng lực, nhắn Telegram, ghi rõ gói nào vừa sức, gói nào phải liên danh.
+Trước khi nạp có bảng xem trước từng dòng: dòng nào sai ngày, sai tiền, và cột giá trị đang hiểu theo tỷ hay triệu đồng.
+Có bảng kê là có bảng Sức của công ty: mỗi loại việc dự một mình được gói tới cỡ nào.
+Trang Tìm theo từ gợi ý cũng ghi mức hợp trên từng gói chưa mở thầu.
+Mức hợp là ước lượng theo mức 50% giá gói hay gặp: Chương III của từng gói mới là căn cứ. Chưa thử với tệp do Excel thật ghi.
 Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản.

@@ -2,6 +2,82 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.34.0] — 2026-12-27
+
+**Khai hợp đồng tương tự bằng Excel, tự tìm gói hợp năng lực mỗi ngày** (người dùng yêu cầu ngày 27/12/2026: "bây giờ mình phải kê khai thủ công vào như thế nào hay mình kê khai trên Excel rồi mình upload lên cho bạn được không / Rồi lúc đó bạn sẽ
+tự tìm hằng ngày dựa vào các kê khai năng lực của mình để bạn gửi về cho mình lựa chọn các gói thầu phù hợp"). Tới bản 4.33.0, hợp đồng tương tự chỉ gõ tay được từng cái, mỗi hợp đồng năm trường.
+
+### Thêm
+
+- **Nạp bảng kê từ Excel** ở Năng lực công ty › Hợp đồng tương tự: chọn tệp `.xlsx` hoặc `.csv`, hoặc dán các dòng chép từ Excel. Không bắt theo mẫu: nhận cột theo **tên cột** ("Tên công trình", "Giá trị HĐ", "Tư cách tham gia", "Năm hoàn thành"…),
+  dòng tiêu đề nằm ở đâu trong 40 dòng đầu cũng được, cột lạ bỏ qua và nói ra; dán không có tiêu đề thì đoán cột và nói là đang đoán (`lib/contracts-sheet.js`).
+- **Bảng xem trước từng dòng trước khi ghi**: mỗi dòng là Đọc được, Cần xem lại (vẫn nạp, kèm điều cần xem) hoặc Bỏ qua (kèm lý do). Ba chỗ dễ đọc sai được chặn: đơn vị tiền (tiêu đề ghi tỷ, triệu thì nhân lên; không ghi mà số nào cũng nhỏ thì
+  đoán, nói là đang đoán, kèm ô chọn lại), số kiểu Việt Nam (38.400.000.000 và "38,4 tỷ"), ngày kiểu Việt Nam (05/03/2023 là ngày 5 tháng 3). Dòng ví dụ, dòng tổng, dòng trống, dòng trùng được bỏ qua và có đếm.
+- **Tệp mẫu** `Mau-ke-khai-hop-dong-tuong-tu.xlsx`: ba trang tính (Hợp đồng tương tự với 13 cột, hai dòng ví dụ, 200 dòng kẻ sẵn và danh sách chọn cho Loại, Cấp, Vai trò; Năng lực chung; Hướng dẫn). **Xuất danh sách ra Excel** ra tệp cùng dạng, sửa
+  rồi nạp lại được; cũng là cách chép bảng kê giữa máy tính và iPad.
+- **Bộ đọc tệp Excel chạy ngay trong trang** (`lib/xlsx-read.js`): giải nén deflate, đọc mục lục ZIP, kiểm mã CRC từng phần, bảng chuỗi dùng chung, ô ngày, ô gộp, trang ẩn, lịch 1904, `.csv` nhiều bảng mã. Giới hạn 8 MB, 5.000 dòng, 60 cột, 12 trang.
+  Tệp `.xls` kiểu cũ, tệp có mật khẩu, tệp PDF đặt nhầm đuôi được gọi đúng tên và chỉ cách làm.
+- **Hợp đồng tự khai ghi thêm được** chủ đầu tư, số hợp đồng, ngày ký, ngày hoàn thành, vai trò (độc lập, liên danh, thầu phụ), phần công ty mình làm, cấp công trình, hạng mục chính; thêm hai loại Hạ tầng kỹ thuật và Công nghiệp, điện. Trường
+  nào không khai thì không có trong bản ghi: hợp đồng lưu từ bản trước giữ nguyên dạng (`lib/contracts.js`). Tối đa 500 hợp đồng.
+- **Bảng "Sức của công ty theo bảng kê"**: theo từng loại việc (hồ chứa, đập, khoan phụt, kè, kênh mương, cống, trạm bơm, đường giao thông…), hợp đồng lớn nhất còn trong 5 năm, giá gói dự một mình được và mức sát ngưỡng. Liên danh tính theo phần
+  mình làm; hợp đồng quá 5 năm và hợp đồng liên danh chưa khai phần mình được nói riêng (`lib/own-fit.js`).
+- **Mức hợp của một gói chưa đọc Chương III** (`fitOf`): vừa sức, sát ngưỡng, lớn hơn sức một mình (kèm "đi liên danh thì nhận được tới khoảng N% gói"), khác loại công trình, hợp đồng đã cũ, hoặc chưa đủ dữ liệu để kết luận. So đúng loại việc trước; loại
+  việc của gói lấy theo tên gói trước, tên dự án sau; mốc 5 năm đếm lùi từ năm đóng thầu của gói; câu nào cũng kèm tên hợp đồng đem ra so. Gói đã đọc Chương III thì theo kết luận của hồ sơ.
+- **Bộ săn theo năng lực.** Khung "Tự tìm gói hợp năng lực mỗi ngày" rút các cụm để tìm từ tên và hạng mục chính của hợp đồng, điền sẵn tỉnh đã làm, và tạo tối đa ba bộ săn (bốn cụm mỗi bộ, lệch nhau 15 phút). Bộ săn theo từ gợi ý có thêm ô
+  **Xét năng lực công ty** với ba lựa chọn: không xét, ghi mức hợp vào từng gói, chỉ báo gói vừa sức (`lib/hunts.js`, `lib/runtime-hunt.js`).
+- **Tin Telegram** của bộ săn có một dòng mức hợp dưới mỗi gói chưa mở thầu, và một câu cuối tin nói máy đang lọc hay ghi gì, đã bỏ mấy gói và vì sao (lớn hơn sức, khác loại công trình, hợp đồng đã quá hạn tính) (`lib/telegram-cards.js`).
+- **Trang Tìm theo từ gợi ý**: mỗi gói chưa mở thầu có một dòng mang nhãn Ước lượng. Gói đã mở thầu không có; gói đã đọc Chương III thì không lặp thêm ước lượng. Sửa bảng kê ở thẻ khác rồi quay lại thì dòng này đổi theo (`lib/packages-view.js`, `discover.js`).
+- **So với Chương III đã đọc** (`lib/needs-fit.js`): hợp đồng đã khai cấp mà thấp hơn cấp hồ sơ đòi thì không tính và nói rõ là vì cấp; cấp bằng hoặc cao hơn thì tính và thôi nhắc đối chiếu cấp; hai công trình cấp thấp hơn liền kề đủ giá trị thì là
+  "phải xem thêm", không kết luận là đủ; liên danh tự khai tính đúng phần mình làm.
+
+### Đổi
+
+- Bộ ghi Excel (`lib/xlsx.js`) có thêm danh sách thả xuống cho cột (chỉ là gợi ý, gõ chữ khác vẫn được; mục có dấu phẩy bị bỏ vì Excel lấy dấu phẩy ngăn mục), ô trống giữ kiểu của cột, và cho bỏ trang "Thông tin xuất". Các tệp Excel khác của phần mềm
+  không đổi.
+- Khai thêm hợp đồng thì gói từng bị bộ săn "chỉ gói vừa sức" bỏ được báo như gói mới ở lượt sau. Bật "chỉ gói vừa sức" là đổi tập gói nên bộ săn báo lại từ đầu; bật "ghi mức hợp" thì không. Bộ săn lưu từ bản trước giữ nguyên chữ ký, không gửi
+  lại tin "Đã bật tự tìm".
+- Nhóm công trình không còn nhận nhầm chữ đứng một mình nằm trong cụm khác nghĩa: "yêu cầu", "nhu cầu", "cầu thang" không phải cầu; "đường ống", "đường dây", "đường tràn xả lũ" không phải đường giao thông.
+
+### Sửa trong lúc làm
+
+- Hợp đồng tên bắt đầu bằng "Cống…" bị coi là dòng "Cộng" và bị bỏ qua, vì bỏ dấu ra hai chữ trùng nhau. Dòng tổng nay so đúng dấu. Lỗi do bài kiểm bắt được trước khi phát hành.
+- Khung tự tìm vẽ lại cả ô đang gõ mỗi lần đổi giá trị, làm mất con trỏ khi bấm Tab. Lỗi do kịch bản gõ từng phím trên Chromium bắt được.
+- Ước lượng ban đầu so cả nhóm thủy lợi (gói kè so với hợp đồng hồ chứa): đã đổi sang so đúng loại việc trước.
+- Sửa một hợp đồng bằng ô gõ tay làm mất ghi chú của nó, vì trang không có ô Ghi chú mà lệnh lưu lại ghi đè cả bản ghi. Tới 4.33.0 chuyện này không lộ ra vì ghi chú chưa có đường nào để nhập; từ bản này ghi chú nạp được từ Excel. Đã thêm ô
+  Ghi chú, và lệnh lưu giữ lại mọi trường mà trang không gửi. Lỗi do phép thử nâng cấp từ 4.33.0 bắt được.
+- Trên trang Hợp đồng tương tự, nhãn dài (“Thành viên liên danh”, “đường giao thông · 1”) bị gãy làm hai mảnh ở cuối dòng, và số tiền rớt chữ “tỷ” xuống dòng dưới. Nay nhãn và số tiền đi liền một khối. Thấy khi soát ảnh chụp cho trang hướng dẫn.
+
+### An toàn
+
+- **Không thêm quyền nào.** Tệp Excel được đọc ngay trong trang, trên máy người dùng; phần mềm không gửi tệp hay nội dung tệp đi đâu. Phần nền chỉ nhận các dòng đã đọc, soát lại từng dòng rồi mới ghi.
+- Tệp người dùng nạp là dữ liệu không đáng tin: mọi phần giải nén đều có giới hạn cỡ và kiểm mã CRC; chữ từ tệp đi vào trang và vào tin Telegram đều được thoát ký tự. Mã của dòng trong tệp không được dùng, nên một tệp không ghi đè được hợp đồng khác.
+- Lệnh nạp không bao giờ xoá sạch danh sách vì một tệp rỗng hay hỏng, kể cả khi chọn "Thay cả danh sách". Đang ở chế độ chỉ xem thì lệnh nạp bị chặn.
+- Trang Chính sách bảo mật ghi việc đọc tệp trên máy, và việc tin Telegram của bộ săn theo năng lực có ghi tên, giá trị của hợp đồng đem ra so.
+
+### Cần biết
+
+- **Mức hợp là ước lượng, không phải kết luận.** Hai ngưỡng 50% và 40% lấy theo lời Báo Đấu thầu trích ghi chú (13) của Mẫu số 3A kèm Thông tư 79/2025/TT-BTC (mục Trao đổi nghiệp vụ ngày 27/5/2026 và 25/8/2026). **Bản gốc thông tư chưa được đối chiếu.**
+  Phần mềm so với giá gói thầu, là số lớn hơn "giá trị phần xây lắp", nên ước lượng nghiêng về thận trọng. Hai ngưỡng để một chỗ (`FIT_FULL`, `FIT_NEAR`), đổi là đổi hết.
+- **Bộ săn chỉ chạy khi máy đang mở**: máy tính có Chrome đang chạy, hoặc iPad đang mở Cùi Bắp trong Safari. Lỡ giờ thì chạy bù khi mở lại. Mỗi máy giữ bảng kê riêng.
+- Loại việc nhận theo chữ trong tên. Tên gói và tên dự án đều ghi chung chung thì phần mềm nói là chưa rõ, không chấm bừa.
+- Mốc 5 năm là mức rộng hay gặp; mẫu hồ sơ để chủ đầu tư tự ghi mốc.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+**Chưa có tệp nào do Microsoft Excel thật ghi được đem thử** (máy phát triển không có Excel): bộ đọc được thử với tệp do LibreOffice 24.2 ghi, tệp do chính phần mềm ghi, và các kiểu Excel hay ghi được dựng tay. Phần bộ săn mới chạy với e-GP giả và
+Telegram giả. Chưa chạy trên iPad thật.
+
+### Kiểm thử
+
+- Đơn vị: thêm 60 bài trong ba tệp `tests/doc-excel-434.test.mjs` (15), `tests/bang-ke-excel-434.test.mjs` (24), `tests/vua-suc-434.test.mjs` (21, trong đó sáu bài chạy nguyên phần nền với e-GP giả và Telegram giả).
+- Bộ giải nén: 9.600 lượt nén bằng zlib rồi giải nén bằng bộ đọc của phần mềm, không lượt nào sai; 3.000 tệp cố tình làm hỏng đều bị từ chối hoặc bị mã CRC bắt.
+- Thử phá mã: cố tình sửa sai 65 chỗ trong mã mới, cả 65 chỗ bị bài kiểm bắt.
+- Chromium: `tools/test/nang-luc-excel.mjs`, 19 bước (khai bằng Excel 10, sức của công ty và bộ săn 8, cửa sổ hẹp 1), có trong CI.
+- Nhân Safari: kịch bản số 55 của `tools/test/safari-app.mjs`, 3 bước trên iPad và iPhone (chọn tệp, tải tệp mẫu, tạo bộ săn, đọc tin Telegram giả, dán, tệp sai kiểu, gõ tay); thêm kịch bản nâng cấp từ đúng tệp 4.33.0 đã phát hành.
+- Nâng cấp trên máy tính, chạy tay trên Chromium 158: đang dùng 4.33.0 có hai hợp đồng gõ tay và một bộ săn đã chạy, chép đè 4.34.0 rồi nạp lại. 8/8 bước: không xin thêm quyền, dữ liệu cũ đúng từng trường, bộ săn cũ không gửi lại tin "Đã bật tự
+  tìm", bảng sức của công ty tính ngay trên hợp đồng cũ, 26 trang mở không lỗi.
+- Ngày trong bảng kê thử tính theo năm hiện tại, để kịch bản không tự hỏng khi các hợp đồng thử hết hạn 5 năm.
+
 ## [4.33.0] — 2026-12-27
 
 **Gửi tệp báo cáo đánh giá vào Telegram** (người dùng yêu cầu ngày 27/12/2026: "có, bạn làm thêm gửi tệp báo cáo vào Telegram nhé", sau khi được hỏi rõ rằng việc này phải thêm cho tiện ích một quyền đọc tệp từ Agent của e-GP).

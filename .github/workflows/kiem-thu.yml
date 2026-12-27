@@ -422,6 +422,19 @@ jobs:
           MOCK_CHAOS=autoload,goiy,history=1,firms=1,ketqua=150 node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
           for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
           xvfb-run -a node tools/test/bao-cao-danh-gia.mjs "$PWD/GiaoSuCuiBap"
+      # 4.34.0 — yêu cầu ngày 27/12/2026: "mình kê khai trên Excel rồi mình upload lên cho bạn được không… bạn sẽ tự tìm hằng ngày dựa vào các kê khai năng lực của mình".
+      # Tệp đem nạp do chính phần mềm và LibreOffice ghi; CHƯA có tệp nào do Microsoft Excel thật ghi. e-GP và Telegram ở đây là GIẢ LẬP, mọi tên hợp đồng là bịa.
+      - name: Khai năng lực bằng Excel, tự tìm gói hợp năng lực — nạp tệp, xem trước từng dòng, sức của công ty, bộ săn chỉ gói vừa sức, tin Telegram giả, dòng mức hợp trên thẻ gói
+        timeout-minutes: 8
+        env:
+          MOCK_PORT: '9443'
+          MOCK_LOG: ${{ runner.temp }}/mock.log
+        run: |
+          pkill -f "node tools/test/mock-egp.mjs" || true; sleep 1
+          : > "$MOCK_LOG"
+          MOCK_CHAOS=autoload,goiy node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
+          for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
+          xvfb-run -a node tools/test/nang-luc-excel.mjs "$PWD/GiaoSuCuiBap"
       - name: Kết quả tức thì từ kho + Tìm nhanh (Ctrl K) dưới e-GP chậm
         env:
           MOCK_PORT: '9443'

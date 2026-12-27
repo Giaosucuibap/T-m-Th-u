@@ -1,7 +1,7 @@
 import { initInvestorInput, readInvestorInput } from './investor-input.js';
 import { TENDER_CATEGORIES, categoryLabel } from './lib/tender-categories.js';
 import { escapeHtml } from './lib/html.js';
-import { huntLabel, huntKind, HUNT_KINDS, WORD_DAYS } from './lib/hunts.js';
+import { huntLabel, huntKind, HUNT_KINDS, HUNT_FITS, fitMode, WORD_DAYS } from './lib/hunts.js';
 import { slotLabel, durationLabel } from './lib/station.js';
 import { createWardPicker } from './ward-picker.js';
 import { billionText } from './lib/workspace.js';
@@ -46,6 +46,7 @@ const tellsWinners = (h) => h?.kind === 'words' && h.criteria?.side !== 'chua';
 $('kind').addEventListener('change', () => { paintKind(); if (!$('name').value.trim() && $('kind').value === 'follow') $('name').value = 'Các gói đang theo dõi'; });
 
 $('category').innerHTML = TENDER_CATEGORIES.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('');
+$('fit').innerHTML = HUNT_FITS.map((mode) => `<option value="${esc(mode.value)}">${esc(mode.label)}</option>`).join('');
 
 function setNotice(id, message, kind = '') {
   const el = $(id);
@@ -73,7 +74,7 @@ function formCriteria() {
 function fillHunt(h) {
   $('hunt-id').value = h?.id || '';
   $('name').value = h?.name || '';
-  $('kind').value = h?.kind || 'words'; $('side').value = h?.criteria?.side === 'chua' ? 'chua' : ''; $('firms').checked = !tellsWinners(h) || h.firms !== false;
+  $('kind').value = h?.kind || 'words'; $('side').value = h?.criteria?.side === 'chua' ? 'chua' : ''; $('firms').checked = !tellsWinners(h) || h.firms !== false; $('fit').value = fitMode(h?.fit);
   $('enabled').checked = h ? h.enabled !== false : true;
   $('telegram').checked = h ? Boolean(h.telegram) : true; paintKind();
   $('delta').checked = Boolean(h?.delta);
@@ -175,6 +176,7 @@ $('hunt-form').onsubmit = async (e) => {
     telegram: $('telegram').checked,
     delta: $('delta').checked && $('kind').value === 'tbmt',
     firms: $('firms').checked,
+    fit: $('kind').value === 'words' ? $('fit').value : '',
     telegramChatId: $('telegramChatId') ? $('telegramChatId').value : '',
     times: $('times').value,
     criteria

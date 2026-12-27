@@ -55,7 +55,7 @@ export function whyText(relevance = {}, locals = []) {
 }
 /**
  * Thẻ của một gói. `ctx`: {words cụm để tô đậm, kept gói đã vào kho chưa, now, fresh: Set gói mới so với lần tìm trước, followed: Set gói đang theo dõi, criteria, needs: khung Chương III đòi gì,
- * report: nút tải báo cáo đánh giá của gói đã có kết quả, trả {button, note} hoặc null (4.32.0)}
+ * report: nút tải báo cáo đánh giá của gói đã có kết quả, trả {button, note} hoặc null (4.32.0), fit: mức hợp với năng lực công ty {state, tone, mark, text} hoặc null (4.34.0)}
  */
 /** Một nút trong hàng việc của thẻ. Dùng chung với lib/reports-panel.js, nơi thay riêng nút của mình khi trạng thái đổi. */
 export const actButton = (name, glyph, text, more = '') => `<button type="button" class="pk-act" data-act="${name}"${more}>${icon(glyph, 16)}<span>${text}</span></button>`;
@@ -63,12 +63,15 @@ export function packageCard(pack, ctx = {}) {
   const tone = STAGE_TONE[pack.stage], due = pack.stage === 'OPEN' && pack.closeDate ? deadlineInfo({ notifyNo: '1', closeDate: pack.closeDate }, ctx.now) : null, { title, second, label } = titlesOf(pack), state = stateLine(pack), words = [...(ctx.words || []), ...(pack.relevance.accents ? pack.relevance.accents.split(', ') : [])];
   const url = pack.url ? safeSource(pack.url) : pack.planSource ? safeSource(buildKhlcntDetailUrl({ id: pack.planSource, planNo: pack.planNo })) : '', brief = pack.key && pack.stage === 'OPEN' && (ctx.kept || pack.fromStore), on = Boolean(ctx.followed?.has(pack.id)), around = pack.relevance.tier === 2 ? words : ctx.criteria?.locals || [];
   const tags = [ctx.fresh?.has(pack.id) ? '<span class="pill pk-new">Mới</span>' : '', pack.unknownPlace ? '<span class="pill pk-doubt" title="Bản ghi kết quả của e-GP không ghi địa bàn, máy chưa gặp chủ đầu tư này ở tỉnh nào">Chưa rõ tỉnh</span>' : '', pack.fromStore ? '<span class="pill store">Từ kho trên máy</span>' : ''].join('');
-  const act = actButton, report = ctx.report ? ctx.report(pack) : null;
+  const act = actButton, report = ctx.report ? ctx.report(pack) : null, needs = ctx.needs ? ctx.needs(pack) : '';
+  // 4.34.0: mức hợp ước lượng theo hợp đồng đã khai (lib/own-fit.js). Gói đã đọc Chương III thì khung bên dưới đã có kết luận của hồ sơ, không lặp thêm ước lượng.
+  const fit = ctx.fit && !needs.includes('data-state="read"') ? ctx.fit(pack) : null;
   return `<article class="pk-card" data-tone="${tone}" data-pack="${esc(pack.id)}"><div class="dc-top"><span class="dc-badge">${esc(PACK_LABEL[pack.stage])}</span>${due ? `<span class="ws-due ${esc(due.level)}">${icon('clock', 14)}${esc(due.label)}</span>` : ''}${tags}<span class="dc-fit" data-tier="${pack.relevance.tier}">${whyText(pack.relevance, ctx.criteria?.locals)}</span></div>`
     + `<div class="dc-head"><div class="grow"><h3>${markHtml(title, words)}</h3>${second ? `<p class="pk-second">${label}${markHtml(second, words)}</p>` : ''}</div>${priceBox(pack)}</div>`
     + `<p class="pk-state">${icon(state.glyph, 17)}<span>${state.html}</span></p>`
     + `<div class="dc-meta">${pack.investor ? `<span>${icon('building', 15)}<span>${markHtml(pack.investor, around)}</span></span>` : ''}${pack.location ? `<span>${icon('pin', 15)}<span>${markHtml(pack.location, around)}${pack.guessPlace ? ' (theo tên chủ đầu tư)' : ''}</span></span>` : pack.guessPlace ? `<span>${icon('pin', 15)}<span>Đúng tỉnh, theo tên chủ đầu tư</span></span>` : ''}<span class="pk-codes">${pack.notifyNo ? `<span class="code">${esc(pack.notifyNo)}</span>` : ''}${pack.planNo ? `<span class="code">${esc(pack.planNo)}</span>` : ''}</span></div>`
-    + (ctx.needs ? ctx.needs(pack) : '')
+    + (fit ? `<p class="pk-fit" data-tone="${esc(fit.tone)}" data-fit="${esc(fit.state)}"><span class="pk-fit-mark" aria-hidden="true">${esc(fit.mark)}</span><span><span class="pk-fit-tag">Ước lượng</span> ${esc(fit.text)}</span></p>` : '')
+    + needs
     + `<div class="pk-foot"><span class="pk-acts">`
     + act('follow', 'bell', on ? 'Đang theo dõi' : 'Theo dõi', ` aria-pressed="${on}"`) + (similarAsk(pack, ctx.criteria || {}) ? act('similar', 'compare', 'Gói tương tự') + (['SOON', 'OPEN', 'WAIT'].includes(pack.stage) && pack.work ? act('able', 'chart', 'Ai đủ sức') : '') : '') + (pack.stage === 'DONE' && pack.work && pack.winnerCodes.length ? act('firm', 'chart', 'Năng lực đơn vị trúng') : '') + (report?.button || '') + (pack.siblings > 0 && pack.project ? act('project', 'flow', 'Cả dự án') : '') + act('share', 'external', 'Gửi')
     + `</span><span class="pk-open">${brief ? `<a class="btn light sm" href="brief.html?key=${encodeURIComponent(pack.key)}">Hồ sơ</a>` : ''}${url ? `<a class="btn light sm" href="${esc(url)}" target="_blank" rel="noopener">${pack.url ? 'Mở e-GP' : 'Mở kế hoạch'}</a>` : ''}</span></div>${report?.note || ''}</article>`;

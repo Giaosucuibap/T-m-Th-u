@@ -138,7 +138,7 @@ export function createNeedsRuntime({ store, withLock, tabs, session = null, read
   /** Phần của công ty mình để so: gói đã trúng trên e-GP, hợp đồng tự khai, hai con số tài chính. */
   async function own() {
     const capability = normalizeCapability((await readSettings()).capability), entry = capability.taxCode ? (await readBook())[capability.taxCode] : null, contracts = await readContracts();
-    return { taxCode: capability.taxCode, read: Boolean(entry), short: Boolean(entry?.short), at: entry?.at || '', rows: (entry?.rows || []).map(({ no, name, project, value, at, joint }) => ({ no, name, project, value, at, joint })), contracts: contracts.map(({ id, name, price, year, workType }) => ({ id, name, price, year, workType })), cash: capability.liquidAssets, revenue: capability.avgRevenue };
+    return { taxCode: capability.taxCode, read: Boolean(entry), short: Boolean(entry?.short), at: entry?.at || '', rows: (entry?.rows || []).map(({ no, name, project, value, at, joint }) => ({ no, name, project, value, at, joint })), contracts: contracts.map(({ id, name, price, year, workType, role, ownValue, doneDate, grade, works, province }) => ({ id, name, price, year, workType, ...(role ? { role } : {}), ...(ownValue ? { ownValue } : {}), ...(doneDate ? { doneDate } : {}), ...(grade ? { grade } : {}), ...(works ? { works } : {}), ...(province ? { province } : {}) })), cash: capability.liquidAssets, revenue: capability.avgRevenue };
   }
   async function view({ nos = [], rev = '', own: wantOwn = false } = {}) {
     const mark = `${boot}:${count}`; if (rev === mark && !wantOwn) return { ok: true, unchanged: true, rev: mark }; const all = await read(), info = await meta();

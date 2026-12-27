@@ -35,6 +35,7 @@ import { reportsPanel } from './lib/reports-panel.js';
 import { tradesOf, packTrades } from './lib/firms.js';
 import { isNamed } from './lib/recall.js';
 import { enterToSearch } from './lib/enter-search.js';
+import { fitOf, fitWorks, fitTold } from './lib/own-fit.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -247,15 +248,23 @@ function paintOther() {
 }
 $('other-stop').addEventListener('click', async () => { $('other-stop').disabled = true; await send('CANCEL_DISCOVER'); $('other-stop').disabled = false; await refresh(); });
 const pickView = (view = {}) => ({ side: view.side || '', stage: view.stage || '', minPrice: view.minPrice || 0, maxPrice: view.maxPrice || 0, year: view.year || 0 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && (checking || OTHER || JOB?.status === 'RUNNING')) void refresh(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (checking || OTHER || JOB?.status === 'RUNNING')) void refresh(); if (!document.hidden) void loadOwn(); });
 /* Đếm ngược hạn nộp tính theo phút; đọc giờ máy, không hỏi nền. */
 const minute = setInterval(() => { if (!document.hidden && PROJECTS.length && JOB?.status !== 'RUNNING' && VIEW.mode !== 'nha') regroup(); }, 60_000);
 window.addEventListener('pagehide', () => { clearTimeout(timer); clearInterval(minute); });
 
 /* ------------------------------------------------------------------ hiện kết quả --- */
-const context = () => ({ words: [...(JOB?.criteria?.phrases || []), ...(JOB?.criteria?.wide || []), ...(JOB?.criteria?.relaxed || [])], kept: Boolean(JOB?.kept), now: Date.now(), criteria: JOB?.criteria || {}, fresh: FRESH.ids, followed: new Set(FOLLOWS.flatMap((entry) => entry.ids)), needs: (pack) => NEEDS.block(needOf(pack)), report: (pack) => (awarded(pack) ? REPORTS.card(reportOf(pack)) : null) });
+const context = () => ({ words: [...(JOB?.criteria?.phrases || []), ...(JOB?.criteria?.wide || []), ...(JOB?.criteria?.relaxed || [])], kept: Boolean(JOB?.kept), now: Date.now(), criteria: JOB?.criteria || {}, fresh: FRESH.ids, followed: new Set(FOLLOWS.flatMap((entry) => entry.ids)), needs: (pack) => NEEDS.block(needOf(pack)), fit: fitFor, report: (pack) => (awarded(pack) ? REPORTS.card(reportOf(pack)) : null) });
 /* HỒ SƠ MỜI THẦU ĐÒI GÌ (4.31.0): khung Chương III trên thẻ gói đang mời, thanh đọc nhiều gói ở trên danh sách. */
 let AIMED = []; const needMemo = new WeakMap();
+/* 4.34.0: mức hợp của từng gói chưa mở với hợp đồng tương tự công ty đã khai. Số liệu công ty lấy một lần khi mở trang và mỗi lần quay lại trang (có thể vừa khai thêm ở thẻ khác). */
+let OWN = null, OWN_WORKS = [], fitMemo = new WeakMap();
+const fitFor = (pack) => { if (!OWN_WORKS.length || pack.side === 'da') return null; if (!fitMemo.has(pack)) fitMemo.set(pack, fitOf(pack, OWN, { works: OWN_WORKS })); const fit = fitMemo.get(pack); return fitTold(fit) ? fit : null; };
+async function loadOwn() {
+  const reply = await send('GET_NEEDS', { own: true }).catch(() => null); if (!reply?.ok || !reply.own) return;
+  const stamp = JSON.stringify([reply.own.contracts, reply.own.rows?.length]); if (stamp === loadOwn.stamp) return; loadOwn.stamp = stamp;
+  OWN = reply.own; OWN_WORKS = fitWorks(OWN); fitMemo = new WeakMap(); if (PACKS.length && VIEW.mode === 'goi') render();
+}
 const needOf = (pack) => { if (!needMemo.has(pack)) needMemo.set(pack, { no: pack.notifyNo, version: String(pack.key || '').split('::')[1] || '', url: pack.url ? safeSource(pack.url) : '', price: Number(pack.price) || 0, title: titlesOf(pack).title, project: Boolean(pack.project), open: pack.stage === 'OPEN' }); return needMemo.get(pack); };
 const NEEDS = needsPanel({ send, store, bar: $('needs-bar'), list: () => (VIEW.mode === 'goi' ? AIMED : []), repaint: () => render(), tell: (text, tone) => tell(text, tone) });
 /* BÁO CÁO ĐÁNH GIÁ (4.32.0): nút trên thẻ gói đã có kết quả, nút tải cả loạt ở hàng công cụ. Máy tính tải qua phần mềm hỗ trợ của e-GP; iPad chỉ được chỉ đường. */
@@ -621,6 +630,7 @@ if (VIEW.mode === 'nha' && params.has('tiep')) FIRMS.resume();
 pinMode();
 /** Chạy luôn khi vừa mở trang? Chưa biết tỉnh thì dừng lại cho người dùng chọn, không tự tìm cả nước. */
 const runs = Boolean(handed?.run || (query && ($('province').value.trim() || isCode(query) || readWords(query, { places: true }).province))); quietly = runs;
+void loadOwn();
 void send('RECONCILE_LOOKUPS').then(refresh).then(async () => {
   await loadStatus(); await loadFollows(); if (VIEW.mode === 'nha') void FIRMS.loadWatched(); quietly = false; if (wantsFollow) { $('follow').open = true; $('follow').scrollIntoView?.({ block: 'start', behavior: 'instant' }); }
   if (!touched || JOB?.status === 'RUNNING') return;

@@ -6,9 +6,13 @@
  *
  *  Vẫn giữ kỷ luật của bản 4.30.0: máy không biết cấp công trình và ngày nghiệm thu của các gói mình đã làm nên chỉ dám nói "đủ về giá trị và loại công trình", cấp thì nhắc phải đối
  *  chiếu. Gói liên danh không cộng cho bên nào. Tệp thuần tính toán.
+ *
+ *  4.34.0: hợp đồng tự khai nay ghi được cấp công trình, ngày hoàn thành, vai trò và phần công ty mình làm. Có khai thì dùng: hợp đồng liên danh tính theo phần mình
+ *  làm, hợp đồng cấp thấp hơn cấp hồ sơ đòi thì không đem ra tính, và công trình đã khai đúng cấp thì thôi nhắc "đối chiếu cấp". Không khai thì như trước.
  * ========================================================================== */
 import { moneyShort } from './nl-query.js';
 import { YOUNG_MONTHS, monthYear } from './firms.js';
+import { worthOf, doneOf, gradeRank, gradeLabel, workTypeLabel } from './contracts.js';
 
 const squeeze = (value) => ` ${String(value ?? '').normalize('NFC').toLocaleLowerCase('vi-VN').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `, fold = (value) => squeeze(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 /**
@@ -24,9 +28,13 @@ export const CLASSES = Object.freeze([
 ]);
 /* Tên gõ không dấu (hay gặp ở hợp đồng tự khai) thì so không dấu, bỏ các chữ dễ lẫn. */
 const BARE = new Set(['đập', 'kè', 'cống', 'đê', 'cầu', 'tưới']);
+/* Chữ đứng một mình mà nằm trong cụm khác nghĩa thì không tính: "yêu cầu", "nhu cầu", "cầu thang" không phải cầu; "đường ống", "đường dây", "đường tràn xả lũ" không phải
+   đường giao thông (4.34.0: mức hợp của gói được ước lượng theo nhóm này, nhận nhầm là so nhầm hợp đồng). */
+const NOT_LOOSE = / (?:yêu|nhu|toàn) cầu | cầu (?:thang|trục|dao|chì|lông) | đường (?:ống|dây|kính|điện|cáp|truyền|hầm|tràn xả lũ|tràn tháo lũ) /gu;
 function hitsOf(source) {
-  const hay = squeeze(source), plain = fold(source), bare = hay === plain, has = (word) => (bare ? !BARE.has(word) && plain.includes(fold(word)) : hay.includes(` ${word} `)), pick = (key) => CLASSES.filter((one) => one[key].some(has)).map((one) => one.id);
-  return { strong: pick('words'), loose: pick('loose') };
+  const hay = squeeze(source), plain = fold(source), bare = hay === plain, clean = hay.replace(NOT_LOOSE, ' . ').replace(NOT_LOOSE, ' . ');
+  const has = (text) => (word) => (bare ? !BARE.has(word) && plain.includes(fold(word)) : text.includes(` ${word} `)), pick = (key, text) => CLASSES.filter((one) => one[key].some(has(text))).map((one) => one.id);
+  return { strong: pick('words', hay), loose: pick('loose', clean) };
 }
 export function classesOf(...texts) { const { strong, loose } = hitsOf(texts.filter(Boolean).join(' . ')); return strong.length ? strong : loose; }
 /**
@@ -40,31 +48,46 @@ function wantOf(structure) {
 const label = (ids) => ids.map((id) => CLASSES.find((one) => one.id === id)?.label).filter(Boolean).join(', ');
 const at = (value) => Date.parse(value || '') || 0, months = (value, now) => (at(value) ? (now - at(value)) / (30.44 * 86_400_000) : Infinity);
 
+/* Chữ để xếp nhóm cho loại công trình đã chọn ở hợp đồng tự khai (tên hợp đồng nhiều khi không nói rõ). */
+const KIND_WORDS = { 'thuy-loi': 'thủy lợi', 'ke-bo': 'kè bờ', 'cap-thoat': 'cấp nước', 'dan-dung': 'dân dụng', 'giao-thong': 'giao thông', 'ha-tang': 'hạ tầng kỹ thuật', 'cong-nghiep': 'công nghiệp' };
 /** Các công trình công ty mình có thể đem ra chứng minh, từ hai nguồn, cùng hình dạng. */
 export function ownWorks({ rows = [], contracts = [] } = {}) {
   const won = rows.map((row) => ({ name: row.project || row.name, value: Number(row.value) || 0, when: row.at || '', joint: Boolean(row.joint), from: 'egp', no: row.no, classes: classesOf(row.project, row.name) }));
-  const told = contracts.filter((one) => one?.name).map((one) => ({ name: one.name, value: Number(one.price) || 0, when: one.year ? `${one.year}-12-31` : '', joint: false, from: 'khai', no: one.id, classes: classesOf(one.name, { 'thuy-loi': 'thủy lợi', 'ke-bo': 'kè bờ', 'cap-thoat': 'cấp nước', 'dan-dung': 'dân dụng', 'giao-thong': 'giao thông' }[one.workType]) }));
+  // Hợp đồng tự khai: liên danh thì tính phần mình làm; liên danh mà chưa khai phần đó thì coi như gói liên danh trên e-GP (chưa cộng cho ai).
+  const told = contracts.filter((one) => one?.name).map((one) => { const worth = worthOf(one); return { name: one.name, value: worth.value, when: doneOf(one), day: Boolean(one.doneDate), joint: !worth.sure, from: 'khai', no: one.id, grade: gradeRank(one.grade) >= 0 ? one.grade : '', classes: classesOf(one.name, one.works, KIND_WORDS[one.workType] || workTypeLabel(one.workType)) }; });
   return [...told, ...won];
 }
 export const STATE = Object.freeze({ du: { label: 'Đủ', tone: 'good' }, xem: { label: 'Phải xem thêm', tone: 'warn' }, thieu: { label: 'Chưa đủ', tone: 'bad' }, chua: { label: 'Chưa có số để so', tone: 'info' } });
 
 /** Một công trình tương tự E-HSMT đòi → công ty mình có gì gần nhất. */
 function matchWork(need, works, { now, read }) {
-  const { ids: want, sure } = wantOf(need.structure), same = works.filter((one) => !want.length || one.classes.some((id) => want.includes(id))), since = at(need.since), fresh = same.filter((one) => !since || !at(one.when) || at(one.when) >= since), best = (list) => list.reduce((top, one) => (one.value > 0 && (!top || one.value > top.value) ? one : top), null);
-  const solo = fresh.filter((one) => !one.joint), done = best(solo.filter((one) => one.from === 'khai' || months(one.when, now) >= YOUNG_MONTHS)), any = best(solo), group = best(fresh.filter((one) => one.joint)), kind = (sure && label(want)) || 'loại này', tell = (one) => `“${one.name.length > 110 ? `${one.name.slice(0, 109)}…` : one.name}”, ${moneyShort(one.value)}${at(one.when) ? ` (${one.from === 'khai' ? one.when.slice(0, 4) : monthYear(one.when)})` : ''}`;
+  const { ids: want, sure } = wantOf(need.structure), since = at(need.since), inTime = (one) => !since || !at(one.when) || at(one.when) >= since, best = (list) => list.reduce((top, one) => (one.value > 0 && (!top || one.value > top.value) ? one : top), null);
+  // Hợp đồng đã khai cấp mà cấp đó thấp hơn cấp hồ sơ đòi thì không đem ra tính (cấp bằng hoặc cao hơn đều được). Không khai cấp thì như trước: vẫn tính, và nhắc đối chiếu.
+  const rank = need.grade?.rank, low = (one) => Number.isFinite(rank) && Boolean(one.grade) && gradeRank(one.grade) > rank, asked = need.grade ? `cấp ${need.grade.grade}${need.grade.up ? ' trở lên' : ''}` : '';
+  const kindred = works.filter((one) => !want.length || one.classes.some((id) => want.includes(id))), same = kindred.filter((one) => !low(one)), fresh = same.filter(inTime), under = best(kindred.filter((one) => low(one) && inTime(one) && !one.joint));
+  const solo = fresh.filter((one) => !one.joint), done = best(solo.filter((one) => one.from === 'khai' || months(one.when, now) >= YOUNG_MONTHS)), any = best(solo), group = best(fresh.filter((one) => one.joint)), kind = (sure && label(want)) || 'loại này';
+  const tell = (one) => `“${one.name.length > 110 ? `${one.name.slice(0, 109)}…` : one.name}”, ${moneyShort(one.value)}${need.grade && one.grade ? `, ${gradeLabel(one.grade)}` : ''}${at(one.when) ? ` (${one.from === 'khai' && !one.day ? one.when.slice(0, 4) : monthYear(one.when)})` : ''}`;
+  const lowNote = under && under.value >= need.value ? ` Có ${tell(under)} đủ giá trị nhưng hồ sơ đòi ${asked}.` : '';
   const base = { want, best: done || any || group, share: need.value > 0 && done ? Math.min(100, Math.floor((done.value / need.value) * 100)) : 0 };
   if (!works.length) return { ...base, state: 'chua', text: read ? 'Chưa thấy công ty mình trúng gói xây lắp nào trên e-GP trong 5 năm. Có hợp đồng ngoài e-GP thì khai ở trang Hợp đồng tương tự.' : 'Chưa có danh sách công trình của công ty mình để so.' };
   if (!need.value) return { ...base, why: 'gia', state: fresh.length ? 'xem' : 'thieu', text: fresh.length ? `Có ${fresh.length} công trình ${kind}. E-HSMT không ghi giá trị đọc được, xem câu trích.` : `Chưa thấy công trình ${kind} nào.` };
-  if (done?.value >= need.value) return { ...base, state: 'du', text: `Có ${tell(done)}, cần từ ${moneyShort(need.value)}.` };
+  if (done?.value >= need.value) return { ...base, state: 'du', graded: Boolean(need.grade && done.grade), text: `Có ${tell(done)}, cần từ ${moneyShort(need.value)}.` };
   if (any?.value >= need.value) return { ...base, why: 'moi', state: 'xem', text: `Có ${tell(any)}, đủ giá trị nhưng mới trúng chưa đầy năm: nghiệm thu rồi mới tính.` };
   if (group?.value >= need.value) return { ...base, why: 'liendanh', state: 'xem', text: `Có ${tell(group)} nhưng là gói liên danh: chỉ tính phần công ty mình làm.` };
+  /* HAI CÔNG TRÌNH CẤP THẤP HƠN LIỀN KỀ (4.34.0). Ghi chú (13) Mẫu số 3A kèm Thông tư 79/2025/TT-BTC, theo Báo Đấu thầu trích lại: hai công trình cấp thấp hơn liền kề,
+     mỗi công trình đạt mức giá trị quy định, được tính là một công trình tương tự. Bản gốc thông tư chưa được đối chiếu và mức giá trị do từng hồ sơ ghi, nên chỉ dừng ở
+     "phải xem thêm", không kết luận là đủ. */
+  const below = Number.isFinite(rank) ? kindred.filter((one) => one.grade && gradeRank(one.grade) === rank + 1 && inTime(one) && !one.joint && one.value >= need.value) : [];
+  if (below.length >= 2) return { ...base, best: best(below), graded: true, why: 'capduoi', state: 'xem', text: `Chưa có công trình ${kind} ${asked} đủ giá trị, nhưng có ${below.length} công trình ${gradeLabel(below[0].grade)} (thấp hơn liền kề) đủ giá trị, lớn nhất ${tell(best(below))}.` };
   // Gói chỉ ghi "Thi công xây dựng": chưa biết là công trình gì thì không được nói là không có.
   const vague = works.filter((one) => !one.classes.length && !one.joint && one.value >= need.value && (!since || !at(one.when) || at(one.when) >= since)), ripe = vague.filter((one) => one.from === 'khai' || months(one.when, now) >= YOUNG_MONTHS), unclear = ripe.length ? ripe : vague;
   if (unclear.length) return { ...base, why: ripe.length ? 'ten' : 'tenmoi', state: 'xem', text: `${fresh.length ? `Công trình ${kind} lớn nhất của mình mới ${tell(done || any || group)}.` : `Chưa thấy công trình ${kind} nào của mình.`} Còn ${unclear.length} gói đủ giá trị nhưng tên không nói rõ là công trình gì${ripe.length ? '' : ', lại mới trúng chưa đầy năm'}, lớn nhất ${tell(best(unclear))}.` };
   // Đúng nghề nhưng làm trước mốc ngày của hồ sơ: không phải khác nghề, chỉ là không còn được tính.
-  if (!fresh.length && same.length) return { ...base, state: 'thieu', text: `Công trình ${kind} của mình đều trước ${need.since.split('-').reverse().join('/')}, hồ sơ không tính. Lớn nhất ${tell(best(same) || same[0])}.` };
+  if (!fresh.length && same.length) return { ...base, state: 'thieu', text: `Công trình ${kind} của mình đều trước ${need.since.split('-').reverse().join('/')}, hồ sơ không tính. Lớn nhất ${tell(best(same) || same[0])}.${lowNote}` };
+  // Đúng nghề nhưng mọi công trình đã khai đều dưới cấp hồ sơ đòi: cũng không phải khác nghề.
+  if (!fresh.length && under) return { ...base, best: under, state: 'thieu', why: 'cap', text: `Công trình ${kind} của mình đều dưới cấp hồ sơ đòi (${asked}). Lớn nhất ${tell(under)}.` };
   if (!fresh.length) return { ...base, state: 'thieu', other: sure, text: `Chưa thấy công ty mình làm công trình ${kind} nào${need.since ? ` từ ${need.since.slice(0, 4)} tới nay` : ''}.` };
-  return { ...base, state: 'thieu', text: `Công trình ${kind} lớn nhất của mình mới ${tell(done || any || group)}, cần từ ${moneyShort(need.value)}.` };
+  return { ...base, state: 'thieu', text: `Công trình ${kind} lớn nhất của mình mới ${tell(done || any || group)}, cần từ ${moneyShort(need.value)}.${lowNote}` };
 }
 
 /**
@@ -96,9 +119,9 @@ export function asksOf(needs, { price = 0, own = {}, now = Date.now() } = {}) {
   return { similar: needs.similar.map(similarText).join('; ') || (needs.applies === false ? 'Không đòi hợp đồng tương tự' : ''), value: Math.max(0, ...needs.similar.map((one) => one.value || 0)), finance: needs.finance?.value || 0, revenue: needs.revenue?.value || 0, title: known ? verdict.title : '', verdict: known ? `${verdict.title}. ${verdict.text}`.trim() : '' };
 }
 /** Vì sao mới chỉ là "có thể đủ". Chi tiết công trình nào đã có ở hàng bên dưới, ở đây chỉ nói phải xem lại điều gì. */
-const DOUBT = { moi: 'Công trình đủ lớn thì mới trúng chưa đầy một năm, nghiệm thu rồi mới được tính.', liendanh: 'Công trình đủ lớn là gói liên danh, chỉ được tính phần công ty mình làm.', ten: 'Có gói đủ giá trị nhưng tên ghi chung chung, mở hợp đồng xem có đúng loại công trình này không.', tenmoi: 'Có gói đủ giá trị nhưng tên ghi chung chung, lại mới trúng chưa đầy một năm: đúng loại công trình này và đã nghiệm thu thì mới được tính.', gia: 'Hồ sơ không ghi giá trị đọc được, xem câu trích.' };
+const DOUBT = { capduoi: 'Mẫu hồ sơ cho tính hai công trình cấp thấp hơn liền kề là một công trình tương tự khi mỗi công trình đạt mức giá trị hồ sơ ghi: đọc đúng câu đó trong Chương III của gói.', moi: 'Công trình đủ lớn thì mới trúng chưa đầy một năm, nghiệm thu rồi mới được tính.', liendanh: 'Công trình đủ lớn là gói liên danh, chỉ được tính phần công ty mình làm.', ten: 'Có gói đủ giá trị nhưng tên ghi chung chung, mở hợp đồng xem có đúng loại công trình này không.', tenmoi: 'Có gói đủ giá trị nhưng tên ghi chung chung, lại mới trúng chưa đầy một năm: đúng loại công trình này và đã nghiệm thu thì mới được tính.', gia: 'Hồ sơ không ghi giá trị đọc được, xem câu trích.' };
 function verdictOf(needs, rows, hits, { share, cover, price, own }) {
-  const similar = rows.filter((row) => row.id.startsWith('similar')), other = rows.filter((row) => !row.id.startsWith('similar')), short = other.filter((row) => row.state === 'thieu'), money = short.length ? ` Còn thiếu ${short.map((row) => row.title.toLocaleLowerCase('vi-VN')).join(', ')}.` : '', grade = needs?.similar?.some((one) => one.grade) ? ' Cấp công trình e-GP không ghi, anh đối chiếu trong hợp đồng.' : '';
+  const similar = rows.filter((row) => row.id.startsWith('similar')), other = rows.filter((row) => !row.id.startsWith('similar')), short = other.filter((row) => row.state === 'thieu'), money = short.length ? ` Còn thiếu ${short.map((row) => row.title.toLocaleLowerCase('vi-VN')).join(', ')}.` : '', grade = needs?.similar?.some((one, i) => one.grade && !hits[i]?.graded) ? ' Cấp công trình e-GP không ghi, anh đối chiếu trong hợp đồng.' : '';
   const part = share >= 1 ? `tới khoảng ${share}% gói${cover ? `, cỡ ${moneyShort(cover)}` : ''}` : '';
   if (needs?.applies === false) return { id: short.length ? 'thieu' : 'khong-doi', tone: short.length ? 'warn' : 'good', title: 'Gói này không đòi hợp đồng tương tự', text: money.trim() };
   if (!similar.length) return { id: 'chua-doc', tone: 'info', title: 'Chưa đọc được yêu cầu hợp đồng tương tự', text: 'Mở Chương III trên e-GP để xem trực tiếp.' };

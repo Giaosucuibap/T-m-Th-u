@@ -184,7 +184,12 @@ function visibleValue(column,row) {
   return column.type==='url'&&column.urlLabel&&isHttpUrl(value)?String(column.urlLabel):value;
 }
 
-function buildSheetXml({columns=[],rows=[],sheetName='Dữ liệu',freezeColumns=1,orientation=''}) {
+/**
+ * 4.34.0 — hai thứ cho tệp mẫu để người dùng điền rồi nạp lại:
+ *   `typedBlanks`  ô trống vẫn mang kiểu của cột (tiền, ngày), để gõ 38400000000 là hiện 38.400.000.000 đ chứ không thành chữ;
+ *   `options` ở cột  danh sách thả xuống cho các dòng của cột đó. Chỉ gợi ý: gõ chữ khác vẫn được. Mục không được có dấu phẩy (Excel lấy dấu phẩy ngăn mục).
+ */
+function buildSheetXml({columns=[],rows=[],sheetName='Dữ liệu',freezeColumns=1,orientation='',typedBlanks=false}) {
   const cols=columns.filter(Boolean), data=rows||[], lastCol=colName(cols.length||1),lastRow=data.length+1,links=[];
   if(cols.length>16384 || lastRow>1048576)throw new Error('Dữ liệu vượt giới hạn hàng/cột của Excel. Hãy thu hẹp phạm vi xuất.');
   const widths=cols.map(c=>{
@@ -207,8 +212,9 @@ function buildSheetXml({columns=[],rows=[],sheetName='Dữ liệu',freezeColumns
   const bodyRows=data.map((row,ri)=>{
     const n=ri+2;
     const cells=cols.map((c,i)=>{
-      const type=bodyType(c,row),value=row[c.key];
+      const type=bodyType(c,row),value=row[c.key],blank=value===null||value===undefined||value==='';
       const styleType=type==='money'&&isNum(value)&&!Number.isInteger(Number(value))?'moneyFraction'
+        :blank&&typedBlanks&&CELL_TYPES.includes(type)?type
         :(NUMERIC_TYPES.has(type)&&!isNum(value))||(['date','datetime'].includes(type)&&excelDate(value)===null)?'text':type;
       const ref=`${colName(i+1)}${n}`;
       if(type==='url'&&isHttpUrl(value))links.push({ref,target:String(value).trim()});
@@ -221,6 +227,11 @@ function buildSheetXml({columns=[],rows=[],sheetName='Dữ liệu',freezeColumns
     }));
     return `<row r="${n}" ht="${Math.min(409,Math.max(30,lines*15+10))}" customHeight="1">${cells}</row>`;
   }).join('');
+  const lists=data.length?cols.flatMap((c,i)=>{
+    const items=(Array.isArray(c.options)?c.options:[]).map(item=>String(item).trim()).filter(item=>item&&!item.includes(','));
+    const formula=`"${items.map(item=>item.replace(/"/g,'""')).join(',')}"`;
+    return items.length&&formula.length<=255?[`<dataValidation type="list" allowBlank="1" showInputMessage="0" showErrorMessage="0" sqref="${colName(i+1)}2:${colName(i+1)}${lastRow}"><formula1>${xmlEscape(formula)}</formula1></dataValidation>`]:[];
+  }):[];
   const frozen=Math.min(Math.max(0,Number(freezeColumns)||0),Math.max(0,cols.length-1));
   const headerLines=Math.max(2,...cols.map((c,i)=>Math.ceil(String(c.header||'').length/Math.max(4,widths[i]-3))));
   return {links,xml:
@@ -234,6 +245,7 @@ function buildSheetXml({columns=[],rows=[],sheetName='Dữ liệu',freezeColumns
     (cols.length?'<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>':'')+
     `<sheetData><row r="1" ht="${headerLines*15+12}" customHeight="1">${headerCells}</row>${bodyRows}</sheetData>`+
     (data.length?`<autoFilter ref="A1:${lastCol}${lastRow}"/>`:'')+
+    (lists.length?`<dataValidations count="${lists.length}">${lists.join('')}</dataValidations>`:'')+
     (links.length?'<hyperlinks>'+links.map((link,i)=>`<hyperlink ref="${link.ref}" r:id="rId${i+1}"/>`).join('')+'</hyperlinks>':'')+
     '<printOptions horizontalCentered="1"/>'+
     '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'+
@@ -301,7 +313,8 @@ function metadataSheet(spec,sheets) {
 /** Native XLSX: typed cells, safe links, consistent readable tables and source metadata. */
 export function buildXlsx(spec={}) {
   const sheets=Array.isArray(spec.sheets)&&spec.sheets.length?[...spec.sheets]:[{...spec,sheetName:spec.sheetName||'Dữ liệu'}];
-  sheets.push(metadataSheet(spec,sheets));
+  // Tệp mẫu để người dùng điền (4.34.0) không phải dữ liệu lấy từ e-GP: không kèm trang "Thông tin xuất".
+  if(spec.info!==false)sheets.push(metadataSheet(spec,sheets));
   const used=new Set();
   const parts=sheets.map((sh,i)=>{const name=safeSheetName(sh.sheetName,i,used);return {name,...buildSheetXml({...sh,sheetName:name})};});
   const head='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';

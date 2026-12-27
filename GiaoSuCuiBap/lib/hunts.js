@@ -14,6 +14,12 @@ export const huntKind = (value) => HUNT_KINDS.find((kind) => kind.value === valu
 export const isWordHunt = (hunt) => hunt?.kind === 'words' || hunt?.kind === 'follow';
 /** Bộ săn "gói đang theo dõi" chỉ cần một: tạo hay sửa ở đâu cũng là bộ này. */
 export const FOLLOW_HUNT_ID = 'goi-theo-doi';
+/**
+ * 4.34.0 — bộ săn theo từ gợi ý xét thêm NĂNG LỰC CÔNG TY (hợp đồng tương tự đã khai, lib/own-fit.js):
+ *   ''     không xét · 'ghi'  gói nào cũng báo, mỗi gói thêm một dòng mức hợp · 'vua'  chỉ báo gói vừa sức hoặc sát ngưỡng, bỏ gói lớn hơn sức và gói khác loại.
+ */
+export const HUNT_FITS = Object.freeze([{ value: '', label: 'Không xét năng lực công ty' }, { value: 'ghi', label: 'Ghi mức hợp với năng lực vào từng gói' }, { value: 'vua', label: 'Chỉ báo gói vừa sức công ty mình' }]);
+export const fitMode = (value) => (HUNT_FITS.some((mode) => mode.value === value) ? value : '');
 /** Khoảng thời gian tìm của bộ săn theo từ, theo ngày; 0 là mọi thời gian. */
 export const WORD_DAYS = Object.freeze([90, 180, 365, 730, 1825, 0]);
 
@@ -75,6 +81,8 @@ export function validateHunt(raw = {}) {
       delta: kind === 'tbmt' && raw.delta === true,
       // Gói vừa có kết quả thì đọc hồ sơ đơn vị trúng và nhắn thêm năng lực của họ (4.30.0). Mặc định bật; bộ săn chỉ canh gói chưa mở thì không có gì để đọc.
       firms: kind === 'words' && criteriaResult.criteria.side !== 'chua' && raw.firms !== false,
+      // Xét năng lực công ty (4.34.0): chỉ bộ săn theo từ gợi ý có. Bộ săn tạo từ các bản trước không có mục này: coi như không xét.
+      fit: kind === 'words' ? fitMode(raw.fit) : '',
       deltaState: safeDeltaState(raw.deltaState)
     }
   };
@@ -112,7 +120,7 @@ export function huntLabel(hunt) {
   if (!hunt) return '';
   const c = hunt.criteria || {};
   const places = splitProvinceNames(c.province).join(', ');
-  if (hunt.kind === 'words') return [`“${c.keyword}”`, places || 'cả nước', c.side === 'chua' ? 'chỉ gói chưa mở thầu' : 'cả gói vừa có kết quả'].filter(Boolean).join(' · ');
+  if (hunt.kind === 'words') return [`“${c.keyword}”`, places || 'cả nước', c.side === 'chua' ? 'chỉ gói chưa mở thầu' : 'cả gói vừa có kết quả', hunt.fit === 'vua' ? 'chỉ gói vừa sức công ty' : hunt.fit === 'ghi' ? 'ghi mức hợp năng lực' : ''].filter(Boolean).join(' · ');
   if (hunt.kind === 'follow') return 'Hỏi e-GP từng gói trong danh sách đang theo dõi';
   return [hunt.name, hunt.kind === 'plan' ? 'KHLCNT' : 'TBMT', places, c.category, c.keyword || c.mustKeywords]
     .filter(Boolean).join(' · ');

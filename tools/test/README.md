@@ -501,3 +501,40 @@ Trên nhân Safari là một bước trong kịch bản "TÌM THEO TỪ GỢI Ý
 
 `tests/nen-gia-426.mjs` (khung chạy nguyên phần nền) từ 4.33.0 nhận thêm `agent` (Agent giả: một hàm `fetch`), `page` (câu trả lời của trang kết quả khi một tab e-GP được mở) và `askSave` (Chrome đang hỏi chỗ lưu); `chrome.downloads` giả của nó
 đủ lệnh để `lib/chrome-agent.js` chạy thật.
+
+## 19. Khai năng lực bằng Excel, tự tìm gói hợp năng lực (4.34.0)
+
+```bash
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log MOCK_CHAOS=autoload,goiy node tools/test/mock-egp.mjs >> /tmp/mock.log 2>&1 &
+MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/nang-luc-excel.mjs "$PWD/GiaoSuCuiBap" /tmp/anh-nang-luc
+```
+
+Kịch bản có ba phần, 19 bước. Có thư mục ảnh thì ngoài ảnh màn hình còn ghi nguyên văn bốn tin Telegram ra tệp `tin-*.txt`, đọc được đúng như người nhận thấy.
+
+- **Phần A**, khai bằng Excel: tải tệp mẫu rồi nạp lại chính nó; nạp một bảng kê "của công ty" không theo mẫu (cột giá trị ghi theo tỷ đồng mà tiêu đề không nói, dòng sai ngày, dòng trùng, dòng tổng, cột lạ); nạp tệp do
+  LibreOffice ghi (`tests/fixtures/bang-ke-hop-dong-libreoffice.xlsx`); nạp lại không thành hai lần; dán các dòng chép từ Excel; tệp `.xls` cũ, PDF, tệp trên 8 MB; thay cả danh sách; xuất rồi nạp lại; gõ tay.
+- **Phần B**, tự tìm: bảng "Sức của công ty" khớp phép tính của `lib/own-fit.js`; tạo bộ săn từ bảng kê (gõ từng phím, ô đang gõ không được vẽ lại); bộ săn "chỉ gói vừa sức" và "ghi mức hợp" chạy thật với e-GP giả, đọc tin ở **Telegram giả**;
+  khai thêm một hợp đồng lớn thì gói từng bị bỏ được báo như gói mới; trang Tìm theo từ gợi ý có dòng mức hợp trên từng gói chưa mở, đổi theo khi bảng kê đổi; chưa khai gì mà bật xét năng lực.
+- **Phần C**: năm cỡ cửa sổ không tràn ngang, không lỗi console.
+
+Ba điều bài này **không** chứng minh:
+
+1. Chưa có tệp nào do **Microsoft Excel thật** ghi (máy phát triển không có Excel). Bộ đọc `lib/xlsx-read.js` được thử với tệp do LibreOffice 24.2 ghi, tệp do chính phần mềm ghi, và các kiểu Excel hay ghi được dựng tay ở
+   `tests/doc-excel-434.test.mjs` (chữ nhiều đoạn, tiền tố `x:`, đường dẫn tuyệt đối, lịch 1904, mục ZIP để trống cỡ ở đầu).
+2. Hai ngưỡng 50% và 40% của mức hợp lấy theo lời Báo Đấu thầu trích ghi chú (13) Mẫu số 3A kèm Thông tư 79/2025/TT-BTC. **Bản gốc thông tư chưa được đối chiếu.** Các bài kiểm khoá cách tính theo hai ngưỡng đó, không chứng minh
+   hai ngưỡng đó đúng với mọi hồ sơ; vì vậy trên màn hình và trong tin, kết quả luôn mang chữ "ước lượng" và tên hợp đồng đem ra so.
+3. Playwright tự đổi tên mọi tệp tải về thành một mã ngẫu nhiên, nên kịch bản không kiểm được **tên tệp** trên đĩa. Tên tệp (`Mau-ke-khai-hop-dong-tuong-tu.xlsx`, `Hop-dong-tuong-tu-<ngày>.xlsx`, ngày theo giờ Việt Nam) được kiểm ở bài đơn vị.
+
+Ngày trong bảng kê thử tính theo năm hiện tại (hợp đồng chỉ được đem ra so trong 5 năm): ghi cứng năm thì kịch bản tự hỏng khi sang năm mới. Phép tính theo một ngày cố định nằm ở `tests/vua-suc-434.test.mjs`.
+
+| Thứ cần thử | Bài đơn vị | Mã |
+|---|---|---|
+| Giải nén deflate, mục lục ZIP, bảng chuỗi dùng chung, ô ngày, ô gộp, trang ẩn, `.csv` nhiều bảng mã, tệp hỏng và tệp quá cỡ | `tests/doc-excel-434.test.mjs` | `lib/xlsx-read.js` |
+| Số tiền và ngày kiểu Việt Nam, đơn vị của cột, nhận cột theo tên, từng lỗi và điều cần xem lại của một dòng, dòng tổng (không nhầm "Cống" với "Cộng"), dán không có tiêu đề | `tests/bang-ke-excel-434.test.mjs` | `lib/contracts-sheet.js` |
+| Tệp mẫu: ba trang tính, danh sách thả xuống, ô trống giữ kiểu cột; xuất rồi nạp lại không đổi gì | `tests/bang-ke-excel-434.test.mjs` | `lib/contracts-sheet.js`, `lib/xlsx.js` |
+| Hợp đồng ghi thêm được gì, liên danh tính phần mình làm, nhập thêm và thay cả danh sách, lệnh nạp không bao giờ xoá sạch vì một tệp hỏng, tên tệp xuất | `tests/bang-ke-excel-434.test.mjs` | `lib/contracts.js`, `lib/handlers/contracts.js` |
+| Loại việc đọc từ tên, sức của công ty, mức hợp của một gói ở từng tình huống, cụm nên tự tìm, câu "không báo N gói" | `tests/vua-suc-434.test.mjs` | `lib/own-fit.js` |
+| Cấp công trình đã khai, hai công trình cấp thấp hơn liền kề, liên danh tự khai khi so với Chương III | `tests/vua-suc-434.test.mjs` | `lib/needs-fit.js` |
+| Bộ săn "chỉ gói vừa sức" và "ghi mức hợp" chạy nguyên phần nền: tin đầu, khai thêm hợp đồng, đổi chế độ, chưa khai gì, chế độ chỉ xem | `tests/vua-suc-434.test.mjs` | `lib/runtime-hunt.js`, `lib/hunts.js`, `lib/hunt-news.js`, `lib/telegram-cards.js` |
+
+Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("KHAI NĂNG LỰC BẰNG EXCEL…"): chọn tệp qua ô chọn tệp, tải tệp mẫu qua nút lưu tệp của lớp vỏ, tạo bộ săn, đọc tin ở Telegram giả trên iPad; dán, tệp sai kiểu và gõ tay trên iPhone.

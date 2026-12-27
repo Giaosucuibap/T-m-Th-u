@@ -41,7 +41,9 @@ export function safeMemory(raw) {
   return { at: raw.at, job: String(raw.job || '').slice(0, 100), runs: Math.max(1, Math.trunc(Number(raw.runs)) || 1), sig: String(raw.sig || '').slice(0, 1000), items: raw.items.filter((row) => Array.isArray(row) && typeof row[0] === 'string' && row[0]).slice(0, REMEMBER_MAX).map((row) => [row[0].slice(0, 90), String(row[1] || '').slice(0, 120), String(row[2] || '').slice(0, 10), String(row[3] || '').slice(0, 40), Number(row[4]) || 0]) };
 }
 /** Đổi từ khoá, tỉnh, loại gói là đổi hẳn tập gói: sổ cũ không dùng được nữa. Đổi giờ chạy, tên, nơi nhận thì vẫn dùng được. */
-export const signatureOf = (hunt) => JSON.stringify([hunt.kind, ...['keyword', 'province', 'category', 'days', 'side', 'minPrice', 'maxPrice', 'investor', 'ward', 'mustKeywords', 'excludeKeywords'].map((key) => String(hunt.criteria?.[key] ?? ''))]);
+export const signatureOf = (hunt) => JSON.stringify([hunt.kind, ...['keyword', 'province', 'category', 'days', 'side', 'minPrice', 'maxPrice', 'investor', 'ward', 'mustKeywords', 'excludeKeywords'].map((key) => String(hunt.criteria?.[key] ?? '')),
+  // "Chỉ báo gói vừa sức" (4.34.0) cũng đổi tập gói. Chỉ thêm khi bật: bộ săn đang chạy từ bản trước giữ nguyên chữ ký, không bị coi là bộ săn mới.
+  ...(hunt.fit === 'vua' ? ['vua-suc'] : [])]);
 
 /** Gói mà bộ săn này quan tâm: đúng từ (không lấy loại gần đúng), không phải gói tư vấn đi kèm, đúng khoảng giá, đúng nhóm đã chọn. "Chỉ gói chưa mở" gồm cả gói
  *  mới thấy trong kế hoạch mà e-GP chưa cho biết đã mời hay chưa. */

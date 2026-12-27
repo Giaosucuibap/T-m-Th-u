@@ -142,6 +142,13 @@
   .pk-state{display:flex;align-items:flex-start;gap:9px;margin:12px 0 0;padding:9px 13px;border-radius:10px;background:var(--dc-soft);color:var(--text);font-size:14.5px;line-height:1.5}
   .pk-state .ico{flex:none;margin-top:2px;color:var(--dc-tone)}
   .pk-state b{color:var(--ink);font-weight:700}
+  /* 4.34.0: mức hợp ước lượng với năng lực công ty. Màu theo kết luận, không theo giai đoạn của gói. */
+  .pk-fit{display:flex;align-items:flex-start;gap:9px;margin:8px 0 0;padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2,var(--surface));color:var(--text);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+  .pk-fit[data-tone="good"]{border-color:var(--ok-line,#a7e3c0);background:var(--ok-bg,#e7f8ee)}
+  .pk-fit[data-tone="warn"]{border-color:var(--warn-line);background:#fffbeb}
+  .pk-fit[data-tone="bad"]{border-color:var(--bad-line);background:var(--bad-bg)}
+  .pk-fit-mark{flex:none;font-size:15px;line-height:1.45}
+  .pk-fit-tag{display:inline-block;margin-right:2px;padding:0 7px;border-radius:999px;border:1px solid currentColor;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;vertical-align:1px}
   .pk-card .dc-meta{margin-top:10px}
   .pk-unknown small{white-space:normal}
   .pk-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}

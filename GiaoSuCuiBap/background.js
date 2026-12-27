@@ -75,6 +75,7 @@ import { createFirmsRuntime, FIRM_ALARM } from './lib/runtime-firms.js';
 import { firmHandlers } from './lib/handlers/firms.js';
 import { createNeedsRuntime } from './lib/runtime-needs.js';
 import { needsHandlers } from './lib/handlers/needs.js';
+import { contractHandlers } from './lib/handlers/contracts.js';
 import { createChromeAgent, folderOf } from './lib/chrome-agent.js';
 import { createAgentReader } from './lib/agent-file.js';
 import { createReportsRuntime, NO_AGENT_TEXT } from './lib/runtime-reports.js';
@@ -3890,6 +3891,8 @@ const huntRuntime=createHuntRuntime({getState:(...args)=>getState(...args),save:
   // 4.29.0 — bộ săn theo từ gợi ý và bộ săn các gói đang theo dõi.
   startDiscover:payload=>discoverRuntime.start(payload),post:(...args)=>telegramRuntime.postTelegram(...args),local:chrome.storage.local,
   readWinners:entry=>firmsRuntime.enqueue(entry),assessFirms:(...args)=>firmsRuntime.assess(...args),
+  // 4.34.0 — bộ săn xét năng lực công ty: gói đã đọc Chương III thì kèm bản gọn; hợp đồng tự khai và gói đã trúng để chấm mức hợp.
+  withNeeds:packs=>needsRuntime.mark(packs),readOwn:()=>needsRuntime.own(),
   notify:({title,message})=>chrome.notifications.create({type:'basic',iconUrl:'icons/icon128.png',title,message}).catch(()=>{})});
 const searchStateRuntime=createSearchStateRuntime({storage:appStorage});
 /* Tìm theo từ gợi ý (4.26.0): dự án → kế hoạch → gói thầu trong một tỉnh. */
@@ -3978,6 +3981,10 @@ const needsRuntime=createNeedsRuntime({store:appStorage,withLock,tabs:chrome.tab
     }
   }});
 messageRegistry.register('ho-so-moi-thau',needsHandlers(needsRuntime));
+/* BẢNG KÊ HỢP ĐỒNG TƯƠNG TỰ BẰNG EXCEL (4.34.0): nhập các dòng trang đã đọc từ tệp, xuất tệp mẫu và danh sách đang có. */
+messageRegistry.register('hop-dong',contractHandlers({withLock,
+  readContracts:async()=>safeContracts((await appStorage.get({[KEYS.pastContracts]:[]}))[KEYS.pastContracts]),saveContracts:rows=>save({[KEYS.pastContracts]:rows}),
+  readCapability:async()=>(await readSettings()).capability||{},download:(filename,spec)=>downloadXlsx(filename,spec,true)}));
 void needsRuntime.sweep().catch(()=>{});
 /* BÁO CÁO ĐÁNH GIÁ (4.32.0): mở trang kết quả của gói ở một tab nền, tải quyết định phê duyệt và báo cáo đánh giá về máy, ghi sổ và bảng kê. Chỉ chạy khi người dùng bấm.
    4.33.0: gửi các tệp đó vào Telegram của người dùng (đọc từ Agent rồi gửi cho bot), khi bấm Gửi Telegram, đã bật "tải xong gửi luôn", hoặc nhắn /baocao cho bot. */
@@ -4160,14 +4167,18 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
         break;
       }
       case 'SAVE_CONTRACT': {
-        const row=normalizeContract({...message.payload,id:message.payload?.id||crypto.randomUUID(),updatedAt:new Date().toISOString()});
-        if(!row){sendResponse({ok:false,message:'Nhập tên hợp đồng tương tự (ít nhất 4 ký tự).'});break;}
+        const id=message.payload?.id||crypto.randomUUID();
+        /* 4.34.0: trang gửi những ô nó có. Trường mà trang không có ô (ghi chú nạp từ Excel, trường của bản sau) của hợp đồng đang sửa được giữ lại, không âm thầm mất.
+           Ô để trống thì trang vẫn gửi chuỗi rỗng, nên xoá chữ trong một ô vẫn là xoá. */
         const rows=await withLock(async()=>{
-          const s=await getState();
+          const s=await getState(),old=(s.pastContracts||[]).find(x=>x.id===id)||{};
+          const row=normalizeContract({...old,...message.payload,id,updatedAt:new Date().toISOString()});
+          if(!row)return null;
           const next=safeContracts([row,...(s.pastContracts||[]).filter(x=>x.id!==row.id)]);
           await save({[KEYS.pastContracts]:next});
           return next;
         });
+        if(!rows){sendResponse({ok:false,message:'Nhập tên hợp đồng tương tự (ít nhất 4 ký tự).'});break;}
         sendResponse({ok:true,pastContracts:rows});break;
       }
       case 'DELETE_CONTRACT': {
