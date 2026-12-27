@@ -54,6 +54,8 @@ tự tìm hằng ngày dựa vào các kê khai năng lực của mình để b�
   dự án hồ chứa không còn được tính là hợp đồng hồ chứa. Thấy khi đọc lại tin mẫu trước lúc phát hành.
 - Chữ "hồ" trong "Kè bảo vệ bờ hồ…", "Cống lấy nước hồ…", "Kênh chính hồ…" từng làm gói và hợp đồng đó bị coi là việc hồ chứa: gói cống lấy nước 7,9 tỷ được báo "vừa sức" nhờ hợp đồng hồ chứa, và một hợp đồng kè bờ hồ sẽ được đem ra so với gói
   hồ chứa. Nay hồ, đập đứng sau một loại việc khác chỉ là nơi làm.
+- Phần gợi ý cụm để tự tìm đọc chữ theo cách riêng, không dùng chung quy tắc với phần chấm gói: hợp đồng "Sửa chữa đường tràn xả lũ hồ…" sinh ra cụm "đường giao thông", hợp đồng "Kè bảo vệ bờ hồ…" sinh ra cụm "hồ chứa". Nay hai phần xếp loại việc
+  bằng cùng một hàm.
 - Trên trang Hợp đồng tương tự, nhãn dài (“Thành viên liên danh”, “đường giao thông · 1”) bị gãy làm hai mảnh ở cuối dòng, và số tiền rớt chữ “tỷ” xuống dòng dưới. Nay nhãn và số tiền đi liền một khối. Thấy khi soát ảnh chụp cho trang hướng dẫn.
 
 ### An toàn
@@ -84,7 +86,7 @@ Telegram giả. Chưa chạy trên iPad thật.
 - Ba bảng kê kiểu doanh nghiệp do xlsxwriter và openpyxl ghi (`tests/fixtures/bang-ke-xlsxwriter*.xlsx`, `bang-ke-openpyxl-trieu-dong.xlsx`, dựng bằng `tests/fixtures/tao-bang-ke-thu.py`): tiêu đề dưới hai dòng gộp ô, chữ nhiều kiểu trong một ô, ô phần
   trăm, ô ngày, lịch 1904, đơn vị tỷ và triệu đồng, dòng tổng là công thức, trang ẩn. Phần mềm đọc đúng từng hợp đồng ngay lần chạy đầu, không phải sửa gì.
 - Bộ giải nén: 9.600 lượt nén bằng zlib rồi giải nén bằng bộ đọc của phần mềm, không lượt nào sai; 3.000 tệp cố tình làm hỏng đều bị từ chối hoặc bị mã CRC bắt.
-- Thử phá mã: cố tình sửa sai 83 chỗ trong mã mới, cả 83 chỗ bị bài kiểm bắt. Hai chỗ lọt ở lượt đầu (gói rất lớn chọn nhầm hợp đồng làm mốc tính phần liên danh; bỏ quy tắc "khoan phụt là việc chuyên biệt" mà không bài nào hay) đã được bịt bằng bài kiểm thêm.
+- Thử phá mã: cố tình sửa sai 84 chỗ trong mã mới, cả 84 chỗ bị bài kiểm bắt. Hai chỗ lọt ở lượt đầu (gói rất lớn chọn nhầm hợp đồng làm mốc tính phần liên danh; bỏ quy tắc "khoan phụt là việc chuyên biệt" mà không bài nào hay) đã được bịt bằng bài kiểm thêm.
 - Chromium: `tools/test/nang-luc-excel.mjs`, 19 bước (khai bằng Excel 10, sức của công ty và bộ săn 8, cửa sổ hẹp 1), có trong CI.
 - Nhân Safari: kịch bản số 55 của `tools/test/safari-app.mjs`, 3 bước trên iPad và iPhone (chọn tệp, tải tệp mẫu, tạo bộ săn, đọc tin Telegram giả, dán, tệp sai kiểu, gõ tay); thêm kịch bản nâng cấp từ đúng tệp 4.33.0 đã phát hành.
 - Nâng cấp trên máy tính, chạy tay trên Chromium 158: đang dùng 4.33.0 có hai hợp đồng gõ tay và một bộ săn đã chạy, chép đè 4.34.0 rồi nạp lại. 8/8 bước: không xin thêm quyền, dữ liệu cũ đúng từng trường, bộ săn cũ không gửi lại tin "Đã bật tự

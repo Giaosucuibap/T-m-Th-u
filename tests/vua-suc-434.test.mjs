@@ -232,6 +232,10 @@ test('cụm để tự tìm rút từ tên và hạng mục chính của hợp �
   // Hợp đồng chọn loại Thủy lợi mà tên không có từ nào: vẫn tìm được bằng chữ "thủy lợi". Tên đã có chữ đó thì không đếm hai lần.
   assert.deepEqual(huntWords([{ name: 'Gói thầu số 3: Thi công xây dựng', workType: 'thuy-loi', price: T(5) }]), [{ phrase: 'thủy lợi', count: 1, value: T(5) }]); assert.deepEqual(huntWords([{ name: 'Công trình thủy lợi Ia Mơr', workType: 'thuy-loi', price: T(5) }]), [{ phrase: 'thủy lợi', count: 1, value: T(5) }]);
   assert.deepEqual(huntWords([{ name: 'Gói thầu số 3: Thi công xây dựng', price: T(5) }, null, {}, { name: '' }]), []); assert.deepEqual(huntWords(), []);
+  // Cụm để tìm xếp loại việc đúng như khi chấm gói: hồ chỉ là nơi làm thì không thành cụm "hồ chứa"; "đường tràn xả lũ" không thành "đường giao thông"; đã chọn loại Kè bờ thì có cụm "kè".
+  assert.deepEqual(huntWords([{ name: 'Kè bảo vệ bờ hồ Xuân Hương', price: T(20) }, { name: 'Thay thế cống lấy nước hồ Cây Dầu', price: T(7.9) }]).map((one) => one.phrase), ['kè', 'cống']);
+  assert.deepEqual(huntWords([{ name: 'Sửa chữa đường tràn xả lũ hồ Đạ Tẻh', workType: 'thuy-loi', price: T(9) }]).map((one) => one.phrase), ['đập', 'hồ chứa', 'thủy lợi']);
+  assert.deepEqual(huntWords([{ name: 'Gói thầu số 7: Thi công xây dựng', workType: 'ke-bo', price: T(8) }]).map((one) => one.phrase), ['kè']);
   assert.deepEqual(huntProvinces(OWN.contracts), ['Lâm Đồng', 'Đắk Lắk']); assert.deepEqual(huntProvinces([{ province: 'Tỉnh Lâm Đồng' }, { province: 'lâm đồng' }, { province: 'TP. Đà Nẵng' }, { province: 'Thành phố Huế' }, { province: '' }, {}]), ['lâm đồng', 'Đà Nẵng', 'Huế']);
   const plan = suggestHunts(OWN.contracts, { time: '06:10' });
   assert.deepEqual(plan.hunts, [
@@ -242,8 +246,8 @@ test('cụm để tự tìm rút từ tên và hạng mục chính của hợp �
   const mine = suggestHunts(OWN.contracts, { province: ' Lâm Đồng ', time: '23:50', fit: 'ghi', telegram: false }); assert.deepEqual(mine.hunts.map((hunt) => [hunt.times[0], hunt.fit, hunt.telegram, hunt.criteria.province]), [['23:50', 'ghi', false, 'Lâm Đồng'], ['00:05', 'ghi', false, 'Lâm Đồng']]);
   assert.deepEqual(suggestHunts(OWN.contracts, { time: '25:99' }).hunts.map((hunt) => hunt.times[0]), ['06:05', '06:20']); assert.equal(suggestHunts(OWN.contracts, { fit: 'lạ' }).hunts[0].fit, 'ghi', 'chế độ lạ thì chỉ ghi mức hợp, không âm thầm lọc gói');
   // Nhiều loại việc quá: tối đa ba bộ, cụm còn lại được nói ra.
-  const wide = suggestHunts([{ name: 'Hồ chứa, đập, khoan phụt, kè, kênh mương, cống, trạm bơm, cấp nước, đê bao, nạo vét, đường giao thông, cầu dân sinh, thoát nước, trường học, trụ sở, chiếu sáng', price: TY }], { max: HUNT_SETS_MAX });
-  assert.equal(wide.hunts.length, 3); assert.ok(wide.left.length >= 3, String(wide.left)); assert.ok(wide.hunts.every((hunt) => hunt.criteria.keyword.split(', ').length === 4 && hunt.name.length <= 70));
+  const wide = suggestHunts([{ name: 'Hồ chứa, đập, kè, kênh mương, cống, trạm bơm, cấp nước, đê bao, nạo vét, đường giao thông, cầu dân sinh, thoát nước, trường học, trụ sở, chiếu sáng', price: TY }, { name: 'Khoan phụt chống thấm', price: TY }], { max: HUNT_SETS_MAX });
+  assert.equal(wide.hunts.length, 3); assert.equal(wide.words.length, 16); assert.equal(wide.left.length, 4, String(wide.left)); assert.ok(wide.hunts.every((hunt) => hunt.criteria.keyword.split(', ').length === 4 && hunt.name.length <= 70));
   assert.deepEqual(suggestHunts([]).hunts, []); assert.deepEqual(suggestHunts([{ name: 'Gói thầu số 3: Thi công xây dựng' }]).hunts, [], 'không rút được cụm nào thì không bịa ra bộ săn');
   // Mỗi bộ săn gợi ý đi qua bộ soát của trang Bộ săn mà không bị sửa gì.
   for (const hunt of plan.hunts) { const ok = validateHunt(hunt); assert.equal(ok.ok, true, ok.message); assert.deepEqual([ok.hunt.fit, ok.hunt.criteria.keyword, ok.hunt.criteria.side], [hunt.fit, hunt.criteria.keyword, 'chua']); }

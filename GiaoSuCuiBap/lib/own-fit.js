@@ -242,12 +242,15 @@ export const fitFor = (pack) => fitFromAsks(pack?.asks) || pack?.fit || null;
  * @returns {{phrase:string, count:number, value:number}[]}
  */
 export function huntWords(contracts = []) {
-  const tally = new Map();
+  const tally = new Map(), add = (phrase, value) => { const had = tally.get(phrase) || { phrase, count: 0, value: 0 }; tally.set(phrase, { ...had, count: had.count + 1, value: Math.max(had.value, value) }); };
   for (const one of contracts || []) {
     if (!one?.name) continue; const text = [one.name, one.works].filter(Boolean).join(' . '), value = Number(one.ownValue) || Number(one.price) || 0;
-    for (const group of WORD_GROUPS) { if (!phraseHits(text, group.words).length) continue; const had = tally.get(group.phrase) || { phrase: group.phrase, count: 0, value: 0 }; tally.set(group.phrase, { ...had, count: had.count + 1, value: Math.max(had.value, value) }); }
+    // Loại việc xếp đúng như khi chấm gói (sortWork): hồ, đập chỉ là nơi làm thì không thành cụm để tìm, "đường tràn xả lũ" không thành "đường giao thông".
+    // Cụm gọi cả một nhóm ("thủy lợi", "hạ tầng kỹ thuật") thì lấy theo chữ có trong tên.
+    const ids = sortWork({ from: 'khai', name: one.name, more: one.works || '', hint: TYPE_HINT[one.workType] || '' }).groups;
+    for (const group of WORD_GROUPS) if (GENERIC.has(group.phrase) ? phraseHits(text, group.words).length : ids.includes(group.id)) add(group.phrase, value);
     // Hợp đồng chọn loại Thủy lợi mà tên không có từ nào ở trên (ví dụ "Công trình thủy lợi Ia Mơr") vẫn phải tìm được bằng chữ "thủy lợi".
-    if (one.workType === 'thuy-loi' && !phraseHits(text, ['thủy lợi']).length) { const had = tally.get('thủy lợi') || { phrase: 'thủy lợi', count: 0, value: 0 }; tally.set('thủy lợi', { ...had, count: had.count + 1, value: Math.max(had.value, value) }); }
+    if (one.workType === 'thuy-loi' && !phraseHits(text, ['thủy lợi']).length) add('thủy lợi', value);
   }
   // Cụm gọi đúng loại việc trước; "thủy lợi", "hạ tầng kỹ thuật" gọi cả một nhóm, tìm ra rất rộng, nên đứng sau.
   return [...tally.values()].sort((a, b) => Number(GENERIC.has(a.phrase)) - Number(GENERIC.has(b.phrase)) || b.count - a.count || b.value - a.value || a.phrase.localeCompare(b.phrase, 'vi'));
