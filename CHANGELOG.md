@@ -112,6 +112,13 @@ Telegram giả. Chưa chạy trên iPad thật.
 - Nâng cấp trên máy tính, chạy tay trên Chromium 158: đang dùng 4.33.0 có hai hợp đồng gõ tay và một bộ săn đã chạy, chép đè 4.34.0 rồi nạp lại. 8/8 bước: không xin thêm quyền, dữ liệu cũ đúng từng trường, bộ săn cũ không gửi lại tin "Đã bật tự
   tìm", bảng sức của công ty tính ngay trên hợp đồng cũ, 26 trang mở không lỗi.
 - Ngày trong bảng kê thử tính theo năm hiện tại, để kịch bản không tự hỏng khi các hợp đồng thử hết hạn 5 năm.
+- CI trên `e8ef7ad`, commit được phát hành: 15/15 việc đạt. Linux 1.639 đạt, 22 bỏ qua, cả ở lượt chạy lại trên bản xuống dòng CRLF; Windows 1.661 đạt, 0 bỏ qua; Safari đầu-cuối 340/340 bước (55 kịch bản) ở cả hai lượt; Chromium chạy kịch bản khai
+  năng lực bằng Excel 20/20 bước ở cả hai lượt; App iOS 5/5.
+- Lượt CI liền trước, trên `6d6793d` (trước khi thêm phần bảng kê kiểu hồ sơ năng lực và hợp đồng đang thi công), cũng 15/15 việc đạt.
+
+**Kênh ổn định của bản Safari:** 4.34.0 · bản dựng `4eff10eb24fb`.
+- Tệp phát hành: 5.926.296 byte, SHA-256 `50e2e932…b809`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên chiều 27/12/2026 giờ Việt Nam (khoảng 10 giờ 30 giờ UTC), sau khi CI đạt trên `e8ef7ad` như ghi ở trên. Mã dấu trang không đổi: máy đang dùng 4.33.0 chạm dấu trang là thấy hộp "Có bản mới 4.34.0".
 
 ## [4.33.0] — 2026-12-27
 
