@@ -2773,6 +2773,15 @@ numbered('KHAI NĂNG LỰC BẰNG EXCEL, TỰ TÌM GÓI HỢP NĂNG LỰC — ch
       // Xuất danh sách ra Excel rồi nạp lại chính tệp đó: không thêm, không đổi gì.
       await hook(s); await press(s, '#export'); const name = await s.until(() => s.wk.exec('const hit = window.__saved.find((one) => /^Hop-dong-tuong-tu-\\d{4}-\\d{2}-\\d{2}\\.xlsx$/.test(one.name)); return hit && hit.name;'), 20000, 'tệp xuất'), out = await savedBytes(s, name);
       await give(s, name, out); await press(s, '#preview [data-take="them"]'); assert.match(await said(s, '/^Đã nạp:/'), /^Đã nạp: thêm 0 hợp đồng, 4 hợp đồng đã có sẵn và không đổi\. Danh sách hiện có 4 hợp đồng\./);
+      // Bảng kê kiểu nhà thầu hay làm (do xlsxwriter ghi): tiêu đề hai dòng có ô gộp, dòng "Đơn vị tính", dòng đánh số cột, dòng mục I, II, một hợp đồng đang thi công.
+      // Nhân Safari phải đọc ra đúng như phép tính đối chứng ngoài trình duyệt. Chỉ xem trước rồi bấm Bỏ: danh sách không đổi.
+      const mergedFile = new Uint8Array(fs.readFileSync(path.join(ROOT, 'tests/fixtures/bang-ke-xlsxwriter-o-gop.xlsx'))), wanted = readContractSheets(readXlsx(mergedFile).sheets); assert.deepEqual([wanted.counts.usable, wanted.counts.headings, wanted.counts.numbering, wanted.unit.value, wanted.unit.line], [4, 2, 1, 1e6, 'Đơn vị tính: triệu đồng']);
+      await give(s, 'bang-ke-o-gop.xlsx', mergedFile); const merged = await text(s, '#preview .hd-sum');
+      assert.match(merged, /^Đọc được 4 hợp đồng từ tệp “bang-ke-o-gop\.xlsx”, trang tính “Năng lực”, tiêu đề ở dòng 4\./); assert.match(merged, /Không tính 1 dòng tổng cộng, 2 dòng mục chia nhóm, 1 dòng đánh số cột\./);
+      assert.match(await text(s, '#preview'), /Tiêu đề của bảng nằm trên hai dòng \(dòng 4 và 5\): phần mềm ghép ô trên với ô dưới để nhận cột\./); assert.match(await text(s, '#preview .hd-unit'), /Theo dòng “Đơn vị tính: triệu đồng” ghi phía trên bảng\. Sai thì chọn lại\./);
+      const mergedRows = await s.ui('return [...D.querySelectorAll("#preview table.hd-table tbody tr")].map((row) => [row.className.replace("hd-", "").trim(), row.cells[2].innerText.replace(/\\s+/g, " ").trim(), row.cells[3].innerText.trim()]);');
+      assert.deepEqual(mergedRows, [['ok', '18,65 tỷ', '30/06/2024'], ['ok', '9,4 tỷ phần mình 5,64 tỷ', '20/12/2022'], ['warn', '12 tỷ', ''], ['ok', '4,1 tỷ', '10/11/2023']]); assert.match(await text(s, '#preview'), /Ô thời gian ghi “Đang thi công”: hợp đồng đang làm\./);
+      await fits(s, 'đang xem trước bảng kê có ô gộp'); await press(s, '#preview [data-take="bo"]'); assert.equal((await contracts(s)).length, 4);
       assert.deepEqual((await s.state()).errors, []);
     });
     await step('iPad: chạm Tạo bộ săn rồi Chạy ngay: tin Telegram chỉ có gói vừa sức và sát ngưỡng, mỗi gói nói so với hợp đồng nào, cuối tin nói đã bỏ mấy gói; trang Tìm theo từ gợi ý có dòng mức hợp trên từng gói chưa mở', async () => {

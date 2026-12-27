@@ -338,6 +338,69 @@ test('hợp đồng liên danh tự khai: đã ghi phần mình làm thì tính 
   assert.deepEqual(ownWorks({ contracts: [{ id: 'x', name: 'Gói thầu số 3: Thi công xây dựng', workType: 'ha-tang', price: TY }, { id: 'y', name: 'Gói thầu số 5: Thi công xây dựng', works: 'Kênh bê tông dài 3,2 km', price: TY }, { id: 'z', name: 'Gói thầu số 7: Thi công xây dựng', price: TY }] }).map((one) => one.classes), [['hatang'], ['thuyloi'], []]);
 });
 
+/* ------------------------------------------------------------------ hợp đồng đang thi công --- */
+const LAM = { id: 'c9', name: 'Trạm bơm điện Tân Hội', workType: 'thuy-loi', price: T(20), ongoing: true }, TRAM = { name: 'Gói thầu số 01: Xây lắp trạm bơm Đạ Kho', project: 'Trạm bơm Đạ Kho', price: T(30) };
+const UNRIPE = 'Hồ sơ thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn: đọc Chương III rồi hãy quyết.';
+test('hợp đồng CHƯA XONG không bao giờ cho ra "vừa sức": người khai ghi đang thi công, hoặc ngày hoàn thành còn ở sau ngày đóng thầu của gói; chỉ khai năm thì không coi là chưa xong', () => {
+  const mine = (...more) => ({ contracts: [HO, BOM, ...more], rows: [] }), lead = 'Đúng loại việc (trạm bơm) mình có “Trạm bơm điện Phú Hội”, 8 tỷ (9/2025), bằng 26% giá gói.';
+  // Trạm bơm 20 tỷ đang thi công bằng 66% giá gói: nếu đã xong thì là vừa sức. Chưa xong thì chỉ là sát ngưỡng, và câu báo nói rõ vì sao.
+  const going = fit(TRAM, mine(LAM)); assert.deepEqual([going.state, going.soon, going.work.name, Math.floor(going.ratio * 100)], ['sat', true, LAM.name, 66]);
+  assert.equal(going.text, `${lead} Còn “Trạm bơm điện Tân Hội”, 20 tỷ (đang thi công) thì bằng 66% giá gói, nhưng hợp đồng đó chưa xong. ${UNRIPE}`);
+  assert.equal(fit(TRAM, mine({ ...LAM, ongoing: false, doneDate: '2026-11-30' })).state, 'vua', 'cùng hợp đồng đó, đã xong, thì vừa sức');
+  // Ngày hoàn thành ở phía trước: chưa xong tính tới ngày đóng thầu của gói (gói chưa có ngày đóng thầu thì tính tới hôm nay).
+  const later = { ...LAM, ongoing: false, doneDate: '2027-03-31' };
+  assert.deepEqual([fit(TRAM, mine(later)).state, fit(TRAM, mine(later)).soon], ['sat', true]); assert.match(fit(TRAM, mine(later)).text, /“Trạm bơm điện Tân Hội”, 20 tỷ \(3\/2027\) thì bằng 66% giá gói, nhưng hợp đồng đó chưa xong\./);
+  assert.equal(fit({ ...TRAM, closeDate: '2027-02-15T09:00:00+07:00' }, mine(later)).state, 'sat', 'đóng thầu trước ngày hoàn thành: vẫn chưa xong');
+  assert.equal(fit({ ...TRAM, closeDate: '2027-04-15T09:00:00+07:00' }, mine(later)).state, 'vua', 'đóng thầu sau ngày hoàn thành: tới lúc đó hợp đồng đã xong');
+  // Chỉ khai năm (2026) mà không khai ngày: không đủ căn cứ để nói là chưa xong.
+  assert.equal(fit(TRAM, mine({ ...LAM, ongoing: false, year: 2026 })).state, 'vua');
+  // Hợp đồng chưa xong mà nhỏ hơn hợp đồng đã xong thì không được nhắc tới; chưa đủ 40% thì cũng không cứu được gói.
+  assert.equal(fit(TRAM, mine({ ...LAM, price: T(6) })).soon, undefined); assert.equal(fit({ ...TRAM, price: T(60) }, mine(LAM)).state, 'lon');
+  // Hợp đồng chưa xong mà KHÁC loại việc với gói (kè 20 tỷ đang làm, gói trạm bơm) không được đem ra như thể đúng loại việc: câu báo vẫn là câu về hợp đồng đã xong.
+  const kè = fit(TRAM, mine({ ...LAM, name: 'Kè chống sạt lở suối Đạ Lây', workType: 'ke-bo' })); assert.deepEqual([kè.state, kè.soon, kè.other, kè.work.name], ['sat', undefined, true, HO.name]);
+  assert.equal(kè.text, `${lead} Khác loại việc nhưng cùng nhóm thủy lợi thì có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 40% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu.`);
+  // Hợp đồng đúng loại việc chưa xong và quá nhỏ; hồ chứa đã xong thì đủ cỡ: câu mở đầu nói đúng là "chưa xong", không nói "chưa có".
+  assert.equal(fit({ ...TRAM, price: T(25) }, { contracts: [HO, { ...LAM, price: T(6) }], rows: [] }).text, 'Hợp đồng đúng loại việc (trạm bơm) của mình chưa xong. Khác loại việc nhưng cùng nhóm thủy lợi thì có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 48% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu.');
+  // Tên gói không nói loại việc: so trong cả nhóm, cũng chỉ lấy hợp đồng đã xong để kết luận.
+  const vague = { name: 'Gói thầu số 3: Thi công xây dựng', project: 'Công trình thủy lợi Ia Mơr', price: T(40) }, loose = fit(vague, { contracts: [HO, LAM], rows: [] });
+  assert.deepEqual([loose.state, loose.soon], ['sat', true]); assert.equal(loose.text, `Mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 30% giá gói. Còn “Trạm bơm điện Tân Hội”, 20 tỷ (đang thi công) thì bằng 50% giá gói, nhưng hợp đồng đó chưa xong. ${UNRIPE}`);
+  assert.equal(fit({ ...vague, price: T(20) }, { contracts: [HO, LAM], rows: [] }).state, 'vua', 'hồ chứa 12 tỷ đã xong bằng 60% giá gói');
+});
+test('còn trong hạn mà chỉ có hợp đồng chưa xong: đủ cỡ thì sát ngưỡng, không đủ thì lớn hơn sức; không bao giờ bị nói nhầm là "chỉ có hợp đồng liên danh" hay "đã cũ"', () => {
+  const only = { contracts: [LAM], rows: [] }, enough = fit(TRAM, only);
+  assert.deepEqual([enough.state, enough.soon, enough.other], ['sat', true, false]); assert.equal(enough.text, `Mình mới có hợp đồng chưa xong: “Trạm bơm điện Tân Hội”, 20 tỷ (đang thi công), bằng 66% giá gói. ${UNRIPE}`);
+  const small = fit({ ...TRAM, price: T(80) }, only); assert.deepEqual([small.state, small.share, small.soon], ['lon', 50, true]);
+  assert.equal(small.text, 'Lớn hơn sức một mình: hợp đồng thủy lợi lớn nhất của mình là “Trạm bơm điện Tân Hội”, 20 tỷ (đang thi công), bằng 25% giá gói, lại chưa xong. Đi liên danh thì nhận được tới khoảng 50% gói.');
+  const other = fit({ name: 'Gói thầu số 02: Kiên cố hoá kênh N4', project: 'Kênh N4', price: T(10) }, only); assert.deepEqual([other.state, other.other], ['sat', true]);
+  assert.equal(other.text, `Mình mới có hợp đồng chưa xong, lại khác loại việc với gói (kênh mương): “Trạm bơm điện Tân Hội”, 20 tỷ (đang thi công), bằng 200% giá gói. ${UNRIPE}`);
+  const unpriced = fit({ ...TRAM, price: 0 }, only); assert.deepEqual([unpriced.state, unpriced.text], ['chua-gia', 'Chưa rõ giá gói. Hợp đồng thủy lợi lớn nhất của mình: “Trạm bơm điện Tân Hội”, 20 tỷ (đang thi công), chưa xong.']);
+  // Hợp đồng đang làm ký từ 2019 (ô năm ghi 2019): đang làm thì chưa có ngày hoàn thành, không bị coi là hợp đồng đã cũ.
+  assert.equal(fit(TRAM, { contracts: [{ ...LAM, year: 2019 }], rows: [] }).state, 'sat'); assert.deepEqual(ownWorks({ contracts: [{ ...LAM, year: 2019 }] }).map((one) => [one.when, one.open]), [['', true]]);
+  // Bộ săn "chỉ gói vừa sức" vẫn giữ gói sát ngưỡng vì hợp đồng chưa xong: không biết chắc thì không bỏ.
+  assert.equal(fitKept(enough), true); assert.equal(fitKept(small), false);
+});
+test('bảng sức của công ty: hợp đồng chưa xong không làm ra con số; loại việc mới có hợp đồng chưa xong thì nêu tên hợp đồng đó, hai cột số để trống', () => {
+  const both = capacityOf({ contracts: [HO, BOM, LAM], rows: [] }, { now: NOW }), pump = both.groups.find((one) => one.id === 'tram-bom');
+  assert.deepEqual([pump.best.name, pump.alone, pump.soon, pump.count], ['Trạm bơm điện Phú Hội', T(16), null, 2], 'đã có trạm bơm 8 tỷ xong rồi: con số theo hợp đồng đó, không theo hợp đồng 20 tỷ đang làm');
+  assert.deepEqual([both.usable, both.classes[0].best.name, both.classes[0].alone], [2, HO.name, T(24)]);
+  const only = capacityOf({ contracts: [LAM, { ...HO, doneDate: '2027-06-30' }], rows: [] }, { now: NOW });
+  assert.deepEqual(only.groups.map((one) => [one.id, one.best, one.soon?.name, one.part?.name ?? null, one.alone, one.near, one.old]), [['tram-bom', null, LAM.name, null, 0, 0, null], ['ho-dap', null, HO.name, null, 0, 0, null], ['dap', null, HO.name, null, 0, 0, null], ['chong-tham', null, undefined, HO.name, 0, 0, null]]);
+  assert.deepEqual([only.usable, only.classes.map((one) => [one.id, one.best, one.fresh])], [0, [['thuyloi', null, 0]]]);
+  // Qua ngày hoàn thành thì hợp đồng đó được tính như mọi hợp đồng khác.
+  assert.equal(capacityOf({ contracts: [{ ...HO, doneDate: '2027-06-30' }], rows: [] }, { now: Date.parse('2027-07-01T03:00:00Z') }).groups[0].best.name, HO.name);
+});
+test('so với Chương III đã đọc: hợp đồng đủ giá trị mà chưa xong thì chỉ là "phải xem thêm", không kết luận là đủ', () => {
+  const plain = { grade: null };
+  const going = judge(need(T(15), plain), [LAM]); assert.deepEqual([going.verdict.id, going.rows[0].state], ['xem', 'xem']); assert.match(going.verdict.text, /^Hợp đồng đủ lớn của mình thì chưa xong, nghiệm thu rồi mới được tính\./); assert.doesNotMatch(going.verdict.text, /mới trúng/); assert.equal(going.rows[0].text, 'Có “Trạm bơm điện Tân Hội”, 20 tỷ (đang thi công), đủ giá trị nhưng hợp đồng đó chưa xong: nghiệm thu rồi mới tính.');
+  const later = judge(need(T(15), plain), [{ ...LAM, ongoing: false, doneDate: '2027-03-31' }]); assert.equal(later.rows[0].text, 'Có “Trạm bơm điện Tân Hội”, 20 tỷ (3/2027), đủ giá trị nhưng hợp đồng đó chưa xong: nghiệm thu rồi mới tính.');
+  assert.equal(judge(need(T(15), plain), [{ ...LAM, ongoing: false, doneDate: '2026-11-30' }]).verdict.id, 'du'); assert.equal(judge(need(T(15), plain), [{ ...LAM, ongoing: false, year: 2026 }]).verdict.id, 'du', 'chỉ khai năm: không coi là chưa xong');
+  // Có một hợp đồng đã xong đủ giá trị thì hợp đồng chưa xong (dù lớn hơn) không làm kết luận xấu đi.
+  assert.equal(judge(need(T(10), plain), [HO, LAM]).verdict.id, 'du');
+  // Hai công trình cấp thấp hơn liền kề: công trình chưa xong không được đếm.
+  const two = [{ ...HO, grade: 'IV' }, { ...HO, id: 'c7', name: 'Nâng cấp hồ chứa nước Đạ Quyn', price: T(15), grade: 'IV', doneDate: '', ongoing: true }];
+  assert.equal(judge(need(T(10)), two).rows[0].state, 'thieu');
+});
+
 /* ------------------------------------------------------------------ chạy nguyên phần nền --- */
 const WARDS = { wardCatalog: Object.fromEntries(['68', '703', '720', '721'].map((code) => [code, { fetchedAt: new Date().toISOString(), rows: [] }])) };
 const start = async ({ settings = {}, data = createGoiY({ history: true }) } = {}) => {
@@ -411,6 +474,25 @@ test('bộ săn "ghi mức hợp" báo mọi gói kèm một dòng mức hợp v
   // Đổi "ghi mức hợp" sang "chỉ gói vừa sức" là đổi tập gói: bộ săn báo lại từ đầu với đúng tập mới, không phải im lặng với sổ cũ.
   const hunt = h.state.hunts.find((one) => one.name === 'Có ghi mức hợp'); assert.equal((await h.send('SAVE_HUNT', { ...hunt, fit: 'vua' })).ok, true);
   const narrowed = await run('Có ghi mức hợp'); assert.match(narrowed.texts[0], /^✅ Đã bật tự tìm: Có ghi mức hợp\n/); assert.match(narrowed.texts[0], /Không báo 2 gói chưa mở lớn hơn sức một mình/); assert.doesNotMatch(narrowed.texts[0], /Tân Hòa/);
+  tg.close();
+});
+test('hợp đồng ĐANG THI CÔNG đi qua nguyên phần nền: nạp bảng kê có hợp đồng hồ chứa 45 tỷ đang làm, tin của bộ săn không gọi gói nào là "vừa sức" nhờ hợp đồng đó và ghi rõ là chưa xong; ghi ngày hoàn thành rồi thì là vừa sức', async () => {
+  const { h, tg, run } = await start(), GOING = { name: 'Nâng cấp hồ chứa nước Đạ Quyn', price: T(45), ongoing: true, works: 'Đập đất, tràn xả lũ', province: 'Lâm Đồng' };
+  const taken = await h.send('IMPORT_CONTRACTS', { contracts: [GOING], mode: 'them' }); assert.deepEqual([taken.ok, taken.added], [true, 1], taken.message); assert.deepEqual([h.state.pastContracts[0].ongoing, h.state.pastContracts[0].doneDate], [true, undefined]);
+  // Đường đi tới phép tính (lib/runtime-needs.js) phải mang theo trạng thái đang làm: thiếu nó thì mọi quy tắc về hợp đồng chưa xong đều vô hiệu.
+  const own = (await h.send('GET_NEEDS', { own: true })).own; assert.deepEqual(own.contracts.map((one) => [one.name, one.ongoing]), [[GOING.name, true]]);
+  const base = { kind: 'words', enabled: true, telegram: true, criteria: { keyword: 'hồ chứa', province: 'Lâm Đồng', category: 'XL', days: 365 } };
+  await h.send('SAVE_HUNT', { ...base, name: 'Lúc đang làm', times: ['06:30'], fit: 'ghi' });
+  const before = (await run('Lúc đang làm')).texts.join('\n\n'); assert.match(before, /Hiện có 13 gói: 6 chưa mở, 7 đã mở\./); assert.doesNotMatch(before, /🎯/, 'không gói nào được gọi là vừa sức nhờ một hợp đồng chưa xong');
+  assert.match(before, /hồ chứa nước Tân Hòa[\s\S]*?⚖️ Mình mới có hợp đồng chưa xong: “Nâng cấp hồ chứa nước Đạ Quyn”, 45 tỷ \(đang thi công\), bằng 117% giá gói\. Hồ sơ thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn: đọc Chương III rồi hãy quyết\./);
+  // Nạp lại bảng kê, nay hợp đồng đã có ngày hoàn thành: vẫn là một hợp đồng (nhận lại theo tên), hết là đang làm, và gói đó thành vừa sức.
+  const done = await h.send('IMPORT_CONTRACTS', { contracts: [{ ...GOING, ongoing: false, doneDate: ago(40) }], mode: 'them' }); assert.deepEqual([done.updated, done.added, done.total], [1, 0, 1]); assert.equal('ongoing' in h.state.pastContracts[0], false);
+  await h.send('SAVE_HUNT', { ...base, name: 'Lúc đã xong', times: ['07:30'], fit: 'ghi' });
+  const after = (await run('Lúc đã xong')).texts.join('\n\n'); assert.match(after, /hồ chứa nước Tân Hòa[\s\S]*?🎯 Vừa sức: mình có “Nâng cấp hồ chứa nước Đạ Quyn”, 45 tỷ \(\d+\/\d{4}\), bằng 117% giá gói\./);
+  // Sửa bằng ô gõ tay: đánh dấu Đang thi công thì ngày hoàn thành bị bỏ và hợp đồng lại không được lấy để báo vừa sức.
+  const one = h.state.pastContracts[0], saved = await h.send('SAVE_CONTRACT', { id: one.id, name: one.name, price: one.price, year: one.year, doneDate: '', ongoing: true }); assert.equal(saved.ok, true);
+  assert.deepEqual([h.state.pastContracts[0].ongoing, h.state.pastContracts[0].doneDate, h.state.pastContracts[0].works], [true, undefined, 'Đập đất, tràn xả lũ'], 'trường trang không gửi (hạng mục chính) vẫn còn');
+  assert.equal((await h.send('GET_NEEDS', { own: true })).own.contracts[0].ongoing, true);
   tg.close();
 });
 test('bật xét năng lực mà chưa khai hợp đồng nào: tin nói rõ là chưa chấm được và không bỏ gói nào; khai rồi thì lượt sau chấm ngay', async () => {

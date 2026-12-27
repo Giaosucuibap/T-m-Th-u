@@ -13,6 +13,12 @@ tự tìm hằng ngày dựa vào các kê khai năng lực của mình để b�
   dòng tiêu đề nằm ở đâu trong 40 dòng đầu cũng được, cột lạ bỏ qua và nói ra; dán không có tiêu đề thì đoán cột và nói là đang đoán (`lib/contracts-sheet.js`).
 - **Bảng xem trước từng dòng trước khi ghi**: mỗi dòng là Đọc được, Cần xem lại (vẫn nạp, kèm điều cần xem) hoặc Bỏ qua (kèm lý do). Ba chỗ dễ đọc sai được chặn: đơn vị tiền (tiêu đề ghi tỷ, triệu thì nhân lên; không ghi mà số nào cũng nhỏ thì
   đoán, nói là đang đoán, kèm ô chọn lại), số kiểu Việt Nam (38.400.000.000 và "38,4 tỷ"), ngày kiểu Việt Nam (05/03/2023 là ngày 5 tháng 3). Dòng ví dụ, dòng tổng, dòng trống, dòng trùng được bỏ qua và có đếm.
+- **Bảng kê làm theo kiểu hồ sơ năng lực vẫn đọc được.** Tiêu đề hai dòng có ô gộp ("Giá trị hợp đồng" trùm "Tổng giá trị" và "Phần nhà thầu thực hiện"; "Thời gian thực hiện" trùm "Khởi công" và "Hoàn thành") được ghép ô trên với ô dưới; cột chỉ ghi
+  ngày bắt đầu không bao giờ bị lấy làm ngày hoàn thành. Dòng "Đơn vị tính: triệu đồng" ghi phía trên bảng là đơn vị của cột tiền khi tiêu đề cột không ghi (vẫn có ô chọn lại). Dòng đánh số cột "(1) (2) (3)", dòng tiêu đề lặp lại ở trang sau, dòng
+  mục chia nhóm ("I. CÔNG TRÌNH THỦY LỢI", kể cả khi có số cộng của nhóm) được bỏ qua và có đếm. Ô thời gian ghi cả khoảng ("03/2022 - 11/2023", "2021-2022") lấy mốc cuối làm ngày hoàn thành; bảng không có cột ngày hoàn thành thì dùng cột
+  "Thời gian thực hiện". Mỗi việc này được nói ra ở khung xem trước.
+- **Hợp đồng đang thi công.** Ô thời gian ghi "Đang thi công", "2025 - nay" thì hợp đồng được ghi là đang làm; khung gõ tay có ô chọn **Đang thi công, chưa xong**; xuất ra Excel ghi đúng chữ đó và nạp lại vẫn đúng. Nạp lại bảng kê khi hợp đồng đã có
+  ngày hoàn thành thì hợp đồng được nhận lại theo tên, không thành hai dòng.
 - **Tệp mẫu** `Mau-ke-khai-hop-dong-tuong-tu.xlsx`: ba trang tính (Hợp đồng tương tự với 13 cột, hai dòng ví dụ, 200 dòng kẻ sẵn và danh sách chọn cho Loại, Cấp, Vai trò; Năng lực chung; Hướng dẫn). **Xuất danh sách ra Excel** ra tệp cùng dạng, sửa
   rồi nạp lại được; cũng là cách chép bảng kê giữa máy tính và iPad.
 - **Bộ đọc tệp Excel chạy ngay trong trang** (`lib/xlsx-read.js`): giải nén deflate, đọc mục lục ZIP, kiểm mã CRC từng phần, bảng chuỗi dùng chung, ô ngày, ô gộp, trang ẩn, lịch 1904, `.csv` nhiều bảng mã. Giới hạn 8 MB, 5.000 dòng, 60 cột, 12 trang.
@@ -24,6 +30,8 @@ tự tìm hằng ngày dựa vào các kê khai năng lực của mình để b�
   của một hợp đồng khác việc chính (khoan phụt trong hợp đồng hồ chứa) thì dòng của nó nêu tên hợp đồng mà không ra con số, kèm câu chỉ cách khai để có số.
 - **Mức hợp của một gói chưa đọc Chương III** (`fitOf`): vừa sức, sát ngưỡng, lớn hơn sức một mình (kèm "đi liên danh thì nhận được tới khoảng N% gói"), khác loại công trình, hợp đồng đã cũ, hoặc chưa đủ dữ liệu để kết luận. So đúng loại việc trước; loại
   việc của gói lấy theo tên gói trước, tên dự án sau; mốc 5 năm đếm lùi từ năm đóng thầu của gói; câu nào cũng kèm tên hợp đồng đem ra so. Gói đã đọc Chương III thì theo kết luận của hồ sơ.
+- **Hợp đồng chưa xong không cho ra "vừa sức".** Hợp đồng ghi là đang thi công, hoặc ngày hoàn thành còn ở sau ngày đóng thầu của gói, thì tối đa đưa gói lên "sát ngưỡng", câu báo ghi "hợp đồng đó chưa xong". Bảng sức không ra con số từ hợp đồng chưa
+  xong: loại việc mới chỉ có hợp đồng như vậy thì dòng của nó ghi "Mới có hợp đồng chưa xong: …". Khi so với Chương III đã đọc, hợp đồng đủ giá trị mà chưa xong chỉ là "phải xem thêm". Hợp đồng chỉ khai năm, không khai ngày, thì coi là đã xong.
 - **Việc chính và hạng mục.** "Vừa sức" chỉ khi tên hợp đồng nói đúng loại việc của gói. Loại việc chỉ ghi ở ô Hạng mục chính thì dừng ở "sát ngưỡng", câu báo nói rõ việc chính của hợp đồng đó là gì và vì sao phải xem lại. Hồ chứa và đập coi là một
   loại việc. Tên có "khoan phụt", "chống thấm" là việc chuyên biệt: hồ, đập trong tên chỉ là nơi làm. Hồ, đập đứng sau một loại việc khác cũng chỉ là nơi làm: "Kè bảo vệ bờ hồ Xuân Hương" là kè, "Cống lấy nước hồ Cây Dầu" là cống, "Kênh chính hồ
   Tuyền Lâm" là kênh. Tên hợp đồng không nói loại việc nào thì ô Hạng mục chính là lời tả hợp đồng. Gói đã trúng trên e-GP xếp loại như một gói thầu, theo tên gói trước.
@@ -57,6 +65,13 @@ tự tìm hằng ngày dựa vào các kê khai năng lực của mình để b�
 - Phần gợi ý cụm để tự tìm đọc chữ theo cách riêng, không dùng chung quy tắc với phần chấm gói: hợp đồng "Sửa chữa đường tràn xả lũ hồ…" sinh ra cụm "đường giao thông", hợp đồng "Kè bảo vệ bờ hồ…" sinh ra cụm "hồ chứa". Nay hai phần xếp loại việc
   bằng cùng một hàm.
 - Trên trang Hợp đồng tương tự, nhãn dài (“Thành viên liên danh”, “đường giao thông · 1”) bị gãy làm hai mảnh ở cuối dòng, và số tiền rớt chữ “tỷ” xuống dòng dưới. Nay nhãn và số tiền đi liền một khối. Thấy khi soát ảnh chụp cho trang hướng dẫn.
+- Thử năm kiểu bảng kê nhà thầu hay làm, trước lúc phát hành, thấy bộ nhận bảng kê đọc thiếu. Tiêu đề hai dòng có ô gộp: mất cột "Hoàn thành" và cột "Phần nhà thầu thực hiện", nên hợp đồng liên danh bị tính cả giá trị và hợp đồng nào cũng thiếu năm.
+  Dòng mục có số cộng của nhóm bị nạp thành một hợp đồng mang đúng số cộng đó. Cột "Thời gian thực hiện" ghi khoảng không được dùng, nên hợp đồng cũ vẫn được tính như còn trong hạn. Dòng đánh số cột hiện thành một dòng lỗi ba câu. Nay cả năm kiểu
+  đọc đúng (mục Thêm).
+- Hợp đồng đang thi công, hoặc ghi ngày hoàn thành ở tương lai, từng được tính như đã xong: bảng sức ra con số từ nó và gói được báo "vừa sức". Bảng kê thật thường là "hợp đồng đã và đang thực hiện", và hợp đồng đang làm hay là hợp đồng lớn nhất,
+  nên đây là chỗ nói quá dễ gặp. Nay hợp đồng chưa xong chỉ cho tới "sát ngưỡng".
+- Trạng thái "đang thi công" rơi mất trên đường từ danh sách hợp đồng sang phép tính (`lib/runtime-needs.js` chép từng trường một), nên quy tắc trên chạy đúng trong bài kiểm đơn vị mà không có tác dụng trong phần mềm. Bước thử trên Chromium bắt
+  được; đã thêm bài kiểm chạy nguyên phần nền cho đường đi đó.
 
 ### An toàn
 
@@ -72,23 +87,28 @@ tự tìm hằng ngày dựa vào các kê khai năng lực của mình để b�
 - **Bộ săn chỉ chạy khi máy đang mở**: máy tính có Chrome đang chạy, hoặc iPad đang mở Cùi Bắp trong Safari. Lỡ giờ thì chạy bù khi mở lại. Mỗi máy giữ bảng kê riêng.
 - Loại việc nhận theo chữ trong tên. Tên gói và tên dự án đều ghi chung chung thì phần mềm nói là chưa rõ, không chấm bừa.
 - Phần mềm không biết từng hạng mục trong một hợp đồng đáng bao nhiêu tiền. Hợp đồng nhiều hạng mục chỉ được tính trọn giá trị cho việc chính ghi ở tên hợp đồng; muốn tính riêng một phần việc thì khai thêm một dòng cho phần đó.
+- Phần mềm không biết hợp đồng đang thi công đã làm được bao nhiêu phần trăm. Hồ sơ nào cho tính hợp đồng đã xong phần lớn thì người dùng tự cân nhắc: gói đó được ghi "sát ngưỡng", không bị bỏ.
+- Bảng kê có tiêu đề ba dòng trở lên, hoặc tên cột viết tắt lạ, có thể không nhận đủ cột. Khung xem trước ghi rõ nhận được cột nào và cột nào không dùng.
 - Mốc 5 năm là mức rộng hay gặp; mẫu hồ sơ để chủ đầu tư tự ghi mốc.
 
 ### Chưa có bằng chứng trên hệ thống thật
 
-**Chưa có tệp nào do Microsoft Excel thật ghi được đem thử** (máy phát triển không có Excel): bộ đọc được thử với tệp do LibreOffice 24.2 ghi, tệp do hai thư viện ghi Excel khác ghi (xlsxwriter 3.3.7, ghi rất giống Microsoft Excel, và openpyxl 3.1.5), tệp do
-chính phần mềm ghi, và các kiểu Excel hay ghi được dựng tay. Phần bộ săn mới chạy với e-GP giả và
+**Chưa có tệp nào do Microsoft Excel thật ghi được đem thử** (máy phát triển không có Excel): bộ đọc được thử với tệp do LibreOffice 24.2 ghi, năm tệp do hai thư viện ghi Excel khác ghi (xlsxwriter 3.3.7, ghi rất giống Microsoft Excel, và openpyxl 3.1.5), tệp do
+chính phần mềm ghi, và các kiểu Excel hay ghi được dựng tay. Các kiểu bảng kê "nhà thầu hay làm" là do người viết phần mềm dựng theo hiểu biết của mình, chưa phải bảng kê thật của một công ty nào. Phần bộ săn mới chạy với e-GP giả và
 Telegram giả. Chưa chạy trên iPad thật.
 
 ### Kiểm thử
 
-- Đơn vị: thêm 63 bài trong ba tệp `tests/doc-excel-434.test.mjs` (15), `tests/bang-ke-excel-434.test.mjs` (26), `tests/vua-suc-434.test.mjs` (22, trong đó sáu bài chạy nguyên phần nền với e-GP giả và Telegram giả).
-- Ba bảng kê kiểu doanh nghiệp do xlsxwriter và openpyxl ghi (`tests/fixtures/bang-ke-xlsxwriter*.xlsx`, `bang-ke-openpyxl-trieu-dong.xlsx`, dựng bằng `tests/fixtures/tao-bang-ke-thu.py`): tiêu đề dưới hai dòng gộp ô, chữ nhiều kiểu trong một ô, ô phần
-  trăm, ô ngày, lịch 1904, đơn vị tỷ và triệu đồng, dòng tổng là công thức, trang ẩn. Phần mềm đọc đúng từng hợp đồng ngay lần chạy đầu, không phải sửa gì.
+- Đơn vị: thêm 77 bài trong ba tệp `tests/doc-excel-434.test.mjs` (15), `tests/bang-ke-excel-434.test.mjs` (35), `tests/vua-suc-434.test.mjs` (27, trong đó bảy bài chạy nguyên phần nền với e-GP giả và Telegram giả).
+- Năm bảng kê kiểu doanh nghiệp do xlsxwriter và openpyxl ghi (`tests/fixtures/bang-ke-xlsxwriter*.xlsx`, `bang-ke-openpyxl-*.xlsx`, dựng bằng `tests/fixtures/tao-bang-ke-thu.py`): tiêu đề dưới hai dòng gộp ô, tiêu đề hai dòng có ô gộp ngang và gộp dọc, dòng
+  "Đơn vị tính", dòng đánh số cột, dòng mục có số cộng, chữ nhiều kiểu trong một ô, ô phần trăm, ô ngày, lịch 1904, đơn vị tỷ và triệu đồng, cột ghi khoảng thời gian, hợp đồng đang thi công, dòng tổng là công thức, trang ẩn. Ba bảng đầu phần mềm đọc
+  đúng ngay lần chạy đầu; hai bảng sau là hai bảng làm lộ ra các chỗ đọc thiếu ghi ở mục Sửa trong lúc làm.
 - Bộ giải nén: 9.600 lượt nén bằng zlib rồi giải nén bằng bộ đọc của phần mềm, không lượt nào sai; 3.000 tệp cố tình làm hỏng đều bị từ chối hoặc bị mã CRC bắt.
-- Thử phá mã: cố tình sửa sai 84 chỗ trong mã mới, cả 84 chỗ bị bài kiểm bắt. Hai chỗ lọt ở lượt đầu (gói rất lớn chọn nhầm hợp đồng làm mốc tính phần liên danh; bỏ quy tắc "khoan phụt là việc chuyên biệt" mà không bài nào hay) đã được bịt bằng bài kiểm thêm.
-- Chromium: `tools/test/nang-luc-excel.mjs`, 19 bước (khai bằng Excel 10, sức của công ty và bộ săn 8, cửa sổ hẹp 1), có trong CI.
-- Nhân Safari: kịch bản số 55 của `tools/test/safari-app.mjs`, 3 bước trên iPad và iPhone (chọn tệp, tải tệp mẫu, tạo bộ săn, đọc tin Telegram giả, dán, tệp sai kiểu, gõ tay); thêm kịch bản nâng cấp từ đúng tệp 4.33.0 đã phát hành.
+- Thử phá mã: cố tình sửa sai 134 chỗ trong mã mới, cả 134 chỗ bị bài kiểm bắt. Ba chỗ lọt ở các lượt đầu (gói rất lớn chọn nhầm hợp đồng làm mốc tính phần liên danh; bỏ quy tắc "khoan phụt là việc chuyên biệt" mà không bài nào hay; hợp đồng chưa xong
+  khác loại việc bị đem ra như thể đúng loại việc) đã được bịt bằng bài kiểm thêm.
+- Chromium: `tools/test/nang-luc-excel.mjs`, 20 bước (khai bằng Excel 11, sức của công ty và bộ săn 8, cửa sổ hẹp 1), có trong CI. Bước thứ 11 nạp bảng kê có ô gộp do xlsxwriter ghi rồi sửa hợp đồng đang thi công bằng ô gõ tay; chính bước này bắt được lỗi
+  trạng thái đang thi công rơi mất trên đường sang phép tính.
+- Nhân Safari: kịch bản số 55 của `tools/test/safari-app.mjs`, 3 bước trên iPad và iPhone (chọn tệp, tải tệp mẫu, xem trước bảng kê có ô gộp, tạo bộ săn, đọc tin Telegram giả, dán, tệp sai kiểu, gõ tay); thêm kịch bản nâng cấp từ đúng tệp 4.33.0 đã phát hành.
 - Nâng cấp trên máy tính, chạy tay trên Chromium 158: đang dùng 4.33.0 có hai hợp đồng gõ tay và một bộ săn đã chạy, chép đè 4.34.0 rồi nạp lại. 8/8 bước: không xin thêm quyền, dữ liệu cũ đúng từng trường, bộ săn cũ không gửi lại tin "Đã bật tự
   tìm", bảng sức của công ty tính ngay trên hợp đồng cũ, 26 trang mở không lỗi.
 - Ngày trong bảng kê thử tính theo năm hiện tại, để kịch bản không tự hỏng khi các hợp đồng thử hết hạn 5 năm.

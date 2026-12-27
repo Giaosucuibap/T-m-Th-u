@@ -34,7 +34,7 @@
  *
  *  Tệp thuần tính toán.
  * ========================================================================== */
-import { ownWorks, classesOf, CLASSES } from './needs-fit.js';
+import { ownWorks, classesOf, openWork, CLASSES } from './needs-fit.js';
 import { moneyShort } from './nl-query.js';
 import { monthYear } from './firms.js';
 import { TRADE_GROUPS, phraseHits } from './trade-words.js';
@@ -79,8 +79,9 @@ const yearOf = (ms) => Number(VN_YEAR.format(ms));
 const labelOf = (ids) => ids.map((id) => CLASSES.find((one) => one.id === id)?.label).filter(Boolean).join(', ');
 const best = (list) => list.reduce((top, one) => (one.value > 0 && (!top || one.value > top.value) ? one : top), null);
 const clip = (text, max) => { const one = String(text ?? '').replace(/\s+/g, ' ').trim(); return one.length > max ? `${one.slice(0, max - 1).trimEnd()}…` : one; };
-/** "“Hồ chứa nước Suối Đá”, 18,65 tỷ (6/2024)" */
-const tell = (work, max = 70) => `“${clip(work.name, max)}”, ${moneyShort(work.value)}${at(work.when) ? ` (${work.from === 'khai' && !work.day ? work.when.slice(0, 4) : monthYear(work.when)})` : ''}`;
+/** "“Hồ chứa nước Suối Đá”, 18,65 tỷ (6/2024)" · hợp đồng người khai ghi là đang làm: "…, 12 tỷ (đang thi công)" */
+const tell = (work, max = 70) => `“${clip(work.name, max)}”, ${moneyShort(work.value)}${work.open ? ' (đang thi công)' : at(work.when) ? ` (${work.from === 'khai' && !work.day ? work.when.slice(0, 4) : monthYear(work.when)})` : ''}`;
+const capital = (text) => `${text[0].toLocaleUpperCase('vi-VN')}${text.slice(1)}`;
 /** Mốc ngày: hợp đồng hoàn thành từ 1/1 của năm (năm đóng thầu − FIT_YEARS) trở đi mới đem ra tính. */
 export const sinceOf = (now = Date.now(), years = FIT_YEARS) => `${yearOf(now) - years}-01-01`;
 
@@ -163,21 +164,23 @@ export function packGroups(pack = {}) {
  *   `classes`: theo nhóm công trình (thủy lợi, giao thông…) · `groups`: theo loại việc (hồ chứa, kè, kênh mương…), cùng các trường
  *   `alone`: giá gói lớn nhất mà hợp đồng lớn nhất còn đạt FIT_FULL · `near`: tới mức FIT_NEAR · `old`: hợp đồng lớn nhất đã quá hạn tính · `joint`: số hợp đồng liên danh chưa khai phần mình làm
  *   `part` (chỉ ở `groups`): loại việc này mới có ở dạng một phần trong hợp đồng khác việc chính; khi đó `best` rỗng và không có con số
+ *   `soon` (chỉ ở `groups`): hợp đồng đúng loại việc lớn nhất mà CHƯA XONG (đang thi công, hoặc ngày hoàn thành còn ở phía trước); cũng không có con số.
+ *   Hợp đồng chưa xong không bao giờ làm ra con số: hồ sơ mời thầu thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn.
  */
 export function capacityOf(own = {}, { now = Date.now(), years = FIT_YEARS } = {}) {
-  const works = withGroups(worksOf(own)), since = sinceOf(now, years), inTime = (work) => !at(work.when) || at(work.when) >= at(since);
+  const works = withGroups(worksOf(own)), since = sinceOf(now, years), inTime = (work) => !at(work.when) || at(work.when) >= at(since), ready = (work) => !openWork(work, now);
   // Theo từng loại việc: gói kè thì hồ sơ thường đòi hợp đồng kè, nên con số đáng tin nhất là hợp đồng lớn nhất của đúng loại việc đó.
   const groups = WORD_GROUPS.filter((group) => !GENERIC.has(group.phrase)).map((group) => {
     const all = works.filter((work) => work.groups.includes(group.id)), solo = all.filter((work) => !work.joint), isMain = (work) => hits(work.main || work.groups || [], [group.id]);
     // Con số chỉ lấy từ hợp đồng mà loại việc này là việc chính. Loại việc mới có ở dạng một phần trong hợp đồng khác (`part`) thì nêu tên hợp đồng, không ra số.
-    const top = best(solo.filter((work) => isMain(work) && inTime(work))), part = top ? null : best(solo.filter((work) => !isMain(work) && inTime(work)));
-    return { id: group.id, label: group.phrase, count: all.length, best: top, part, alone: top ? Math.round(top.value / FIT_FULL) : 0, near: top ? Math.round(top.value / FIT_NEAR) : 0, old: top || part ? null : best(solo.filter((work) => !inTime(work))), joint: all.length - solo.length };
-  }).filter((group) => group.count).sort((a, b) => (b.best?.value || 0) - (a.best?.value || 0) || (b.part?.value || 0) - (a.part?.value || 0) || b.count - a.count);
+    const top = best(solo.filter((work) => isMain(work) && inTime(work) && ready(work))), soon = top ? null : best(solo.filter((work) => isMain(work) && inTime(work) && !ready(work))), part = top || soon ? null : best(solo.filter((work) => !isMain(work) && inTime(work)));
+    return { id: group.id, label: group.phrase, count: all.length, best: top, part, soon, alone: top ? Math.round(top.value / FIT_FULL) : 0, near: top ? Math.round(top.value / FIT_NEAR) : 0, old: top || part || soon ? null : best(solo.filter((work) => !inTime(work))), joint: all.length - solo.length };
+  }).filter((group) => group.count).sort((a, b) => (b.best?.value || 0) - (a.best?.value || 0) || (b.soon?.value || 0) - (a.soon?.value || 0) || (b.part?.value || 0) - (a.part?.value || 0) || b.count - a.count);
   const classes = CLASSES.map((kind) => {
-    const all = works.filter((work) => work.classes.includes(kind.id)), solo = all.filter((work) => !work.joint), fresh = solo.filter(inTime), top = best(fresh);
+    const all = works.filter((work) => work.classes.includes(kind.id)), solo = all.filter((work) => !work.joint), fresh = solo.filter((work) => inTime(work) && ready(work)), top = best(fresh);
     return { id: kind.id, label: kind.label, count: all.length, fresh: fresh.length, best: top, alone: top ? Math.round(top.value / FIT_FULL) : 0, near: top ? Math.round(top.value / FIT_NEAR) : 0, old: best(solo.filter((work) => !inTime(work))), joint: all.length - solo.length };
   }).filter((kind) => kind.count).sort((a, b) => (b.best?.value || 0) - (a.best?.value || 0) || b.count - a.count);
-  return { since, total: works.length, usable: works.filter((work) => !work.joint && inTime(work) && work.classes.length).length, classes, groups, unknown: works.filter((work) => !work.classes.length).length };
+  return { since, total: works.length, usable: works.filter((work) => !work.joint && inTime(work) && ready(work) && work.classes.length).length, classes, groups, unknown: works.filter((work) => !work.classes.length).length };
 }
 
 /**
@@ -187,6 +190,8 @@ export function capacityOf(own = {}, { now = Date.now(), years = FIT_YEARS } = {
  * @returns {{state:string, label:string, mark:string, tone:string, text:string, ratio:number, share:number, work:object|null, kind:string}}
  *   `ratio`: hợp đồng lớn nhất cùng loại chia giá gói · `share`: đi liên danh thì nhận được tới chừng này phần trăm gói (0 khi không tính)
  *   `part`: hợp đồng đem ra so chỉ có loại việc của gói ở dạng một phần bên trong (việc chính của nó là loại khác) · `other`: hợp đồng đem ra so khác loại việc
+ *   `soon`: hợp đồng đem ra so CHƯA XONG tính tới ngày đóng thầu của gói (người khai ghi đang thi công, hoặc ngày hoàn thành còn ở phía trước). Hợp đồng như vậy
+ *   không bao giờ cho ra "vừa sức": hồ sơ mời thầu thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn.
  */
 export function fitOf(pack = {}, own = {}, { now = Date.now(), years = FIT_YEARS, works = null } = {}) {
   const all = works || withGroups(worksOf(own)), ids = classesOf(pack.project, pack.name), kind = labelOf(ids), price = Number(pack.price) > 0 ? Number(pack.price) : 0;
@@ -196,26 +201,38 @@ export function fitOf(pack = {}, own = {}, { now = Date.now(), years = FIT_YEARS
   const closing = at(pack.closeDate) > now ? at(pack.closeDate) : now, since = sinceOf(closing, years), inTime = (work) => !at(work.when) || at(work.when) >= at(since);
   const kindred = all.filter((work) => work.classes.some((id) => ids.includes(id)));
   if (!kindred.length) return make('khac', `Khác loại: gói thuộc nhóm ${kind}, mình chưa có công trình nhóm này trong danh sách.`);
-  const solo = kindred.filter((work) => !work.joint), fresh = solo.filter(inTime), wide = best(fresh), old = best(solo.filter((work) => !inTime(work)));
-  if (!wide && old) return make('cu', `Hợp đồng ${kind} của mình đều xong trước ${since.slice(0, 4)}, nhiều hồ sơ không còn tính. Lớn nhất ${tell(old)}.`, { work: old });
-  if (!wide) return make('lien-danh', `Mình chỉ có hợp đồng ${kind} làm liên danh mà chưa khai phần mình làm: chưa so được cỡ gói.`);
+  const solo = kindred.filter((work) => !work.joint), fresh = solo.filter(inTime), any = best(fresh), old = best(solo.filter((work) => !inTime(work)));
+  if (!any && old) return make('cu', `Hợp đồng ${kind} của mình đều xong trước ${since.slice(0, 4)}, nhiều hồ sơ không còn tính. Lớn nhất ${tell(old)}.`, { work: old });
+  if (!any) return make('lien-danh', `Mình chỉ có hợp đồng ${kind} làm liên danh mà chưa khai phần mình làm: chưa so được cỡ gói.`);
   // Đúng loại việc của gói (kè với kè, hồ chứa với hồ chứa). Tên gói không nói rõ loại việc thì so trong cả nhóm.
   const asked = packGroups(pack), what = asked.map(groupLabel).join(', '), inMain = (work) => hits(work.main || work.groups || [], asked), inAsked = (work) => inMain(work) || hits(work.groups || [], asked);
+  // Hợp đồng CHƯA XONG tính tới ngày đóng thầu không được đem ra kết luận "vừa sức". `done`: các hợp đồng đã xong, còn trong hạn; `soon`: hợp đồng đúng loại việc lớn nhất mà chưa xong.
+  const ready = (work) => !openWork(work, closing), done = fresh.filter(ready), wide = best(done), soon = best(fresh.filter((work) => !ready(work) && (!asked.length || inMain(work))));
+  const percent = (work) => Math.floor((work.value / price) * 100), unripe = 'Hồ sơ thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn';
+  if (!wide) {   // còn trong hạn chỉ có hợp đồng chưa xong
+    if (!price) return make('chua-gia', `Chưa rõ giá gói. Hợp đồng ${kind} lớn nhất của mình: ${tell(any)}, chưa xong.`, { work: any, soon: true });
+    const top = soon && soon.value / price >= FIT_NEAR ? soon : any, low = top.value / price, other = asked.length > 0 && !inMain(top), share = Math.max(1, Math.min(99, Math.floor((low / FIT_FULL) * 100)));
+    if (low >= FIT_NEAR) return make('sat', `Mình mới có hợp đồng chưa xong${other ? `, lại khác loại việc với gói (${what})` : ''}: ${tell(top)}, bằng ${percent(top)}% giá gói. ${unripe}: đọc Chương III rồi hãy quyết.`, { ratio: low, work: top, soon: true, other });
+    return make('lon', `Lớn hơn sức một mình: hợp đồng ${kind} lớn nhất của mình là ${tell(top)}, bằng ${percent(top)}% giá gói, lại chưa xong. Đi liên danh thì nhận được tới khoảng ${share}% gói.`, { ratio: low, share, work: top, soon: true, other });
+  }
   // `same`: hợp đồng mà loại việc của gói là VIỆC CHÍNH. `part`: loại việc đó chỉ là một phần trong hợp đồng khác việc chính (khoan phụt trong hợp đồng hồ chứa).
-  const same = asked.length ? best(fresh.filter(inMain)) : wide, part = asked.length ? best(fresh.filter((work) => !inMain(work) && inAsked(work))) : null;
-  // Có hợp đồng đúng loại việc nhưng đã quá hạn tính thì nói vậy, không nói là chưa có.
-  const stale = !same && !part && asked.length ? best(solo.filter((work) => !inTime(work) && inAsked(work))) : null, lacking = stale ? `hợp đồng đúng loại việc (${what}) của mình đều xong trước ${since.slice(0, 4)}` : `chưa có hợp đồng đúng loại việc (${what})`;
+  const same = asked.length ? best(done.filter(inMain)) : wide, part = asked.length ? best(done.filter((work) => !inMain(work) && inAsked(work))) : null;
+  // Có hợp đồng đúng loại việc nhưng đã quá hạn tính, hoặc chưa xong, thì nói vậy, không nói là chưa có.
+  const stale = !same && !part && !soon && asked.length ? best(solo.filter((work) => !inTime(work) && inAsked(work))) : null;
+  const lacking = stale ? `hợp đồng đúng loại việc (${what}) của mình đều xong trước ${since.slice(0, 4)}` : soon && asked.length ? `hợp đồng đúng loại việc (${what}) của mình chưa xong` : `chưa có hợp đồng đúng loại việc (${what})`;
   // Gói thuộc hai nhóm ("kè và đường dẫn": thủy lợi, giao thông) thì hợp đồng đem ra so thuộc nhóm nào nói đúng nhóm đó.
   const kinOf = (work) => labelOf(ids.filter((id) => work.classes.includes(id))) || kind;
   if (!price) return make('chua-gia', `Chưa rõ giá gói. Hợp đồng ${same ? (asked.length ? what : kind) : kind} lớn nhất của mình: ${tell(same || wide)}.`, { work: same || wide });
-  const percent = (work) => Math.floor((work.value / price) * 100), basis = (work) => `mình có ${tell(work)}, bằng ${percent(work)}% giá gói`, ratio = same ? same.value / price : 0, wider = wide.value / price;
+  const basis = (work) => `mình có ${tell(work)}, bằng ${percent(work)}% giá gói`, ratio = same ? same.value / price : 0, wider = wide.value / price;
   if (same && ratio >= FIT_FULL) return make('vua', `Vừa sức: ${basis(same)}.`, { ratio, work: same });
   if (same && ratio >= FIT_NEAR) return make('sat', `Sát ngưỡng: ${basis(same)}. Hồ sơ thường đòi khoảng 50%, có nơi 40–50%: đọc Chương III rồi hãy quyết.`, { ratio, work: same });
   // Cả hợp đồng thì đủ cỡ, nhưng loại việc của gói chỉ là một phần trong đó: không biết phần ấy bao nhiêu tiền, nên dừng ở "sát ngưỡng" và nói rõ việc chính của hợp đồng.
-  const lead = same ? `Đúng loại việc (${what}) ${basis(same)}.` : '', partly = part ? part.value / price : 0;
+  const lead = same ? (asked.length ? `Đúng loại việc (${what}) ${basis(same)}.` : `${capital(basis(same))}.`) : '', partly = part ? part.value / price : 0, pending = soon ? soon.value / price : 0;
   if (part && partly >= FIT_NEAR && (!same || part.value > same.value)) return make('sat', `${lead ? `${lead} Còn` : 'Mình có'} ${tell(part)}${lead ? ' thì' : ','} bằng ${percent(part)}% giá gói, nhưng việc chính của hợp đồng đó là ${mainLabel(part)}, ${what} chỉ là một phần trong đó: hồ sơ chỉ tính riêng phần ${what} thì có thể không đủ. Đọc Chương III rồi hãy quyết.`, { ratio: partly, work: part, part: true });
+  // Đúng loại việc và đủ cỡ, nhưng hợp đồng đó chưa xong: cũng dừng ở "sát ngưỡng".
+  if (soon && pending >= FIT_NEAR) return make('sat', `${lead ? `${lead} Còn` : 'Mình có'} ${tell(soon)}${lead ? ' thì' : ','} bằng ${percent(soon)}% giá gói, nhưng hợp đồng đó chưa xong. ${unripe}: đọc Chương III rồi hãy quyết.`, { ratio: pending, work: soon, soon: true });
   // Chỉ hợp đồng KHÁC loại việc mới đủ cỡ: hồ sơ tính hay không là tuỳ cách ghi "loại kết cấu", nên dừng ở "sát ngưỡng".
-  const inside = part ? `hợp đồng có phần việc ${what} lớn nhất của mình là ${tell(part)}, bằng ${percent(part)}% giá gói` : '', opener = lead || `${(inside || lacking)[0].toLocaleUpperCase('vi-VN')}${(inside || lacking).slice(1)}.`;
+  const inside = part ? `hợp đồng có phần việc ${what} lớn nhất của mình là ${tell(part)}, bằng ${percent(part)}% giá gói` : '', opener = lead || `${capital(inside || lacking)}.`;
   if (wide !== same && wide !== part && wider >= FIT_NEAR) return make('sat', `${opener} Khác loại việc nhưng cùng nhóm ${kinOf(wide)} thì có ${tell(wide)}, bằng ${percent(wide)}% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu.`, { ratio: wider, work: wide, other: true });
   // Liên danh: mỗi thành viên được xét theo phần việc mình nhận, nên phần nhận được bị chặn bởi hợp đồng lớn nhất của mình.
   const top = same || part || wide, low = top.value / price, share = Math.max(1, Math.min(99, Math.floor((low / FIT_FULL) * 100)));

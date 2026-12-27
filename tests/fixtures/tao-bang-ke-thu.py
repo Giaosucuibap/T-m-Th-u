@@ -58,4 +58,42 @@ for row in data:
 ws.cell(row=r, column=2, value='CỘNG'); ws.cell(row=r, column=6, value='=SUM(F4:F7)')
 wb.create_sheet('Ghi chú')['A1'] = 'Số liệu tính đến 31/12/2025'
 wb.save(f'{D}/openpyxl-trieu-dong.xlsx')
-print('đã ghi 3 tệp')
+
+# 4. xlsxwriter: bảng kê năng lực kiểu hay gặp nhất ở nhà thầu: tiêu đề HAI DÒNG có ô gộp ngang và gộp dọc, dòng "Đơn vị tính" phía trên, dòng đánh số cột,
+#    dòng mục I, II có số cộng của nhóm, hợp đồng đang thi công, dòng tổng là công thức
+wb = xlsxwriter.Workbook(f'{D}/xlsxwriter-o-gop.xlsx')
+ws = wb.add_worksheet('Năng lực')
+title = wb.add_format({'bold': True, 'size': 14, 'align': 'center'}); head = wb.add_format({'bold': True, 'border': 1, 'text_wrap': True, 'align': 'center', 'valign': 'vcenter', 'bg_color': '#D9E1F2'})
+money = wb.add_format({'num_format': '#,##0', 'border': 1}); day = wb.add_format({'num_format': 'dd/mm/yyyy', 'border': 1}); cell = wb.add_format({'border': 1, 'text_wrap': True}); group = wb.add_format({'bold': True, 'border': 1}); ital = wb.add_format({'italic': True, 'align': 'right'})
+ws.merge_range('A1:I1', 'CÔNG TY TNHH XÂY LẮP AN BÌNH', title); ws.merge_range('A2:I2', 'BẢNG KÊ NĂNG LỰC KINH NGHIỆM THI CÔNG', title); ws.merge_range('G3:I3', 'Đơn vị tính: triệu đồng', ital)
+ws.merge_range('A4:A5', 'STT', head); ws.merge_range('B4:B5', 'Tên công trình', head); ws.merge_range('C4:C5', 'Chủ đầu tư', head)
+ws.merge_range('D4:E4', 'Giá trị hợp đồng', head); ws.write('D5', 'Tổng giá trị', head); ws.write('E5', 'Phần nhà thầu thực hiện', head)
+ws.merge_range('F4:G4', 'Thời gian thực hiện', head); ws.write('F5', 'Khởi công', head); ws.write('G5', 'Hoàn thành', head)
+ws.merge_range('H4:H5', 'Tư cách tham gia', head); ws.merge_range('I4:I5', 'Ghi chú', head)
+for c in range(9): ws.write(5, c, f'({c + 1})', head)
+BAN = 'Ban Quản lý dự án đầu tư xây dựng khu vực Bình An'
+ws.write(6, 0, 'I', group); ws.write(6, 1, 'CÔNG TRÌNH THỦY LỢI', group); ws.write_formula(6, 3, '=SUM(D8:D10)', money, 40050)
+GOP = [(1, 'Sửa chữa, nâng cấp hồ chứa nước Suối Đá', BAN, 18650, 18650, datetime.date(2023, 3, 15), datetime.date(2024, 6, 30), 'Nhà thầu chính', None),
+       (2, 'Kè chống sạt lở bờ suối Đạ Ròn đoạn qua thôn 3', 'UBND xã Tân Lập', 9400, 5640, datetime.date(2022, 4, 10), datetime.date(2022, 12, 20), 'Liên danh', 'Liên danh với Công ty Bình Minh'),
+       (3, 'Trạm bơm điện Phú Hội', BAN, 12000, 12000, datetime.date(2026, 1, 10), 'Đang thi công', 'Nhà thầu chính', None)]
+def put(r, row):
+    for c, v in enumerate(row):
+        if v is None: ws.write_blank(r, c, None, cell)
+        elif c in (3, 4): ws.write_number(r, c, v, money)
+        elif isinstance(v, datetime.date): ws.write_datetime(r, c, v, day)
+        else: ws.write(r, c, v, cell)
+for r, row in enumerate(GOP, start=7): put(r, row)
+ws.write(10, 0, 'II', group); ws.write(10, 1, 'CÔNG TRÌNH GIAO THÔNG', group); ws.write_formula(10, 3, '=SUM(D12:D12)', money, 4100)
+put(11, (4, 'Đường giao thông nông thôn thôn 4 xã Tân Lập', 'UBND xã Tân Lập', 4100, 4100, datetime.date(2023, 5, 2), datetime.date(2023, 11, 10), 'Thầu phụ', None))
+ws.write(12, 1, 'TỔNG CỘNG', group); ws.write_formula(12, 3, '=D7+D11', money, 44150)
+ws.freeze_panes(6, 2); wb.close()
+
+# 5. openpyxl: bảng không có cột ngày hoàn thành, chỉ có cột "Thời gian thực hiện" ghi cả khoảng
+wb = openpyxl.Workbook(); ws = wb.active; ws.title = 'Hợp đồng'
+ws.merge_cells('A1:E1'); ws['A1'] = 'DANH SÁCH HỢP ĐỒNG ĐÃ THỰC HIỆN'; ws['A1'].font = Font(bold=True, size=13)
+for c, h in enumerate(['TT', 'Tên hợp đồng', 'Giá trị (tỷ đồng)', 'Thời gian thực hiện', 'Ghi chú'], start=1): ws.cell(row=2, column=c, value=h).font = Font(bold=True)
+for r, row in enumerate([(1, 'Sửa chữa hồ chứa nước Suối Đá', 12, '03/2022 - 11/2023', None), (2, 'Kè suối Đạ Lây', 7.3, '2021-2022', None), (3, 'Trạm bơm Đạ Kho', 6.2, 'Từ 05/2024 đến 12/2024', None),
+                         (4, 'Kiên cố hoá kênh N2 xã Tân Lập', 3.3, '2025 - nay', 'đang làm'), (5, 'Cống tiêu Đạ Mí', 3.5, '12 tháng', None)], start=3):
+    for c, v in enumerate(row, start=1): ws.cell(row=r, column=c, value=v)
+wb.save(f'{D}/openpyxl-khoang-thoi-gian.xlsx')
+print('đã ghi 5 tệp')

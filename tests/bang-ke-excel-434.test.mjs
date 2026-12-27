@@ -9,13 +9,15 @@
  *  Tệp đọc ở đây do chính phần mềm ghi hoặc dựng tay thành các dòng. Tệp do LibreOffice ghi nằm ở tests/doc-excel-434.test.mjs.
  *  Bài cuối đọc ba bảng kê kiểu doanh nghiệp do HAI THƯ VIỆN GHI EXCEL KHÁC ghi (xlsxwriter 3.3.7, ghi rất giống Microsoft Excel, và openpyxl 3.1.5), dựng bằng
  *  tests/fixtures/tao-bang-ke-thu.py. Vẫn CHƯA có tệp nào do chính Microsoft Excel ghi.
+ *  Nhóm bài "bảng kê kiểu nhà thầu hay làm" khoá bốn thứ thấy khi thử các kiểu bảng thật trước lúc phát hành: tiêu đề hai dòng có ô gộp, dòng đánh số cột,
+ *  dòng mục chia nhóm (I, II…), cột "Thời gian thực hiện" ghi cả khoảng, và dòng "Đơn vị tính" ghi phía trên bảng.
  *  Mọi tên hợp đồng, đơn vị, mã số thuế là bịa.
  * ========================================================================== */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { normalizeContract, worthOf, doneOf, contractKey, mergeContracts, safeContracts, isoDay, gradeRank, gradeLabel, roleLabel, workTypeLabel, WORK_TYPES, ROLES, GRADES, CONTRACTS_MAX } from '../GiaoSuCuiBap/lib/contracts.js';
-import { contractsBook, readContractSheets, numberVN, moneyOf, unitOfHeader, dayOf, kindOf, gradeOf, roleOf, shareOf, headerKey, unitLabel, UNITS, SHEET_COLUMNS, SHEET_NAME, GENERAL_SHEET, GUIDE_SHEET, SPARE_ROWS, EXAMPLE_MARK, KIND_ON_SHEET, GENERAL_LABEL } from '../GiaoSuCuiBap/lib/contracts-sheet.js';
+import { contractsBook, readContractSheets, numberVN, moneyOf, unitOfHeader, dayOf, endOf, kindOf, gradeOf, roleOf, shareOf, headerKey, unitLabel, UNITS, SHEET_COLUMNS, SHEET_NAME, GENERAL_SHEET, GUIDE_SHEET, SPARE_ROWS, EXAMPLE_MARK, ONGOING_ON_SHEET, KIND_ON_SHEET, GENERAL_LABEL } from '../GiaoSuCuiBap/lib/contracts-sheet.js';
 import { contractHandlers } from '../GiaoSuCuiBap/lib/handlers/contracts.js';
 import { buildXlsx } from '../GiaoSuCuiBap/lib/xlsx.js';
 import { readXlsx, readTableFile } from '../GiaoSuCuiBap/lib/xlsx-read.js';
@@ -223,11 +225,11 @@ test('bảng kê riêng của công ty: tiêu đề ở dòng 3, cột lạ bỏ
   const got = read(TABLE); assert.equal(got.ok, true, got.message); assert.equal(got.headerLine, 3); assert.equal(got.guessed, false);
   assert.deepEqual(got.columns.map((column) => column.key), ['name', 'contractNo', 'owner', 'province', 'price', 'share', 'doneDate', 'role', 'grade', 'works']); assert.deepEqual(got.unused, ['Người phụ trách']);
   assert.deepEqual(got.unit, { value: 1e9, guessed: true, chosen: false }, 'số nào cũng nhỏ, tiêu đề không ghi đơn vị: đoán tỷ đồng');
-  assert.deepEqual(got.counts, { ok: 3, warn: 1, error: 3, examples: 0, totals: 1, blanks: 1, duplicates: 1, usable: 4, over: 0 });
+  assert.deepEqual(got.counts, { ok: 3, warn: 1, error: 3, examples: 0, totals: 1, blanks: 1, duplicates: 1, headings: 0, numbering: 0, usable: 4, over: 0 }); assert.deepEqual(got.notes, []);
   const by = Object.fromEntries(got.rows.map((row) => [row.line, row]));
   assert.deepEqual([by[4].state, by[5].state, by[6].state, by[7].state, by[8].state, by[9].state, by[10].state], ['ok', 'ok', 'ok', 'error', 'error', 'error', 'warn']);
   // Dòng 4: tỉnh bỏ chữ "Tỉnh", tiền nhân lên tỷ, ngày đọc kiểu Việt Nam.
-  assert.deepEqual(by[4].raw, { name: HO.name, price: 18_650_000_000, role: '', ownValue: 0, doneDate: '2024-06-30', year: 2024, grade: 'III', contractNo: '12/2023/HĐ-XD', owner: BAN, works: 'Đập đất cao 14 m, tràn xả lũ', province: 'Lâm Đồng' });
+  assert.deepEqual(by[4].raw, { name: HO.name, price: 18_650_000_000, role: '', ownValue: 0, doneDate: '2024-06-30', year: 2024, ongoing: false, grade: 'III', contractNo: '12/2023/HĐ-XD', owner: BAN, works: 'Đập đất cao 14 m, tràn xả lũ', province: 'Lâm Đồng' });
   // Dòng 5: liên danh 60% của 9,4 tỷ là 5,64 tỷ.
   assert.deepEqual([by[5].raw.role, by[5].raw.ownValue, by[5].raw.price], ['lien-danh', 5_640_000_000, 9_400_000_000]); assert.deepEqual(by[5].contract.ownValue, 5_640_000_000);
   // Dòng 6: ô "Năm hoàn thành" chỉ ghi năm (số 2019) thì giữ là năm, không bịa ra ngày.
@@ -268,7 +270,7 @@ test('cảnh báo đúng điều cần xem lại: liên danh chưa ghi phần m�
   const notes = got.rows.map((row) => [row.state, ...row.errors, ...row.warnings]);
   assert.deepEqual(notes[0], ['warn', 'Liên danh mà chưa ghi phần công ty mình làm: chưa tính hợp đồng này khi so cỡ gói.']);
   assert.deepEqual(notes[1], ['warn', 'Chưa có giá trị hợp đồng: hợp đồng này chưa dùng được để so cỡ gói.']);
-  assert.deepEqual(notes[2], ['warn', 'Ngày hoàn thành ở tương lai: hợp đồng chưa xong thì hồ sơ mời thầu chưa tính.']);
+  assert.deepEqual(notes[2], ['warn', 'Ngày hoàn thành ở tương lai: hợp đồng chưa xong. Hồ sơ thường chỉ tính hợp đồng đã xong, nên tới ngày đó mới lấy hợp đồng này để báo gói vừa sức.']);
   assert.deepEqual(notes[3], ['warn', 'Ngày ký sau ngày hoàn thành: xem lại hai ô ngày.']);
   assert.deepEqual(notes[4], ['warn', 'Tên không nói rõ loại công trình: chọn ở cột Loại công trình thì phần mềm mới biết đem so với gói nào.']);
   // Tên chung chung nhưng cột hạng mục chính nói rõ thì không còn gì phải nhắc.
@@ -375,4 +377,146 @@ test('bảng kê ghi theo tỷ đồng với lịch 1904 (xlsxwriter) và theo t
     [6, 'ok', 'Cống tiêu Đạ Mí', 3_500_000_000, 0, '2023-05-12', '', '', '', ''],
     [7, 'ok', 'Khoan phụt chống thấm đập Đạ Tô Tôn', 3_000_500_000, 0, 2023, '', 'thuy-loi', '', '05/2023/HĐ']],
   'dòng 5 để trống không làm lệch số dòng; 3000,5 triệu là 3,0005 tỷ; dòng “CỘNG” có công thức chưa tính không thành hợp đồng');
+});
+
+/* ------------------------------------------------------------------ bảng kê kiểu nhà thầu hay làm --- */
+const keys = (got) => got.columns.map((column) => column.key);
+test('tiêu đề hai dòng có ô gộp: ô dưới được ghép với ô trên; “Khởi công” không bị coi là ngày hoàn thành; phần nhà thầu làm ít hơn giá hợp đồng là liên danh', () => {
+  const got = read([['CÔNG TY TNHH XÂY LẮP AN BÌNH'], ['BẢNG KÊ CÁC HỢP ĐỒNG TƯƠNG TỰ ĐÃ THỰC HIỆN'],
+    ['STT', 'Tên hợp đồng', 'Chủ đầu tư', 'Giá trị hợp đồng (tỷ đồng)', '', 'Thời gian thực hiện', '', 'Ghi chú'],
+    ['', '', '', 'Tổng giá trị', 'Phần nhà thầu thực hiện', 'Khởi công', 'Hoàn thành'],
+    [1, HO.name, BAN, 18.65, 18.65, '2023-03-15', '2024-06-30', ''], [2, KE.name, 'UBND xã Tân Lập', 9.4, 5.64, '2022-04-10', '2022-12-20', 'Liên danh'], ['', 'Tổng cộng', '', 28.05]]);
+  assert.deepEqual([got.ok, got.headerLine, got.unit.value, got.unit.guessed], [true, 3, 1e9, false]);
+  assert.deepEqual(got.columns.map((column) => [column.key, column.header]), [['name', 'Tên hợp đồng'], ['owner', 'Chủ đầu tư'], ['price', 'Giá trị hợp đồng (tỷ đồng): Tổng giá trị'], ['ownValue', 'Giá trị hợp đồng (tỷ đồng): Phần nhà thầu thực hiện'], ['doneDate', 'Thời gian thực hiện: Hoàn thành'], ['note', 'Ghi chú']]);
+  assert.deepEqual(got.unused, ['Thời gian thực hiện: Khởi công']); assert.deepEqual(got.notes, ['Tiêu đề của bảng nằm trên hai dòng (dòng 3 và 4): phần mềm ghép ô trên với ô dưới để nhận cột.']);
+  assert.deepEqual([got.counts.usable, got.counts.ok, got.counts.totals, got.counts.blanks], [2, 2, 1, 0], 'dòng tiêu đề phụ không bị đếm là dòng trống hay dòng tổng');
+  assert.deepEqual(got.rows.map((row) => [row.line, row.raw.price, row.raw.ownValue, row.raw.role, row.raw.doneDate]), [[5, 18_650_000_000, 0, '', '2024-06-30'], [6, 9_400_000_000, 5_640_000_000, 'lien-danh', '2022-12-20']]);
+});
+test('tiêu đề hai dòng, các cách ghép hay gặp: “Giá trị” + “Hợp đồng” là cột giá trị chứ không phải cột tên; “Hợp đồng” + “Số” là số hợp đồng; “Từ”, “Đến” là khoảng thời gian', () => {
+  const a = read([['TT', 'Tên gói thầu, công trình', 'Chủ đầu tư', 'Giá trị (triệu đồng)', '', 'Thời gian', '', 'Vai trò'], ['', '', '', 'Hợp đồng', 'Nhà thầu thực hiện', 'Ký hợp đồng', 'Hoàn thành', ''],
+    [1, HO.name, BAN, 18650, 18650, '15/03/2023', '30/06/2024', 'Nhà thầu chính'], [2, KE.name, 'UBND xã Tân Lập', 9400, 5640, '10/04/2022', '20/12/2022', 'Liên danh']]);
+  assert.deepEqual(keys(a), ['name', 'owner', 'price', 'ownValue', 'signedDate', 'doneDate', 'role']); assert.equal(a.unit.value, 1e6); assert.deepEqual(a.unused, []);
+  assert.deepEqual(a.rows.map((row) => [row.raw.price, row.raw.ownValue, row.raw.signedDate, row.raw.doneDate, row.raw.role]), [[18_650_000_000, 0, '2023-03-15', '2024-06-30', ''], [9_400_000_000, 5_640_000_000, '2022-04-10', '2022-12-20', 'lien-danh']]);
+  // Ô trên là "Nhà thầu thực hiện", ô dưới là "Giá trị": vẫn là phần mình làm, dù chữ đứng ngược thứ tự.
+  const b = read([['STT', 'Tên công trình', 'Hợp đồng', '', '', 'Nhà thầu thực hiện', ''], ['', '', 'Số', 'Ngày ký', 'Giá trị (tỷ đồng)', 'Tỷ lệ (%)', 'Giá trị (tỷ đồng)'], [1, KE.name, '07/2022/HĐTC', '10/04/2022', 9.4, 60, 5.64]]);
+  assert.deepEqual(keys(b), ['name', 'contractNo', 'signedDate', 'price', 'share', 'ownValue']);
+  assert.deepEqual([b.rows[0].raw.contractNo, b.rows[0].raw.signedDate, b.rows[0].raw.price, b.rows[0].raw.ownValue, b.rows[0].raw.role], ['07/2022/HĐTC', '2022-04-10', 9_400_000_000, 5_640_000_000, 'lien-danh']);
+  // "Từ" là ngày bắt đầu, không dùng; "Đến" là ngày hoàn thành.
+  const c = read([['STT', 'Tên hợp đồng', 'Giá trị hợp đồng (đồng)', 'Thời gian thực hiện', ''], ['', '', '', 'Từ', 'Đến'], [1, HO.name, 18_650_000_000, '15/03/2023', '30/06/2024']]);
+  assert.deepEqual(keys(c), ['name', 'price', 'doneDate']); assert.deepEqual(c.unused, ['Thời gian thực hiện: Từ']); assert.equal(c.rows[0].raw.doneDate, '2024-06-30');
+  // Cột gộp "Loại, cấp công trình" chia thành "Loại" và "Cấp" ở dòng dưới: mỗi ô dưới là một cột riêng.
+  const d = read([['STT', 'Tên hợp đồng', 'Giá trị hợp đồng (đồng)', 'Loại, cấp công trình', ''], ['', '', '', 'Loại', 'Cấp'], [1, HO.name, 18_650_000_000, 'Thủy lợi', 'III']]);
+  assert.deepEqual(keys(d), ['name', 'price', 'kind', 'grade']); assert.deepEqual([d.rows[0].raw.workType, d.rows[0].raw.grade], ['thuy-loi', 'III']);
+  // Ô dưới chỉ ghi ký hiệu ("%") vẫn là ô tiêu đề: cột tỷ lệ dưới ô gộp "Phần nhà thầu thực hiện".
+  const f = read([['STT', 'Tên hợp đồng', 'Giá trị hợp đồng (tỷ đồng)', 'Phần nhà thầu thực hiện', ''], ['', '', '', 'Giá trị (tỷ đồng)', '%'], [1, KE.name, 9.4, 5.64, 60]]);
+  assert.deepEqual(keys(f), ['name', 'price', 'ownValue', 'share']); assert.deepEqual([f.rows[0].raw.ownValue, f.rows[0].raw.role], [5_640_000_000, 'lien-danh']);
+  // Dòng dưới chỉ ghi đơn vị: đơn vị được nhận, không còn phải đoán.
+  const e = read([['Tên hợp đồng', 'Giá trị hợp đồng', 'Năm'], ['', '(tỷ đồng)', ''], [HO.name, 18.65, 2024]]);
+  assert.deepEqual([e.unit.value, e.unit.guessed, e.rows[0].raw.price, e.columns[1].header], [1e9, false, 18_650_000_000, 'Giá trị hợp đồng: (tỷ đồng)']);
+});
+test('dòng ngay dưới tiêu đề KHÔNG phải tiêu đề phụ khi không có dấu vết ô gộp: dòng chữ nằm dưới các ô đã có tên cột vẫn là một dòng thường', () => {
+  // Dòng 2 thiếu tên, hai ô chữ đều nằm dưới ô có tiêu đề: không ghép, không đổi nghĩa cột "Ghi chú" thành "phần mình làm".
+  const got = read([['Tên hợp đồng', 'Chủ đầu tư', 'Giá trị hợp đồng (đồng)', 'Ghi chú'], ['', 'Ban QLDA An Bình', '', 'phần giá trị liên danh'], [HO.name, BAN, 18_650_000_000, 'đã quyết toán']]);
+  assert.deepEqual(keys(got), ['name', 'owner', 'price', 'note']); assert.deepEqual(got.notes, []); assert.deepEqual([got.counts.usable, got.counts.blanks], [1, 1]); assert.equal(got.rows[0].raw.note, 'đã quyết toán');
+  // Dòng dưới CÓ TÊN là một hợp đồng, dù mọi ô của nó đều là chữ ngắn và có ô nằm dưới một cột không tiêu đề: không bị nuốt mất vào dòng tiêu đề.
+  const named = read([['STT', 'Tên hợp đồng', 'Chủ đầu tư', 'Ghi chú', ''], ['', 'Kè suối Đạ Lây', 'UBND xã Tân Lập', '', 'liên danh'], [2, HO.name, BAN, 'đã quyết toán', '']]);
+  assert.deepEqual([keys(named), named.contracts.map((one) => one.name), named.notes], [['name', 'owner', 'note'], ['Kè suối Đạ Lây', HO.name], []]);
+  // Dòng dưới có số liệu (một hợp đồng thiếu tên) cũng không phải tiêu đề phụ.
+  const data = read([['Tên hợp đồng', 'Giá trị hợp đồng (tỷ đồng)', '', 'Năm'], ['', 12, 'ghi chú', 2023], [HO.name, 18.65, '', 2024]]); assert.deepEqual(keys(data), ['name', 'price', 'year']); assert.equal(data.counts.blanks, 1);
+  // Ô dưới cột STT có chữ (dòng mục gõ ở cột đầu) thì không phải tiêu đề phụ, dù trong đó có chữ "hoàn thành".
+  const group = read([['STT', 'Tên hợp đồng', 'Giá trị hợp đồng (tỷ đồng)', '', 'Năm'], ['A. CÔNG TRÌNH ĐÃ HOÀN THÀNH', '', '', '', ''], [1, HO.name, 18.65, '', 2024]]);
+  assert.deepEqual(keys(group), ['name', 'price', 'year']); assert.equal(group.rows[0].raw.year, 2024);
+});
+test('dòng “Đơn vị tính: triệu đồng” ghi phía trên bảng: lấy làm đơn vị của cột tiền khi tiêu đề cột không ghi; tiêu đề cột đã ghi thì theo tiêu đề; “Đơn vị: Công ty…” không phải dòng đơn vị', () => {
+  const table = (line, head = 'Giá trị hợp đồng') => read([['BẢNG KÊ HỢP ĐỒNG'], ['', '', line], ['Tên hợp đồng', head, 'Năm'], [HO.name, 950, 2024], ['Trạm bơm điện Phú Hội', 4800, 2025]]);
+  const million = table('Đơn vị tính: triệu đồng'); assert.deepEqual(million.unit, { value: 1e6, guessed: false, chosen: false, line: 'Đơn vị tính: triệu đồng' }); assert.deepEqual(million.contracts.map((one) => one.price), [950e6, 4800e6]);
+  assert.deepEqual(table('(ĐVT: 1.000 đồng)').unit, { value: 1e3, guessed: false, chosen: false, line: '(ĐVT: 1.000 đồng)' }); assert.equal(table('Đơn vị tính: Tỷ đồng').unit.value, 1e9); assert.equal(table('ĐVT: VNĐ').unit.value, 1);
+  // Không có dòng đó: hai số 950 và 4800 chỉ đủ để ĐOÁN là tỷ đồng, và đoán sai. Dòng "Đơn vị tính" là thứ cứu trường hợp này.
+  assert.deepEqual(table('').unit, { value: 1e9, guessed: true, chosen: false });
+  assert.deepEqual(table('Đơn vị: Công ty Cổ phần Đồng Tâm').unit, { value: 1e9, guessed: true, chosen: false }, 'tên một công ty có chữ “Đồng” không phải đơn vị tiền');
+  assert.deepEqual(table('Đơn vị tính: triệu đồng', 'Giá trị hợp đồng (tỷ đồng)').unit, { value: 1e9, guessed: false, chosen: false }, 'tiêu đề cột đã ghi đơn vị thì theo tiêu đề');
+  assert.deepEqual(table('Đơn vị tính: triệu đồng').rows.length && read([['', 'Đơn vị tính: triệu đồng'], ['Tên hợp đồng', 'Giá trị hợp đồng', 'Năm'], [HO.name, 950, 2024]], { unit: 1e9 }).unit, { value: 1e9, guessed: false, chosen: true }, 'người dùng chọn lại thì theo người dùng');
+});
+test('dòng đánh số cột và dòng tiêu đề lặp lại ở trang sau thì bỏ qua, có đếm, không hiện thành dòng lỗi', () => {
+  const head = ['STT', 'Tên công trình', 'Chủ đầu tư', 'Giá trị hợp đồng (đồng)', 'Năm hoàn thành'];
+  for (const numbers of [['(1)', '(2)', '(3)', '(4)', '(5)'], [1, 2, 3, 4, 5], ['A', 'B', 'C', 'D', 'E'], ['[1]', '[2]', '[3]', '(4)', '(5)=(3)x(4)']]) {
+    const got = read([head, numbers, [1, HO.name, BAN, 18_650_000_000, 2024], head, numbers, [2, 'Trạm bơm điện Phú Hội', BAN, 12_000_000_000, 2025]]);
+    assert.deepEqual([got.counts.numbering, got.counts.error, got.counts.usable, got.rows.length], [3, 0, 2, 2], JSON.stringify(numbers));   // hai dòng đánh số và một dòng tiêu đề lặp lại
+  }
+  // Một hợp đồng thật không bao giờ bị coi là dòng đánh số: tên dài, năm bốn chữ số.
+  assert.equal(read([['Tên hợp đồng', 'Năm'], [HO.name, 2024]]).counts.numbering, 0);
+});
+test('dòng mục chia nhóm không thành hợp đồng: số thứ tự La Mã giữa bảng đánh số 1, 2, 3 (kể cả khi dòng có số cộng của nhóm), tên mở đầu “I. ”, “A. ”, hoặc chỉ có mỗi ô tên viết hoa', () => {
+  const head = ['STT', 'Tên công trình', 'Chủ đầu tư', 'Giá trị hợp đồng (tỷ đồng)', 'Năm hoàn thành'];
+  const got = read([head, ['I', 'CÔNG TRÌNH THỦY LỢI', '', 30.65, ''], [1, HO.name, BAN, 18.65, 2024], [2, 'Trạm bơm điện Phú Hội', BAN, 12, 2025], ['II', 'Công trình giao thông', '', 4.1, ''], [3, 'Đường giao thông nông thôn thôn 4 xã Tân Lập', 'UBND xã Tân Lập', 4.1, 2023],
+    ['', 'B. Công trình đang thi công'], ['', 'HẠ TẦNG KỸ THUẬT'], [4, 'Kè suối Đạ Lây', 'UBND xã Tân Lập', 7.3, '']]);
+  assert.deepEqual([got.counts.headings, got.counts.usable, got.counts.error], [4, 4, 0]); assert.deepEqual(got.contracts.map((one) => one.name), [HO.name, 'Trạm bơm điện Phú Hội', 'Đường giao thông nông thôn thôn 4 xã Tân Lập', 'Kè suối Đạ Lây']);
+  assert.equal(got.contracts.some((one) => one.price === 30_650_000_000), false, 'số cộng 30,65 tỷ của nhóm I không thành một hợp đồng 30 tỷ');
+  // Bảng đánh số toàn bằng La Mã (không có dòng 1, 2, 3 nào): đó là cách đánh số, không phải dòng mục.
+  const roman = read([head, ['I', HO.name, BAN, 18.65, 2024], ['II', 'Trạm bơm điện Phú Hội', BAN, 12, 2025]]); assert.deepEqual([roman.counts.headings, roman.counts.usable], [0, 2]);
+  // Bảng mà dòng nào cũng đánh số La Mã ngay trong tên ("I. …", "II. …") thì đó là cách đánh số: không dòng nào bị coi là dòng mục.
+  const lead = read([['Tên công trình', 'Giá trị hợp đồng (tỷ đồng)', 'Năm'], ['I. Sửa chữa hồ chứa nước Suối Đá', 18.65, 2024], ['II. Trạm bơm điện Phú Hội', 12, 2025]]); assert.deepEqual([lead.counts.headings, lead.counts.usable], [0, 2]);
+  // Hợp đồng viết hoa cả tên mà có số liệu thì vẫn là hợp đồng; tên thường chỉ có mỗi ô tên thì vẫn nạp và nhắc như trước.
+  const caps = read([['Tên hợp đồng', 'Giá trị hợp đồng (tỷ đồng)', 'Năm'], ['SỬA CHỮA HỒ CHỨA NƯỚC SUỐI ĐÁ', 18.65, 2024], ['Kè suối Đạ Lây', '', '']]);
+  assert.deepEqual([caps.counts.headings, caps.counts.usable, caps.rows[1].state], [0, 2, 'warn']);
+});
+test('ô ghi cả một khoảng thời gian: lấy mốc muộn nhất làm ngày hoàn thành; “đến nay”, “đang thi công” là hợp đồng chưa xong; ô chỉ ghi thời lượng thì không có ngày', () => {
+  const ends = (cell) => { const got = endOf(cell); return got.bad ? 'bad' : got.ongoing ? 'ongoing' : `${got.date || got.year}${got.range ? ' range' : ''}`; };
+  assert.deepEqual(['03/2022 - 11/2023', '2021-2022', '2022 – 2024', 'Từ 05/2024 đến 12/2024', '15/03/2022 - 20/11/2023', 'Từ tháng 3/2022 đến tháng 11/2023', 'Hoàn thành 11/2023, ký 03/2022'].map(ends),
+    ['2023-11-30 range', '2022 range', '2024 range', '2024-12-31 range', '2023-11-20 range', '2023-11-30 range', '2023-11-30 range']);
+  assert.deepEqual(['20/11/2023 (nghiệm thu)', 'Quý IV/2023', 'Năm 2023', '30/06/2024', 2024, ''].map(ends), ['2023-11-20', '2023', '2023', '2024-06-30', '2024', '0']);
+  assert.deepEqual(['2025 - nay', 'Từ 03/2025 đến nay', '2025 → nay', 'Đang thi công', 'đang thực hiện', 'Chưa nghiệm thu'].map(ends), ['ongoing', 'ongoing', 'ongoing', 'ongoing', 'ongoing', 'ongoing']);
+  assert.deepEqual(['12 tháng', '180 ngày', 'hợp đồng số 120234', 'abc', 31].map(ends), ['bad', 'bad', 'bad', 'bad', 'bad'], 'số nằm trong một dãy số dài không phải năm');
+  // Cột "Thời gian thực hiện" là đường lùi khi bảng không có cột ngày hoàn thành; ô ghi thời lượng không làm hỏng dòng.
+  const got = read([['TT', 'Tên hợp đồng', 'Giá trị (tỷ đồng)', 'Thời gian thực hiện'], [1, HO.name, 12, '03/2022 - 11/2023'], [2, 'Kè suối Đạ Lây', 7.3, '2021-2022'], [3, 'Trạm bơm điện Phú Hội', 6.2, '2025 - nay'], [4, 'Cống tiêu Đạ Mí', 3.5, '12 tháng']]);
+  assert.deepEqual(keys(got), ['name', 'price', 'period']); assert.deepEqual(got.notes, ['Có ô ghi cả một khoảng thời gian (ví dụ “03/2022 - 11/2023”): phần mềm lấy mốc cuối làm ngày hoàn thành.']);
+  assert.deepEqual(got.rows.map((row) => [row.state, row.raw.doneDate, row.raw.year]), [['ok', '2023-11-30', 2023], ['ok', '', 2022], ['warn', '', 0], ['warn', '', 0]]);
+  assert.deepEqual(got.rows[2].warnings, ['Ô thời gian ghi “2025 - nay”: hợp đồng đang làm. Hồ sơ thường chỉ tính hợp đồng đã xong, nên chưa lấy hợp đồng này để báo gói vừa sức.']); assert.deepEqual(got.rows[3].warnings, ['Chưa có năm hoàn thành: chưa biết hợp đồng còn trong thời hạn được tính hay không.']);
+  // Bảng có cả cột Hoàn thành và cột Thời gian thực hiện: cột Hoàn thành thắng; ô Hoàn thành trống mới nhìn sang cột kia. Cột chỉ ghi ngày bắt đầu thì không bao giờ được dùng.
+  const both = read([['Tên hợp đồng', 'Giá trị (tỷ đồng)', 'Thời gian thực hiện', 'Ngày hoàn thành', 'Ngày khởi công'], [HO.name, 12, '03/2022 - 11/2023', '15/12/2023', '01/03/2022'], ['Kè suối Đạ Lây', 7.3, '2021-2022', '', '05/01/2021']]);
+  assert.deepEqual(keys(both), ['name', 'price', 'period', 'doneDate']); assert.deepEqual(both.unused, ['Ngày khởi công']); assert.deepEqual(both.rows.map((row) => [row.raw.doneDate, row.raw.year]), [['2023-12-15', 2023], ['', 2022]]);
+  // Ô ngày hoàn thành ghi khoảng cũng đọc được, không còn là dòng lỗi; ô không có mốc nào thì vẫn là lỗi như trước.
+  const done = read([['Tên hợp đồng', 'Khởi công - Hoàn thành', 'Giá trị (tỷ đồng)'], [HO.name, '15/03/2023 - 30/06/2024', 18.65], ['Kè suối Đạ Lây', '45/13', 7.3]]);
+  assert.deepEqual(done.rows.map((row) => [row.state, row.raw?.doneDate ?? null]), [['ok', '2024-06-30'], ['error', null]]); assert.deepEqual(done.rows[1].errors, ['Không đọc được ngày hoàn thành “45/13” (ghi ngày/tháng/năm, hoặc chỉ ghi năm).']);
+  // Cột "Hoàn thành" dùng như cột tình trạng ("Đã hoàn thành", "x"): ô chỉ có chữ không phải ngày ghi sai. Hợp đồng vẫn nạp, coi như chưa ghi ngày, và nói ra.
+  const status = read([['Tên hợp đồng', 'Giá trị (tỷ đồng)', 'Hoàn thành', 'Năm'], [HO.name, 18.65, 'Đã hoàn thành', ''], ['Kè suối Đạ Lây', 7.3, 'x', 'chưa nhớ'], ['Trạm bơm điện Phú Hội', 12, 'Đã nghiệm thu', 2025]]);
+  assert.deepEqual(status.rows.map((row) => [row.state, row.raw.doneDate, row.raw.year, row.raw.ongoing]), [['warn', '', 0, false], ['warn', '', 0, false], ['ok', '', 2025, false]]);
+  assert.deepEqual(status.rows[0].warnings, ['Ô thời gian ghi “Đã hoàn thành”, không phải ngày tháng: chưa biết hợp đồng còn trong thời hạn được tính hay không.']);
+});
+test('hai bảng kê có ô gộp và cột khoảng thời gian do xlsxwriter, openpyxl ghi: đọc từ tệp thật ra đúng từng hợp đồng', () => {
+  const a = loadFile('bang-ke-xlsxwriter-o-gop.xlsx');
+  assert.deepEqual(a.book.sheets[0].rows[3], ['STT', 'Tên công trình', 'Chủ đầu tư', 'Giá trị hợp đồng', '', 'Thời gian thực hiện', '', 'Tư cách tham gia', 'Ghi chú'], 'vùng gộp chỉ giữ chữ ở ô đầu');
+  assert.deepEqual([a.got.sheet, a.got.headerLine, a.got.unit, a.got.unused], ['Năng lực', 4, { value: 1e6, guessed: false, chosen: false, line: 'Đơn vị tính: triệu đồng' }, ['Thời gian thực hiện: Khởi công']]);
+  assert.deepEqual(keys(a.got), ['name', 'owner', 'price', 'ownValue', 'doneDate', 'role', 'note']); assert.deepEqual(a.got.notes, ['Tiêu đề của bảng nằm trên hai dòng (dòng 4 và 5): phần mềm ghép ô trên với ô dưới để nhận cột.']);
+  assert.deepEqual([a.got.counts.numbering, a.got.counts.headings, a.got.counts.totals, a.got.counts.usable, a.got.counts.error], [1, 2, 1, 4, 0], 'dòng (1)…(9), hai dòng mục I và II có số cộng, dòng TỔNG CỘNG đều không thành hợp đồng');
+  assert.deepEqual(a.got.rows.map(brief), [
+    [8, 'ok', 'Sửa chữa, nâng cấp hồ chứa nước Suối Đá', 18_650_000_000, 0, '2024-06-30', '', 'thuy-loi', '', ''],
+    [9, 'ok', 'Kè chống sạt lở bờ suối Đạ Ròn đoạn qua thôn 3', 9_400_000_000, 5_640_000_000, '2022-12-20', 'lien-danh', 'ke-bo', '', ''],
+    [10, 'warn', 'Trạm bơm điện Phú Hội', 12_000_000_000, 0, '', '', 'thuy-loi', '', ''],
+    [12, 'ok', 'Đường giao thông nông thôn thôn 4 xã Tân Lập', 4_100_000_000, 0, '2023-11-10', 'thau-phu', 'giao-thong', '', '']]);
+  assert.deepEqual(a.got.rows[2].warnings, ['Ô thời gian ghi “Đang thi công”: hợp đồng đang làm. Hồ sơ thường chỉ tính hợp đồng đã xong, nên chưa lấy hợp đồng này để báo gói vừa sức.']);
+  const b = loadFile('bang-ke-openpyxl-khoang-thoi-gian.xlsx');
+  assert.deepEqual([b.got.headerLine, b.got.unit.value, keys(b.got)], [2, 1e9, ['name', 'price', 'period', 'note']]);
+  assert.deepEqual(b.got.rows.map((row) => [row.line, row.state, row.contract.price, row.contract.doneDate || row.contract.year || '']), [[3, 'ok', 12e9, '2023-11-30'], [4, 'ok', 7.3e9, 2022], [5, 'ok', 6.2e9, '2024-12-31'], [6, 'warn', 3.3e9, ''], [7, 'warn', 3.5e9, '']]);
+});
+test('hợp đồng đang thi công: lưu được, đã có ngày hoàn thành thì ngày đó nói thay; nạp từ tệp thì tệp nói đang làm hay đã xong; xuất ra ghi “Đang thi công” và nạp lại vẫn đúng', () => {
+  const going = normalizeContract({ name: 'Trạm bơm điện Tân Hội', price: 20e9, year: 2026, ongoing: true });
+  assert.deepEqual([going.ongoing, doneOf(going), going.year], [true, '', 2026], 'đang làm thì chưa có ngày để xét thời hạn, dù ô năm có ghi');
+  for (const raw of [{ ongoing: true, doneDate: '2025-01-15' }, { ongoing: 'true' }, { ongoing: 1 }, { ongoing: false }, {}]) assert.equal('ongoing' in normalizeContract({ name: 'Trạm bơm điện Tân Hội', ...raw }), false, JSON.stringify(raw));
+  // Nạp từ tệp: ô Hoàn thành ghi "Đang thi công" → đang làm; ghi ngày → đã xong (kể cả khi hợp đồng đang lưu là đang làm).
+  const table = (cell) => read([['Tên hợp đồng', 'Giá trị hợp đồng (đồng)', 'Ngày hoàn thành'], ['Trạm bơm điện Tân Hội', 20e9, cell]]).contracts[0];
+  assert.deepEqual([table('Đang thi công').ongoing, table('Đang thi công').doneDate, table('30/11/2026').ongoing, table('30/11/2026').doneDate, table('').ongoing], [true, '', false, '2026-11-30', false]);
+  const first = mergeContracts([], [table('Đang thi công')], { now: '2026-12-27T03:00:00.000Z', newId: () => 'hd-1' }); assert.equal(first.contracts[0].ongoing, true);
+  const again = mergeContracts(first.contracts, [table('Đang thi công')], { now: '2026-12-28T03:00:00.000Z' }); assert.deepEqual([again.same, again.updated], [1, 0], 'nạp lại y nguyên thì không đổi gì');
+  const finished = mergeContracts(first.contracts, [table('30/11/2026')], { now: '2026-12-28T03:00:00.000Z' }); assert.deepEqual([finished.updated, finished.added, finished.contracts.length, 'ongoing' in finished.contracts[0], finished.contracts[0].doneDate, finished.contracts[0].id], [1, 0, 1, false, '2026-11-30', 'hd-1'], 'tệp ghi ngày hoàn thành thì hết là đang làm, và vẫn là một hợp đồng chứ không thành hai dòng');
+  // Hai hợp đồng cùng tên trong tệp (hai năm khác nhau) mà danh sách chỉ có một hợp đồng đang làm tên đó: dòng đầu nhận nó, dòng sau là hợp đồng mới.
+  const twin = mergeContracts(first.contracts, [table('30/11/2026'), table('2024')], { now: '2026-12-28T03:00:00.000Z' }); assert.deepEqual([twin.updated, twin.added, twin.contracts.length], [1, 1, 2]);
+  // Tệp không có cột thời gian nào thì không nói gì về việc đang làm hay đã xong: hợp đồng đang lưu giữ nguyên.
+  const silent = read([['Tên hợp đồng', 'Giá trị hợp đồng (đồng)'], ['Trạm bơm điện Tân Hội', 21e9]]).contracts[0]; assert.equal('ongoing' in silent, false);
+  const kept = mergeContracts(first.contracts.map((one) => ({ ...one, year: 0 })), [silent], { now: '2026-12-28T03:00:00.000Z' }); assert.deepEqual([kept.updated, kept.contracts[0].ongoing, kept.contracts[0].price], [1, true, 21e9]);
+  // Xuất ra: ô Ngày hoàn thành ghi chữ "Đang thi công"; đọc lại tệp vừa xuất thì vẫn là đang làm, và nhập vào không đổi gì.
+  const book = contractsBook({ contracts: first.contracts }), row = book.sheets[0].rows[0]; assert.deepEqual([row.doneDate, row.doneType, ONGOING_ON_SHEET], ['Đang thi công', 'text', 'Đang thi công']);
+  const back = readContractSheets(bytesOf(book).sheets, { now: NOW }); assert.deepEqual([back.counts.usable, back.rows[0].state, back.contracts[0].ongoing], [1, 'warn', true]);
+  assert.deepEqual(back.rows[0].warnings, ['Ô thời gian ghi “Đang thi công”: hợp đồng đang làm. Hồ sơ thường chỉ tính hợp đồng đã xong, nên chưa lấy hợp đồng này để báo gói vừa sức.']);
+  assert.deepEqual([mergeContracts(first.contracts, back.contracts).same, mergeContracts(first.contracts, back.contracts).updated], [1, 0]);
 });

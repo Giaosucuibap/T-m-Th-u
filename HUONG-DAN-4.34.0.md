@@ -2,7 +2,7 @@
 
 Bản này trả lời ba câu anh hỏi ngày 27/12/2026:
 
-1. **Kê khai thủ công thế nào?** Vẫn gõ tay được như trước, ở khung **Thêm hoặc sửa một hợp đồng bằng tay**, nay có thêm các ô chủ đầu tư, số hợp đồng, ngày hoàn thành, vai trò, phần công ty mình làm, cấp công trình, hạng mục chính.
+1. **Kê khai thủ công thế nào?** Vẫn gõ tay được như trước, ở khung **Thêm hoặc sửa một hợp đồng bằng tay**, nay có thêm các ô chủ đầu tư, số hợp đồng, ngày hoàn thành, vai trò, phần công ty mình làm, cấp công trình, hạng mục chính, và ô chọn **Đang thi công, chưa xong**.
 2. **Kê khai trên Excel rồi nạp lên được không?** Được. Bảng kê năng lực công ty đang có sẵn thì nạp thẳng tệp đó. Chưa có thì tải tệp mẫu về điền.
 3. **Tự tìm hằng ngày theo năng lực đã khai?** Được. Bấm **Tạo bộ săn** ngay dưới bảng kê: mỗi ngày phần mềm tự tìm, chấm từng gói là vừa sức, sát ngưỡng hay phải liên danh, rồi nhắn Telegram để anh chọn.
 
@@ -39,20 +39,28 @@ Bảng kê **không cần theo mẫu**. Phần mềm nhận cột theo tên cộ
 | Tên hợp đồng (bắt buộc) | Tên hợp đồng, Tên công trình, Tên gói thầu, Tên dự án, Nội dung hợp đồng |
 | Giá trị | Giá trị hợp đồng, Giá trị HĐ, Giá hợp đồng |
 | Phần công ty mình làm | Phần công ty mình làm, Giá trị nhà thầu thực hiện, Tỷ lệ tham gia (%) |
-| Ngày hoàn thành | Ngày hoàn thành, Năm hoàn thành, Ngày nghiệm thu, Năm |
+| Ngày hoàn thành | Ngày hoàn thành, Năm hoàn thành, Ngày nghiệm thu, Năm; không có các cột đó thì lấy cột Thời gian thực hiện |
 | Vai trò | Vai trò, Tư cách tham gia (nhà thầu chính, liên danh, thầu phụ) |
 | Loại, cấp | Loại công trình, Lĩnh vực, Cấp công trình, hoặc cột gộp "Loại, cấp công trình" |
 | Khác | Số hợp đồng, Chủ đầu tư, Tỉnh / Địa điểm, Ngày ký, Hạng mục chính / Quy mô, Ghi chú |
 
 Cột lạ (Người phụ trách, Điện thoại…) được bỏ qua và ghi rõ ở dòng "Cột không dùng".
 
+**Bảng kê làm theo kiểu hồ sơ năng lực** vẫn đọc được. Năm thứ hay có trong bảng của các công ty, phần mềm xử lý như sau, và đều nói ra ở khung xem trước:
+
+- **Tiêu đề hai dòng có ô gộp** ("Giá trị hợp đồng" ở trên, "Tổng giá trị" và "Phần nhà thầu thực hiện" ở dưới; "Thời gian thực hiện" ở trên, "Khởi công" và "Hoàn thành" ở dưới): phần mềm ghép ô trên với ô dưới. Cột "Khởi công" không bị lấy làm ngày hoàn thành.
+- **Dòng "Đơn vị tính: triệu đồng"** ghi phía trên bảng: lấy làm đơn vị của cột tiền khi tiêu đề cột không ghi. Vẫn có ô chọn lại nếu sai.
+- **Dòng đánh số cột** "(1) (2) (3)…" và dòng tiêu đề lặp lại ở trang sau: bỏ qua.
+- **Dòng mục chia nhóm** ("I. CÔNG TRÌNH THỦY LỢI", "II. CÔNG TRÌNH GIAO THÔNG"): bỏ qua, kể cả khi dòng đó có số cộng của cả nhóm. Số cộng không bị nạp thành một hợp đồng.
+- **Ô thời gian ghi cả khoảng** ("03/2022 - 11/2023", "2021-2022", "Từ 05/2024 đến 12/2024"): lấy mốc cuối làm ngày hoàn thành. Ô ghi "Đang thi công" hoặc "2025 - nay" thì hợp đồng được ghi là đang thi công (xem mục F, điều 9).
+
 **Ba chỗ dễ đọc sai, anh nhìn kỹ ở bảng xem trước:**
 
-- **Đơn vị tiền.** Tiêu đề ghi "(tỷ đồng)", "(triệu đồng)" thì phần mềm nhân lên. Tiêu đề không ghi đơn vị mà số nào cũng nhỏ (18,65; 9,4…) thì phần mềm **đoán** là tỷ đồng và nói rõ là đang đoán, kèm ô chọn lại. Ô nào tự ghi "38,4 tỷ" thì theo ô đó.
+- **Đơn vị tiền.** Tiêu đề ghi "(tỷ đồng)", "(triệu đồng)" thì phần mềm nhân lên. Tiêu đề không ghi thì lấy theo dòng "Đơn vị tính: …" phía trên bảng. Không có cả hai mà số nào cũng nhỏ (18,65; 9,4…) thì phần mềm **đoán** là tỷ đồng và nói rõ là đang đoán, kèm ô chọn lại. Ô nào tự ghi "38,4 tỷ" thì theo ô đó.
 - **Ngày.** 05/03/2023 là ngày 5 tháng 3. Chỉ nhớ năm thì ghi năm.
 - **Liên danh.** Ghi vai trò liên danh thì cần thêm phần công ty mình làm (số tiền hoặc tỷ lệ %). Chưa ghi thì hợp đồng vẫn nạp, nhưng phần mềm **chưa đem ra so cỡ gói**, vì hồ sơ chỉ tính phần việc mình làm.
 
-Dòng "Tổng cộng", dòng trống, dòng ví dụ của tệp mẫu tự được bỏ qua, có đếm.
+Dòng "Tổng cộng", dòng trống, dòng mục, dòng đánh số cột, dòng ví dụ của tệp mẫu tự được bỏ qua, có đếm.
 
 ### B2. Chưa có bảng kê: tải tệp mẫu
 
@@ -60,7 +68,7 @@ Bấm **Tải tệp mẫu**. Tệp `Mau-ke-khai-hop-dong-tuong-tu.xlsx` có ba t
 
 ### B3. Nạp lại, thay cả danh sách, xuất ra
 
-- **Nạp lại tệp đã sửa**: hợp đồng trùng tên và số hợp đồng (không có số thì trùng tên và năm) được cập nhật, không thành hai dòng. Câu báo ghi rõ thêm mấy, cập nhật mấy, mấy hợp đồng không đổi.
+- **Nạp lại tệp đã sửa**: hợp đồng trùng tên và số hợp đồng (không có số thì trùng tên và năm) được cập nhật, không thành hai dòng. Hợp đồng đang thi công, nay tệp đã ghi ngày hoàn thành, cũng được nhận lại theo tên. Câu báo ghi rõ thêm mấy, cập nhật mấy, mấy hợp đồng không đổi.
 - **Thay cả danh sách**: danh sách trong phần mềm sẽ đúng bằng tệp. Phần mềm hỏi lại trước khi xoá. Tệp không có dòng nào đọc được thì phần mềm từ chối, không xoá gì.
 - **Xuất danh sách ra Excel**: ra tệp cùng dạng với tệp mẫu, sửa trong Excel rồi nạp lại được. Đây cũng là cách **chép bảng kê từ máy tính sang iPad**: xuất ở máy này, nạp ở máy kia. Mỗi máy giữ dữ liệu riêng.
 
@@ -88,7 +96,9 @@ Chỉ tính hợp đồng hoàn thành trong **5 năm gần đây**. Hợp đồ
 - Dòng **Hồ chứa** và dòng **Đập** có con số (đập là thân của hồ, phần mềm coi hai loại này là một).
 - Dòng **Khoan phụt** ghi "Mới có ở dạng một phần việc trong: Sửa chữa, nâng cấp hồ chứa nước Suối Đá…" và **không có con số**, vì bảng kê không ghi phần khoan phụt bao nhiêu tiền.
 
-Muốn dòng Khoan phụt có con số: khai thêm một dòng riêng cho phần việc đó, tên ghi rõ là khoan phụt, giá trị ghi đúng phần khoan phụt. Tên hợp đồng không nói loại việc nào ("Gói thầu số 05: Thi công xây dựng") thì ô Hạng mục chính được coi là lời tả hợp đồng, mọi loại việc ghi ở đó đều có con số.
+Muốn dòng Khoan phụt có con số: khai thêm một dòng riêng cho phần việc đó, tên ghi rõ là khoan phụt, giá trị ghi đúng phần khoan phụt.
+
+**Hợp đồng đang thi công cũng không làm ra con số.** Loại việc nào mới chỉ có hợp đồng chưa xong thì dòng đó ghi "Mới có hợp đồng chưa xong: …", hai cột số để trống. Hợp đồng xong rồi thì anh sửa lại: ghi ngày hoàn thành và bỏ dấu chọn Đang thi công (hoặc nạp lại bảng kê đã ghi ngày hoàn thành). Tên hợp đồng không nói loại việc nào ("Gói thầu số 05: Thi công xây dựng") thì ô Hạng mục chính được coi là lời tả hợp đồng, mọi loại việc ghi ở đó đều có con số.
 
 ---
 
@@ -164,14 +174,14 @@ Câu nào cũng kèm **tên hợp đồng đem ra so**, để anh thấy máy so
 
 | Ký hiệu | Nghĩa | Khi nào |
 |---|---|---|
-| 🎯 Vừa sức | Dự một mình được | Hợp đồng lớn nhất mà **tên hợp đồng nói đúng loại việc của gói**, còn trong 5 năm, đạt từ 50% giá gói |
-| ⚖️ Sát ngưỡng | Đọc Chương III rồi hãy quyết | Đạt 40–50% giá gói; hoặc loại việc của gói chỉ là **một hạng mục** trong hợp đồng của mình (gói khoan phụt mà mình có khoan phụt trong hợp đồng hồ chứa); hoặc chỉ có hợp đồng **khác loại việc** cùng nhóm (gói kè mà mình chỉ có hồ chứa đủ cỡ) |
+| 🎯 Vừa sức | Dự một mình được | Hợp đồng lớn nhất mà **tên hợp đồng nói đúng loại việc của gói**, **đã xong**, còn trong 5 năm, đạt từ 50% giá gói |
+| ⚖️ Sát ngưỡng | Đọc Chương III rồi hãy quyết | Đạt 40–50% giá gói; hoặc loại việc của gói chỉ là **một hạng mục** trong hợp đồng của mình (gói khoan phụt mà mình có khoan phụt trong hợp đồng hồ chứa); hoặc chỉ có hợp đồng **khác loại việc** cùng nhóm (gói kè mà mình chỉ có hồ chứa đủ cỡ); hoặc hợp đồng đủ cỡ nhưng **đang thi công, chưa xong** |
 | 🤝 Lớn hơn sức một mình | Phải liên danh | Dưới 40%. Câu báo ghi "đi liên danh thì nhận được tới khoảng N% gói" |
 | ↔️ Khác loại công trình | Không phải nghề đã khai | Gói dân dụng mà mình chỉ khai thủy lợi |
 | ⏳ Hợp đồng đã cũ | Nhiều hồ sơ không còn tính | Mọi hợp đồng cùng nhóm đều xong quá 5 năm |
 | ℹ️ | Chưa đủ dữ liệu để kết luận | Chưa rõ giá gói, tên gói không nói loại công trình, chỉ có hợp đồng liên danh chưa khai phần mình |
 
-Tám điều em đã cố ý chọn, anh thấy chỗ nào không hợp thì bảo em sửa:
+Chín điều em đã cố ý chọn, anh thấy chỗ nào không hợp thì bảo em sửa:
 
 1. **So đúng loại việc trước.** Gói kè so với hợp đồng kè. Hợp đồng hồ chứa có to mấy cũng chỉ đưa gói kè lên "sát ngưỡng", vì hồ sơ tính hay không là tuỳ cách ghi loại kết cấu.
 2. **"Vừa sức" chỉ khi tên hợp đồng nói đúng loại việc của gói.** Loại việc chỉ ghi ở ô Hạng mục chính (khoan phụt trong hợp đồng hồ chứa) thì dừng ở "sát ngưỡng", và câu báo nói rõ việc chính của hợp đồng đó là gì. Lý do: bảng kê không ghi phần khoan phụt bao nhiêu tiền. Hồ sơ ghi "công trình thủy lợi cấp III" thì tính cả hợp đồng, còn ghi "hợp đồng khoan phụt chống thấm" thì chỉ tính phần khoan phụt.
@@ -181,6 +191,7 @@ Tám điều em đã cố ý chọn, anh thấy chỗ nào không hợp thì b�
 6. **So với giá gói thầu**, là số lớn hơn "giá trị phần xây lắp" mà hồ sơ dùng. Vì vậy ước lượng nghiêng về thận trọng.
 7. **Mốc 5 năm** đếm lùi từ năm đóng thầu của gói. Mẫu hồ sơ để chủ đầu tư tự ghi mốc; 5 năm là mức rộng hay gặp.
 8. **Không biết thì không bỏ.** Gói chưa rõ giá hay chưa rõ loại vẫn được báo, kể cả khi chọn "chỉ báo gói vừa sức". Gói đã đọc Chương III (bản 4.31.0) thì theo kết luận của hồ sơ, không theo ước lượng nữa.
+9. **Hợp đồng chưa xong không cho ra "vừa sức".** Hợp đồng ghi là đang thi công, hoặc ngày hoàn thành còn ở sau ngày đóng thầu của gói, thì dù to mấy cũng chỉ đưa gói lên "sát ngưỡng", và câu báo ghi "hợp đồng đó chưa xong". Lý do: hồ sơ thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn, mà phần mềm không biết hợp đồng của anh đã làm được bao nhiêu phần trăm. Khi so với Chương III đã đọc, hợp đồng chưa xong cũng chỉ ra "phải xem thêm". Hợp đồng chỉ ghi năm, không ghi ngày, thì phần mềm coi là đã xong trong năm đó.
 
 Căn cứ của hai mức 50% và 40%: Báo Đấu thầu, mục Trao đổi nghiệp vụ về tiêu chí hợp đồng tương tự, [ngày 27/5/2026](https://baodauthau.vn/trao-doi-nghiep-vu-ngay-2752026-tieu-chi-hop-dong-tuong-tu-post199574.html) và [ngày 25/8/2026](https://baodauthau.vn/trao-doi-nghiep-vu-ngay-2582026-tieu-chi-hop-dong-tuong-tu-post205875.html). Em nhắc lại: em chưa đọc bản gốc thông tư. Anh nắm luật đấu thầu hơn em, hai con số này sai với thực tế anh gặp thì cho em biết, em đổi một chỗ là đổi hết.
 
@@ -208,6 +219,8 @@ Ba điều mới ở khung "Chương III đòi gì":
 - Mỗi máy giữ bảng kê riêng. Chép sang máy khác bằng Xuất rồi Nạp (mục B3).
 - Tên gói ghi chung chung ("Thi công xây dựng") mà tên dự án cũng không nói loại công trình thì phần mềm không chấm được, và nói là chưa rõ.
 - Phần mềm không biết từng hạng mục trong một hợp đồng đáng bao nhiêu tiền. Hợp đồng nhiều hạng mục chỉ được tính trọn giá trị cho việc chính ghi ở tên hợp đồng (mục C và mục F, điều 2).
+- Phần mềm không biết hợp đồng đang thi công đã làm được bao nhiêu phần trăm. Hồ sơ nào cho tính hợp đồng đã xong từ 80% khối lượng thì anh tự cân nhắc: gói đó phần mềm ghi "sát ngưỡng", không bỏ.
+- Bảng kê có tiêu đề ba dòng trở lên, hoặc tên cột viết tắt lạ, có thể không nhận đủ cột. Khung xem trước ghi rõ nhận được cột nào và cột nào không dùng: thiếu cột nào anh nhìn là thấy.
 - Phần mềm nhận loại việc theo chữ trong tên và thứ tự các chữ. "Đường tràn xả lũ", "cống qua đường", "đường ống" không bị coi là đường giao thông; "kè bờ hồ", "cống lấy nước hồ" không bị coi là việc hồ chứa. Còn những cách gọi em chưa lường tới thì có thể nhận sai. Gặp thì anh chụp gửi em.
 - Tệp `.xls` kiểu cũ, tệp có mật khẩu, tệp trên 8 MB không đọc.
 
@@ -221,7 +234,7 @@ Tệp Excel **chỉ được đọc ngay trên máy anh đang dùng**. Phần m�
 
 ## K. Bốn phép thử nhờ anh làm trên máy thật
 
-1. **Nạp bảng kê thật của công ty** (tệp do Excel ghi). Bảng xem trước có dòng nào đọc sai tiền, sai ngày, sai vai trò không? Có thì anh chụp khung xem trước gửi em.
-2. **Xem bảng Sức của công ty**: hợp đồng lớn nhất của từng loại việc có đúng như anh biết không? Dòng nào ghi "mới có ở dạng một phần việc" mà anh thấy đáng ra phải có con số?
+1. **Nạp bảng kê thật của công ty** (tệp do Excel ghi). Dòng "Cột nhận ra" có đủ các cột anh cần không? Bảng xem trước có dòng nào đọc sai tiền, sai ngày, sai vai trò không? Có thì anh chụp khung xem trước gửi em.
+2. **Xem bảng Sức của công ty**: hợp đồng lớn nhất của từng loại việc có đúng như anh biết không? Dòng nào ghi "mới có ở dạng một phần việc" hoặc "mới có hợp đồng chưa xong" mà anh thấy đáng ra phải có con số?
 3. **Tạo bộ săn rồi bấm Chạy ngay**: Telegram có nhận tin không? Gói ghi "vừa sức" có đúng là gói anh thấy làm được không, và có gói nào bị bỏ oan không?
 4. **Lấy một gói anh đã đọc Chương III**: mức hồ sơ đòi thật là bao nhiêu phần trăm giá gói? Lệch với 50% thì báo em để chỉnh ngưỡng.

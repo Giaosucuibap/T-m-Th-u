@@ -55,6 +55,8 @@ export function normalizeContract(raw = {}) {
     updatedAt: Number.isFinite(Date.parse(raw.updatedAt)) ? new Date(raw.updatedAt).toISOString() : '',
     gates: normalizeGates(raw.gates || raw),
     ...(owner ? { owner } : {}), ...(contractNo ? { contractNo } : {}), ...(signedDate ? { signedDate } : {}), ...(doneDate ? { doneDate } : {}),
+    // Hợp đồng đang làm, chưa xong. Đã có ngày hoàn thành thì ngày đó nói thay (ngày ở phía trước nghĩa là chưa xong), không cần cờ này nữa.
+    ...(raw.ongoing === true && !doneDate ? { ongoing: true } : {}),
     ...(['lien-danh', 'thau-phu'].includes(raw.role) ? { role: raw.role } : {}),
     // Phần công ty mình làm chỉ có nghĩa khi nhỏ hơn giá hợp đồng; bằng hoặc lớn hơn thì là làm cả hợp đồng.
     ...(Number.isFinite(own) && own > 0 && (!amount || own < amount) ? { ownValue: own } : {}),
@@ -70,8 +72,8 @@ export function worthOf(contract = {}) {
   const price = Number(contract.price) || 0, own = Number(contract.ownValue) || 0;
   return contract.role === 'lien-danh' && !own ? { value: price, sure: false } : { value: own || price, sure: true };
 }
-/** Ngày để xét hợp đồng còn trong thời hạn tính: ngày hoàn thành; không khai thì cuối năm đã khai. */
-export const doneOf = (contract = {}) => contract.doneDate || (contract.year ? `${contract.year}-12-31` : '');
+/** Ngày để xét hợp đồng còn trong thời hạn tính: ngày hoàn thành; không khai thì cuối năm đã khai. Hợp đồng đang làm thì chưa có ngày nào. */
+export const doneOf = (contract = {}) => (contract.ongoing ? '' : contract.doneDate || (contract.year ? `${contract.year}-12-31` : ''));
 /** Hai dòng là một hợp đồng khi trùng tên và trùng số hợp đồng; không có số thì trùng tên và năm. Số hợp đồng kiểu "01/2023/HĐ-XD" nhiều chủ đầu tư cùng dùng nên không lấy riêng làm khoá. */
 export function contractKey(contract = {}) {
   const no = fold(contract.contractNo);
@@ -85,16 +87,19 @@ const dataOf = ({ updatedAt, ...rest }) => JSON.stringify(rest);
  * @returns {{contracts:object[], added:number, updated:number, same:number, removed:number, dropped:number}}
  */
 export function mergeContracts(current, incoming, { mode = 'them', now = new Date().toISOString(), newId = () => `hd-${Math.random().toString(36).slice(2, 10)}` } = {}) {
-  const had = safeContracts(current), byKey = new Map(had.map((row) => [contractKey(row), row])), seen = new Set(), next = []; let added = 0, updated = 0, same = 0;
+  const had = safeContracts(current), byKey = new Map(had.map((row) => [contractKey(row), row])), seen = new Set(), taken = new Set(), next = []; let added = 0, updated = 0, same = 0;
+  // Hợp đồng đang làm chưa có năm hoàn thành; làm xong thì tệp ghi năm, và khoá (tên + năm) đổi theo. Nhận lại nó bằng tên và số hợp đồng, để không thành hai dòng.
+  const nameKey = (row) => `${fold(row.name).slice(0, 90)}|${fold(row.contractNo)}`, going = new Map(had.filter((row) => row.ongoing).map((row) => [nameKey(row), row]));
   for (const raw of Array.isArray(incoming) ? incoming : []) {
     const row = normalizeContract({ ...raw, id: '', tenderKey: '' }); if (!row) continue;
     const key = contractKey(row); if (seen.has(key)) continue; seen.add(key);
-    const old = byKey.get(key);
+    const open = going.get(nameKey(row)), old = byKey.get(key) || (open && !taken.has(open.id) ? open : undefined);
     if (!old) { added++; next.push({ ...row, id: String(newId()), updatedAt: now }); continue; }
+    taken.add(old.id);
     const merged = normalizeContract({ ...old, ...raw, id: old.id, tenderKey: old.tenderKey, gates: old.gates, updatedAt: now });
     if (dataOf(merged) === dataOf(old)) { same++; next.push(old); } else { updated++; next.push(merged); }
   }
-  const kept = mode === 'thay' ? [] : had.filter((row) => !seen.has(contractKey(row))), all = safeContracts([...next, ...kept]);
+  const kept = mode === 'thay' ? [] : had.filter((row) => !seen.has(contractKey(row)) && !taken.has(row.id)), all = safeContracts([...next, ...kept]);
   return { contracts: all.slice(0, CONTRACTS_MAX), added, updated, same, removed: mode === 'thay' ? had.length - updated - same : 0, dropped: Math.max(0, all.length - CONTRACTS_MAX) };
 }
 

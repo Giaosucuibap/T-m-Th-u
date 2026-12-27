@@ -33,6 +33,8 @@ const vn = (n) => Number(n).toLocaleString('vi-VN');
 export const KIND_ON_SHEET = Object.freeze({ 'thuy-loi': 'Thủy lợi', 'ke-bo': 'Kè bờ', 'giao-thong': 'Giao thông', 'cap-thoat': 'Cấp thoát nước', 'ha-tang': 'Hạ tầng kỹ thuật', 'dan-dung': 'Dân dụng', 'cong-nghiep': 'Công nghiệp' });
 const GRADE_ON_SHEET = Object.freeze({ 'dac-biet': 'Đặc biệt', I: 'I', II: 'II', III: 'III', IV: 'IV' });
 export const EXAMPLE_MARK = '(Ví dụ)';
+/** Chữ ở ô Ngày hoàn thành của hợp đồng đang làm, khi xuất ra tệp; nạp lại thì đọc ra đúng là đang làm. */
+export const ONGOING_ON_SHEET = 'Đang thi công';
 export const SHEET_NAME = 'Hợp đồng tương tự', GENERAL_SHEET = 'Năng lực chung', GUIDE_SHEET = 'Hướng dẫn';
 /** Số dòng trống kẻ sẵn trong tệp mẫu. */
 export const SPARE_ROWS = 200;
@@ -47,7 +49,7 @@ export const SHEET_COLUMNS = Object.freeze([
   { key: 'price', header: 'Giá trị hợp đồng (đồng)', type: 'money', width: 24, hint: 'Ghi đủ số đồng, ví dụ 38400000000. Gõ “38,4 tỷ” cũng đọc được.' },
   { key: 'ownValue', header: 'Phần công ty mình làm (đồng)', type: 'money', width: 24, hint: 'Chỉ cần khi là thành viên liên danh: giá trị phần việc công ty mình đảm nhận. Làm cả hợp đồng thì để trống.' },
   { key: 'signedDate', header: 'Ngày ký', type: 'date', width: 14, hint: 'Ngày/tháng/năm, ví dụ 15/03/2023. Không bắt buộc.' },
-  { key: 'doneDate', header: 'Ngày hoàn thành', type: 'date', typeKey: 'doneType', width: 16, hint: 'Ngày nghiệm thu hoàn thành. Chỉ nhớ năm thì ghi năm, ví dụ 2023. Hồ sơ mời thầu chỉ tính hợp đồng hoàn thành từ một mốc ngày trở đi.' },
+  { key: 'doneDate', header: 'Ngày hoàn thành', type: 'date', typeKey: 'doneType', width: 16, hint: 'Ngày nghiệm thu hoàn thành. Chỉ nhớ năm thì ghi năm, ví dụ 2023. Hợp đồng chưa xong thì ghi “Đang thi công”. Hồ sơ mời thầu chỉ tính hợp đồng hoàn thành từ một mốc ngày trở đi.' },
   { key: 'works', header: 'Hạng mục chính, quy mô', type: 'text', width: 46, hint: 'Ví dụ: đập đất cao 14 m, tràn xả lũ, khoan phụt chống thấm 850 m. Giúp phần mềm nhận đúng loại việc để tìm gói.' },
   { key: 'note', header: 'Ghi chú', type: 'text', width: 30, hint: 'Không bắt buộc.' }
 ]);
@@ -62,7 +64,7 @@ const GENERAL_ROWS = [
   { key: 'liquidAssets', label: 'Nguồn lực tài chính (đồng)', kind: 'money', help: 'Tiền mặt, tài sản thanh khoản và hạn mức tín dụng còn dùng được.' }
 ];
 const sheetRow = (contract) => ({ name: contract.name, contractNo: contract.contractNo || '', owner: contract.owner || '', province: contract.province || '', kind: KIND_ON_SHEET[contract.workType] || '', grade: GRADE_ON_SHEET[contract.grade] || '',
-  role: contract.role ? roleLabel(contract.role) : '', price: contract.price || '', ownValue: contract.ownValue || '', signedDate: contract.signedDate || '', doneDate: contract.doneDate || contract.year || '', doneType: contract.doneDate ? 'date' : 'integer', works: contract.works || '', note: contract.note || '' });
+  role: contract.role ? roleLabel(contract.role) : '', price: contract.price || '', ownValue: contract.ownValue || '', signedDate: contract.signedDate || '', doneDate: contract.ongoing ? ONGOING_ON_SHEET : contract.doneDate || contract.year || '', doneType: contract.ongoing ? 'text' : contract.doneDate ? 'date' : 'integer', works: contract.works || '', note: contract.note || '' });
 /**
  * Sổ tính để ghi ra .xlsx: tệp mẫu (chưa có hợp đồng nào thì kèm hai dòng ví dụ) hoặc danh sách đang có.
  * @param {{contracts?:object[], capability?:object}} input
@@ -138,6 +140,19 @@ export function dayOf(cell) {
   m = text.match(/^(?:năm\s*)?(\d{4})$/); if (m && +m[1] >= 1990 && +m[1] <= 2100) return { date: '', year: +m[1] };
   return { bad: true };
 }
+const DATE_BITS = /\b\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{4}\b|\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}\s*[/.-]\s*\d{4}\b|\b(?:19|20)\d{2}\b/g;
+const ONGOING = /(?:đến|tới|[-–—>→~])\s*(?:nay|hiện\s*(?:nay|tại))|đang\s+(?:thi\s*công|thực\s*hiện|triển\s*khai|làm)|chưa\s+(?:xong|hoàn\s*thành|nghiệm\s*thu)/u;
+/**
+ * Một ô ngày hoàn thành mà người ghi lại ghi cả khoảng thời gian: "03/2022 - 11/2023", "2021-2022", "Từ 05/2024 đến 12/2024", "20/11/2023 (nghiệm thu)".
+ * Đọc như dayOf() trước; không được thì lấy MỐC MUỘN NHẤT trong ô (`range`: ô có từ hai mốc). "2025 - nay", "đang thi công" → {ongoing: true}.
+ * Không thấy mốc nào → {bad: true}.
+ */
+export function endOf(cell) {
+  const one = dayOf(cell); if (!one.bad || typeof cell !== 'string') return one;
+  const text = cell.normalize('NFC').toLowerCase(); if (ONGOING.test(text)) return { date: '', year: 0, ongoing: true };
+  const found = (text.match(DATE_BITS) || []).map((bit) => dayOf(bit.replace(/\s+/g, ''))).filter((day) => !day.bad), stamp = (day) => day.date || `${day.year}-12-31`;
+  return found.length ? { ...found.reduce((late, day) => (stamp(day) > stamp(late) ? day : late)), range: found.length > 1 } : { bad: true };
+}
 const KIND_RULES = [['ke-bo', /\bke\b|sat lo/], ['thuy-loi', /thuy loi|nong nghiep|nn ?ptnt|ho chua|\bdap\b|kenh|muong|de dieu|tuoi|tram bom/], ['ha-tang', /ha tang/], ['cap-thoat', /cap nuoc|thoat nuoc|cap thoat/], ['giao-thong', /giao thong|\bduong\b|\bcau\b/], ['dan-dung', /dan dung|nha|truong hoc|tru so/], ['cong-nghiep', /cong nghiep|\bdien\b|tram bien ap|duong day/]];
 /** Chữ ở cột Loại công trình → mã loại. Không nhận ra thì ''. */
 export function kindOf(cell) { const text = fold(cell); return text ? KIND_RULES.find(([, test]) => test.test(text))?.[0] || '' : ''; }
@@ -155,7 +170,8 @@ export function shareOf(cell) {
 }
 
 /* ------------------------------------------------------------------ nhận cột --- */
-/* Thứ tự có nghĩa: "Số hợp đồng" phải được nhận trước "…hợp đồng" của cột tên, "Phần công ty mình làm" trước "Giá trị", "Tính chất" trước "Tỉnh". */
+/* Thứ tự có nghĩa: "Số hợp đồng" phải được nhận trước "…hợp đồng" của cột tên, "Phần công ty mình làm" trước "Giá trị", "Tính chất" trước "Tỉnh".
+ * `period`: cột "Thời gian thực hiện" ghi cả khoảng ("03/2022 - 11/2023"); mốc cuối của khoảng là ngày hoàn thành. Cột chỉ ghi ngày bắt đầu ("Khởi công", "Từ ngày") thì không dùng. */
 const HEAD_RULES = [
   ['stt', /^(stt|tt|so tt|so thu tu|no)$/],
   ['kindGrade', /loai.*cap cong trinh|loai va cap/],
@@ -165,8 +181,9 @@ const HEAD_RULES = [
   ['ownValue', /(phan|gia tri).*(cong ty|nha thau|minh lam|dam nhan|thuc hien|lien danh)/],
   ['contractNo', /^so (hop dong|hd|ky hieu)|^so,? ?ngay hop dong/],
   ['signedDate', /ngay ky|ngay hop dong|ky ngay|thoi gian ky|nam ky/],
-  ['doneDate', /hoan thanh|nghiem thu|ban giao|ket thuc/],
+  ['doneDate', /hoan thanh|nghiem thu|ban giao|ket thuc|(?:^| )den(?: ngay| nam)?$/],
   ['year', /^nam( thuc hien| thi cong)?$/],
+  ['period', { test: (name) => /thoi gian (?:thuc hien|thi cong|hop dong|xay dung)|thoi han (?:thuc hien|hop dong|thi cong)|^thoi gian$/.test(name) && !/khoi cong|bat dau|(?:^| )tu(?: ngay| nam)?$|^tu(?: ngay| nam)? /.test(name.replace(/dau tu$/, '')) }],
   ['price', /gia tri|gia hop dong|gia hd|tong gia|so tien|^gia$/],
   ['owner', /chu dau tu|ben moi thau|ben giao thau|ben a$|^cdt$/],
   ['role', /vai tro|tu cach/],
@@ -176,13 +193,43 @@ const HEAD_RULES = [
   ['province', /tinh|thanh pho|dia diem|dia ban|noi thuc hien/]
 ];
 export const headerKey = (cell) => { const name = typeof cell === 'string' ? fold(cell) : ''; return name && name.length <= 80 ? HEAD_RULES.find(([, test]) => test.test(name))?.[0] || '' : ''; };
-/** Dòng tiêu đề: dòng có cột tên và thêm ít nhất một cột nhận ra được; nhiều dòng như vậy thì lấy dòng nhận ra nhiều cột nhất. */
+const RANK = new Map(HEAD_RULES.map(([key], i) => [key, i]));
+/** Ô của dòng tiêu đề phụ: chữ ngắn, không mang số liệu. */
+const labelLike = (cell) => typeof cell === 'string' && cell.trim().length <= 50 && !/\d{4}/.test(cell) && !Number.isFinite(numberVN(cell.trim()));
+/**
+ * Tên cột khi tiêu đề nằm trên hai dòng (bảng có ô gộp). Ghép ô trên với ô dưới theo cả hai thứ tự và thử riêng ô dưới, rồi lấy cách hiểu cụ thể nhất
+ * (đứng trước trong HEAD_RULES): "Giá trị" + "Hợp đồng" là cột giá trị chứ không phải cột tên; "Nhà thầu thực hiện" + "Giá trị" là phần mình làm; "Hợp đồng" + "Số" là số hợp đồng.
+ */
+function pairKey(above, below) {
+  const alone = headerKey(below); if (!above || alone === 'kind' || alone === 'grade') return alone;
+  return [headerKey(`${above} ${below}`), headerKey(`${below} ${above}`), alone].filter(Boolean).sort((a, b) => RANK.get(a) - RANK.get(b))[0] || '';
+}
+/**
+ * Dòng ngay dưới dòng tiêu đề là DÒNG TIÊU ĐỀ PHỤ khi: ô dưới cột tên và cột STT để trống, ô nào có chữ cũng ngắn và không mang số liệu,
+ * và có ít nhất một ô nằm dưới ô trống của dòng trên (dấu vết của ô gộp: Excel chỉ giữ chữ ở ô đầu vùng gộp) hoặc ghi đơn vị tiền ("(tỷ đồng)").
+ */
+function subHeaderOf(main, next, keep) {
+  if (!next || keep.some((col) => !blank(next[col]))) return null;
+  const cells = next.map((cell, col) => ({ cell, col })).filter(({ cell }) => !blank(cell));
+  return cells.length && cells.every(({ cell }) => labelLike(cell)) && cells.some(({ cell, col }) => blank(main[col]) || unitOfHeader(cell)) ? next : null;
+}
+/**
+ * Dòng tiêu đề: dòng có cột tên và thêm ít nhất một cột nhận ra được; nhiều dòng như vậy thì lấy dòng nhận ra nhiều cột nhất.
+ * Có dòng tiêu đề phụ ngay dưới thì ghép vào: `labels` là tên đầy đủ của từng cột ("Giá trị hợp đồng (tỷ đồng): Phần nhà thầu thực hiện"), `sub` báo là đã ghép.
+ */
 function headOf(sheet) {
   let best = null;
   for (let i = 0; i < Math.min(sheet.rows.length, 40); i++) {
-    const map = {}; sheet.rows[i].forEach((cell, col) => { const key = headerKey(cell); if (key && !(key in map)) map[key] = col; });
+    const main = sheet.rows[i], nameCol = main.findIndex((cell) => headerKey(cell) === 'name'); if (nameCol < 0) continue;
+    const sttCol = main.findIndex((cell) => headerKey(cell) === 'stt'), sub = subHeaderOf(main, sheet.rows[i + 1], sttCol >= 0 ? [nameCol, sttCol] : [nameCol]), map = {}, labels = [];
+    for (let col = 0, above = ''; col < Math.max(main.length, sub ? sub.length : 0); col++) {
+      if (!blank(main[col])) above = typeof main[col] === 'string' ? flat(main[col], 80) : '';
+      const below = sub && !blank(sub[col]) ? flat(sub[col], 60) : '', key = below ? pairKey(above, below) : headerKey(main[col]);
+      labels[col] = below ? (above ? `${above}: ${below}` : below) : main[col];
+      if (key && !(key in map)) map[key] = col;
+    }
     const count = Object.keys(map).filter((key) => key !== 'stt').length;
-    if ('name' in map && count >= 2 && (!best || count > best.count)) best = { index: i, map, count };
+    if ('name' in map && count >= 2 && (!best || count > best.count)) best = { index: i, map, count, labels, sub: Boolean(sub) };
   }
   if (best && !('price' in best.map) && 'ownValue' in best.map) { best.map.price = best.map.ownValue; delete best.map.ownValue; }   // chỉ có "Giá trị nhà thầu thực hiện": đó là cột giá trị
   return best;
@@ -208,6 +255,21 @@ function unitOfColumn(header, cells) {
   const plain = cells.map((cell) => (typeof cell === 'number' ? cell : /^[\d.,\s\u00a0]+$/.test(String(cell ?? '')) ? numberVN(cell) : NaN)).filter((n) => Number.isFinite(n) && n > 0), max = Math.max(0, ...plain);
   return plain.length && max < 1e6 ? { value: max <= 5000 ? 1e9 : 1e6, guessed: true } : { value: 1, guessed: false };
 }
+/** Dòng "Đơn vị tính: triệu đồng" (hoặc "ĐVT: đồng") ghi phía trên bảng: đơn vị của các cột tiền khi tiêu đề cột không ghi. */
+const UNIT_LINE = /(?:đơn\s*vị\s*(?:tính|tiền(?:\s*tệ)?)|đvt)\s*[:：]?\s*([^:：]{1,30})$/iu;
+function unitLine(rows) {
+  for (const row of rows) for (const cell of row) {
+    const m = typeof cell === 'string' ? cell.normalize('NFC').trim().replace(/[()]/g, ' ').trim().match(UNIT_LINE) : null, value = m ? unitOfHeader(m[1]) : 0;
+    if (value) return { value, text: flat(cell, 60) };
+  }
+  return null;
+}
+/* Dòng đánh số cột ngay dưới tiêu đề: "(1) (2) (3)", "1 2 3", "A B C", "(6)=(4)x(5)". */
+const NUMBERING = /^[(\[]?\s*(?:\d{1,2}|[a-zA-Z])\s*[)\]]?(?:\s*[=+x×*:/-]\s*[(\[]?\s*(?:\d{1,2}|[a-zA-Z])\s*[)\]]?)*$/;
+const isNumbering = (row) => { const cells = row.filter((cell) => !blank(cell)); return cells.length >= 2 && cells.every((cell) => (typeof cell === 'number' ? Number.isInteger(cell) && cell >= 1 && cell <= 60 : NUMBERING.test(String(cell).trim()))); };
+/* Dòng mục chia nhóm trong bảng: "I | CÔNG TRÌNH THỦY LỢI", "A. Công trình đã hoàn thành". Số thứ tự La Mã hay chữ cái hoa giữa một bảng đánh số 1, 2, 3 là dấu của dòng mục. */
+const ROMAN = /^(?:[IVXLC]{1,7}|[A-H])\.?$/, ROMAN_LEAD = /^(?:[IVXLC]{1,7}|[A-H])[.)]\s+\S/;
+const arabic = (cell) => (typeof cell === 'number' ? Number.isInteger(cell) : /^\d{1,4}\.?$/.test(String(cell ?? '').trim()));
 /* Dòng tổng. So ĐÚNG DẤU: "Cống tiêu Đạ Mí" là một hợp đồng, bỏ dấu ra thì trùng chữ "Cộng". Bảng gõ không dấu thì chỉ nhận "tong", "tong cong", "tong so". */
 const TOTAL = /^(?:tổng cộng|tổng số|cộng tổng|tổng|cộng|tong cong|tong so|tong)(?![\p{L}\p{N}])/u;
 const isTotal = (cell) => TOTAL.test(String(cell ?? '').normalize('NFC').toLocaleLowerCase('vi-VN').replace(/\s+/g, ' ').trim());
@@ -226,15 +288,23 @@ export function readContractSheets(sheets, { unit = 0, now = Date.now() } = {}) 
   if (!pick) for (const sheet of ordered) { const head = guessColumns(sheet); if (head) { pick = { sheet, head }; break; } }
   const general = generalOf(usable.filter((sheet) => sheet !== pick?.sheet));
   if (!pick) return { ok: false, general, message: usable.length ? 'Không thấy dòng tiêu đề của bảng kê. Cần một cột tên hợp đồng (ví dụ “Tên hợp đồng”, “Tên công trình”, “Tên gói thầu”) và ít nhất một cột nữa như “Giá trị hợp đồng”, “Năm”, “Chủ đầu tư”. Bấm Tải tệp mẫu để xem cách ghi.' : 'Tệp không có dòng nào.' };
-  const { sheet, head } = pick, { map } = head, header = head.index >= 0 ? sheet.rows[head.index] : [], body = sheet.rows.slice(head.index + 1), lines = sheet.at.slice(head.index + 1), cellOf = (row, key) => (key in map ? row[map[key]] : undefined);
-  const priceUnit = unit && UNITS.includes(unit) ? { value: unit, guessed: false, chosen: true } : { ...unitOfColumn(header[map.price], body.map((row) => cellOf(row, 'price'))), chosen: false };
+  const { sheet, head } = pick, { map } = head, first = head.index + 1 + (head.sub ? 1 : 0), header = head.index >= 0 ? head.labels : [], body = sheet.rows.slice(first), lines = sheet.at.slice(first), cellOf = (row, key) => (key in map ? row[map[key]] : undefined);
+  const said = !unitOfHeader(header[map.price]) && head.index > 0 ? unitLine(sheet.rows.slice(0, head.index)) : null;
+  const priceUnit = unit && UNITS.includes(unit) ? { value: unit, guessed: false, chosen: true } : said ? { value: said.value, guessed: false, chosen: false, line: said.text } : { ...unitOfColumn(header[map.price], body.map((row) => cellOf(row, 'price'))), chosen: false };
   const ownUnit = 'ownValue' in map ? unitOfHeader(header[map.ownValue]) || priceUnit.value : priceUnit.value;
-  const has = (key) => key in map, today = new Date(now).toISOString().slice(0, 10), seen = new Map(), rows = [], counts = { ok: 0, warn: 0, error: 0, examples: 0, totals: 0, blanks: 0, duplicates: 0 };
+  const has = (key) => key in map, today = new Date(now).toISOString().slice(0, 10), seen = new Map(), rows = [], counts = { ok: 0, warn: 0, error: 0, examples: 0, totals: 0, blanks: 0, duplicates: 0, headings: 0, numbering: 0 };
+  const headName = head.index >= 0 ? fold(sheet.rows[head.index][map.name]) : '', numbered = has('stt') && body.some((row) => arabic(cellOf(row, 'stt'))), filled = Object.keys(map).filter((key) => key !== 'stt' && key !== 'name');
+  // Tên mở đầu "I. ", "A. " chỉ là dấu của dòng mục khi trong bảng còn những dòng có tên không mở đầu kiểu đó. Bảng mà dòng nào cũng đánh số La Mã ngay trong tên thì đó là cách đánh số.
+  const leadMixed = body.some((row) => { const one = flat(cellOf(row, 'name'), 240); return one && !ROMAN_LEAD.test(one) && !isTotal(one) && !isNumbering(row); });
+  let ranges = '';
   for (const [i, row] of body.entries()) {
     const line = lines[i] ?? i + 1, name = flat(cellOf(row, 'name'), 240);
+    if (isNumbering(row) || (headName && fold(name) === headName)) { counts.numbering++; continue; }   // dòng đánh số cột; dòng tiêu đề lặp lại ở đầu trang sau
     if (!name) { if (isTotal(row.find((cell) => !blank(cell)))) counts.totals++; else counts.blanks++; continue; }
     if (fold(name).startsWith(fold(EXAMPLE_MARK)) || /^vi du\b/.test(fold(name))) { counts.examples++; continue; }
-    if (isTotal(name) && !['owner', 'contractNo', 'doneDate', 'signedDate', 'year'].some((key) => !blank(cellOf(row, key)))) { counts.totals++; continue; }
+    if (isTotal(name) && !['owner', 'contractNo', 'doneDate', 'signedDate', 'year', 'period'].some((key) => !blank(cellOf(row, key)))) { counts.totals++; continue; }
+    // Dòng mục: số thứ tự La Mã giữa bảng đánh số 1, 2, 3; tên mở đầu "I. ", "A. "; hoặc chỉ có mỗi ô tên, viết hoa cả. Không phải hợp đồng, kể cả khi dòng có số cộng của nhóm.
+    if ((numbered && ROMAN.test(String(cellOf(row, 'stt') ?? '').trim())) || (leadMixed && ROMAN_LEAD.test(name)) || (/\p{Lu}/u.test(name) && !/\p{Ll}/u.test(name) && !filled.some((key) => !blank(cellOf(row, key))))) { counts.headings++; continue; }
     const errors = [], warnings = [], raw = { name };
     if (name.length < 4) errors.push('Tên hợp đồng quá ngắn (cần ít nhất 4 ký tự).');
     // tiền
@@ -254,17 +324,24 @@ export function readContractSheets(sheets, { unit = 0, now = Date.now() } = {}) 
     if (raw.role === 'lien-danh' && !raw.ownValue && !part) warnings.push('Liên danh mà chưa ghi phần công ty mình làm: chưa tính hợp đồng này khi so cỡ gói.');
     if (raw.role === 'lien-danh' && part && part === price.value) warnings.push('Liên danh mà phần công ty mình làm lại bằng cả giá trị hợp đồng: xem lại hai ô giá trị, hiện chưa tính hợp đồng này khi so cỡ gói.');
     // ngày, năm
-    const signed = has('signedDate') ? dayOf(cellOf(row, 'signedDate')) : { date: '', year: 0 }, done = has('doneDate') ? dayOf(cellOf(row, 'doneDate')) : { date: '', year: 0 }, typed = has('year') ? dayOf(cellOf(row, 'year')) : { date: '', year: 0 };
+    // Ô ngày hoàn thành hay ô năm mà ghi cả khoảng thời gian thì lấy mốc cuối. Cột "Thời gian thực hiện" (period) chỉ là đường lùi: ô ghi "12 tháng" không phải lỗi, chỉ là không có ngày.
+    const NONE = { date: '', year: 0 }, signed = has('signedDate') ? dayOf(cellOf(row, 'signedDate')) : NONE, done = has('doneDate') ? endOf(cellOf(row, 'doneDate')) : NONE, typed = has('year') ? endOf(cellOf(row, 'year')) : NONE;
+    const span = has('period') && !done.date && !done.year ? ((got) => (got.bad ? NONE : got))(endOf(cellOf(row, 'period'))) : NONE, going = [done, typed, span].find((one) => one.ongoing);
     if (signed.bad) errors.push(`Không đọc được ngày ký “${flat(cellOf(row, 'signedDate'), 30)}” (ghi ngày/tháng/năm, ví dụ 15/03/2023).`);
-    if (done.bad) errors.push(`Không đọc được ngày hoàn thành “${flat(cellOf(row, 'doneDate'), 30)}” (ghi ngày/tháng/năm, hoặc chỉ ghi năm).`);
-    if (typed.bad) errors.push(`Không đọc được năm “${flat(cellOf(row, 'year'), 20)}”.`);
+    // Ô có chữ số mà không ra ngày (31/02/2024) là ngày ghi sai: dòng lỗi. Ô chỉ có chữ ("Đã hoàn thành", "x") thì không phải ngày ghi sai: coi như chưa ghi ngày, và nói ra.
+    const wordy = (key) => !/\d/.test(String(cellOf(row, key) ?? '')), loose = [done.bad && wordy('doneDate') ? 'doneDate' : '', typed.bad && wordy('year') ? 'year' : ''].filter(Boolean);
+    if (done.bad && !loose.includes('doneDate')) errors.push(`Không đọc được ngày hoàn thành “${flat(cellOf(row, 'doneDate'), 30)}” (ghi ngày/tháng/năm, hoặc chỉ ghi năm).`);
+    if (typed.bad && !loose.includes('year')) errors.push(`Không đọc được năm “${flat(cellOf(row, 'year'), 20)}”.`);
+    for (const [one, key] of [[done, 'doneDate'], [typed, 'year'], [span, 'period']]) if (one.range && !ranges) ranges = flat(cellOf(row, key), 40);
     if (has('signedDate')) raw.signedDate = signed.date || '';
-    if (has('doneDate')) raw.doneDate = done.date || '';
-    const year = done.year || typed.year || signed.year || 0;
-    if (has('doneDate') || has('year') || has('signedDate')) raw.year = year;
-    if (!year && !errors.length) warnings.push('Chưa có năm hoàn thành: chưa biết hợp đồng còn trong thời hạn được tính hay không.');
-    if (done.date && done.date > today) warnings.push('Ngày hoàn thành ở tương lai: hợp đồng chưa xong thì hồ sơ mời thầu chưa tính.');
-    if (signed.date && done.date && signed.date > done.date) warnings.push('Ngày ký sau ngày hoàn thành: xem lại hai ô ngày.');
+    if (has('doneDate') || has('period')) raw.doneDate = done.date || span.date || '';
+    const year = done.year || typed.year || span.year || signed.year || 0;
+    if (has('doneDate') || has('year') || has('signedDate') || has('period')) raw.year = year;
+    if (has('doneDate') || has('year') || has('period')) raw.ongoing = Boolean(going);   // tệp có cột thời gian thì tệp nói hợp đồng đang làm hay đã xong
+    if (going && !errors.length) warnings.push(`Ô thời gian ghi “${flat(cellOf(row, going === done ? 'doneDate' : going === typed ? 'year' : 'period'), 40)}”: hợp đồng đang làm. Hồ sơ thường chỉ tính hợp đồng đã xong, nên chưa lấy hợp đồng này để báo gói vừa sức.`);
+    else if (!year && !errors.length) warnings.push(loose.length ? `Ô thời gian ghi “${flat(cellOf(row, loose[0]), 30)}”, không phải ngày tháng: chưa biết hợp đồng còn trong thời hạn được tính hay không.` : 'Chưa có năm hoàn thành: chưa biết hợp đồng còn trong thời hạn được tính hay không.');
+    if (raw.doneDate && raw.doneDate > today) warnings.push('Ngày hoàn thành ở tương lai: hợp đồng chưa xong. Hồ sơ thường chỉ tính hợp đồng đã xong, nên tới ngày đó mới lấy hợp đồng này để báo gói vừa sức.');
+    if (signed.date && raw.doneDate && signed.date > raw.doneDate) warnings.push('Ngày ký sau ngày hoàn thành: xem lại hai ô ngày.');
     // loại, cấp
     const both = has('kindGrade') ? cellOf(row, 'kindGrade') : '', kindCell = has('kind') ? cellOf(row, 'kind') : both, gradeCell = has('grade') ? cellOf(row, 'grade') : /c[ấa]p/iu.test(String(both)) ? String(both).slice(String(both).search(/c[ấa]p/iu)) : '';
     if (has('kind') || has('kindGrade')) { raw.workType = kindOf(kindCell); if (!blank(kindCell) && !raw.workType && has('kind')) warnings.push(`Không nhận ra loại công trình “${flat(kindCell, 40)}”, đang đoán theo tên hợp đồng.`); }
@@ -280,8 +357,10 @@ export function readContractSheets(sheets, { unit = 0, now = Date.now() } = {}) 
     const state = errors.length ? 'error' : warnings.length ? 'warn' : 'ok'; counts[state]++;
     rows.push({ line, state, name, contract: errors.length ? null : contract, raw: errors.length ? null : raw, errors, warnings });
   }
-  const good = rows.filter((row) => row.raw);
-  return { ok: true, sheet: sheet.name, headerLine: head.index >= 0 ? sheet.at[head.index] : 0, guessed: Boolean(head.guessed), columns: Object.entries(map).filter(([key]) => key !== 'stt').sort((a, b) => a[1] - b[1]).map(([key, col]) => ({ key, header: flat(header[col], 80) })),
+  const good = rows.filter((row) => row.raw), notes = [];
+  if (head.sub) notes.push(`Tiêu đề của bảng nằm trên hai dòng (dòng ${sheet.at[head.index]} và ${sheet.at[head.index + 1]}): phần mềm ghép ô trên với ô dưới để nhận cột.`);
+  if (ranges) notes.push(`Có ô ghi cả một khoảng thời gian (ví dụ “${ranges}”): phần mềm lấy mốc cuối làm ngày hoàn thành.`);
+  return { ok: true, sheet: sheet.name, headerLine: head.index >= 0 ? sheet.at[head.index] : 0, guessed: Boolean(head.guessed), notes, columns: Object.entries(map).filter(([key]) => key !== 'stt').sort((a, b) => a[1] - b[1]).map(([key, col]) => ({ key, header: flat(header[col], 80) })),
     unused: header.map((cell, col) => (typeof cell === 'string' && cell.trim() && !Object.values(map).includes(col) ? flat(cell, 60) : '')).filter(Boolean), unit: priceUnit, rows, contracts: good.slice(0, CONTRACTS_MAX).map((row) => row.raw),
     counts: { ...counts, usable: good.length, over: Math.max(0, good.length - CONTRACTS_MAX) }, general, more: Boolean(sheet.more) };
 }

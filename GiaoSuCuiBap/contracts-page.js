@@ -23,6 +23,9 @@ $('grade').innerHTML = `<option value="">Chưa rõ</option>${GRADES.map((one) =>
 $('role').innerHTML = ROLES.map((one) => `<option value="${one.value === 'chinh' ? '' : esc(one.value)}">${esc(one.label)}</option>`).join('');
 const paintRole = () => { $('own-box').hidden = $('role').value !== 'lien-danh'; };
 $('role').addEventListener('change', paintRole);
+/** Đang thi công thì chưa có ngày hoàn thành: khoá ô ngày lại, để người dùng không gõ một ngày rồi thấy nó không được lưu. */
+const paintOngoing = () => { $('doneDate').disabled = $('ongoing').checked; };
+$('ongoing').addEventListener('change', paintOngoing);
 
 let STATE = { pastContracts: [], hunts: [], settings: {} }, OWN = null;
 /** Tệp đang xem trước: các trang tính đã đọc, kết quả nhận cột, đơn vị người dùng chọn (0 là để phần mềm tự xét). */
@@ -32,11 +35,11 @@ function say(message, kind = 'ok') { const box = $('alert'); box.textContent = m
 
 /* ------------------------------------------------------------------ danh sách đã lưu --- */
 function itemHtml(c) {
-  const worth = worthOf(c), since = sinceOf(), when = doneOf(c), old = Boolean(when) && when < since, matrix = contractMatrix(c), reviewed = matrix.some((one) => one.status && one.status !== 'chua');
-  const facts = [c.price ? `<b class="money-ink">${vn(c.price)} đ</b>${c.ownValue ? ` (phần mình ${vn(c.ownValue)} đ)` : ''}` : '', c.doneDate ? `hoàn thành ${day(c.doneDate)}` : c.year ? `năm ${c.year}` : '', esc(c.province || ''), esc(c.owner || '')].filter(Boolean).join(' · ');
+  const worth = worthOf(c), since = sinceOf(), when = doneOf(c), old = Boolean(when) && when < since, open = Boolean(c.ongoing) || (Boolean(c.doneDate) && Date.parse(c.doneDate) > Date.now()), matrix = contractMatrix(c), reviewed = matrix.some((one) => one.status && one.status !== 'chua');
+  const facts = [c.price ? `<b class="money-ink">${vn(c.price)} đ</b>${c.ownValue ? ` (phần mình ${vn(c.ownValue)} đ)` : ''}` : '', c.ongoing ? 'đang thi công' : c.doneDate ? `hoàn thành ${day(c.doneDate)}` : c.year ? `năm ${c.year}` : '', esc(c.province || ''), esc(c.owner || '')].filter(Boolean).join(' · ');
   const more = [c.contractNo ? `Số ${esc(c.contractNo)}` : '', c.signedDate ? `ký ${day(c.signedDate)}` : '', c.works ? `Hạng mục: ${esc(c.works)}` : '', c.note ? `Ghi chú: ${esc(c.note)}` : ''].filter(Boolean).join(' · ');
   const exp = c.windowYears ? contractExpiryAlert(c) : null;
-  const notes = [!worth.sure ? ['bad', 'Liên danh mà chưa ghi phần công ty mình làm: chưa tính hợp đồng này khi so cỡ gói.'] : null, old ? ['bad', `Hoàn thành trước ${since.slice(0, 4)}: nhiều hồ sơ không còn tính (đang xét ${FIT_YEARS} năm gần đây).`] : null, !c.price ? ['bad', 'Chưa có giá trị hợp đồng.'] : null, !when ? ['muted', 'Chưa có năm hoàn thành.'] : null].filter(Boolean);
+  const notes = [!worth.sure ? ['bad', 'Liên danh mà chưa ghi phần công ty mình làm: chưa tính hợp đồng này khi so cỡ gói.'] : null, old ? ['bad', `Hoàn thành trước ${since.slice(0, 4)}: nhiều hồ sơ không còn tính (đang xét ${FIT_YEARS} năm gần đây).`] : null, !c.price ? ['bad', 'Chưa có giá trị hợp đồng.'] : null, open ? ['bad', `${c.ongoing ? 'Đang thi công' : 'Ngày hoàn thành còn ở phía trước'}: hồ sơ thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn, nên chưa lấy hợp đồng này để báo gói vừa sức.`] : !when ? ['muted', 'Chưa có năm hoàn thành.'] : null].filter(Boolean);
   return `<article class="row-item">
     <div class="row-main">
       <div class="row-title"><b>${esc(c.name)}</b>${c.workType ? `<span class="tag">${esc(workTypeLabel(c.workType) || c.workType)}</span>` : ''}${c.grade ? `<span class="tag">${esc(gradeLabel(c.grade))}</span>` : ''}${c.role ? `<span class="tag info">${esc(roleLabel(c.role))}</span>` : ''}</div>
@@ -58,15 +61,16 @@ async function refresh() {
 }
 
 /* ------------------------------------------------------------------ sức của công ty --- */
-const workText = (work) => `${esc(work.name.length > 80 ? `${work.name.slice(0, 79)}…` : work.name)} · <b class="hd-money">${esc(moneyShort(work.value))}</b>${work.when ? ` · ${work.from === 'khai' && !work.day ? work.when.slice(0, 4) : day(work.when.slice(0, 10))}` : ''}${work.from === 'egp' ? ' · gói đã trúng trên e-GP' : ''}`;
+const workText = (work) => `${esc(work.name.length > 80 ? `${work.name.slice(0, 79)}…` : work.name)} · <b class="hd-money">${esc(moneyShort(work.value))}</b>${work.open ? ' · đang thi công' : work.when ? ` · ${work.from === 'khai' && !work.day ? work.when.slice(0, 4) : day(work.when.slice(0, 10))}` : ''}${work.from === 'egp' ? ' · gói đã trúng trên e-GP' : ''}`;
 function paintCapacity() {
   const capacity = capacityOf(OWN), box = $('capacity'); box.hidden = !capacity.total; if (!capacity.total) return;
   const own = OWN.contracts?.length || 0, won = OWN.rows?.length || 0, since = day(capacity.since);
-  const row = (one) => `<tr><td><b>${esc(one.label[0].toLocaleUpperCase('vi-VN') + one.label.slice(1))}</b></td><td class="num">${vn(one.count)}</td><td>${one.best ? workText(one.best) : one.part ? `<span class="muted">Mới có ở dạng một phần việc trong: ${workText(one.part)}</span>` : one.old ? `<span class="muted">Đều xong trước ${since}. Lớn nhất: ${workText(one.old)}</span>` : '<span class="muted">Chỉ có hợp đồng liên danh chưa ghi phần mình làm</span>'}</td><td class="num">${one.best ? `<b>${esc(moneyShort(one.alone))}</b>` : '–'}</td><td class="num">${one.best ? esc(moneyShort(one.near)) : '–'}</td></tr>`;
+  const row = (one) => `<tr><td><b>${esc(one.label[0].toLocaleUpperCase('vi-VN') + one.label.slice(1))}</b></td><td class="num">${vn(one.count)}</td><td>${one.best ? workText(one.best) : one.soon ? `<span class="muted">Mới có hợp đồng chưa xong: ${workText(one.soon)}</span>` : one.part ? `<span class="muted">Mới có ở dạng một phần việc trong: ${workText(one.part)}</span>` : one.old ? `<span class="muted">Đều xong trước ${since}. Lớn nhất: ${workText(one.old)}</span>` : '<span class="muted">Chỉ có hợp đồng liên danh chưa ghi phần mình làm</span>'}</td><td class="num">${one.best ? `<b>${esc(moneyShort(one.alone))}</b>` : '–'}</td><td class="num">${one.best ? esc(moneyShort(one.near)) : '–'}</td></tr>`;
   $('capacity-body').innerHTML = `<p>Tính trên ${vn(own)} hợp đồng tự khai${won ? ` và ${vn(won)} gói công ty đã trúng trên e-GP` : ''}. Chỉ tính hợp đồng hoàn thành từ ${since} (${FIT_YEARS} năm gần đây); hợp đồng liên danh tính theo phần công ty mình làm.</p>
     ${capacity.groups.length ? `<table class="hd-table hd-cap" data-fit-pin="1"><thead><tr><th>Loại việc</th><th class="num">Số hợp đồng</th><th>Hợp đồng lớn nhất còn tính</th><th class="num">Dự một mình gói tới</th><th class="num">Sát ngưỡng tới</th></tr></thead><tbody>${capacity.groups.map(row).join('')}</tbody></table>` : ''}
     ${capacity.classes.length ? `<p class="hd-classes">Gộp theo nhóm công trình: ${capacity.classes.map((one) => `<span class="tag ${one.best ? 'good' : 'warn'}">${esc(one.label)}: ${one.best ? `tới ${esc(moneyShort(one.alone))}` : 'chưa có hợp đồng còn tính'}</span>`).join(' ')}</p>` : ''}
     ${capacity.groups.some((one) => one.part) ? '<p class="muted small">Dòng ghi “mới có ở dạng một phần việc” chưa có con số: loại việc đó nằm trong một hợp đồng mà việc chính là loại khác, và bảng kê không ghi phần đó bao nhiêu tiền. Muốn có con số thì khai thêm một dòng riêng cho phần việc đó, ghi đúng giá trị của nó.</p>' : ''}
+    ${capacity.groups.some((one) => one.soon) ? '<p class="muted small">Dòng ghi “mới có hợp đồng chưa xong” chưa có con số: hồ sơ mời thầu thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn. Hợp đồng xong rồi thì sửa lại, ghi ngày hoàn thành và bỏ dấu chọn Đang thi công.</p>' : ''}
     ${capacity.unknown ? `<p class="bad small">${vn(capacity.unknown)} hợp đồng có tên không nói rõ loại công trình nên chưa được tính: sửa hợp đồng đó và chọn Loại công trình.</p>` : ''}
     <p class="muted small">Cách tính: hồ sơ mời thầu xây lắp thường đòi một công trình tương tự bằng khoảng ${percent(FIT_FULL)} giá trị phần xây lắp của gói, có nơi ${percent(FIT_NEAR)}–${percent(FIT_FULL)} (ghi chú 13 của Mẫu 3A kèm Thông tư 79/2025/TT-BTC, theo Báo Đấu thầu trích lại; phần mềm chưa đối chiếu bản gốc thông tư). “Dự một mình gói tới” là giá gói mà hợp đồng lớn nhất còn đạt ${percent(FIT_FULL)}; “sát ngưỡng” là còn đạt ${percent(FIT_NEAR)}. Đây là ước lượng theo giá gói, lại chưa xét cấp công trình và mốc ngày của từng hồ sơ: Chương III của gói mới là căn cứ.</p>`;
 }
@@ -132,7 +136,7 @@ const STATE_TAG = { ok: ['good', 'Đọc được'], warn: ['warn', 'Cần xem l
 const SHOWN_ROWS = 300;
 function previewHtml(got) {
   if (!got.ok) return `<p class="notice error">${esc(got.message)}</p><div class="form-actions"><button class="btn light" type="button" data-take="bo">Đóng</button></div>`;
-  const c = got.counts, skipped = [c.examples ? `${vn(c.examples)} dòng ví dụ` : '', c.totals ? `${vn(c.totals)} dòng tổng cộng` : ''].filter(Boolean).join(', '), general = got.general ? Object.entries(got.general).map(([key, value]) => `${GENERAL_LABEL[key]} ${key === 'taxCode' ? esc(value) : esc(moneyShort(value))}`).join(' · ') : '';
+  const c = got.counts, skipped = [c.examples ? `${vn(c.examples)} dòng ví dụ` : '', c.totals ? `${vn(c.totals)} dòng tổng cộng` : '', c.headings ? `${vn(c.headings)} dòng mục chia nhóm` : '', c.numbering ? `${vn(c.numbering)} dòng đánh số cột` : ''].filter(Boolean).join(', '), general = got.general ? Object.entries(got.general).map(([key, value]) => `${GENERAL_LABEL[key]} ${key === 'taxCode' ? esc(value) : esc(moneyShort(value))}`).join(' · ') : '';
   const rowHtml = (row) => { const k = row.contract, [tone, label] = STATE_TAG[row.state], worth = k ? worthOf(k) : null;
     return `<tr class="hd-${row.state}"><td class="num">${vn(row.line)}</td><td><b>${esc(row.name.length > 120 ? `${row.name.slice(0, 119)}…` : row.name)}</b>${k && (k.contractNo || k.owner) ? `<span class="sub">${esc([k.contractNo, k.owner].filter(Boolean).join(' · '))}</span>` : ''}${[...row.errors, ...row.warnings].map((text) => `<span class="sub hd-why">${esc(text)}</span>`).join('')}</td>
       <td class="num">${k?.price ? `<b>${esc(moneyShort(k.price))}</b>${k.ownValue ? `<span class="sub">phần mình ${esc(moneyShort(worth.value))}</span>` : ''}` : ''}</td><td>${k ? esc(k.doneDate ? day(k.doneDate) : k.year || '') : ''}</td>
@@ -142,7 +146,8 @@ function previewHtml(got) {
       ${c.error ? `<span class="bad">${vn(c.error)} dòng có lỗi sẽ bị bỏ qua.</span>` : ''} ${c.warn ? `${vn(c.warn)} dòng cần xem lại, vẫn nạp.` : ''} ${skipped ? `Không tính ${skipped}.` : ''} ${got.more ? 'Trang tính dài quá 5.000 dòng, phần sau chưa đọc.' : ''} ${c.over ? `Chỉ nạp ${vn(CONTRACTS_MAX)} hợp đồng đầu.` : ''}</div>
     ${got.guessed ? '<p class="notice warn">Không thấy dòng tiêu đề, phần mềm đang đoán cột theo nội dung: cột chữ dài nhất là tên, cột số lớn là giá trị, cột toàn năm là năm. Dán kèm dòng tiêu đề thì chắc hơn.</p>' : ''}
     <p class="hd-cols">${got.columns.length ? `Cột nhận ra: ${got.columns.map((one) => `<span class="tag">${esc(one.header || one.key)}</span>`).join(' ')}` : ''}${got.unused.length ? ` <span class="muted">· Cột không dùng: ${esc(got.unused.join(', '))}</span>` : ''}</p>
-    ${got.unit.guessed || got.unit.chosen ? `<div class="hd-unit"><label for="unit">Cột giá trị ghi theo</label><select id="unit">${UNITS.map((unit) => `<option value="${unit}"${unit === got.unit.value ? ' selected' : ''}>${esc(unitLabel(unit))}</option>`).join('')}</select><span class="${got.unit.guessed ? 'bad' : 'muted'} small">${got.unit.guessed ? `Tiêu đề cột không ghi đơn vị mà số nào cũng nhỏ, nên phần mềm đang hiểu là ${esc(unitLabel(got.unit.value))}. Sai thì chọn lại.` : 'Đơn vị anh vừa chọn.'}</span></div>` : ''}
+    ${(got.notes || []).map((text) => `<p class="hd-note muted small">${esc(text)}</p>`).join('')}
+    ${got.unit.guessed || got.unit.chosen || got.unit.line ? `<div class="hd-unit"><label for="unit">Cột giá trị ghi theo</label><select id="unit">${UNITS.map((unit) => `<option value="${unit}"${unit === got.unit.value ? ' selected' : ''}>${esc(unitLabel(unit))}</option>`).join('')}</select><span class="${got.unit.guessed ? 'bad' : 'muted'} small">${got.unit.guessed ? `Tiêu đề cột không ghi đơn vị mà số nào cũng nhỏ, nên phần mềm đang hiểu là ${esc(unitLabel(got.unit.value))}. Sai thì chọn lại.` : got.unit.line ? `Theo dòng “${esc(got.unit.line)}” ghi phía trên bảng. Sai thì chọn lại.` : 'Đơn vị anh vừa chọn.'}</span></div>` : ''}
     ${general ? `<label class="checkline hd-general"><input id="take-general" type="checkbox" checked>Cập nhật luôn trang Năng lực công ty: ${general}</label>` : ''}
     ${got.rows.length ? `<table class="hd-table" data-fit-pin="2"><thead><tr><th class="num">Dòng</th><th>Hợp đồng</th><th class="num">Giá trị</th><th>Hoàn thành</th><th>Loại, cấp, vai trò</th><th>Kết quả đọc</th></tr></thead><tbody>${got.rows.slice(0, SHOWN_ROWS).map(rowHtml).join('')}</tbody></table>${got.rows.length > SHOWN_ROWS ? `<p class="muted small">Còn ${vn(got.rows.length - SHOWN_ROWS)} dòng nữa không hiện ở đây, vẫn được nạp.</p>` : ''}` : ''}
     <div class="form-actions"><button class="btn" type="button" data-take="them"${c.usable ? '' : ' disabled'}>Thêm vào danh sách (${vn(Math.min(c.usable, CONTRACTS_MAX))})</button>${STATE.pastContracts.length ? `<button class="btn light" type="button" data-take="thay"${c.usable ? '' : ' disabled'}>Thay cả danh sách</button>` : ''}<button class="btn light" type="button" data-take="bo">Bỏ</button>
@@ -192,9 +197,9 @@ const TEXT_FIELDS = ['name', 'price', 'year', 'province', 'windowYears', 'owner'
 function fillForm(c) {
   $('id').value = c?.id || '';
   for (const key of TEXT_FIELDS) $(key).value = c?.[key] || '';
-  $('workType').value = c?.workType && WORK_TYPES.some((one) => one.value === c.workType) ? c.workType : WORK_TYPES[0].value; $('grade').value = c?.grade || ''; $('role').value = c?.role || '';
+  $('workType').value = c?.workType && WORK_TYPES.some((one) => one.value === c.workType) ? c.workType : WORK_TYPES[0].value; $('grade').value = c?.grade || ''; $('role').value = c?.role || ''; $('ongoing').checked = Boolean(c?.ongoing);
   for (const gate of ['similar', 'staff', 'equip', 'finance']) $(`g-${gate}`).value = ['dat', 'thieu'].includes(c?.gates?.[gate]) ? c.gates[gate] : 'chua';
-  $('save').textContent = c ? 'Lưu thay đổi' : 'Lưu hợp đồng'; paintRole();
+  $('save').textContent = c ? 'Lưu thay đổi' : 'Lưu hợp đồng'; paintRole(); paintOngoing();
   for (const id of ['price', 'ownValue']) $(id).dispatchEvent(new Event('input', { bubbles: true }));
 }
 $('reset').onclick = () => fillForm(null);
@@ -209,7 +214,7 @@ $('save').onclick = async () => {
     name: $('name').value, workType: $('workType').value, price,
     year: $('year').value, province: $('province').value, windowYears: $('windowYears').value,
     owner: $('owner').value, contractNo: $('contractNo').value, works: $('works').value, note: $('note').value, grade: $('grade').value, role: $('role').value,
-    ownValue: own, signedDate: $('signedDate').value, doneDate: $('doneDate').value,
+    ownValue: own, signedDate: $('signedDate').value, doneDate: $('ongoing').checked ? '' : $('doneDate').value, ongoing: $('ongoing').checked,
     gates: {
       similar: $('g-similar').value,
       staff: $('g-staff').value,

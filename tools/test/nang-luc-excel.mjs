@@ -29,6 +29,8 @@ const lib = (name) => import(pathToFileURL(path.join(EXT, 'lib', name)).href);
 const { buildXlsx } = await lib('xlsx.js'), { readXlsx } = await lib('xlsx-read.js'), { readContractSheets } = await lib('contracts-sheet.js'), { capacityOf, suggestHunts, fitOf } = await lib('own-fit.js'), { moneyShort } = await lib('nl-query.js');
 const TOKEN = '7123456789:AAHtoken-cua-kich-ban-khong-that', ME = 555666777, EGP = 'https://muasamcong.mof.gov.vn';
 const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'tests', 'fixtures', 'bang-ke-hop-dong-libreoffice.xlsx');
+/** Bảng kê kiểu nhà thầu hay làm, do xlsxwriter ghi: tiêu đề hai dòng có ô gộp, dòng "Đơn vị tính", dòng đánh số cột, dòng mục I, II, một hợp đồng đang thi công. */
+const MERGED = path.join(path.dirname(FIXTURE), 'bang-ke-xlsxwriter-o-gop.xlsx');
 
 /* ------------------------------------------------------------------ các tệp đem nạp --- */
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'gscb-bang-ke-'));
@@ -222,6 +224,29 @@ await step('Gõ tay một hợp đồng liên danh: giá gõ “40,2 tỷ” v�
   await page.selectOption('#role', ''); assert.equal(await page.isVisible('#own-box'), false); await page.click('#save'); await until(() => [...document.querySelectorAll('#list .row-item')].some((row) => /Đạ Quyn/.test(row.textContent) && !/liên danh/.test(row.textContent)), 'lưu thay đổi xong', 8000);
   list = await items(); assert.equal(list.length, 8, 'sửa rồi lưu không thành hai dòng'); assert.match(list.find((one) => /Đạ Quyn/.test(one)), /^Nâng cấp hồ chứa nước Đạ Quyn Thủy lợi cấp II 40\.200\.000\.000 đ · hoàn thành 20\/05\/\d{4}/);
   await page.locator('#list .row-item', { hasText: 'Đạ Quyn' }).locator('[data-del]').click(); await until(() => document.querySelectorAll('#list .row-item').length === 7, 'xoá xong', 8000);
+});
+await step('Bảng kê kiểu nhà thầu hay làm: tiêu đề hai dòng có ô gộp được ghép lại, đơn vị lấy theo dòng “Đơn vị tính”, dòng đánh số cột và hai dòng mục I, II không thành hợp đồng; hợp đồng “Đang thi công” không làm ra con số ở bảng sức, sửa lại ghi ngày hoàn thành thì có', async () => {
+  await pick(MERGED); const head = await text('#preview .hd-sum');
+  assert.match(head, /^Đọc được 4 hợp đồng từ tệp “bang-ke-xlsxwriter-o-gop\.xlsx”, trang tính “Năng lực”, tiêu đề ở dòng 4\./); assert.match(head, /1 dòng cần xem lại, vẫn nạp\. Không tính 1 dòng tổng cộng, 2 dòng mục chia nhóm, 1 dòng đánh số cột\./);
+  assert.match(await text('#preview'), /Tiêu đề của bảng nằm trên hai dòng \(dòng 4 và 5\): phần mềm ghép ô trên với ô dưới để nhận cột\./);
+  assert.match(await text('#preview .hd-cols'), /Giá trị hợp đồng: Tổng giá trị.*Giá trị hợp đồng: Phần nhà thầu thực hiện.*Thời gian thực hiện: Hoàn thành.*Cột không dùng: Thời gian thực hiện: Khởi công/s);
+  assert.equal(await page.inputValue('#unit'), '1000000'); assert.match(await text('#preview .hd-unit'), /Theo dòng “Đơn vị tính: triệu đồng” ghi phía trên bảng\. Sai thì chọn lại\./);
+  const rows = await previewRows(); assert.deepEqual(rows.map((row) => [row.cells[0], row.state, row.cells[2], row.cells[3]]), [['8', 'ok', '18,65 tỷ', '30/06/2024'], ['9', 'ok', '9,4 tỷ phần mình 5,64 tỷ', '20/12/2022'], ['10', 'warn', '12 tỷ', ''], ['12', 'ok', '4,1 tỷ', '10/11/2023']]);
+  assert.match(rows[2].cells[1], /Ô thời gian ghi “Đang thi công”: hợp đồng đang làm\. Hồ sơ thường chỉ tính hợp đồng đã xong, nên chưa lấy hợp đồng này để báo gói vừa sức\./); assert.match(rows[1].cells[4], /Thành viên liên danh/); await shot('a10-o-gop');
+  await page.click('#preview [data-take="thay"]'); await take('thay-chac'); const saved = await contracts(); assert.deepEqual(saved.map((one) => [one.name, one.price, one.ownValue || 0, one.ongoing || false]).sort(), [['Kè chống sạt lở bờ suối Đạ Ròn đoạn qua thôn 3', 9_400_000_000, 5_640_000_000, false], ['Sửa chữa, nâng cấp hồ chứa nước Suối Đá', 18_650_000_000, 0, false], ['Trạm bơm điện Phú Hội', 12_000_000_000, 0, true], ['Đường giao thông nông thôn thôn 4 xã Tân Lập', 4_100_000_000, 0, false]].sort());
+  // Danh sách và bảng sức: hợp đồng đang thi công được nói rõ, và loại việc trạm bơm chưa có con số.
+  const pump = () => page.$$eval('#capacity table.hd-table tbody tr', (list) => list.map((row) => [...row.cells].map((cell) => cell.innerText.replace(/\s+/g, ' ').trim())).find((row) => row[0] === 'Trạm bơm'));
+  assert.match((await items()).find((one) => /Phú Hội/.test(one)), /^Trạm bơm điện Phú Hội Thủy lợi 12\.000\.000\.000 đ · đang thi công · .*Đang thi công: hồ sơ thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn, nên chưa lấy hợp đồng này để báo gói vừa sức\./);
+  assert.deepEqual((await pump()).slice(1), ['1', 'Mới có hợp đồng chưa xong: Trạm bơm điện Phú Hội · 12 tỷ · đang thi công', '–', '–']);
+  assert.match(await text('#capacity'), /Dòng ghi “mới có hợp đồng chưa xong” chưa có con số: hồ sơ mời thầu thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn\. Hợp đồng xong rồi thì sửa lại, ghi ngày hoàn thành và bỏ dấu chọn Đang thi công\./); await shot('a11-dang-thi-cong');
+  // Sửa bằng ô gõ tay: ô chọn Đang thi công đang được đánh dấu; bỏ dấu, ghi ngày hoàn thành thì hợp đồng được tính.
+  await page.locator('#list .row-item', { hasText: 'Phú Hội' }).locator('[data-edit]').click(); assert.equal(await page.isChecked('#ongoing'), true); assert.equal(await page.isDisabled('#doneDate'), true, 'đang thi công thì ô ngày hoàn thành bị khoá');
+  await page.uncheck('#ongoing'); assert.equal(await page.isDisabled('#doneDate'), false); await page.fill('#doneDate', `${new Date().getFullYear() - 1}-09-15`); await page.click('#save'); await until(() => [...document.querySelectorAll('#list .row-item')].some((row) => /Phú Hội/.test(row.textContent) && /hoàn thành 15\/09\//.test(row.textContent)), 'lưu ngày hoàn thành xong', 8000);
+  assert.equal((await contracts()).find((one) => /Phú Hội/.test(one.name)).ongoing, undefined); assert.deepEqual((await pump()).slice(3), ['24 tỷ', '30 tỷ']); assert.doesNotMatch(await text('#capacity'), /mới có hợp đồng chưa xong/);
+  // Và ngược lại: đánh dấu Đang thi công thì ngày hoàn thành bị bỏ, hợp đồng lại không được tính.
+  await page.locator('#list .row-item', { hasText: 'Phú Hội' }).locator('[data-edit]').click(); assert.equal(await page.isChecked('#ongoing'), false); await page.check('#ongoing'); assert.equal(await page.isDisabled('#doneDate'), true); await page.click('#save');
+  await until(() => [...document.querySelectorAll('#list .row-item')].some((row) => /Phú Hội/.test(row.textContent) && /đang thi công/.test(row.textContent)), 'lưu Đang thi công xong', 8000);
+  const again = (await contracts()).find((one) => /Phú Hội/.test(one.name)); assert.deepEqual([again.ongoing, again.doneDate], [true, undefined]); assert.deepEqual((await pump()).slice(3), ['–', '–']);
 });
 
 console.log('■ PHẦN B — sức của công ty, tự tìm gói hợp năng lực');
