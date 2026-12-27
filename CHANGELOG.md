@@ -68,12 +68,20 @@ các mục của Google Drive lấy từ kết quả tìm kiếm trang trợ gi�
   thì dừng cả loạt, Agent trả trang báo lỗi, người dùng tự mở trang kết quả rồi bấm nút, tải cả loạt và dừng giữa chừng, mở lại trang, hộp "Xem trên iPad", cửa sổ hẹp 400 px. Phần B và C mở Chrome thẳng, không qua công cụ điều khiển (công cụ đó tự đổi chỗ lưu của mọi tệp
   tải về): tệp nằm đúng `Tải xuống/GiaoSuCuiBap/HoSo`, đúng tên, đúng nội dung, tải lại thì ghi đè, bảng kê nằm cạnh; máy để bảng mã POSIX thì tệp về bằng tên không dấu. Phần D bật mục hỏi chỗ lưu của Chrome: bài thử đóng vai người bấm Huỷ ở hộp Lưu, phần mềm nói đúng chuyện đó, không bật hộp cho tệp sau, tải cả loạt dừng ở
   gói đầu, nút **Mở cài đặt tải xuống** mở đúng `chrome://settings/downloads`. Nhánh bấm Lưu chưa thử được trên trình duyệt thật (bài thử không bấm được vào hộp thoại của hệ điều hành), chỉ kiểm bằng `chrome.downloads` giả. 26 kịch bản cũ chạy lại đủ.
-- Safari: sáu kịch bản đụng tới phần thay đổi chạy trên máy phát triển, 58/58 bước, gồm bước mới trên iPad (nút vẫn có, chạm thì chỉ đường sang máy tính, không mở trang nào) và kịch bản nâng cấp từ đúng tệp 4.31.0 đã phát hành.
+- Safari đầu-cuối: 321/321 bước (52 kịch bản) ở cả hai lượt CI, gồm bước mới trên iPad (nút vẫn có, chạm thì chỉ đường sang máy tính, không mở trang nào) và kịch bản nâng cấp từ đúng tệp 4.31.0 đã phát hành.
 - Bản máy tính, thử trên Chromium thật: đang dùng 4.31.0 có sẵn dữ liệu, chép đè 4.32.0 rồi bấm nạp lại ở `chrome://extensions`: 7/7 bước đạt. Dữ liệu giữ nguyên; kết quả tìm bằng bản cũ có ngay nút mới; gói mà bản cũ đã ghi
   danh sách tệp theo cách cũ (gọi `scan0012.pdf` là "Tệp khác") được bản mới đọc lại trang kết quả và nhận đúng là báo cáo đánh giá; 26 trang mở không lỗi.
 - Ba lỗi thật tìm ra lúc thử trên Chrome mở thẳng, đã sửa trước khi phát hành. Một: Chrome trên máy để bảng mã POSIX từ chối tên tệp có dấu ("Invalid filename"), hai trong ba tệp và bảng kê không về; nay phần mềm thử lại bằng tên
   không dấu. Hai: tải được một phần thì nút vẫn ghi "Đã tải", bấm lại chỉ mở thư mục; nay nút ghi **Tải lại báo cáo**. Ba: Chrome đang bật mục hỏi chỗ lưu thì lượt tải đứng chờ hộp Lưu, phần mềm chờ hai phút rồi báo nhầm "tệp lớn,
   còn đang tải"; nay nhận ra và chỉ cách tắt (xem mục Cần biết).
+- CI trên `0629588`, commit được phát hành: 13/13 việc đạt, không kể App iOS. Linux 1.530 đạt, 22 bỏ qua; Windows 1.552 đạt, 0 bỏ qua (ba bài PowerShell của `dam-may` chạy thật: nối, chạy lại, gỡ, bốn tình huống phải dừng);
+  Chromium 130 chạy kịch bản báo cáo đánh giá 21/21 bước ở cả hai lượt; Safari như trên. Việc App iOS bị huỷ ở cả hai lượt vì GitHub không cấp được máy Mac, chưa chạy bước nào; ở commit liền trước (`555bb85`) nó đạt cả hai lượt, và
+  từ đó tới `0629588` hai thư mục `ios-app`, `mobile-app` không đổi.
+
+**Kênh ổn định của bản Safari:** 4.32.0 · bản dựng `f4979098b89a`.
+- Tệp phát hành: 5.704.032 byte, SHA-256 `c2b2fbc7…2afe`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên sáng 27/12/2026 giờ Việt Nam (0 giờ rưỡi giờ UTC), sau khi CI đạt trên `0629588` như ghi ở trên.
+- Mã dấu trang không đổi: máy đang dùng 4.31.0 chạm dấu trang là thấy hộp "Có bản mới 4.32.0".
 
 ## [4.31.0] — 2026-12-26
 
