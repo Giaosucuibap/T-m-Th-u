@@ -83,6 +83,13 @@ Có bảng kê là dưới khung nạp hiện bảng **Sức của công ty theo
 
 Chỉ tính hợp đồng hoàn thành trong **5 năm gần đây**. Hợp đồng cũ hơn vẫn nằm trong danh sách, nhưng dòng của nó ghi "Đều xong trước 01/01/…". Liên danh tính theo phần công ty mình làm. Có mã số thuế và đã đọc các gói đã trúng trên e-GP thì các gói đó cũng được tính.
 
+**Con số chỉ lấy từ hợp đồng mà loại việc đó là việc chính**, tức là tên hợp đồng nói loại việc đó. Ví dụ hợp đồng "Sửa chữa, nâng cấp hồ chứa nước Suối Đá" ghi ở ô Hạng mục chính "đập đất, tràn xả lũ, khoan phụt chống thấm 850 m":
+
+- Dòng **Hồ chứa** và dòng **Đập** có con số (đập là thân của hồ, phần mềm coi hai loại này là một).
+- Dòng **Khoan phụt** ghi "Mới có ở dạng một phần việc trong: Sửa chữa, nâng cấp hồ chứa nước Suối Đá…" và **không có con số**, vì bảng kê không ghi phần khoan phụt bao nhiêu tiền.
+
+Muốn dòng Khoan phụt có con số: khai thêm một dòng riêng cho phần việc đó, tên ghi rõ là khoan phụt, giá trị ghi đúng phần khoan phụt. Tên hợp đồng không nói loại việc nào ("Gói thầu số 05: Thi công xây dựng") thì ô Hạng mục chính được coi là lời tả hợp đồng, mọi loại việc ghi ở đó đều có con số.
+
 ---
 
 ## D. Tự tìm gói hợp năng lực mỗi ngày
@@ -119,6 +126,12 @@ Gói thầu số 02: Thi công xây dựng
 Đang mời thầu, nộp trước 09:00 ngày 01/01/2027 (còn 4 ngày 19 giờ)
 Giá gói 7,9 tỷ · Xã Đức Trọng, Lâm Đồng
 🎯 Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 151% giá gói.
+
+2. 🟡 Gói thầu số 02: Khoan phụt, xử lý thấm thân đập
+Dự án: Khoan phụt chống thấm đập hồ Phước Lợi
+Chưa mời thầu, kế hoạch duyệt 15/12/2026
+Giá gói 12,2 tỷ · Xã Đạ Huoai, Lâm Đồng
+⚖️ Mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 98% giá gói, nhưng việc chính của hợp đồng đó là hồ chứa, khoan phụt chỉ là một phần trong đó: hồ sơ chỉ tính riêng phần khoan phụt thì có thể không đủ. Đọc Chương III rồi hãy quyết.
 …
 4. 🟡 Gói thầu số 09: Xây lắp hệ thống kênh
 Dự án: Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa
@@ -137,21 +150,23 @@ Câu nào cũng kèm **tên hợp đồng đem ra so**, để anh thấy máy so
 
 | Ký hiệu | Nghĩa | Khi nào |
 |---|---|---|
-| 🎯 Vừa sức | Dự một mình được | Hợp đồng lớn nhất **đúng loại việc**, còn trong 5 năm, đạt từ 50% giá gói |
-| ⚖️ Sát ngưỡng | Đọc Chương III rồi hãy quyết | Đạt 40–50% giá gói; hoặc chỉ có hợp đồng **khác loại việc** cùng nhóm (gói kè mà mình chỉ có hồ chứa đủ cỡ) |
+| 🎯 Vừa sức | Dự một mình được | Hợp đồng lớn nhất mà **tên hợp đồng nói đúng loại việc của gói**, còn trong 5 năm, đạt từ 50% giá gói |
+| ⚖️ Sát ngưỡng | Đọc Chương III rồi hãy quyết | Đạt 40–50% giá gói; hoặc loại việc của gói chỉ là **một hạng mục** trong hợp đồng của mình (gói khoan phụt mà mình có khoan phụt trong hợp đồng hồ chứa); hoặc chỉ có hợp đồng **khác loại việc** cùng nhóm (gói kè mà mình chỉ có hồ chứa đủ cỡ) |
 | 🤝 Lớn hơn sức một mình | Phải liên danh | Dưới 40%. Câu báo ghi "đi liên danh thì nhận được tới khoảng N% gói" |
 | ↔️ Khác loại công trình | Không phải nghề đã khai | Gói dân dụng mà mình chỉ khai thủy lợi |
 | ⏳ Hợp đồng đã cũ | Nhiều hồ sơ không còn tính | Mọi hợp đồng cùng nhóm đều xong quá 5 năm |
 | ℹ️ | Chưa đủ dữ liệu để kết luận | Chưa rõ giá gói, tên gói không nói loại công trình, chỉ có hợp đồng liên danh chưa khai phần mình |
 
-Sáu điều em đã cố ý chọn, anh thấy chỗ nào không hợp thì bảo em sửa:
+Tám điều em đã cố ý chọn, anh thấy chỗ nào không hợp thì bảo em sửa:
 
 1. **So đúng loại việc trước.** Gói kè so với hợp đồng kè. Hợp đồng hồ chứa có to mấy cũng chỉ đưa gói kè lên "sát ngưỡng", vì hồ sơ tính hay không là tuỳ cách ghi loại kết cấu.
-2. **Loại việc lấy theo tên gói trước, tên dự án sau.** "Xây lắp hệ thống kênh" của dự án hồ chứa là gói kênh.
-3. **So với giá gói thầu**, là số lớn hơn "giá trị phần xây lắp" mà hồ sơ dùng. Vì vậy ước lượng nghiêng về thận trọng.
-4. **Mốc 5 năm** đếm lùi từ năm đóng thầu của gói. Mẫu hồ sơ để chủ đầu tư tự ghi mốc; 5 năm là mức rộng hay gặp.
-5. **Không biết thì không bỏ.** Gói chưa rõ giá hay chưa rõ loại vẫn được báo, kể cả khi chọn "chỉ báo gói vừa sức".
-6. **Gói đã đọc Chương III** (bản 4.31.0) thì theo kết luận của hồ sơ, không theo ước lượng nữa.
+2. **"Vừa sức" chỉ khi tên hợp đồng nói đúng loại việc của gói.** Loại việc chỉ ghi ở ô Hạng mục chính (khoan phụt trong hợp đồng hồ chứa) thì dừng ở "sát ngưỡng", và câu báo nói rõ việc chính của hợp đồng đó là gì. Lý do: bảng kê không ghi phần khoan phụt bao nhiêu tiền. Hồ sơ ghi "công trình thủy lợi cấp III" thì tính cả hợp đồng, còn ghi "hợp đồng khoan phụt chống thấm" thì chỉ tính phần khoan phụt.
+3. **Hồ chứa và đập coi là một loại việc**, vì đập là thân của hồ. Gói sửa đập so được với hợp đồng hồ chứa và ngược lại.
+4. **Tên có "khoan phụt", "chống thấm" là việc chuyên biệt.** "Khoan phụt chống thấm thân đập hồ X" là gói khoan phụt, không phải gói đập; hợp đồng mang tên như vậy cũng là hợp đồng khoan phụt.
+5. **Loại việc lấy theo tên gói trước, tên dự án sau.** "Xây lắp hệ thống kênh" của dự án hồ chứa là gói kênh. Gói công ty đã trúng trên e-GP cũng xếp loại theo cách này.
+6. **So với giá gói thầu**, là số lớn hơn "giá trị phần xây lắp" mà hồ sơ dùng. Vì vậy ước lượng nghiêng về thận trọng.
+7. **Mốc 5 năm** đếm lùi từ năm đóng thầu của gói. Mẫu hồ sơ để chủ đầu tư tự ghi mốc; 5 năm là mức rộng hay gặp.
+8. **Không biết thì không bỏ.** Gói chưa rõ giá hay chưa rõ loại vẫn được báo, kể cả khi chọn "chỉ báo gói vừa sức". Gói đã đọc Chương III (bản 4.31.0) thì theo kết luận của hồ sơ, không theo ước lượng nữa.
 
 Căn cứ của hai mức 50% và 40%: Báo Đấu thầu, mục Trao đổi nghiệp vụ về tiêu chí hợp đồng tương tự, [ngày 27/5/2026](https://baodauthau.vn/trao-doi-nghiep-vu-ngay-2752026-tieu-chi-hop-dong-tuong-tu-post199574.html) và [ngày 25/8/2026](https://baodauthau.vn/trao-doi-nghiep-vu-ngay-2582026-tieu-chi-hop-dong-tuong-tu-post205875.html). Em nhắc lại: em chưa đọc bản gốc thông tư. Anh nắm luật đấu thầu hơn em, hai con số này sai với thực tế anh gặp thì cho em biết, em đổi một chỗ là đổi hết.
 
@@ -178,6 +193,7 @@ Ba điều mới ở khung "Chương III đòi gì":
 - Bộ săn chỉ chạy khi máy đang mở (mục D). Không có máy chủ nào chạy thay.
 - Mỗi máy giữ bảng kê riêng. Chép sang máy khác bằng Xuất rồi Nạp (mục B3).
 - Tên gói ghi chung chung ("Thi công xây dựng") mà tên dự án cũng không nói loại công trình thì phần mềm không chấm được, và nói là chưa rõ.
+- Phần mềm không biết từng hạng mục trong một hợp đồng đáng bao nhiêu tiền. Hợp đồng nhiều hạng mục chỉ được tính trọn giá trị cho việc chính ghi ở tên hợp đồng (mục C và mục F, điều 2).
 - Phần mềm nhận loại việc theo chữ trong tên. "Đường tràn xả lũ", "cống qua đường", "đường ống" không bị coi là đường giao thông; còn những cách gọi em chưa lường tới thì có thể nhận sai. Gặp thì anh chụp gửi em.
 - Tệp `.xls` kiểu cũ, tệp có mật khẩu, tệp trên 8 MB không đọc.
 
@@ -192,6 +208,6 @@ Tệp Excel **chỉ được đọc ngay trên máy anh đang dùng**. Phần m�
 ## K. Bốn phép thử nhờ anh làm trên máy thật
 
 1. **Nạp bảng kê thật của công ty** (tệp do Excel ghi). Bảng xem trước có dòng nào đọc sai tiền, sai ngày, sai vai trò không? Có thì anh chụp khung xem trước gửi em.
-2. **Xem bảng Sức của công ty**: hợp đồng lớn nhất của từng loại việc có đúng như anh biết không?
+2. **Xem bảng Sức của công ty**: hợp đồng lớn nhất của từng loại việc có đúng như anh biết không? Dòng nào ghi "mới có ở dạng một phần việc" mà anh thấy đáng ra phải có con số?
 3. **Tạo bộ săn rồi bấm Chạy ngay**: Telegram có nhận tin không? Gói ghi "vừa sức" có đúng là gói anh thấy làm được không, và có gói nào bị bỏ oan không?
 4. **Lấy một gói anh đã đọc Chương III**: mức hồ sơ đòi thật là bao nhiêu phần trăm giá gói? Lệch với 50% thì báo em để chỉnh ngưỡng.

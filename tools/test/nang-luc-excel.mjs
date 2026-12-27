@@ -234,6 +234,9 @@ await step('Bảng “Sức của công ty” khớp phép tính trên bảng k�
   const by = Object.fromEntries(rows.map((row) => [row[0], row]));
   assert.deepEqual(by['Hồ chứa'].slice(1), ['1', `Sửa chữa, nâng cấp hồ chứa nước Suối Đá · 12 tỷ · 30/06/${Y_HO}`, '24 tỷ', '30 tỷ']); assert.deepEqual(by['Kè'].slice(1), ['1', `Kè chống sạt lở bờ suối Đạ Ròn đoạn qua thôn 3 · 5,64 tỷ · 20/12/${Y_KE}`, '11,28 tỷ', '14,1 tỷ'], 'liên danh: tính phần mình làm');
   assert.match(by['Kênh mương'][2], /^Đều xong trước 01\/01\/\d{4}\. Lớn nhất: Kiên cố hoá kênh N2 xã Tân Lập · 7,2 tỷ · \d{4}$/); assert.equal(by['Kênh mương'][3], '–');
+  // Đập là thân của hồ nên vẫn có con số. Khoan phụt chỉ ghi ở ô Hạng mục chính của hợp đồng hồ chứa: nêu tên hợp đồng, KHÔNG ra con số, và có câu chỉ cách khai để có số.
+  assert.deepEqual(by['Đập'].slice(1), by['Hồ chứa'].slice(1)); assert.deepEqual(by['Khoan phụt'].slice(1), ['1', `Mới có ở dạng một phần việc trong: Sửa chữa, nâng cấp hồ chứa nước Suối Đá · 12 tỷ · 30/06/${Y_HO}`, '–', '–']);
+  assert.match(await text('#capacity'), /Dòng ghi “mới có ở dạng một phần việc” chưa có con số: loại việc đó nằm trong một hợp đồng mà việc chính là loại khác, và bảng kê không ghi phần đó bao nhiêu tiền\. Muốn có con số thì khai thêm một dòng riêng cho phần việc đó, ghi đúng giá trị của nó\./);
   assert.match(await text('#capacity'), /Tính trên 5 hợp đồng tự khai\. Chỉ tính hợp đồng hoàn thành từ 01\/01\/\d{4} \(5 năm gần đây\); hợp đồng liên danh tính theo phần công ty mình làm\./);
   assert.match(await text('#capacity'), /khoảng 50% giá trị phần xây lắp của gói, có nơi 40%–50% \(ghi chú 13 của Mẫu 3A kèm Thông tư 79\/2025\/TT-BTC, theo Báo Đấu thầu trích lại; phần mềm chưa đối chiếu bản gốc thông tư\)/); await shot('b1-suc');
 });
@@ -269,9 +272,11 @@ await step('Bộ săn “chỉ gói vừa sức”: tin đầu chỉ có gói v�
   const sent = (await phone()).sent.slice(from), html = sent.map((one) => one.html).join('\n\n');
   assert.match(told, /^✅ Đã bật tự tìm: Hợp năng lực: đập, hồ chứa, khoan phụt, trạm bơm\n“đập, hồ chứa, khoan phụt, trạm bơm” ở Lâm Đồng, chạy lúc 06:10 mỗi ngày\.\nHiện có 4 gói: 4 chưa mở\./); assert.match(html, /^✅ <b>Đã bật tự tìm: Hợp năng lực: đập, hồ chứa, khoan phụt, trạm bơm<\/b>/);
   assert.match(told, /\n\nChỉ báo gói vừa sức hoặc sát ngưỡng, ước lượng theo hợp đồng đã khai: Chương III của từng gói mới là căn cứ\. Không báo 2 gói chưa mở lớn hơn sức một mình; xem đủ ở trang Tìm theo từ gợi ý\.$/); assert.match(html, /<i>Chỉ báo gói vừa sức hoặc sát ngưỡng, [^<]+<\/i>$/, 'câu chú thích in nghiêng, đứng cuối tin');
-  // Hợp đồng hồ chứa lớn nhất còn tính là 12 tỷ: gói 4,85 tỷ và 12,2 tỷ vừa sức; gói kênh 27,3 tỷ của hồ Sông Lúa sát ngưỡng (43%); gói 38,4 tỷ và 31,9 tỷ lớn hơn sức.
+  // Hợp đồng hồ chứa lớn nhất còn tính là 12 tỷ: gói 4,85 tỷ và gói cống lấy nước hồ 7,9 tỷ vừa sức; gói kênh 27,3 tỷ của hồ Sông Lúa sát ngưỡng (43%); gói 38,4 tỷ và 31,9 tỷ lớn hơn sức.
   assert.match(told, /hồ chứa nước Lộc Thắng[\s\S]*?🎯 Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 247% giá gói\./);
-  assert.match(told, /Khoan phụt, xử lý thấm thân đập[\s\S]*?🎯 Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 98% giá gói\./);
+  // Gói khoan phụt 12,2 tỷ: khoan phụt chỉ là một hạng mục của hợp đồng hồ chứa 12 tỷ. Cả hợp đồng thì bằng 98%, nhưng phần khoan phụt bao nhiêu tiền thì bảng kê không ghi: sát ngưỡng, KHÔNG phải vừa sức.
+  const drill = told.slice(told.indexOf('Khoan phụt, xử lý thấm thân đập')).split('\n\n')[0];
+  assert.match(drill, /\n⚖️ Mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 98% giá gói, nhưng việc chính của hợp đồng đó là hồ chứa, khoan phụt chỉ là một phần trong đó: hồ sơ chỉ tính riêng phần khoan phụt thì có thể không đủ\. Đọc Chương III rồi hãy quyết\.\n/); assert.doesNotMatch(drill, /🎯/);
   assert.match(told, /Thay thế cống lấy nước hồ Cây Dầu[\s\S]*?🎯 Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 151% giá gói\./);
   // Gói kênh 27,3 tỷ của dự án hồ Sông Lúa là gói KÊNH: hợp đồng kênh của mình xong năm 2019 đã quá hạn tính, hợp đồng hồ chứa 12 tỷ (43%) chỉ là khác loại việc.
   assert.match(told, /Xây lắp hệ thống kênh[\s\S]*?⚖️ Hợp đồng đúng loại việc \(kênh mương\) của mình đều xong trước \d{4}\. Khác loại việc nhưng cùng nhóm thủy lợi thì có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 43% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu\./);

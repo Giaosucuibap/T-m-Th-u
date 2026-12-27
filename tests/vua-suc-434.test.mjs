@@ -49,17 +49,24 @@ test('loại việc CỦA GÓI: tên gói nói rõ hơn tên dự án; tên gói
   assert.deepEqual(packGroups({ name: 'Gói thầu số 04: Thi công xây dựng', project: 'Sửa chữa, nâng cấp hồ chứa nước Tân Hòa' }), ['ho-dap']);
   assert.deepEqual(packGroups({ name: 'Gói thầu số 03: Thi công xây dựng kè và đường dẫn', project: 'Kè chống sạt lở suối Đạ Lây' }), ['ke']);
   assert.deepEqual(packGroups({ name: 'Gói thầu số 03: Thi công xây dựng kè và đường dẫn', project: 'Chỉnh trang đô thị' }), ['ke', 'duong'], 'dự án không giúp phân biệt thì giữ cả hai');
-  assert.deepEqual(packGroups({ name: 'Gói thầu số 02: Khoan phụt, xử lý thấm thân đập', project: 'Khoan phụt chống thấm đập hồ Phước Lợi' }), ['dap', 'chong-tham']); assert.deepEqual(packGroups({}), []); assert.deepEqual(packGroups(), []);
+  // Tên có "khoan phụt", "chống thấm" là gói chuyên việc đó: hồ, đập trong tên chỉ là nơi làm.
+  assert.deepEqual(packGroups({ name: 'Gói thầu số 02: Khoan phụt, xử lý thấm thân đập', project: 'Khoan phụt chống thấm đập hồ Phước Lợi' }), ['chong-tham']);
+  assert.deepEqual(packGroups({ name: 'Gói thầu số 02: Thi công xây dựng', project: 'Khoan phụt chống thấm đập hồ Phước Lợi' }), ['chong-tham'], 'tên gói chung chung thì theo dự án, cũng thu về việc chuyên biệt');
+  assert.deepEqual(packGroups({ name: 'Sửa chữa đập đất hồ Ea Súp', project: '' }), ['ho-dap', 'dap'], 'không có khoan phụt thì hồ, đập giữ nguyên'); assert.deepEqual(packGroups({}), []); assert.deepEqual(packGroups(), []);
 });
 
 /* ------------------------------------------------------------------ sức của công ty --- */
 test('sức của công ty theo từng loại việc: hợp đồng lớn nhất còn trong 5 năm, giá gói dự một mình được là gấp đôi, sát ngưỡng là gấp 2,5; liên danh tính phần mình làm', () => {
   assert.deepEqual([FIT_FULL, FIT_NEAR, FIT_YEARS], [0.5, 0.4, 5]); assert.equal(sinceOf(NOW), '2021-01-01'); assert.equal(sinceOf(Date.parse('2027-01-01T00:00:00+07:00')), '2022-01-01'); assert.equal(sinceOf(Date.parse('2026-12-31T23:59:00+07:00')), '2021-01-01', 'năm tính theo giờ Việt Nam');
   const got = capacityOf(OWN, { now: NOW }); assert.deepEqual([got.since, got.total, got.usable, got.unknown], ['2021-01-01', 5, 4, 0]);
-  const rows = got.groups.map((one) => [one.id, one.label, one.count, one.best?.name || '', one.alone, one.near, one.old?.name || '', one.joint]);
+  const rows = got.groups.map((one) => [one.id, one.label, one.count, one.best?.name || '', one.alone, one.near, one.old?.name || '', one.joint, one.part?.name || '']);
+  // Hồ chứa và đập là việc chính của hợp đồng Suối Đá (đập là thân hồ). Khoan phụt chỉ ghi ở ô Hạng mục chính: có tên hợp đồng, KHÔNG có con số.
   assert.deepEqual(rows, [
-    ['ho-dap', 'hồ chứa', 1, HO.name, T(24), T(30), '', 0], ['dap', 'đập', 1, HO.name, T(24), T(30), '', 0], ['chong-tham', 'khoan phụt', 1, HO.name, T(24), T(30), '', 0], ['tram-bom', 'trạm bơm', 1, BOM.name, T(16), T(20), '', 0],
-    ['ke', 'kè', 1, KE.name, T(11.28), T(14.1), '', 0], ['duong', 'đường giao thông', 1, DUONG.name, T(8.2), T(10.25), '', 0], ['kenh', 'kênh mương', 1, '', 0, 0, KENH.name, 0]]);
+    ['ho-dap', 'hồ chứa', 1, HO.name, T(24), T(30), '', 0, ''], ['dap', 'đập', 1, HO.name, T(24), T(30), '', 0, ''], ['tram-bom', 'trạm bơm', 1, BOM.name, T(16), T(20), '', 0, ''],
+    ['ke', 'kè', 1, KE.name, T(11.28), T(14.1), '', 0, ''], ['duong', 'đường giao thông', 1, DUONG.name, T(8.2), T(10.25), '', 0, ''], ['chong-tham', 'khoan phụt', 1, '', 0, 0, '', 0, HO.name], ['kenh', 'kênh mương', 1, '', 0, 0, KENH.name, 0, '']]);
+  // Khai thêm một dòng riêng cho phần khoan phụt thì có con số, tính theo đúng giá trị của dòng đó.
+  const split = capacityOf({ contracts: [...OWN.contracts, { id: 'c7', name: 'Khoan phụt chống thấm đập hồ Suối Đá (phần việc trong hợp đồng 12/HĐ-XD)', workType: 'thuy-loi', price: T(3.2), doneDate: '2024-06-30' }] }, { now: NOW }).groups.find((one) => one.id === 'chong-tham');
+  assert.deepEqual([split.count, split.best.value, split.alone, split.near, split.part], [2, T(3.2), T(6.4), T(8), null]);
   assert.equal(got.groups.find((one) => one.id === 'ke').best.value, T(5.64), 'liên danh: chỉ phần công ty mình làm');
   assert.deepEqual(got.classes.map((one) => [one.id, one.count, one.fresh, one.best.name, one.alone, one.near, one.old?.name || '', one.joint]), [['thuyloi', 4, 3, HO.name, T(24), T(30), KENH.name, 0], ['giaothong', 1, 1, DUONG.name, T(8.2), T(10.25), '', 0]]);
   assert.deepEqual(capacityLines(got), ['Thủy lợi: lớn nhất “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024) → dự một mình gói tới khoảng 24 tỷ, sát ngưỡng tới 30 tỷ.', 'Giao thông: lớn nhất “Đường giao thông nông thôn thôn 4 xã Tân Lập”, 4,1 tỷ (11/2023) → dự một mình gói tới khoảng 8,2 tỷ, sát ngưỡng tới 10,25 tỷ.']);
@@ -106,6 +113,52 @@ test('so ĐÚNG LOẠI VIỆC trước: gói kè so với hợp đồng kè; ch�
   assert.equal(road.text, 'Chưa có hợp đồng đúng loại việc (kè). Khác loại việc nhưng cùng nhóm giao thông thì có “Đường giao thông nông thôn thôn 4 xã Tân Lập”, 4,1 tỷ (11/2023), bằng 45% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu.');
   // Tên gói và dự án chỉ nói "thủy lợi": không biết loại việc thì so trong cả nhóm.
   assert.equal(fit({ name: 'Gói thầu số 1: Thi công xây dựng', project: 'Công trình thủy lợi Ia Mơr', price: T(20) }).text, 'Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 60% giá gói.');
+});
+test('VIỆC CHÍNH và hạng mục: "vừa sức" chỉ khi tên hợp đồng nói đúng loại việc của gói; loại việc chỉ ghi ở ô Hạng mục chính thì dừng ở sát ngưỡng và nói rõ việc chính của hợp đồng đó', () => {
+  const drill = { name: 'Gói thầu số 02: Khoan phụt, xử lý thấm thân đập', project: 'Khoan phụt chống thấm đập hồ Phước Lợi', price: T(12.2) };
+  // Chỉ có hợp đồng hồ chứa ghi khoan phụt ở ô Hạng mục chính: cả hợp đồng bằng 98% giá gói, nhưng không biết phần khoan phụt bao nhiêu tiền.
+  const inside = fit(drill); assert.deepEqual([inside.state, inside.mark, inside.part, inside.work.name, Math.floor(inside.ratio * 100)], ['sat', '⚖️', true, HO.name, 98]);
+  assert.equal(inside.text, 'Mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 98% giá gói, nhưng việc chính của hợp đồng đó là hồ chứa, khoan phụt chỉ là một phần trong đó: hồ sơ chỉ tính riêng phần khoan phụt thì có thể không đủ. Đọc Chương III rồi hãy quyết.');
+  assert.equal(fitKept(inside), true, 'bộ săn "chỉ gói vừa sức" vẫn báo gói này');
+  // Có hợp đồng mà TÊN nói khoan phụt, đủ cỡ: vừa sức, và đem đúng hợp đồng đó ra so.
+  const own7 = { contracts: [...OWN.contracts, { id: 'c7', name: 'Khoan phụt chống thấm đập Đạ Tô Tôn', workType: 'thuy-loi', price: T(7), year: 2023 }] }, real = fit(drill, own7);
+  assert.deepEqual([real.state, real.part, real.text], ['vua', undefined, 'Vừa sức: mình có “Khoan phụt chống thấm đập Đạ Tô Tôn”, 7 tỷ (2023), bằng 57% giá gói.']);
+  // Hợp đồng khoan phụt thật thì nhỏ (24%), hợp đồng hồ chứa có hạng mục khoan phụt thì to: nói cả hai, vẫn là sát ngưỡng.
+  const own3 = { contracts: [...OWN.contracts, { id: 'c7', name: 'Khoan phụt chống thấm đập Đạ Tô Tôn', workType: 'thuy-loi', price: T(3), year: 2023 }] }, both = fit(drill, own3);
+  assert.deepEqual([both.state, both.part, both.work.name], ['sat', true, HO.name]);
+  assert.equal(both.text, 'Đúng loại việc (khoan phụt) mình có “Khoan phụt chống thấm đập Đạ Tô Tôn”, 3 tỷ (2023), bằng 24% giá gói. Còn “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024) thì bằng 98% giá gói, nhưng việc chính của hợp đồng đó là hồ chứa, khoan phụt chỉ là một phần trong đó: hồ sơ chỉ tính riêng phần khoan phụt thì có thể không đủ. Đọc Chương III rồi hãy quyết.');
+  // Gói khoan phụt lớn: cả hợp đồng cũng chỉ bằng 30%, là lớn hơn sức, và câu báo nói rõ khoan phụt chỉ là phần việc trong hợp đồng đem ra so.
+  const far = fit({ ...drill, price: T(40) }); assert.deepEqual([far.state, far.part, far.share], ['lon', true, 60]);
+  assert.equal(far.text, 'Lớn hơn sức một mình: hợp đồng có phần việc khoan phụt lớn nhất của mình là “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 30% giá gói. Đi liên danh thì nhận được tới khoảng 60% gói.');
+  // Phần việc thì nhỏ, hợp đồng khác loại việc thì đủ cỡ: câu mở nói về phần việc, rồi mới tới hợp đồng khác loại.
+  const big = { id: 'c6', name: 'Nâng cấp hồ chứa nước Đạ Quyn', workType: 'thuy-loi', price: T(45), doneDate: '2025-05-20' }, wide = fit({ ...drill, price: T(100) }, { contracts: [...OWN.contracts, big] });
+  assert.deepEqual([wide.state, wide.other, wide.work.name], ['sat', true, big.name]);
+  assert.equal(wide.text, 'Hợp đồng có phần việc khoan phụt lớn nhất của mình là “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 12% giá gói. Khác loại việc nhưng cùng nhóm thủy lợi thì có “Nâng cấp hồ chứa nước Đạ Quyn”, 45 tỷ (5/2025), bằng 45% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu.');
+  // Gói rất lớn, mình còn có hợp đồng khác loại việc to hơn: mốc tính phần liên danh vẫn là hợp đồng có phần việc đó, không phải hợp đồng to nhất.
+  const huge = fit({ ...drill, price: T(200) }, { contracts: [...OWN.contracts, big] }); assert.deepEqual([huge.state, huge.work.name, huge.share, huge.part, huge.other], ['lon', HO.name, 12, true, true]);
+  // HỒ CHỨA VÀ ĐẬP là một loại việc (đập là thân của hồ): gói đập so được với hợp đồng hồ chứa, kể cả khi hợp đồng không ghi chữ "đập" ở đâu.
+  const dam = { name: 'Gói thầu số 01: Sửa chữa đập dâng Đạ Kho', project: '', price: T(10) };
+  assert.equal(fit(dam).text, 'Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 120% giá gói.'); assert.equal(fit(dam, { contracts: [big] }).state, 'vua');
+  assert.equal(fit({ name: 'Gói thầu số 04: Thi công xây dựng', project: 'Sửa chữa, nâng cấp hồ chứa nước Tân Hòa', price: T(10) }, { contracts: [{ id: 'd1', name: 'Sửa chữa đập dâng Đạ Kho', workType: 'thuy-loi', price: T(6), year: 2024 }] }).state, 'vua', 'và ngược lại');
+  // Hợp đồng KHOAN PHỤT trên một con đập không phải hợp đồng đập: gặp gói đập thì là khác loại việc.
+  const onlyDrill = { contracts: [{ id: 'c7', name: 'Khoan phụt chống thấm đập Đạ Tô Tôn', workType: 'thuy-loi', price: T(7), year: 2023 }] }, other = fit(dam, onlyDrill);
+  assert.deepEqual([other.state, other.other], ['sat', true]); assert.equal(other.text, 'Chưa có hợp đồng đúng loại việc (đập). Khác loại việc nhưng cùng nhóm thủy lợi thì có “Khoan phụt chống thấm đập Đạ Tô Tôn”, 7 tỷ (2023), bằng 70% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu.');
+  assert.deepEqual(capacityOf(onlyDrill, { now: NOW }).groups.map((one) => [one.id, one.best?.name || '']), [['chong-tham', 'Khoan phụt chống thấm đập Đạ Tô Tôn']], 'bảng sức chỉ có dòng khoan phụt, không có dòng đập');
+  // Tên hợp đồng không nói loại việc nào: ô Hạng mục chính chính là lời tả hợp đồng, nên là việc chính.
+  const plain = { contracts: [{ id: 'y', name: 'Gói thầu số 5: Thi công xây dựng', workType: 'thuy-loi', works: 'Kênh bê tông dài 3,2 km, cống qua đường', price: T(8), doneDate: '2024-03-01' }] };
+  assert.equal(fit({ name: 'Kênh tưới khu số 5', project: '', price: T(10) }, plain).text, 'Vừa sức: mình có “Gói thầu số 5: Thi công xây dựng”, 8 tỷ (3/2024), bằng 80% giá gói.');
+  assert.deepEqual(capacityOf(plain, { now: NOW }).groups.map((one) => [one.id, one.best?.name ? 1 : 0, one.part ? 1 : 0]), [['kenh', 1, 0], ['cong', 1, 0]]);
+  // Tên và hạng mục đều không nói loại việc, nhưng người dùng đã chọn Loại công trình là Kè bờ: đó là hợp đồng kè. Tên đã nói loại việc khác thì theo tên.
+  const typed = { contracts: [{ id: 'z', name: 'Gói thầu số 7: Thi công xây dựng', workType: 'ke-bo', price: T(8), doneDate: '2024-03-01' }] }, bank = { name: 'Gói thầu số 03: Thi công xây dựng', project: 'Kè chống sạt lở suối Đạ Lây', price: T(10) };
+  assert.equal(fit(bank, typed).text, 'Vừa sức: mình có “Gói thầu số 7: Thi công xây dựng”, 8 tỷ (3/2024), bằng 80% giá gói.'); assert.deepEqual(capacityOf(typed, { now: NOW }).groups.map((one) => one.id), ['ke']);
+  assert.equal(fit(bank, { contracts: [{ ...typed.contracts[0], name: 'Kiên cố hoá kênh N5' }] }).state, 'sat', 'tên nói kênh thì là hợp đồng kênh, dù loại chọn là Kè bờ');
+  // GÓI ĐÃ TRÚNG TRÊN e-GP: loại việc lấy theo tên gói trước. Gói kênh của một dự án hồ chứa là hợp đồng kênh, không phải hợp đồng hồ chứa.
+  const won = { rows: [{ no: 'IB9', name: 'Gói thầu số 09: Xây lắp hệ thống kênh', project: 'Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa', value: T(30), at: '2025-05-20', joint: false }] };
+  assert.equal(fit({ name: 'Kênh tưới khu số 5', project: '', price: T(20) }, won).state, 'vua');
+  const lake = fit({ name: 'Gói thầu số 04: Thi công xây dựng', project: 'Sửa chữa, nâng cấp hồ chứa nước Tân Hòa', price: T(20) }, won); assert.deepEqual([lake.state, lake.other], ['sat', true]); assert.match(lake.text, /^Chưa có hợp đồng đúng loại việc \(hồ chứa\)\. Khác loại việc nhưng cùng nhóm thủy lợi thì có /);
+  assert.deepEqual(capacityOf(won, { now: NOW }).groups.map((one) => one.id), ['kenh'], 'bảng sức: chỉ có dòng kênh mương');
+  // Danh sách công trình đã xếp loại việc sẵn (fitWorks) cho cùng kết quả với việc để hàm tự xếp.
+  assert.deepEqual(fitOf(drill, OWN, { now: NOW, works: fitWorks(OWN) }), inside);
 });
 test('không biết thì nói không biết: chưa khai gì, tên gói không nói loại công trình, chưa rõ giá, chỉ có hợp đồng liên danh chưa khai phần mình; các gói này không bị bộ săn bỏ đi', () => {
   const pack = { name: 'Gói thầu số 04: Thi công xây dựng', project: 'Sửa chữa, nâng cấp hồ chứa nước Tân Hòa', price: T(38.4) };
@@ -300,7 +353,10 @@ test('nạp bảng kê rồi tạo bộ săn "chỉ gói vừa sức": tin đầ
   const first = await run(plan.hunts[0].name), [text] = first.texts, when = monthOf(DONE);
   assert.equal(first.texts.length, 1, JSON.stringify(first.texts.map((one) => one.slice(0, 120)))); assert.match(text, /^✅ Đã bật tự tìm: Hợp năng lực: đập, hồ chứa, khoan phụt, trạm bơm\n“đập, hồ chứa, khoan phụt, trạm bơm” ở Lâm Đồng, chạy lúc 06:10 mỗi ngày\.\nHiện có 4 gói: 4 chưa mở\./);
   const line = (percent) => `🎯 Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (${when}), bằng ${percent}% giá gói.`;
-  for (const [name, percent] of [['Thay thế cống lấy nước hồ Cây Dầu', 151], ['Khoan phụt, xử lý thấm thân đập', 98], ['Sửa chữa hồ chứa nước Lộc Thắng', 247]]) assert.ok(text.slice(text.indexOf(name)).split('\n\n')[0].includes(line(percent)), `${name}: ${text.slice(text.indexOf(name), text.indexOf(name) + 500)}`);
+  for (const [name, percent] of [['Thay thế cống lấy nước hồ Cây Dầu', 151], ['Sửa chữa hồ chứa nước Lộc Thắng', 247]]) assert.ok(text.slice(text.indexOf(name)).split('\n\n')[0].includes(line(percent)), `${name}: ${text.slice(text.indexOf(name), text.indexOf(name) + 500)}`);
+  // Gói khoan phụt 12,2 tỷ: hợp đồng hồ chứa 12 tỷ có khoan phụt ở ô Hạng mục chính. Cả hợp đồng thì bằng 98%, nhưng phần khoan phụt bao nhiêu thì không biết: sát ngưỡng, không phải vừa sức.
+  const drill = text.slice(text.indexOf('Khoan phụt, xử lý thấm thân đập')).split('\n\n')[0];
+  assert.ok(drill.includes(`⚖️ Mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (${when}), bằng 98% giá gói, nhưng việc chính của hợp đồng đó là hồ chứa, khoan phụt chỉ là một phần trong đó: hồ sơ chỉ tính riêng phần khoan phụt thì có thể không đủ. Đọc Chương III rồi hãy quyết.`), drill); assert.doesNotMatch(drill, /🎯/);
   // Gói kênh 27,3 tỷ của dự án hồ Sông Lúa: mình chưa có hợp đồng kênh, hợp đồng hồ chứa 12 tỷ là khác loại việc, bằng 43%.
   assert.ok(text.includes(`⚖️ Chưa có hợp đồng đúng loại việc (kênh mương). Khác loại việc nhưng cùng nhóm thủy lợi thì có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (${when}), bằng 43% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu.`), text);
   assert.doesNotMatch(text, /Tân Hòa|Tân Rai|🤝/, 'gói 38,4 tỷ và 31,9 tỷ lớn hơn sức: không có trong tin');

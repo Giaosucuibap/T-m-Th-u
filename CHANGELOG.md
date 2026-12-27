@@ -20,9 +20,13 @@ tự tìm hằng ngày dựa vào các kê khai năng lực của mình để b�
 - **Hợp đồng tự khai ghi thêm được** chủ đầu tư, số hợp đồng, ngày ký, ngày hoàn thành, vai trò (độc lập, liên danh, thầu phụ), phần công ty mình làm, cấp công trình, hạng mục chính; thêm hai loại Hạ tầng kỹ thuật và Công nghiệp, điện. Trường
   nào không khai thì không có trong bản ghi: hợp đồng lưu từ bản trước giữ nguyên dạng (`lib/contracts.js`). Tối đa 500 hợp đồng.
 - **Bảng "Sức của công ty theo bảng kê"**: theo từng loại việc (hồ chứa, đập, khoan phụt, kè, kênh mương, cống, trạm bơm, đường giao thông…), hợp đồng lớn nhất còn trong 5 năm, giá gói dự một mình được và mức sát ngưỡng. Liên danh tính theo phần
-  mình làm; hợp đồng quá 5 năm và hợp đồng liên danh chưa khai phần mình được nói riêng (`lib/own-fit.js`).
+  mình làm; hợp đồng quá 5 năm và hợp đồng liên danh chưa khai phần mình được nói riêng (`lib/own-fit.js`). Con số chỉ lấy từ hợp đồng mà loại việc đó là việc chính (tên hợp đồng nói loại việc đó). Loại việc chỉ ghi ở ô Hạng mục chính
+  của một hợp đồng khác việc chính (khoan phụt trong hợp đồng hồ chứa) thì dòng của nó nêu tên hợp đồng mà không ra con số, kèm câu chỉ cách khai để có số.
 - **Mức hợp của một gói chưa đọc Chương III** (`fitOf`): vừa sức, sát ngưỡng, lớn hơn sức một mình (kèm "đi liên danh thì nhận được tới khoảng N% gói"), khác loại công trình, hợp đồng đã cũ, hoặc chưa đủ dữ liệu để kết luận. So đúng loại việc trước; loại
   việc của gói lấy theo tên gói trước, tên dự án sau; mốc 5 năm đếm lùi từ năm đóng thầu của gói; câu nào cũng kèm tên hợp đồng đem ra so. Gói đã đọc Chương III thì theo kết luận của hồ sơ.
+- **Việc chính và hạng mục.** "Vừa sức" chỉ khi tên hợp đồng nói đúng loại việc của gói. Loại việc chỉ ghi ở ô Hạng mục chính thì dừng ở "sát ngưỡng", câu báo nói rõ việc chính của hợp đồng đó là gì và vì sao phải xem lại. Hồ chứa và đập coi là một
+  loại việc. Tên có "khoan phụt", "chống thấm" là việc chuyên biệt: hồ, đập trong tên chỉ là nơi làm. Tên hợp đồng không nói loại việc nào thì ô Hạng mục chính là lời tả hợp đồng. Gói đã trúng trên e-GP xếp loại như một gói thầu, theo tên gói
+  trước.
 - **Bộ săn theo năng lực.** Khung "Tự tìm gói hợp năng lực mỗi ngày" rút các cụm để tìm từ tên và hạng mục chính của hợp đồng, điền sẵn tỉnh đã làm, và tạo tối đa ba bộ săn (bốn cụm mỗi bộ, lệch nhau 15 phút). Bộ săn theo từ gợi ý có thêm ô
   **Xét năng lực công ty** với ba lựa chọn: không xét, ghi mức hợp vào từng gói, chỉ báo gói vừa sức (`lib/hunts.js`, `lib/runtime-hunt.js`).
 - **Tin Telegram** của bộ săn có một dòng mức hợp dưới mỗi gói chưa mở thầu, và một câu cuối tin nói máy đang lọc hay ghi gì, đã bỏ mấy gói và vì sao (lớn hơn sức, khác loại công trình, hợp đồng đã quá hạn tính) (`lib/telegram-cards.js`).
@@ -45,6 +49,9 @@ tự tìm hằng ngày dựa vào các kê khai năng lực của mình để b�
 - Ước lượng ban đầu so cả nhóm thủy lợi (gói kè so với hợp đồng hồ chứa): đã đổi sang so đúng loại việc trước.
 - Sửa một hợp đồng bằng ô gõ tay làm mất ghi chú của nó, vì trang không có ô Ghi chú mà lệnh lưu lại ghi đè cả bản ghi. Tới 4.33.0 chuyện này không lộ ra vì ghi chú chưa có đường nào để nhập; từ bản này ghi chú nạp được từ Excel. Đã thêm ô
   Ghi chú, và lệnh lưu giữ lại mọi trường mà trang không gửi. Lỗi do phép thử nâng cấp từ 4.33.0 bắt được.
+- Hợp đồng hồ chứa 18,65 tỷ ghi "khoan phụt chống thấm" ở ô Hạng mục chính từng được đem cả giá trị ra so với gói khoan phụt 12,2 tỷ và báo "vừa sức, bằng 152% giá gói"; bảng sức cũng ghi công ty dự một mình được gói khoan phụt tới 37,3 tỷ. Đó là
+  nói quá: bảng kê không ghi phần khoan phụt bao nhiêu tiền, và hồ sơ có nơi chỉ tính riêng phần việc tương tự. Nay gói đó là "sát ngưỡng" kèm lý do, bảng sức không ra con số cho dòng khoan phụt. Cũng vì vậy, gói kênh công ty đã trúng trong một
+  dự án hồ chứa không còn được tính là hợp đồng hồ chứa. Thấy khi đọc lại tin mẫu trước lúc phát hành.
 - Trên trang Hợp đồng tương tự, nhãn dài (“Thành viên liên danh”, “đường giao thông · 1”) bị gãy làm hai mảnh ở cuối dòng, và số tiền rớt chữ “tỷ” xuống dòng dưới. Nay nhãn và số tiền đi liền một khối. Thấy khi soát ảnh chụp cho trang hướng dẫn.
 
 ### An toàn
@@ -60,6 +67,7 @@ tự tìm hằng ngày dựa vào các kê khai năng lực của mình để b�
   Phần mềm so với giá gói thầu, là số lớn hơn "giá trị phần xây lắp", nên ước lượng nghiêng về thận trọng. Hai ngưỡng để một chỗ (`FIT_FULL`, `FIT_NEAR`), đổi là đổi hết.
 - **Bộ săn chỉ chạy khi máy đang mở**: máy tính có Chrome đang chạy, hoặc iPad đang mở Cùi Bắp trong Safari. Lỡ giờ thì chạy bù khi mở lại. Mỗi máy giữ bảng kê riêng.
 - Loại việc nhận theo chữ trong tên. Tên gói và tên dự án đều ghi chung chung thì phần mềm nói là chưa rõ, không chấm bừa.
+- Phần mềm không biết từng hạng mục trong một hợp đồng đáng bao nhiêu tiền. Hợp đồng nhiều hạng mục chỉ được tính trọn giá trị cho việc chính ghi ở tên hợp đồng; muốn tính riêng một phần việc thì khai thêm một dòng cho phần đó.
 - Mốc 5 năm là mức rộng hay gặp; mẫu hồ sơ để chủ đầu tư tự ghi mốc.
 
 ### Chưa có bằng chứng trên hệ thống thật
@@ -69,9 +77,9 @@ Telegram giả. Chưa chạy trên iPad thật.
 
 ### Kiểm thử
 
-- Đơn vị: thêm 60 bài trong ba tệp `tests/doc-excel-434.test.mjs` (15), `tests/bang-ke-excel-434.test.mjs` (24), `tests/vua-suc-434.test.mjs` (21, trong đó sáu bài chạy nguyên phần nền với e-GP giả và Telegram giả).
+- Đơn vị: thêm 61 bài trong ba tệp `tests/doc-excel-434.test.mjs` (15), `tests/bang-ke-excel-434.test.mjs` (24), `tests/vua-suc-434.test.mjs` (22, trong đó sáu bài chạy nguyên phần nền với e-GP giả và Telegram giả).
 - Bộ giải nén: 9.600 lượt nén bằng zlib rồi giải nén bằng bộ đọc của phần mềm, không lượt nào sai; 3.000 tệp cố tình làm hỏng đều bị từ chối hoặc bị mã CRC bắt.
-- Thử phá mã: cố tình sửa sai 65 chỗ trong mã mới, cả 65 chỗ bị bài kiểm bắt.
+- Thử phá mã: cố tình sửa sai 78 chỗ trong mã mới, cả 78 chỗ bị bài kiểm bắt. Một chỗ lọt ở lượt đầu (gói rất lớn chọn nhầm hợp đồng làm mốc tính phần liên danh) đã được bịt bằng một bài kiểm thêm.
 - Chromium: `tools/test/nang-luc-excel.mjs`, 19 bước (khai bằng Excel 10, sức của công ty và bộ săn 8, cửa sổ hẹp 1), có trong CI.
 - Nhân Safari: kịch bản số 55 của `tools/test/safari-app.mjs`, 3 bước trên iPad và iPhone (chọn tệp, tải tệp mẫu, tạo bộ săn, đọc tin Telegram giả, dán, tệp sai kiểu, gõ tay); thêm kịch bản nâng cấp từ đúng tệp 4.33.0 đã phát hành.
 - Nâng cấp trên máy tính, chạy tay trên Chromium 158: đang dùng 4.33.0 có hai hợp đồng gõ tay và một bộ săn đã chạy, chép đè 4.34.0 rồi nạp lại. 8/8 bước: không xin thêm quyền, dữ liệu cũ đúng từng trường, bộ săn cũ không gửi lại tin "Đã bật tự

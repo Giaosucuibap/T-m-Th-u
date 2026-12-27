@@ -2767,6 +2767,8 @@ numbered('KHAI NĂNG LỰC BẰNG EXCEL, TỰ TÌM GÓI HỢP NĂNG LỰC — ch
       assert.equal(list.find((one) => /Đạ Ròn/.test(one.name)).ownValue, 5_640_000_000, 'liên danh 60% của 9,4 tỷ');
       await s.until(() => s.ui('return !D.getElementById("capacity").hidden && !D.getElementById("auto").hidden;'), 10000, 'bảng sức của công ty và khung tự tìm');
       assert.match(await text(s, '#capacity'), /Hồ chứa 1 Sửa chữa, nâng cấp hồ chứa nước Suối Đá · 12 tỷ · 30\/06\/\d{4} 24 tỷ 30 tỷ/); assert.match(await text(s, '#capacity'), /theo Báo Đấu thầu trích lại; phần mềm chưa đối chiếu bản gốc thông tư/);
+      // Khoan phụt chỉ là một hạng mục của hợp đồng hồ chứa: có tên hợp đồng, không ra con số.
+      assert.match(await text(s, '#capacity'), /Khoan phụt 1 Mới có ở dạng một phần việc trong: Sửa chữa, nâng cấp hồ chứa nước Suối Đá · 12 tỷ · 30\/06\/\d{4} – –/); assert.match(await text(s, '#capacity'), /Muốn có con số thì khai thêm một dòng riêng cho phần việc đó/);
       await fits(s, 'đã nạp bảng kê'); await at(s, '#capacity'); await sleep(300); await s.wk.screenshot(path.join(OUT, 'bang-ke-ipad-suc.png'));
       // Xuất danh sách ra Excel rồi nạp lại chính tệp đó: không thêm, không đổi gì.
       await hook(s); await press(s, '#export'); const name = await s.until(() => s.wk.exec('const hit = window.__saved.find((one) => /^Hop-dong-tuong-tu-\\d{4}-\\d{2}-\\d{2}\\.xlsx$/.test(one.name)); return hit && hit.name;'), 20000, 'tệp xuất'), out = await savedBytes(s, name);
@@ -2782,6 +2784,7 @@ numbered('KHAI NĂNG LỰC BẰNG EXCEL, TỰ TÌM GÓI HỢP NĂNG LỰC — ch
       const from = await count(s), hunt = await runHunt(s, plan[0]); assert.equal(hunt.lastStatus, 'SUCCESS', hunt.lastMessage); const told = (await arrives(s, from, /Đã bật tự tìm/, 'của lượt đầu')).text;
       assert.match(told, /^✅ Đã bật tự tìm: Hợp năng lực: đập, hồ chứa, khoan phụt, trạm bơm\n“đập, hồ chứa, khoan phụt, trạm bơm” ở Lâm Đồng, chạy lúc 06:10 mỗi ngày\.\nHiện có 4 gói: 4 chưa mở\./);
       assert.match(told, /hồ chứa nước Lộc Thắng[\s\S]*?🎯 Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 247% giá gói\./); assert.match(told, /Xây lắp hệ thống kênh[\s\S]*?⚖️ Chưa có hợp đồng đúng loại việc \(kênh mương\)\. Khác loại việc nhưng cùng nhóm thủy lợi thì có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 43% giá gói/);
+      assert.match(told, /Khoan phụt, xử lý thấm thân đập[^🎯]*?⚖️ Mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 98% giá gói, nhưng việc chính của hợp đồng đó là hồ chứa, khoan phụt chỉ là một phần trong đó/, 'gói khoan phụt: hợp đồng hồ chứa chỉ có khoan phụt ở hạng mục, nên là sát ngưỡng');
       assert.doesNotMatch(told, /Tân Hòa|Tân Rai|🤝/); assert.match(told, /\n\nChỉ báo gói vừa sức hoặc sát ngưỡng, ước lượng theo hợp đồng đã khai: Chương III của từng gói mới là căn cứ\. Không báo 2 gói chưa mở lớn hơn sức một mình; xem đủ ở trang Tìm theo từ gợi ý\.$/);
       assert.doesNotMatch(s.mockLog(), /TELEGRAM (?:TỆP )?HỎI TRƯỚC/, 'có lệnh phải "hỏi trước": trang web gọi Telegram sẽ hỏng');
       // Mở trang Tìm theo từ gợi ý: hai gói vừa bị bỏ khỏi tin vẫn xem được ở đây, kèm lý do.
