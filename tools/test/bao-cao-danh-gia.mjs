@@ -236,8 +236,8 @@ const sha = (no, n) => crypto.createHash('sha256').update(fakePdf(label(fileIdOf
 const top = (pattern, timeout = 20000) => until((source) => { const said = document.querySelector('#told p')?.textContent || ''; return new RegExp(source).test(said) ? said : ''; }, `dòng báo chung khớp ${pattern}`, timeout, pattern.source);
 /** Tải một gói bằng nút trên thẻ, chờ tới khi dòng báo khớp. */
 const fetchOne = async (no, pattern = /Đã tải 2\/2 tệp/) => { await press(no); return told(no, pattern, 60000); };
-/** Bấm nút gửi của một gói ĐÃ gửi rồi: lần đầu chỉ nhắc đã gửi lúc nào, lần hai mới gửi lại. */
-const resend = async (no) => { await page.click(sendBtn(no)); const said = await told(no, /Bấm nút lần nữa nếu muốn gửi lại\./); assert.match(said, new RegExp(`^Đã gửi \\d tệp của ${no} vào Telegram lúc \\d\\d:\\d\\d ngày \\d\\d/\\d\\d\\. Bấm nút lần nữa nếu muốn gửi lại\\.$`)); await page.click(sendBtn(no)); return said; };
+/** Bấm nút gửi của một gói ĐÃ gửi rồi: lần đầu chỉ nhắc đã gửi lúc nào; chờ hơn 1,2 giây rồi bấm lần hai mới gửi lại (bấm tiếp ngay thì bị bỏ qua, xem bước "lỡ tay"). */
+const resend = async (no) => { await page.click(sendBtn(no)); const said = await told(no, /Bấm nút lần nữa nếu muốn gửi lại\./); assert.match(said, new RegExp(`^Đã gửi \\d tệp của ${no} vào Telegram lúc \\d\\d:\\d\\d ngày \\d\\d/\\d\\d\\. Bấm nút lần nữa nếu muốn gửi lại\\.$`)); await page.waitForTimeout(1300); await page.click(sendBtn(no)); return said; };
 let Q = [];
 if (!agent.running()) await agent.start();
 await mock('telegram/setup', { token: TOKEN, chats: [ME] });
@@ -256,7 +256,7 @@ await step('Chưa nối Telegram: gói đã tải có nút Gửi tệp Telegram 
   await page.click('#reports-auto'); const hint = await top(/Đã ghi nhớ, nhưng chưa gửi được: Chưa nối Telegram/); assert.equal(await has('#told a[href="options.html#telegram"]'), true); await page.click('#reports-auto'); await top(/Đã tắt/);
   await shot('e1-chua-noi'); return `${Q.length} gói đã có kết quả; ${hint.slice(0, 70)}`;
 });
-await step('Đã nối Telegram, bấm Gửi tệp Telegram: hai tệp tới đúng chat, đúng tên, đúng nội dung, kèm chú thích; Agent được hỏi không kèm Origin; công tắc gửi tự động đang tắt vẫn gửi; lỡ tay bấm lại thì không gửi trùng', async () => {
+await step('Đã nối Telegram, bấm Gửi tệp Telegram: hai tệp tới đúng chat, đúng tên, đúng nội dung, kèm chú thích; Agent được hỏi không kèm Origin; công tắc gửi tự động đang tắt vẫn gửi; lỡ tay bấm lại, kể cả bấm đúp, thì không gửi trùng', async () => {
   assert.equal((await send('UPDATE_SETTINGS', { telegramBotToken: TOKEN, telegramChatId: String(ME), telegramEnabled: false })).ok, true); await asked();
   const calls = agent.log.length; await page.click(sendBtn(Q[0])); const said = await told(Q[0], /Đã gửi 2 tệp của/);
   assert.match(said, new RegExp(`^Đã gửi 2 tệp của ${Q[0]} vào Telegram \\([\\d,]+ (?:KB|MB)\\)\\. Muốn lần sau tải xong là tự gửi thì đánh dấu ô “Tải báo cáo xong thì gửi luôn tệp vào Telegram” phía trên danh sách\\.$`));
@@ -265,8 +265,9 @@ await step('Đã nối Telegram, bấm Gửi tệp Telegram: hai tệp tới đ�
   // Hai lần đọc để gửi, đúng địa chỉ của Agent. Phần nền của tiện ích gọi nên không có Origin, không có Referer (đo trên Chromium 158; bài này chạy lại phép đo đó mỗi lần).
   const reads = agent.log.slice(calls); assert.deepEqual(reads.map((one) => [one.method, one.path, one.fileId, one.origin, one.referer]), [['GET', '/api/download/file/browser/public', fileIdOf(Q[0], 2), '', ''], ['GET', '/api/download/file/browser/public', fileIdOf(Q[0], 1), '', '']]);
   assert.deepEqual(await asked(), [], 'gửi không kéo theo lượt tải nào về máy'); assert.equal(await sendFace(Q[0]), 'Đã gửi Telegram'); assert.match(await page.$eval(sendBtn(Q[0]), (el) => el.title), /^Đã gửi 2 tệp vào Telegram lúc \d\d:\d\d ngày \d\d\/\d\d\. Bấm hai lần để gửi lại\.$/);
-  // Lỡ tay bấm vào nút của gói đã gửi: chỉ nhắc là đã gửi, không gửi trùng.
-  await page.click(sendBtn(Q[0])); await told(Q[0], /Bấm nút lần nữa nếu muốn gửi lại\./); await page.waitForTimeout(600); assert.equal((await phone()).files.length, 2, 'bấm một lần mà đã gửi lại');
+  // Lỡ tay bấm vào nút của gói đã gửi: chỉ nhắc là đã gửi. Bấm đúp theo thói quen, rồi bấm thêm một lần ngay sau lời nhắc, cũng không thành gửi trùng.
+  await page.dblclick(sendBtn(Q[0])); await told(Q[0], /Bấm nút lần nữa nếu muốn gửi lại\./); await page.click(sendBtn(Q[0])); await page.waitForTimeout(700); assert.equal((await phone()).files.length, 2, 'bấm đúp mà đã gửi lại');
+  assert.match(await text(`${card(Q[0])} [data-report-note] p`), /Bấm nút lần nữa nếu muốn gửi lại\.$/, 'lời nhắc phải còn nguyên, không chuyển sang đang gửi');
   assert.equal((await send('GET_REPORTS', { nos: [Q[0]] })).reports[Q[0]].tele.sent, 2); await shot('e2-da-gui'); return said.slice(0, 80);
 });
 await step('Đánh dấu ô “tải xong gửi luôn”: gói tải xong là tệp tự vào Telegram; mở lại trang ô vẫn được đánh dấu', async () => {

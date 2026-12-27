@@ -42,7 +42,7 @@ Không cần bật công tắc gửi tự động của Telegram. Anh bấm gử
 
 Báo cáo đánh giá được gửi trước, quyết định phê duyệt gửi sau.
 
-Muốn gửi lại một gói đã gửi: bấm **Đã gửi Telegram** hai lần. Lần đầu phần mềm chỉ nhắc đã gửi lúc nào, để lỡ tay bấm không thành gửi trùng.
+Muốn gửi lại một gói đã gửi: bấm **Đã gửi Telegram** hai lần. Lần đầu phần mềm chỉ nhắc đã gửi lúc nào, để lỡ tay bấm không thành gửi trùng. Bấm đúp liền tay thì lần bấm thứ hai bị bỏ qua: chờ chừng một giây rồi hãy bấm lần hai.
 
 Trong lúc gửi anh làm việc khác được, kể cả đóng trang. Việc gửi chạy ở phần nền của tiện ích cho tới khi xong.
 

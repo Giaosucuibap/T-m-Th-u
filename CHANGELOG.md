@@ -9,7 +9,7 @@ Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi B�
 ### Thêm
 
 - **Nút "Gửi tệp Telegram"** trên thẻ gói đã tải báo cáo, ở trang Tìm theo từ gợi ý. Bấm là phần mềm đọc từng tệp của trang kết quả từ Agent rồi gửi vào Telegram đã nối: báo cáo đánh giá trước, quyết định phê duyệt sau. Dòng báo trong thẻ
-  cho thấy đang tới tệp nào, nặng bao nhiêu. Xong thì nút thành **Đã gửi Telegram**; bấm vào lần đầu chỉ nhắc đã gửi lúc nào, bấm lần nữa mới gửi lại, để lỡ tay không thành gửi trùng. Công tắc gửi tự động của Telegram đang tắt vẫn gửi,
+  cho thấy đang tới tệp nào, nặng bao nhiêu. Xong thì nút thành **Đã gửi Telegram**; bấm vào lần đầu chỉ nhắc đã gửi lúc nào, bấm lần nữa mới gửi lại, để lỡ tay không thành gửi trùng (lần bấm thứ hai tới trong vòng 1,2 giây sau lời nhắc, tức bấm đúp theo thói quen, bị bỏ qua). Công tắc gửi tự động của Telegram đang tắt vẫn gửi,
   vì đây là người dùng tự bấm (`lib/reports-panel.js`, `lib/runtime-reports.js`).
 - **Ô "Tải báo cáo xong thì gửi luôn tệp vào Telegram"** dưới hàng nút phía trên danh sách, nhớ qua các lần mở. Đánh dấu rồi thì tải gói nào gửi gói đó. Tải cả loạt: gói nào tải xong thì gửi xong mới sang gói sau; Telegram hỏng giữa
   chừng thì thôi gửi, các gói còn lại vẫn tải về máy, câu tổng kết ghi rõ bao nhiêu gói đã gửi, bao nhiêu gói mới chỉ tải. Chưa nối Telegram mà đánh dấu thì vẫn nhớ, và nói là còn thiếu gì.
@@ -59,13 +59,13 @@ tải trên đĩa.
 
 ### Kiểm thử
 
-- Đơn vị và tích hợp: 1.561 đạt, 0 hỏng (22 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng. Có 31 bài mới: 21 bài cho bộ đọc tệp từ Agent, hàm gửi một tệp, việc gửi ở nền, ô "tải xong gửi luôn", bộ tải khi không có ai ở
+- Đơn vị và tích hợp: 1.562 đạt, 0 hỏng (22 bỏ qua, chỉ chạy trên Windows); không bài nào gọi mạng. Có 32 bài mới: 22 bài cho bộ đọc tệp từ Agent, hàm gửi một tệp, việc gửi ở nền, ô "tải xong gửi luôn", bộ tải khi không có ai ở
   máy và phần giao diện; 10 bài cho lệnh `/baocao` và nút 📄 của bot.
-- Thử phá mã: sửa sai 46 chỗ trong mã mới, cả 46 đều bị bài kiểm bắt.
+- Thử phá mã: sửa sai 47 chỗ trong mã mới, cả 47 đều bị bài kiểm bắt.
 - Chromium: kịch bản "Báo cáo đánh giá" nay 36 bước, đạt cả 36 (bản 4.32.0 có 21). Phần E mới, 12 bước qua Playwright với Telegram giả: chưa nối thì chỉ sang Cấu hình; hai tệp tới đúng chat, đúng tên, đúng nội dung (so mã băm),
   kèm chú thích; Agent giả thấy hai lượt đọc không có Origin, không có Referer; ô "tải xong gửi luôn" còn nguyên sau khi mở lại trang; Telegram nhận chậm thì lệnh gửi vẫn được trả lời trong vài mili giây và thẻ hiện đang gửi tệp
-  nào; mạng chặn Telegram; tệp 60 MB có và không báo trước cỡ; Agent tắt lúc gửi; Agent chỉ sang địa chỉ khác; tải cả loạt kèm gửi; nhắn `/baocao` và bấm 📄; rời hết các trang giữa lượt gửi; cửa sổ hẹp 400 px. 26 kịch bản cũ chạy
-  lại đủ.
+  nào; mạng chặn Telegram; tệp 60 MB có và không báo trước cỡ; Agent tắt lúc gửi; Agent chỉ sang địa chỉ khác; tải cả loạt kèm gửi; nhắn `/baocao` và bấm 📄; rời hết các trang giữa lượt gửi; bấm đúp vào nút của gói đã gửi không thành gửi trùng; cửa sổ hẹp 400 px. 26 kịch bản cũ
+  chạy lại đủ.
 - **Nhịp giữ thức được thử trên Chrome mở thẳng** (phần F mới, 3 bước). Lần thử phá đầu lộ ra một lỗ hổng của chính bài kiểm: bỏ hẳn nhịp giữ thức khỏi `background.js` mà bước "Telegram 40 giây mới nhận xong" khi đó nằm ở phần E
   vẫn đạt, vì công cụ điều khiển gắn bộ gỡ lỗi vào phần nền, và phần nền đang bị gỡ lỗi thì Chrome không bao giờ tắt. Phần F mở Chrome thẳng, chỉ nối vào một trang, và biết phần nền còn sống hay không qua danh sách đích của cổng gỡ
   lỗi. Trên Chromium 158: để yên thì Chrome tắt phần nền sau 31 giây; một lượt gửi 45 giây khi không còn trang nào của phần mềm mở vẫn đi trọn, phần nền sống ở cả 18 lần xem; bật "Nhận câu hỏi từ Telegram", để yên 40 giây rồi nhắn

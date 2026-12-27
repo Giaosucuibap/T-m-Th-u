@@ -18,6 +18,12 @@ export const BATCH = 20;
 const SILENT_MOST = 3;
 /** Hỏi tiến độ gửi Telegram cách nhau bấy nhiêu mili giây; hỏi bấy nhiêu lần mà chưa xong (chừng 25 phút) thì trang thôi chờ. */
 export const WATCH_MS = 1500, WATCH_MOST = 1000;
+/**
+ * Bấm vào nút của một gói ĐÃ GỬI Telegram. Chưa nhắc thì nhắc là đã gửi lúc nào; vừa nhắc xong mà đã bấm tiếp (dưới REMIND_MS: bấm đúp theo thói quen) thì bỏ qua, kẻo thành gửi trùng;
+ * còn lại là người dùng muốn gửi lại. `remindedAt`: lúc lời nhắc hiện ra, 0 nếu dòng báo đang hiện không phải lời nhắc.
+ */
+export const REMIND_MS = 1200;
+export const resendStep = (remindedAt, now) => (!remindedAt ? 'remind' : now - remindedAt < REMIND_MS ? 'ignore' : 'send');
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const PLACE = 'thư mục GiaoSuCuiBap › HoSo trong thư mục Tải xuống';
 const clock = (value) => { const at = new Date(value); return Number.isFinite(at.getTime()) ? `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} ngày ${String(at.getDate()).padStart(2, '0')}/${String(at.getMonth() + 1).padStart(2, '0')}` : ''; };
@@ -35,7 +41,7 @@ const LOST = 'Không rõ kết quả gửi Telegram: phần mềm vừa khởi �
  * @param {(text:string, tone?:string, links?:string[], still?:boolean)=>void} [o.tell] chỗ báo của hàng nút phía trên danh sách; `still`: đừng cuộn màn hình tới đó
  * @param {(ms:number)=>Promise<void>} [o.wait] nghỉ giữa hai lần hỏi tiến độ
  */
-export function reportsPanel({ send, list, button = null, dialog = null, auto = null, tell = () => {}, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }) {
+export function reportsPanel({ send, list, button = null, dialog = null, auto = null, tell = () => {}, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), now = () => Date.now() }) {
   let book = {}, folder = '', canFetch = true, asked = null, asking = false, run = null, tele = { auto: false, ready: false }, hinted = false, adopted = false;
   /**
    * `busy`: gói đang tải. `waiting`: gói của loạt đang chạy, chưa tới lượt. `posting`: gói đang gửi Telegram. `notes`: dòng báo trong thẻ. `mine`: gói tải được từ lúc mở trang, để
@@ -43,7 +49,6 @@ export function reportsPanel({ send, list, button = null, dialog = null, auto = 
    */
   const busy = new Set(), waiting = new Set(), posting = new Set(), notes = new Map(), mine = {};
   /** Gói đã gửi rồi mà vừa bấm nút gửi một lần: lần bấm kế tiếp mới gửi lại, để khỏi lỡ tay gửi trùng. */
-  const again = new Set();
   const packs = () => list().filter((pack) => pack.no && pack.url), keyNow = () => [...new Set(packs().map((pack) => pack.no))].join();
   /** Gói đã tải đủ. Lần trước còn tệp chưa tải được thì chưa coi là xong: nút vẫn là nút tải, bấm là tải lại. */
   const got = (no) => Boolean(book[no]) && !book[no].partial;
@@ -141,8 +146,13 @@ export function reportsPanel({ send, list, button = null, dialog = null, auto = 
     if (posting.has(pack.no) || busy.has(pack.no) || waiting.has(pack.no)) return null;
     if (run) { notes.set(pack.no, { text: 'Đang tải cả loạt. Chờ xong, hoặc bấm Dừng tải ở hàng nút phía trên danh sách.', tone: 'info' }); patch(pack); return null; }
     const sentBefore = book[pack.no]?.tele;
-    if (sentBefore && !again.has(pack.no)) { again.add(pack.no); notes.set(pack.no, { text: `Đã gửi ${Number(sentBefore.sent) || 0} tệp của ${pack.no} vào Telegram lúc ${clock(sentBefore.at)}. Bấm nút lần nữa nếu muốn gửi lại.`, tone: 'info' }); patch(pack); return null; }
-    again.delete(pack.no); posting.add(pack.no); notes.set(pack.no, { text: sendingText(), tone: 'info' }); patch(pack);
+    if (sentBefore) {
+      // Lời nhắc gắn với chính dòng báo đang hiện: dòng báo khác chen vào (tải lại, tải cả loạt) thì lần bấm sau lại được nhắc.
+      const step = resendStep(notes.get(pack.no)?.remind, now());
+      if (step === 'ignore') return null;
+      if (step === 'remind') { notes.set(pack.no, { text: `Đã gửi ${Number(sentBefore.sent) || 0} tệp của ${pack.no} vào Telegram lúc ${clock(sentBefore.at)}. Bấm nút lần nữa nếu muốn gửi lại.`, tone: 'info', remind: now() }); patch(pack); return null; }
+    }
+    posting.add(pack.no); notes.set(pack.no, { text: sendingText(), tone: 'info' }); patch(pack);
     const reply = await send('SEND_REPORTS', about(pack));
     if (!reply?.ok || !reply.sending) { posting.delete(pack.no); notes.set(pack.no, { text: reply?.message || 'Chưa gửi được vào Telegram.', tone: reply?.needsSetup ? 'info' : 'warn', connect: Boolean(reply?.needsSetup) }); patch(pack); return reply; }
     const done = await watch(pack);

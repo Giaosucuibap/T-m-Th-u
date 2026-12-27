@@ -17,7 +17,7 @@ import { createChromeAgent } from '../GiaoSuCuiBap/lib/chrome-agent.js';
 import { createReportsRuntime, telegramName, captionOf, botCommand, REPORT_KEY, REPORT_META, NO_TELEGRAM_TEXT, NO_SEND_TEXT, NO_AGENT_TEXT } from '../GiaoSuCuiBap/lib/runtime-reports.js';
 import { createTelegramRuntime, KIND_LABEL, telegramError } from '../GiaoSuCuiBap/lib/runtime-telegram.js';
 import { readMessage, helpText, BOT_COMMANDS } from '../GiaoSuCuiBap/lib/bot-ask.js';
-import { sendingText } from '../GiaoSuCuiBap/lib/reports-panel.js';
+import { sendingText, resendStep, REMIND_MS } from '../GiaoSuCuiBap/lib/reports-panel.js';
 import { createTelegram } from '../tools/test/mock-telegram.mjs';
 
 const read = (name) => fs.readFileSync(new URL(`../GiaoSuCuiBap/${name}`, import.meta.url), 'utf8');
@@ -306,6 +306,14 @@ test('Nền: thêm đúng một quyền với cổng của Agent; chỉ một t�
   const code = (file) => read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), local = /https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)[^'"`\s]*/g;
   const found = [...libs.map((name) => `lib/${name}`), 'background.js', 'discover.js', 'content.js', 'page-hook.js', 'options.js'].flatMap((file) => (code(file).match(local) || []).map((url) => `${file} ${url}`));
   assert.deepEqual(found, ['lib/attachments.js http://localhost:1234']);
+});
+test('Gói đã gửi: bấm lần đầu chỉ nhắc; bấm đúp theo thói quen không thành gửi lại; chờ hơn một giây rồi bấm mới gửi lại; dòng báo khác chen vào thì lần sau lại nhắc', () => {
+  assert.equal(REMIND_MS, 1200);
+  assert.deepEqual([resendStep(0, 5000), resendStep(undefined, 5000), resendStep(5000, 5150), resendStep(5000, 6199), resendStep(5000, 6200), resendStep(5000, 90_000)], ['remind', 'remind', 'ignore', 'ignore', 'send', 'send']);
+  const panel = read('lib/reports-panel.js');
+  // Lời nhắc sống cùng dòng báo đang hiện (không có sổ riêng nhớ "đã nhắc"): dòng báo nào khác thay vào cũng làm mất dấu, nên lần bấm sau lại được nhắc.
+  assert.match(panel, /const step = resendStep\(notes\.get\(pack\.no\)\?\.remind, now\(\)\);\n\s+if \(step === 'ignore'\) return null;\n\s+if \(step === 'remind'\) \{ notes\.set\(pack\.no, \{ text: `Đã gửi [^`]+Bấm nút lần nữa nếu muốn gửi lại\.`, tone: 'info', remind: now\(\) \}\); patch\(pack\); return null; \}/);
+  assert.equal((panel.match(/remind:/g) || []).length, 1, 'chỉ lời nhắc mới mang dấu remind'); assert.doesNotMatch(panel, /\bagain\.(?:add|has|delete)\(/);
 });
 test('Trang tìm: gói đã tải có nút Gửi tệp Telegram, gửi rồi thì bấm hai lần mới gửi lại; có ô "tải xong gửi luôn"; trang chính sách bảo mật nói rõ việc gửi tệp', () => {
   const html = read('discover.html'), page = read('discover.js'), panel = read('lib/reports-panel.js'), privacy = read('privacy.html');
