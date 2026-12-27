@@ -70,12 +70,20 @@ tải trên đĩa.
   vẫn đạt, vì công cụ điều khiển gắn bộ gỡ lỗi vào phần nền, và phần nền đang bị gỡ lỗi thì Chrome không bao giờ tắt. Phần F mở Chrome thẳng, chỉ nối vào một trang, và biết phần nền còn sống hay không qua danh sách đích của cổng gỡ
   lỗi. Trên Chromium 158: để yên thì Chrome tắt phần nền sau 31 giây; một lượt gửi 45 giây khi không còn trang nào của phần mềm mở vẫn đi trọn, phần nền sống ở cả 18 lần xem; bật "Nhận câu hỏi từ Telegram", để yên 40 giây rồi nhắn
   `/baocao IB…` thì máy vẫn nghe, tìm gói theo mã, tải, gửi và báo xong. Đối chứng: bỏ nhịp giữ thức thì Chrome tắt phần nền ở khoảng giây 27 của lượt gửi và bước này hỏng.
-- Safari đầu-cuối, chạy trên máy phát triển trước khi đẩy: 16 trong 53 kịch bản, 111 bước, đều đạt; gồm bước mới trên iPad (dòng báo ghi sẵn lệnh `/baocao IB…` kèm nút Chép lệnh, không có nút gửi tệp, không có ô "tải xong gửi
-  luôn") và kịch bản nâng cấp từ đúng tệp 4.32.0 đã phát hành. Cả 53 kịch bản chạy ở CI.
+- Safari đầu-cuối: 329/329 bước (53 kịch bản) ở cả hai lượt CI, gồm bước mới trên iPad (dòng báo ghi sẵn lệnh `/baocao IB…` kèm nút Chép lệnh, không có nút gửi tệp, không có ô "tải xong gửi luôn") và kịch bản nâng cấp từ
+  đúng tệp 4.32.0 đã phát hành. Trước khi đẩy, 16 kịch bản (111 bước) đã chạy đạt trên máy phát triển.
 - Bản máy tính, thử trên Chromium thật: đang dùng 4.32.0 có sẵn dữ liệu, đã nối Telegram, đã tải báo cáo của một gói; chép đè 4.33.0 rồi bấm nạp lại ở `chrome://extensions`: 8/8 bước đạt. Tiện ích lên đúng 4.33.0, vẫn bật, Chrome
   không hỏi gì, quyền với cổng của Agent có hiệu lực ngay; 26 khoá dữ liệu giữ nguyên; gói tải bằng bản cũ có ngay nút **Gửi tệp Telegram** và gửi được; 26 trang mở không lỗi.
 - Một chỗ sửa sau khi soát lại mã, trước khi phát hành: bộ đọc tệp từng để `redirect: 'error'`, nên nếu Agent thật trả lời bằng chuyển hướng thì người dùng sẽ thấy câu "Agent chưa chạy", bị chỉ sai chỗ. Nay dùng
   `redirect: 'manual'`: vẫn không đi theo, và nói đúng là Agent chỉ sang địa chỉ khác. Kiểm bằng bài đơn vị và một bước trên Chromium thật, với Agent giả trả 302.
+- CI trên `1724c6c`, commit được phát hành: 15/15 việc đạt, lần này cả App iOS. Linux 1.562 đạt, 22 bỏ qua; Windows 1.584 đạt, 0 bỏ qua; Chromium 130 chạy kịch bản báo cáo đánh giá 36/36 bước ở cả hai lượt, phần F (Chrome mở
+  thẳng) cho cùng kết quả như trên máy phát triển: để yên thì Chrome tắt phần nền sau khoảng 31 giây, trong lượt gửi 45 giây thì phần nền sống ở cả 18 lần xem; Safari như trên.
+- Lượt CI liền trước, trên `d852d8f`, hỏng ở việc Windows và ở bước chạy lại bộ kiểm trên bản xuống dòng CRLF của việc Linux, cả hai lượt, đều vì một bài: bài kiểm chặn bấm đúp đọc mã nguồn bằng một mẫu có ký tự xuống dòng kiểu
+  Linux nên không khớp trên bản CRLF. Lỗi nằm ở bài kiểm, không ở mã chạy. `1724c6c` sửa bài kiểm; trước khi đẩy đã chạy cả bộ trên một bản chép đổi sang CRLF ở máy phát triển: 1.562 đạt.
+
+**Kênh ổn định của bản Safari:** 4.33.0 · bản dựng `62b4dd70a76f`.
+- Tệp phát hành: 5.755.447 byte, SHA-256 `611ddd73…48b7`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên trưa 27/12/2026 giờ Việt Nam (5 giờ 40 giờ UTC), sau khi CI đạt trên `1724c6c` như ghi ở trên. Mã dấu trang không đổi: máy đang dùng 4.32.0 chạm dấu trang là thấy hộp "Có bản mới 4.33.0".
 
 ## [4.32.0] — 2026-12-27
 
