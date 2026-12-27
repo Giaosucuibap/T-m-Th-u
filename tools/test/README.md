@@ -534,7 +534,7 @@ Ngày trong bảng kê thử tính theo năm hiện tại (hợp đồng chỉ �
 | Tệp mẫu: ba trang tính, danh sách thả xuống, ô trống giữ kiểu cột; xuất rồi nạp lại không đổi gì | `tests/bang-ke-excel-434.test.mjs` | `lib/contracts-sheet.js`, `lib/xlsx.js` |
 | Hợp đồng ghi thêm được gì, liên danh tính phần mình làm, nhập thêm và thay cả danh sách, lệnh nạp không bao giờ xoá sạch vì một tệp hỏng, tên tệp xuất | `tests/bang-ke-excel-434.test.mjs` | `lib/contracts.js`, `lib/handlers/contracts.js` |
 | Loại việc đọc từ tên, sức của công ty, mức hợp của một gói ở từng tình huống, cụm nên tự tìm, câu "không báo N gói" | `tests/vua-suc-434.test.mjs` | `lib/own-fit.js` |
-| Việc chính và hạng mục: "vừa sức" chỉ khi tên hợp đồng nói đúng loại việc của gói; loại việc chỉ ghi ở ô Hạng mục chính thì sát ngưỡng và bảng sức không ra số; hồ chứa và đập là một; khoan phụt là việc chuyên biệt; gói đã trúng trên e-GP xếp loại theo tên gói | `tests/vua-suc-434.test.mjs` | `lib/own-fit.js` |
+| Việc chính và hạng mục: "vừa sức" chỉ khi tên hợp đồng nói đúng loại việc của gói; loại việc chỉ ghi ở ô Hạng mục chính thì sát ngưỡng và bảng sức không ra số; hồ chứa và đập là một; khoan phụt là việc chuyên biệt; hồ, đập đứng sau một loại việc khác chỉ là nơi làm; gói đã trúng trên e-GP xếp loại theo tên gói | `tests/vua-suc-434.test.mjs` | `lib/own-fit.js` |
 | Cấp công trình đã khai, hai công trình cấp thấp hơn liền kề, liên danh tự khai khi so với Chương III | `tests/vua-suc-434.test.mjs` | `lib/needs-fit.js` |
 | Bộ săn "chỉ gói vừa sức" và "ghi mức hợp" chạy nguyên phần nền: tin đầu, khai thêm hợp đồng, đổi chế độ, chưa khai gì, chế độ chỉ xem | `tests/vua-suc-434.test.mjs` | `lib/runtime-hunt.js`, `lib/hunts.js`, `lib/hunt-news.js`, `lib/telegram-cards.js` |
 

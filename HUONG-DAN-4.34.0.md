@@ -113,7 +113,7 @@ Muốn xem ngay: mở **Bộ săn tự động**, bấm **Chạy ngay**. Sửa b
 
 ## E. Tin Telegram trông thế nào
 
-Lượt đầu là tin tổng quan. Từ lượt sau chỉ nhắn khi có gói mới hoặc đổi hạn nộp. Ví dụ dưới đây lấy từ phòng thử, tên đều bịa:
+Lượt đầu là tin tổng quan. Từ lượt sau chỉ nhắn khi có gói mới hoặc đổi hạn nộp. Ví dụ dưới đây là nguyên văn một tin trong phòng thử, tên đều bịa. Bảng kê thử có một hợp đồng hồ chứa 12 tỷ (ô Hạng mục chính ghi đập đất, tràn xả lũ, khoan phụt), một hợp đồng kè liên danh, một hợp đồng kênh đã quá 5 năm và một trạm bơm:
 
 ```
 ✅ Đã bật tự tìm: Hợp năng lực: đập, hồ chứa, khoan phụt, trạm bơm
@@ -123,21 +123,35 @@ Hiện có 4 gói: 4 chưa mở. Từ lượt sau chỉ nhắn khi có gói mớ
 CHƯA MỞ THẦU (4)
 1. 🟢 Thay thế cống lấy nước hồ Cây Dầu
 Gói thầu số 02: Thi công xây dựng
-Đang mời thầu, nộp trước 09:00 ngày 01/01/2027 (còn 4 ngày 19 giờ)
+Đang mời thầu, nộp trước 09:00 ngày 01/01/2027 (còn 4 ngày 17 giờ)
 Giá gói 7,9 tỷ · Xã Đức Trọng, Lâm Đồng
-🎯 Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 151% giá gói.
+⚖️ Chưa có hợp đồng đúng loại việc (cống). Khác loại việc nhưng cùng nhóm thủy lợi thì có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 151% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu.
+Công ty TNHH MTV Khai thác công trình thủy lợi An Bình
+IB2600810009  PL2600110011
 
 2. 🟡 Gói thầu số 02: Khoan phụt, xử lý thấm thân đập
 Dự án: Khoan phụt chống thấm đập hồ Phước Lợi
 Chưa mời thầu, kế hoạch duyệt 15/12/2026
 Giá gói 12,2 tỷ · Xã Đạ Huoai, Lâm Đồng
 ⚖️ Mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 98% giá gói, nhưng việc chính của hợp đồng đó là hồ chứa, khoan phụt chỉ là một phần trong đó: hồ sơ chỉ tính riêng phần khoan phụt thì có thể không đủ. Đọc Chương III rồi hãy quyết.
-…
+Ban Quản lý dự án thủy lợi An Bình
+PL2600110006
+
+3. 🟡 Sửa chữa hồ chứa nước Lộc Thắng
+Gói thầu số 01: Thi công xây dựng công trình
+Chưa mời thầu (e-GP ghi kế hoạch còn gói chưa mời, chưa nói rõ gói nào), kế hoạch duyệt 02/12/2026
+Gói lớn nhất trong kế hoạch 4,85 tỷ · Xã Bảo Lâm 1, Lâm Đồng
+🎯 Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 247% giá gói.
+Ủy ban nhân dân xã Bảo Lâm 1
+PL2600110004
+
 4. 🟡 Gói thầu số 09: Xây lắp hệ thống kênh
 Dự án: Nâng cấp cụm đầu mối và hệ thống kênh hồ chứa nước Sông Lúa
 Chưa mời thầu, kế hoạch duyệt 23/09/2026
 Giá gói 27,3 tỷ · Xã Di Linh, Lâm Đồng
 ⚖️ Hợp đồng đúng loại việc (kênh mương) của mình đều xong trước 2021. Khác loại việc nhưng cùng nhóm thủy lợi thì có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ (6/2024), bằng 43% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu.
+Ban Quản lý dự án thủy lợi An Bình
+PL2600110002
 
 Chỉ báo gói vừa sức hoặc sát ngưỡng, ước lượng theo hợp đồng đã khai: Chương III của từng gói mới là căn cứ. Không báo 2 gói chưa mở lớn hơn sức một mình; xem đủ ở trang Tìm theo từ gợi ý.
 ```
@@ -162,7 +176,7 @@ Tám điều em đã cố ý chọn, anh thấy chỗ nào không hợp thì b�
 1. **So đúng loại việc trước.** Gói kè so với hợp đồng kè. Hợp đồng hồ chứa có to mấy cũng chỉ đưa gói kè lên "sát ngưỡng", vì hồ sơ tính hay không là tuỳ cách ghi loại kết cấu.
 2. **"Vừa sức" chỉ khi tên hợp đồng nói đúng loại việc của gói.** Loại việc chỉ ghi ở ô Hạng mục chính (khoan phụt trong hợp đồng hồ chứa) thì dừng ở "sát ngưỡng", và câu báo nói rõ việc chính của hợp đồng đó là gì. Lý do: bảng kê không ghi phần khoan phụt bao nhiêu tiền. Hồ sơ ghi "công trình thủy lợi cấp III" thì tính cả hợp đồng, còn ghi "hợp đồng khoan phụt chống thấm" thì chỉ tính phần khoan phụt.
 3. **Hồ chứa và đập coi là một loại việc**, vì đập là thân của hồ. Gói sửa đập so được với hợp đồng hồ chứa và ngược lại.
-4. **Tên có "khoan phụt", "chống thấm" là việc chuyên biệt.** "Khoan phụt chống thấm thân đập hồ X" là gói khoan phụt, không phải gói đập; hợp đồng mang tên như vậy cũng là hợp đồng khoan phụt.
+4. **Hồ, đập đứng sau một loại việc khác chỉ là nơi làm.** "Cống lấy nước hồ Cây Dầu" là gói cống, "Kè bảo vệ bờ hồ Xuân Hương" là gói kè, "Kênh chính hồ Tuyền Lâm" là gói kênh. Tên có "khoan phụt", "chống thấm" cũng vậy: "Khoan phụt chống thấm thân đập hồ X" là gói khoan phụt, không phải gói đập. Hợp đồng mang tên như thế được xếp cùng cách. Hồ, đập mở đầu tên, hoặc mở đầu một vế sau dấu phẩy hay chữ "và" ("Hồ chứa nước X: kênh chính và công trình trên kênh", "Nâng cấp kênh tưới và sửa chữa đập dâng Y") thì vẫn tính là việc hồ chứa, đập.
 5. **Loại việc lấy theo tên gói trước, tên dự án sau.** "Xây lắp hệ thống kênh" của dự án hồ chứa là gói kênh. Gói công ty đã trúng trên e-GP cũng xếp loại theo cách này.
 6. **So với giá gói thầu**, là số lớn hơn "giá trị phần xây lắp" mà hồ sơ dùng. Vì vậy ước lượng nghiêng về thận trọng.
 7. **Mốc 5 năm** đếm lùi từ năm đóng thầu của gói. Mẫu hồ sơ để chủ đầu tư tự ghi mốc; 5 năm là mức rộng hay gặp.
@@ -194,7 +208,7 @@ Ba điều mới ở khung "Chương III đòi gì":
 - Mỗi máy giữ bảng kê riêng. Chép sang máy khác bằng Xuất rồi Nạp (mục B3).
 - Tên gói ghi chung chung ("Thi công xây dựng") mà tên dự án cũng không nói loại công trình thì phần mềm không chấm được, và nói là chưa rõ.
 - Phần mềm không biết từng hạng mục trong một hợp đồng đáng bao nhiêu tiền. Hợp đồng nhiều hạng mục chỉ được tính trọn giá trị cho việc chính ghi ở tên hợp đồng (mục C và mục F, điều 2).
-- Phần mềm nhận loại việc theo chữ trong tên. "Đường tràn xả lũ", "cống qua đường", "đường ống" không bị coi là đường giao thông; còn những cách gọi em chưa lường tới thì có thể nhận sai. Gặp thì anh chụp gửi em.
+- Phần mềm nhận loại việc theo chữ trong tên và thứ tự các chữ. "Đường tràn xả lũ", "cống qua đường", "đường ống" không bị coi là đường giao thông; "kè bờ hồ", "cống lấy nước hồ" không bị coi là việc hồ chứa. Còn những cách gọi em chưa lường tới thì có thể nhận sai. Gặp thì anh chụp gửi em.
 - Tệp `.xls` kiểu cũ, tệp có mật khẩu, tệp trên 8 MB không đọc.
 
 ---

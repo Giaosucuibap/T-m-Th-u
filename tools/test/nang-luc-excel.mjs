@@ -272,12 +272,14 @@ await step('Bộ săn “chỉ gói vừa sức”: tin đầu chỉ có gói v�
   const sent = (await phone()).sent.slice(from), html = sent.map((one) => one.html).join('\n\n');
   assert.match(told, /^✅ Đã bật tự tìm: Hợp năng lực: đập, hồ chứa, khoan phụt, trạm bơm\n“đập, hồ chứa, khoan phụt, trạm bơm” ở Lâm Đồng, chạy lúc 06:10 mỗi ngày\.\nHiện có 4 gói: 4 chưa mở\./); assert.match(html, /^✅ <b>Đã bật tự tìm: Hợp năng lực: đập, hồ chứa, khoan phụt, trạm bơm<\/b>/);
   assert.match(told, /\n\nChỉ báo gói vừa sức hoặc sát ngưỡng, ước lượng theo hợp đồng đã khai: Chương III của từng gói mới là căn cứ\. Không báo 2 gói chưa mở lớn hơn sức một mình; xem đủ ở trang Tìm theo từ gợi ý\.$/); assert.match(html, /<i>Chỉ báo gói vừa sức hoặc sát ngưỡng, [^<]+<\/i>$/, 'câu chú thích in nghiêng, đứng cuối tin');
-  // Hợp đồng hồ chứa lớn nhất còn tính là 12 tỷ: gói 4,85 tỷ và gói cống lấy nước hồ 7,9 tỷ vừa sức; gói kênh 27,3 tỷ của hồ Sông Lúa sát ngưỡng (43%); gói 38,4 tỷ và 31,9 tỷ lớn hơn sức.
+  // Hợp đồng hồ chứa lớn nhất còn tính là 12 tỷ: gói hồ chứa 4,85 tỷ vừa sức; gói cống 7,9 tỷ, gói khoan phụt 12,2 tỷ và gói kênh 27,3 tỷ của hồ Sông Lúa sát ngưỡng; gói 38,4 tỷ và 31,9 tỷ lớn hơn sức.
   assert.match(told, /hồ chứa nước Lộc Thắng[\s\S]*?🎯 Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 247% giá gói\./);
   // Gói khoan phụt 12,2 tỷ: khoan phụt chỉ là một hạng mục của hợp đồng hồ chứa 12 tỷ. Cả hợp đồng thì bằng 98%, nhưng phần khoan phụt bao nhiêu tiền thì bảng kê không ghi: sát ngưỡng, KHÔNG phải vừa sức.
   const drill = told.slice(told.indexOf('Khoan phụt, xử lý thấm thân đập')).split('\n\n')[0];
   assert.match(drill, /\n⚖️ Mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 98% giá gói, nhưng việc chính của hợp đồng đó là hồ chứa, khoan phụt chỉ là một phần trong đó: hồ sơ chỉ tính riêng phần khoan phụt thì có thể không đủ\. Đọc Chương III rồi hãy quyết\.\n/); assert.doesNotMatch(drill, /🎯/);
-  assert.match(told, /Thay thế cống lấy nước hồ Cây Dầu[\s\S]*?🎯 Vừa sức: mình có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 151% giá gói\./);
+  // Gói cống lấy nước 7,9 tỷ của hồ Cây Dầu là gói CỐNG: chữ "hồ" đứng sau chỉ nói cống nằm ở đâu. Mình chưa có hợp đồng cống, hợp đồng hồ chứa 12 tỷ là khác loại việc: sát ngưỡng, không phải vừa sức.
+  const sluice = told.slice(told.indexOf('Thay thế cống lấy nước hồ Cây Dầu')).split('\n\n')[0];
+  assert.match(sluice, /\n⚖️ Chưa có hợp đồng đúng loại việc \(cống\)\. Khác loại việc nhưng cùng nhóm thủy lợi thì có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 151% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu\.\n/); assert.doesNotMatch(sluice, /🎯/);
   // Gói kênh 27,3 tỷ của dự án hồ Sông Lúa là gói KÊNH: hợp đồng kênh của mình xong năm 2019 đã quá hạn tính, hợp đồng hồ chứa 12 tỷ (43%) chỉ là khác loại việc.
   assert.match(told, /Xây lắp hệ thống kênh[\s\S]*?⚖️ Hợp đồng đúng loại việc \(kênh mương\) của mình đều xong trước \d{4}\. Khác loại việc nhưng cùng nhóm thủy lợi thì có “Sửa chữa, nâng cấp hồ chứa nước Suối Đá”, 12 tỷ \(6\/\d{4}\), bằng 43% giá gói: hồ sơ tính hay không tuỳ cách ghi loại kết cấu\./);
   assert.doesNotMatch(told, /Tân Hòa|Tân Rai|Nâng cấp tràn xả lũ/, 'gói 38,4 tỷ và 31,9 tỷ lớn hơn sức: không có trong tin'); assert.doesNotMatch(told, /🤝|Lớn hơn sức/);

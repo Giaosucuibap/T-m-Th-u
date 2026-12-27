@@ -29,6 +29,7 @@
  *    · tên hợp đồng không nói loại việc nào ("Gói thầu số 05: Thi công xây dựng") thì ô Hạng mục chính chính là lời tả hợp đồng, mọi loại việc ghi ở đó đều là việc chính;
  *    · hồ chứa và đập coi là một loại việc: đập là thân của hồ;
  *    · tên có "khoan phụt", "chống thấm" là việc chuyên biệt, hồ hay đập trong tên chỉ là nơi làm ("Khoan phụt chống thấm thân đập hồ X" là gói khoan phụt);
+ *    · hồ, đập đứng SAU một loại việc khác cũng chỉ là nơi làm: "Kè bảo vệ bờ hồ Xuân Hương" là kè, "Cống lấy nước hồ Cây Dầu" là cống, "Kênh chính hồ Tuyền Lâm" là kênh;
  *    · gói đã trúng trên e-GP thì loại việc lấy như với gói thầu: theo tên gói trước, tên dự án sau.
  *
  *  Tệp thuần tính toán.
@@ -110,6 +111,20 @@ export const groupsOf = (...texts) => { const text = roadless(texts.filter(Boole
 /** Hồ chứa và đập coi là một loại việc (đập là thân của hồ). Khoan phụt, chống thấm là việc chuyên biệt: có nó trong tên thì hồ, đập trong tên chỉ là nơi làm. */
 const TWIN = ['ho-dap', 'dap'], SPECIAL = ['chong-tham'];
 const narrow = (ids) => (ids.some((id) => SPECIAL.includes(id)) ? ids.filter((id) => !TWIN.includes(id)) : ids);
+/* NƠI LÀM KHÔNG PHẢI LOẠI VIỆC. "Cống lấy nước hồ Cây Dầu", "Kè bảo vệ bờ hồ Xuân Hương", "Kênh chính hồ Tuyền Lâm", "Đường quản lý hồ chứa nước X": hồ, đập đứng ngay
+   SAU một loại việc khác, trong cùng một vế của tên, chỉ nói công trình nằm ở đâu. Còn "Hồ chứa nước X: kênh chính", "Sửa chữa đập, cống lấy nước hồ X",
+   "Nâng cấp kênh tưới và sửa chữa đập dâng X" thì hồ, đập mở đầu tên hoặc mở đầu một vế (sau dấu phẩy, chữ "và"): đó là việc của gói. Chỉ khi MỌI chỗ nhắc hồ, đập
+   trong tên đều là nơi làm thì mới bỏ. Tên gõ không dấu thì không dò được: giữ nguyên mọi loại việc, không đoán. */
+const CLAUSE = /[,;:+&()/]|(?:^|[^\p{L}])(?:và|cùng|kết hợp|kèm)(?=[^\p{L}])/giu;
+const finder = (ids, flags) => new RegExp(`(?:^|[^\\p{L}])(?:${ids.flatMap((id) => WORD_GROUPS.find((group) => group.id === id).words).sort((a, b) => b.length - a.length).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?=[^\\p{L}]|$)`, flags);
+/** Các loại việc của MỘT cái tên (tên gói, tên dự án, tên hợp đồng), đã bỏ hồ, đập chỉ là nơi làm. */
+function placeless(name) {
+  const ids = groupsOf(name), twins = ids.filter((id) => TWIN.includes(id)), rest = ids.filter((id) => !TWIN.includes(id)); if (!twins.length || !rest.length) return ids;
+  const text = roadless(name).toLocaleLowerCase('vi-VN'), hits = [...text.matchAll(finder(twins, 'giu'))], other = finder(rest, 'iu'); if (!hits.length) return ids;
+  // Vế đứng ngay trước chỗ nhắc hồ, đập (tính từ dấu ngắt gần nhất) có nói một loại việc khác thì chỗ nhắc đó là nơi làm.
+  const placed = (hit) => { const before = text.slice(0, hit.index + 1), cut = [...before.matchAll(CLAUSE)].reduce((end, mark) => Math.max(end, mark.index + mark[0].length), 0); return other.test(before.slice(cut)); };
+  return hits.every(placed) ? rest : ids;
+}
 /** Trong `ids` có loại việc đang hỏi không. */
 const hits = (ids, asked) => ids.some((id) => asked.includes(id)) || (ids.some((id) => TWIN.includes(id)) && asked.some((id) => TWIN.includes(id)));
 /**
@@ -120,7 +135,7 @@ const hits = (ids, asked) => ids.some((id) => asked.includes(id)) || (ids.some((
  */
 function sortWork(work) {
   if (work.from === 'egp') { const main = packGroups({ name: work.more || work.name, project: work.more ? work.name : '' }); return { main, groups: main }; }
-  const named = narrow(groupsOf(work.name)), inside = groupsOf(work.more), main = named.length ? named : inside.length ? inside : groupsOf(work.hint);
+  const named = narrow(placeless(work.name)), inside = groupsOf(work.more), main = named.length ? named : inside.length ? inside : groupsOf(work.hint);
   return { main, groups: [...new Set([...main, ...inside])] };
 }
 const withGroups = (works) => works.map((work) => (work.groups ? work : { ...work, ...sortWork(work) }));
@@ -134,10 +149,10 @@ export const fitTold = (fit) => Boolean(fit && TOLD.has(fit.state));
 /**
  * Loại việc CỦA GÓI. Tên gói nói rõ hơn tên dự án ("Xây lắp hệ thống kênh" của dự án hồ chứa là gói kênh), nên có thì theo tên gói; tên gói chỉ ghi
  * "Thi công xây dựng" thì theo tên dự án. Tên gói nhắc hai loại việc ("kè và đường dẫn") mà dự án chỉ nói một ("Kè chống sạt lở…") thì việc chính là loại có ở cả hai.
- * Tên có "khoan phụt", "chống thấm" là gói chuyên việc đó: hồ, đập trong tên chỉ là nơi làm.
+ * Tên có "khoan phụt", "chống thấm" là gói chuyên việc đó: hồ, đập trong tên chỉ là nơi làm. Hồ, đập đứng sau một loại việc khác ("cống lấy nước hồ Cây Dầu") cũng chỉ là nơi làm.
  */
 export function packGroups(pack = {}) {
-  const mine = narrow(groupsOf(pack.name)), whole = narrow(groupsOf(pack.project)); if (!mine.length) return whole;
+  const mine = narrow(placeless(pack.name)), whole = narrow(placeless(pack.project)); if (!mine.length) return whole;
   const both = mine.length > 1 ? mine.filter((id) => whole.includes(id)) : []; return both.length ? both : mine;
 }
 
