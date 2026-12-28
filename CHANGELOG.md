@@ -78,6 +78,8 @@ phê duyệt). **Chưa thấy tên mới của công ty trong ảnh của ngư�
   này: trên iPhone dòng cập nhật mới cao hơn hai trăm điểm ảnh và đẩy các Ban ra khỏi khung gợi ý, chỉ còn thấy một Ban (kịch bản "MÀN CẢM ỨNG" đòi thấy ba Ban cùng lúc). Đã sửa bố cục cho màn hình hẹp (dòng cập nhật gọn một hàng, chạm vào chữ thì mở đủ
   câu; tên đơn vị dùng trọn bề ngang, nút mở nguồn về góc dưới bên phải) và thêm phép đo dòng đó vào kịch bản; chạy lại kịch bản đó 12/12 bước, kịch bản mới 4/4 bước.
 - Cả bộ đơn vị trên máy phát triển: 1.739 bài, 1.717 đạt, 22 bỏ qua, 0 hỏng, không lần nào gọi mạng; cũng vậy trên bản xuống dòng CRLF.
+- Lần đẩy đầu (`34b576c`), hai việc kiểm đơn vị của CI (Linux, Windows) hỏng ở cùng một bài: bài "một ngày 1.600 kế hoạch" bắt e-GP giả trả lời 83 câu hỏi, trên máy CI mất hơn 8 giây (máy phát triển 3 giây), quá hạn chờ của khung thử. Mã phần mềm không
+  đổi. Bài đó và bài "tháng 1.600 kế hoạch" nay ghi sẵn sổ để chỉ còn vài tháng phải đọc (12 và 13 câu hỏi), và các bước chờ một lượt cập nhật có hạn chờ riêng 45 giây. Chạy lại tệp bài kiểm trong lúc máy bị tám tiến trình chiếm CPU: 30/30 đạt.
 
 ## [4.35.0] — 2026-12-28
 

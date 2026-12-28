@@ -291,10 +291,15 @@ test('dòng "Cập nhật từ e-GP" ở đầu khung gợi ý: chưa đọc, đ
 
 /* ------------------------------------------------------------------ C. chạy nguyên phần nền --- */
 const open = async ({ data = createGoiY({ owners: true }), initial = {}, ...rest } = {}) => ({ data, h: await background({ search: (query) => data.search(query), initial: { settings: { readOnlyMode: false }, ...initial }, ...rest }) });
+/** Một lượt cập nhật hỏi e-GP vài chục câu. Máy CI chậm gấp ba máy phát triển, nên hạn chờ ở các bài này rộng hơn hạn 8 giây mặc định của khung thử. */
+const SLOW_WAIT = 45_000;
+/** Sổ đã ghi sẵn mọi tháng là vừa đọc xong, trừ các tháng nêu tên: bài nào chỉ cần xem vài tháng thì khỏi bắt e-GP giả trả lời đủ mười mấy tháng. */
+const bookWithout = (...left) => ({ ownerScanBook: { schema: 1, places: { 'dong nai': { name: 'Thành phố Đồng Nai', grain: 1, at: new Date().toISOString(),
+  months: Object.fromEntries(scan.monthsSince(Date.now()).filter((month) => !left.includes(month)).map((month) => [month, { at: new Date().toISOString(), plans: 0 }])) } } } });
 /** Bấm Cập nhật rồi chờ lượt đó xong (kết quả đang xem, nếu có, đã được trả lại chỗ cũ). */
 const update = async (h, province = 'Đồng Nai') => {
   const reply = await h.send('OWNER_SCAN_START', { province }); assert.equal(reply.ok, true, reply.message);
-  if (!reply.nothing) await h.wait(() => h.state.discover?.id !== reply.id && !h.state.discoverKept, 'cập nhật chủ đầu tư xong');
+  if (!reply.nothing) await h.wait(() => h.state.discover?.id !== reply.id && !h.state.discoverKept, 'cập nhật chủ đầu tư xong', SLOW_WAIT);
   return { reply, state: await h.send('OWNER_SCAN_STATE', { province }) };
 };
 const monthOfCall = (call) => call.query.filters.find((filter) => filter.fieldName === 'bidCloseDate').from.slice(0, 7);
@@ -372,11 +377,13 @@ test('đọc xong một tháng mà không ghi được vào danh bạ (đĩa đ�
 });
 
 test('tháng có nhiều kế hoạch hơn một câu hỏi đọc được: tự chia ba phần, đọc hết, nhớ độ chia cho các tháng sau và cho lần sau', async () => {
-  const { h, data } = await open({ data: createGoiY({ owners: { bulk: ['2026-03', 1600] } }) }), { reply, state } = await update(h);
-  const calls = scans(h).filter((call) => call.id === reply.id), at = MONTHS.indexOf('2026-03'), newer = MONTHS.length - 1 - at, older = at;
+  // Sáu tháng còn phải đọc, tháng 03/2026 có 1.600 kế hoạch; các tháng khác sổ đã ghi là vừa đọc.
+  const todo = ['2026-06', '2026-05', '2026-04', '2026-03', '2026-02', '2026-01'];
+  const { h, data } = await open({ data: createGoiY({ owners: { bulk: ['2026-03', 1600] } }), initial: bookWithout(...todo) }), { reply, state } = await update(h);
+  const calls = scans(h).filter((call) => call.id === reply.id), newer = todo.indexOf('2026-03'), older = todo.length - 1 - newer;
   // Các tháng mới hơn 03/2026: mỗi tháng một câu. Tháng 3: một câu chạm trần rồi ba câu chia nhỏ. Các tháng cũ hơn: mỗi tháng ba câu.
-  assert.equal(calls.length, newer + 1 + 3 + older * 3);
-  assert.deepEqual([state.report.ok, state.report.left, state.place.read], [true, [], MONTHS.length]);
+  assert.equal(calls.length, newer + 1 + 3 + older * 3); assert.deepEqual(calls.slice(0, newer + 1).map(monthOfCall), ['2026-05', '2026-04', '2026-03', '2026-02'], 'mới trước; câu hỏi rộng hơn một ngày nên ghi tháng liền trước');
+  assert.deepEqual([state.report.ok, state.report.left, state.report.months, state.place.read], [true, [], todo.length, MONTHS.length]);
   const march = h.state.ownerScanBook.places['dong nai']; assert.equal(march.grain, 3); assert.equal(march.months['2026-03'].plans, data.plans.filter((plan) => plan.bidCloseDate.startsWith('2026-03') && plan.locations[0].provCode === '75').length, 'không đếm trùng phần đã đọc trước khi chia');
   for (let n = 1; n <= 30; n++) assert.ok((await suggest(h, `Đông Dân ${n}`)).entries.some((entry) => entry.name === data.units.crowd(n)), `xã Đông Dân ${n}`);
   // Mười ba giờ sau bấm Cập nhật: ba tháng gần nhất đọc lại, mỗi tháng chia ba ngay từ đầu vì sổ đã nhớ tỉnh này đông kế hoạch.
@@ -386,9 +393,12 @@ test('tháng có nhiều kế hoạch hơn một câu hỏi đọc được: t�
 });
 
 test('một ngày có nhiều kế hoạch hơn một câu hỏi đọc được, chia nhỏ mấy cũng không hết: tháng đó ghi là chưa đọc hết, không coi là đủ', async () => {
-  const { h, data } = await open({ data: createGoiY({ owners: { crowd: ['2026-07-15', 1600] } }) }), { state } = await update(h);
-  assert.deepEqual([state.report.ok, state.report.left, state.place.left], [false, ['2026-07'], ['2026-07']]); assert.equal(state.place.read, MONTHS.length - 1);
-  assert.match(state.report.message, /Còn 1 tháng chưa đọc hết \(07\/2026\)\./);
+  // Hai tháng còn phải đọc: 07/2026 có một ngày 1.600 kế hoạch, 06/2026 bình thường.
+  const { h, data } = await open({ data: createGoiY({ owners: { crowd: ['2026-07-15', 1600] } }), initial: bookWithout('2026-07', '2026-06') }), { reply, state } = await update(h);
+  // 07/2026: cả tháng, rồi ba phần, rồi phần 11–20 thành hai phần năm ngày (phần 11–15 vẫn chạm trần). 06/2026 dùng luôn độ chia sáu.
+  assert.equal(scans(h).filter((call) => call.id === reply.id).length, 1 + 3 + 2 + 6);
+  assert.deepEqual([state.report.ok, state.report.left, state.report.months, state.place.left], [false, ['2026-07'], 2, ['2026-07']]); assert.equal(state.place.read, MONTHS.length - 1);
+  assert.match(state.report.message, /của 1\/2 tháng cần đọc ở Thành phố Đồng Nai: .* Còn 1 tháng chưa đọc hết \(07\/2026\)\./); assert.equal(h.state.ownerScanBook.places['dong nai'].grain, 6);
   // Phần đã đọc được của tháng đó vẫn vào danh bạ.
   assert.ok((await suggest(h, 'Đông Dân 31')).entries.some((entry) => entry.name === data.units.crowd(31)));
 });
@@ -397,10 +407,10 @@ test('đang cập nhật mà bấm tra cứu ở trang khác: lượt cập nh�
   for (const [type, payload, ran] of [['DISCOVER_START', { words: 'hồ chứa', province: 'Lâm Đồng', category: 'XL', days: 0 }, (h) => h.state.discover?.criteria?.words === 'hồ chứa'], ['PLAN_LOOKUP', { province: 'Lâm Đồng' }, (h) => Boolean(h.state.planLookup)]]) {
     let hold = true; const stuck = MONTHS.at(-4), { h } = await open({ hold: (payload) => hold && payload.query.filters.some((filter) => filter.fieldName === 'bidCloseDate' && filter.to.startsWith(`${nextMonth(stuck)}-01`) && !payload.query.keyWord && payload.query.filters.length === 3) });
     const started = await h.send('OWNER_SCAN_START', { province: 'Đồng Nai' }); assert.equal(started.ok, true);
-    await h.wait(() => h.state.discover?.id === started.id && h.state.discover.qi === 3, 'tháng thứ tư đang treo');
+    await h.wait(() => h.state.discover?.id === started.id && h.state.discover.qi === 3, 'tháng thứ tư đang treo', SLOW_WAIT);
     const running = (await h.send('OWNER_SCAN_STATE', { province: 'Đồng Nai' })).running; assert.deepEqual([running.id, running.step, running.steps, running.key], [started.id, 4, MONTHS.length, 'dong nai']); assert.match(running.message, new RegExp(`^Đang đọc kế hoạch phê duyệt tháng ${scan.monthLabel(stuck)} ở Thành phố Đồng Nai \\(bước 4/${MONTHS.length}\\)…$`));
     hold = false; const reply = await h.send(type, payload); assert.equal(reply.ok, true, `${type}: ${reply.message}`);
-    await h.wait(() => ran(h), `${type} chạy được`);
+    await h.wait(() => ran(h), `${type} chạy được`, SLOW_WAIT);
     const state = await h.send('OWNER_SCAN_STATE', { province: 'Đồng Nai' });
     assert.equal(state.running, null); assert.deepEqual([state.report.ok, state.report.yielded, state.report.stopped, state.place.read], [false, true, true, 3], type); assert.equal(state.report.left.length, MONTHS.length - 3);
     assert.match(state.report.message, /Lượt cập nhật đã nhường cho lượt tra anh vừa bấm; bấm Cập nhật lần nữa để đọc tiếp\.$/);
@@ -416,7 +426,7 @@ test('bấm Dừng: lượt cập nhật dừng, các kế hoạch đã đọc c
   const call = h.calls.dispatched.find((one) => one.id === started.id && one.queryIndex === 1), rows = data.search(call.query), base = { planId: started.id, mode: 'khlcnt', queryIndex: 1, totalElements: rows.length, totalPages: Math.ceil(rows.length / 50) };
   for (const page of [0, 1]) assert.equal((await h.send('KQLCNT_RESULTS', { ...base, pageIndex: page, records: rows.slice(page * 50, page * 50 + 50) }, call.tabId)).ok, true);
   const stopped = await h.send('OWNER_SCAN_STOP'); assert.equal(stopped.ok, true); hold = false;
-  await h.wait(() => h.state.discover?.id !== started.id, 'lượt đã dừng'); const state = await h.send('OWNER_SCAN_STATE', { province: 'Đồng Nai' });
+  await h.wait(() => h.state.discover?.id !== started.id, 'lượt đã dừng', SLOW_WAIT); const state = await h.send('OWNER_SCAN_STATE', { province: 'Đồng Nai' });
   assert.deepEqual([state.running, state.report.stopped, state.report.yielded, state.report.ok, state.place.read], [null, true, false, false, 1]); assert.match(state.report.message, /Đã dừng theo yêu cầu; bấm Cập nhật lần nữa để đọc tiếp\.$/);
   const met = new Set(rows.slice(0, 100).map((plan) => plan.investorName)), names = new Set((await suggest(h, 'Đông Dân')).entries.map((entry) => entry.name)); assert.ok(met.size >= 20);
   for (const name of met) if (/Đông Dân/.test(name)) assert.ok(names.has(name), name);
