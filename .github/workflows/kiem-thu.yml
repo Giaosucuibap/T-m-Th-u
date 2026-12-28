@@ -280,7 +280,8 @@ jobs:
   trinh-duyet:
     name: Chromium + e-GP giả lập khó tính
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # 4.36.0: việc này đã mất 45–46 phút. Hạn 60 phút chỉ còn dư 14 phút, mà một máy CI tải gói cài chậm có thể mất thêm 12 phút (đã gặp ở việc Safari, 28/12/2026).
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

@@ -57,7 +57,7 @@ tính ra từ bảng kê đó ghi quá cao ở mấy nhóm, và gói khác ngh�
 - Ngày như 01/01/1970 (mốc 0 của máy tính) được coi là hồ sơ không ghi ngày.
 - Phần đọc loại việc từ một cái tên (hồ chứa, kè, kênh mương, đường giao thông…) chuyển từ `lib/own-fit.js` sang tệp mới `lib/work-kinds.js`, để `lib/needs-fit.js` dùng chung mà hai tệp không nhập vòng nhau. `groupsOf`, `packGroups` vẫn lấy được từ
   `lib/own-fit.js` như trước.
-- CI: bài Safari đầu-cuối chia ba phần chạy song song (trước là hai).
+- CI: bài Safari đầu-cuối chia ba phần chạy song song (trước là hai). Việc Chromium nâng hạn giờ từ 60 lên 75 phút: nó đã mất 45–46 phút, chỉ còn dư 14 phút cho một máy CI chậm.
 
 ### An toàn
 
