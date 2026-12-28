@@ -54,6 +54,15 @@ người dùng: không tệp nào, tên nào, con số nào của nó nằm tron
 - **Bảng kê thật của người dùng** (ngoài kho; tệp chỉ được đọc trong phiên làm việc): đi qua giao diện thật của 4.36.0 rồi 4.36.1 trên Chromium và trên nhân Safari cỡ iPad, iPhone. Xem trước dưới nửa giây, nạp dưới một giây; từng hợp đồng đã lưu khớp bộ đọc chạy
   ngoài trình duyệt; nạp lại không thành hai; số liệu chung vào trang Năng lực công ty; không lỗi script, không tràn ngang, đủ chỗ chạm. Ở 4.36.1 bộ săn thứ ba có "đê", không còn "cầu".
 - `node tools/test/cu-phap-safari.mjs`: ĐẠT (204 tệp JS). `node safari/build.mjs --check`: bản ổn định nguyên vẹn, mã dấu trang khớp. Lõi app di động khớp tiện ích.
+- CI trên `eae0f3f`, commit được phát hành: 15 việc kiểm đạt ở cả hai lượt (theo push và theo PR). Linux 1.746 đạt, 22 bỏ qua, cả ở lượt chạy lại trên bản xuống dòng CRLF; Windows 1.768 đạt, không bỏ qua bài nào. Safari đầu-cuối ba phần 139, 115 và 111 bước, tổng
+  365/365, mỗi phần chạy 20–23 phút. Chromium không bước nào hỏng (`nang-luc-excel` 30/30, `bao-cao` 36/36, `chu-dau-tu` 10/10), cả việc mất 44–47 phút (hạn 75 phút). App di động + bản Safari và bản thử Expo đạt.
+- Việc "App iOS" **không chạy được** trên commit này: cả hai lượt, rồi một lần chạy lại, đều bị GitHub huỷ sau đúng 15 phút xếp hàng mà chưa được cấp máy Mac (không có tên máy, không bước nào chạy). Cùng việc đó đạt 5/5 trên `4ab8b85` chiều 28/12, khi có máy. Bản vá
+  không đụng tới `ios-app/` ngoài số phiên bản, và tệp `cuibap.js` mà app iOS bọc lại đã qua 365 bước trên nhân WebKit ở dòng trên. App iOS chưa phát hành cho ai (chưa có tài khoản Apple).
+- Bước không chặn CI "đường hầm Cloudflare thật" của việc Windows: một lượt 6/6, lượt kia 2/3 vì máy CI không gọi được địa chỉ `trycloudflare.com` vừa mở ("fetch failed"). Đây là dịch vụ ngoài, không dính tới bản vá.
+
+**Kênh ổn định của bản Safari:** 4.36.1 · bản dựng `ceedfe5afcc8`.
+- Tệp phát hành: 6.132.712 byte, SHA-256 `dc3ee48e…639b`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên rạng sáng 29/12/2026 giờ Việt Nam (khoảng 18 giờ UTC ngày 28/12), sau khi CI đạt trên `eae0f3f` như ghi ở trên. Mã dấu trang không đổi: máy đang dùng 4.35.0 hay 4.36.0 chạm dấu trang là thấy hộp "Có bản mới 4.36.1".
 
 ## [4.36.0] — 2026-12-28
 

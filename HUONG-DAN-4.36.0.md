@@ -21,11 +21,11 @@ Cùng ngày anh gửi bảng kê hợp đồng tương tự của công ty. Bả
 
 ## A. Cập nhật
 
-**Máy tính.** Trong ảnh anh gửi, máy tính đang ở **bản 4.27.0**. Giải nén `GiaoSuCuiBap-4.36.0-may-tinh.zip`, chép thư mục `GiaoSuCuiBap` đè lên thư mục cũ, mở `chrome://extensions` rồi bấm mũi tên tròn ở ô Giáo Sư Cùi Bắp. Chân trang sẽ ghi "PHIÊN BẢN 4.36.0". Gói thầu, bộ săn, Telegram, hợp đồng đã khai và cấu hình giữ nguyên. Bản này **không xin thêm quyền nào**.
+**Máy tính.** Trong ảnh anh gửi, máy tính đang ở **bản 4.27.0**. Giải nén `GiaoSuCuiBap-4.36.1-may-tinh.zip`, chép thư mục `GiaoSuCuiBap` đè lên thư mục cũ, mở `chrome://extensions` rồi bấm mũi tên tròn ở ô Giáo Sư Cùi Bắp. Chân trang sẽ ghi "PHIÊN BẢN 4.36.1". Gói thầu, bộ săn, Telegram, hợp đồng đã khai và cấu hình giữ nguyên. Bản này **không xin thêm quyền nào**.
 
-**iPad, iPhone.** Mở muasamcong, chạm dấu trang Cùi Bắp. Hộp **"Có bản mới 4.36.0"** hiện ra, anh bấm **Cập nhật ngay**.
+**iPad, iPhone.** Mở muasamcong, chạm dấu trang Cùi Bắp. Hộp **"Có bản mới 4.36.1"** hiện ra, anh bấm **Cập nhật ngay**.
 
-Bản 4.36.0 gồm cả phần của 4.35.0 (nhân sự chủ chốt, thiết bị thi công). Anh chưa cài 4.35.0 trên máy tính thì cài thẳng 4.36.0.
+Bản 4.36.1 gồm cả phần của 4.36.0 và 4.35.0 (nhân sự chủ chốt, thiết bị thi công). Anh chưa cài hai bản đó trên máy tính thì cài thẳng 4.36.1.
 
 ---
 
