@@ -3923,7 +3923,7 @@ store:appStorage,local:chrome.storage.local,withLock,save:(...a)=>save(...a),cla
   setAlarm:id=>chrome.alarms.create(TIMEOUT_PREFIX+id,{when:Date.now()+RUN_STALE_MS}),clearAlarm:id=>chrome.alarms.clear(TIMEOUT_PREFIX+id).catch(()=>{}),
   ingestTenders:records=>ingest(records,{captureType:'discover',quiet:true}),
   // Gói đã có kết quả không ghi địa bàn (4.28.0): khoanh tỉnh bằng mã chủ đầu tư trong danh bạ đơn vị, và học thêm từ các hồ sơ vừa thấy.
-  ownersIn:names=>directoryRuntime.ownersIn(names),provincesOf:codes=>directoryRuntime.provincesOf(codes),learnOwners:rows=>directoryRuntime.observe({tenders:rows}),
+  ownersIn:names=>directoryRuntime.ownersIn(names),provincesOf:codes=>directoryRuntime.provincesOf(codes),learnOwners:rows=>directoryRuntime.observe({tenders:rows}),censusOf:province=>directoryRuntime.census(province),
   wardsOf:async names=>{const out=[];for(const name of names){const got=await getWardAreas(name);out.push(...wardNamesForProvince(got.areas,name).map(wardCore));}return out.filter(Boolean);}});
 /* Kho lịch sử (4.19.0): hàng đợi nạp biên bản mở thầu đã có kết quả — từng tháng của
    tỉnh + lĩnh vực, rồi toàn bộ lịch sử chủ đầu tư đang theo dõi. Dùng đúng luồng
@@ -4102,7 +4102,7 @@ chrome.notifications.onClicked.addListener(id=>{const u=notifUrls.get(id);if(u)c
 chrome.notifications.onButtonClicked.addListener(id=>{const u=notifUrls.get(id);if(u)chrome.tabs.create({url:u});});
 
 /** Lệnh bắt đầu một lượt tra do CHÍNH NGƯỜI DÙNG bấm: phần đọc giá từng gói đang chạy dở (việc phụ) nhường ngay. */
-const USER_RUN_TYPES=new Set(['START_SCAN','SCAN_ALL','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW']);
+const USER_RUN_TYPES=new Set(['START_SCAN','SCAN_ALL','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','DISCOVER_START','OWNER_SCAN_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','RIVAL_SWEEP_NOW']);
 chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
   (async()=>{
     const source=runtimeSenderKind(sender);
@@ -4132,10 +4132,10 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
     if(source==='content'&&bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id)&&!['CONTENT_READY','BBMT_BIDDERS','BBMT_PRICE_BASIS','BBMT_DOM_RESULT'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&queryRuntime.isProbeTab(sender.tab?.id)&&!['KQLCNT_RESULTS','KQLCNT_DONE','CONTENT_READY'].includes(type)){sendResponse({ok:true,ignored:true});return;}
     if(source==='content'&&!queryRuntime.isProbeTab(sender.tab?.id)&&!(bbmtWaiter?.private&&bbmtWaiter.waiters.has(sender.tab?.id))&&schemaIsRed(await readSafetyState())){sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','FETCH_REPORTS','SEND_REPORTS','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
-    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_PAIR','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FIRMS_TO_TELEGRAM','FETCH_AND_DOWNLOAD','FETCH_REPORTS','REPORTS_INDEX','SEND_REPORTS','REPORTS_OPTIONS','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW','READ_NEEDS','PASTE_NEEDS','NEEDS_FILE']);
+    if(source!=='content'&&['START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','OWNER_SCAN_START','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','FETCH_REPORTS','SEND_REPORTS','INVESTOR_SCAN','RIVAL_SWEEP_NOW'].includes(type)&&(schemaIsRed(await readSafetyState()))){await stopScansForSchema();sendResponse({ok:false,message:SCHEMA_STOP_MESSAGE});return;}
+    const WRITE_TYPES=new Set(['FACTORY_RESET','START_SCAN','SCAN_ALL','SCAN_CURRENT_TAB','RUN_HUNT','TBMT_SEARCH','PLAN_LOOKUP','PLAN_DETAIL_MORE','DISCOVER_START','OWNER_SCAN_START','OWNER_SCAN_STOP','READ_FIRMS','WINNER_LOOKUP','BID_OPEN_SCAN','RETRY_BID_OPEN','AREA_SCAN','INVESTOR_SCAN','COMPARE_EGP_DOM','TELEGRAM_TEST','TELEGRAM_PAIR','TELEGRAM_DETECT_CHAT','TELEGRAM_FLUSH','DISCOVER_TO_TELEGRAM','FIRMS_TO_TELEGRAM','FETCH_AND_DOWNLOAD','FETCH_REPORTS','REPORTS_INDEX','SEND_REPORTS','REPORTS_OPTIONS','TELEGRAM_BACKUP_NOW','RIVAL_SWEEP_NOW','READ_NEEDS','PASTE_NEEDS','NEEDS_FILE']);
     const mutating=/^(SAVE_|DELETE_|CLEAR_|SET_|IMPORT_)/.test(type)||WRITE_TYPES.has(type)||CONTENT_MESSAGE_TYPES.has(type)||type==='UPDATE_SETTINGS'||type==='APPLY_WAREHOUSE_CLEANUP'||type==='PREVIEW_WAREHOUSE_CLEANUP';
-    if(mutating&&USER_RUN_TYPES.has(type)&&source!=='content'&&!(await readSafetyState()).settings.readOnlyMode){needsRuntime.giveWay();await pausePlanDetails();}
+    if(mutating&&USER_RUN_TYPES.has(type)&&source!=='content'&&!(await readSafetyState()).settings.readOnlyMode){needsRuntime.giveWay();await pausePlanDetails();if(type!=='OWNER_SCAN_START')await discoverRuntime.yieldUnits();}   // 4.36.0: lượt cập nhật chủ đầu tư (dài cả chục phút) nhường mọi lượt tra người dùng bấm
     if(mutating&&(await readSafetyState()).settings.readOnlyMode){
       const unlock=type==='UPDATE_SETTINGS'&&senderIsOptions(sender)&&message.payload?.readOnlyMode===false;
       if(!unlock){sendResponse({ok:false,message:'Đang khóa chỉnh sửa và tự động hóa. Mở Cấu hình để tắt chế độ chỉ xem.'});return;}
@@ -4444,7 +4444,11 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
         break;
       }
       case 'PLAN_LOOKUP': sendResponse(await startPlanLookup(message.payload||{}));break;
-      case 'DISCOVER_START': {const {aside,...payload}=message.payload||{};sendResponse(await discoverRuntime.start(payload));break;}   // lượt riêng chỉ do nền đặt
+      case 'DISCOVER_START': {const {aside,units,...payload}=message.payload||{};sendResponse(await discoverRuntime.start(payload));break;}   // lượt riêng chỉ do nền đặt
+      // 4.36.0 — cập nhật chủ đầu tư của một tỉnh từ e-GP: đọc danh sách kế hoạch từ 07/2025, ghi tên và mã vào danh bạ đơn vị trên máy.
+      case 'OWNER_SCAN_START': sendResponse(await discoverRuntime.start({units:{province:shortString(message.payload?.province,200)}}));break;
+      case 'OWNER_SCAN_STATE': sendResponse(await discoverRuntime.unitsState({province:shortString(message.payload?.province,200)}));break;
+      case 'OWNER_SCAN_STOP': {const running=(await discoverRuntime.unitsState({})).running;sendResponse(running?await cancelLookups('discover','Đã dừng theo yêu cầu.',running.id):{ok:true,stopped:[],message:'Không có lượt cập nhật chủ đầu tư nào đang chạy.'});break;}
       case 'GET_DISCOVER_STATE': sendResponse(await discoverRuntime.reply(message.payload||{}));break;
       case 'CANCEL_DISCOVER': sendResponse(await cancelLookups('discover'));break;
       case 'DISCOVER_SUGGEST': sendResponse(await discoverRuntime.suggest(message.payload||{}));break;

@@ -1,10 +1,10 @@
 # Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, viết cho người dùng đọc.
 # Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
-Khai nhân sự chủ chốt và thiết bị thi công ở trang Năng lực công ty, bằng Excel hoặc gõ tay.
-Gói đã đọc Chương III được so từng vị trí, từng loại máy với công ty mình: đủ, phải xem hay thiếu, kèm lý do.
-Chứng chỉ, chứng nhận an toàn, kiểm định máy sắp hết hạn được nhắc ở trang Hôm nay và bản tin Telegram sáng.
-Danh sách nhân sự, danh sách xe máy sẵn có của công ty nạp thẳng được. Tệp mẫu Excel nay có năm trang; tệp mẫu của bản trước vẫn dùng được.
-Trang Năng lực công ty có thêm bảng Các gói đã đọc Chương III đòi gì: chức danh, loại máy nào hay bị đòi, công ty đã khai bao nhiêu.
-Hai bảng nhân sự, thiết bị không nằm trong Chương III thì chạm Dán hoặc nạp tệp ở khung của gói rồi dán hai bảng vào.
-Phần đọc hai bảng này dựng theo mẫu hồ sơ, chưa đối chiếu được với gói thật: gói nào không ra hai hàng mới thì báo lại giúp.
+Ô Chủ đầu tư có nút Cập nhật từ e-GP: phần mềm đọc danh sách kế hoạch của tỉnh từ 07/2025 để lấy đủ UBND xã phường, sở ngành, công ty.
+Đơn vị đã đổi tên nay hiện tên mới nhất trên e-GP; tên cũ ghi ở dòng trước đây, gõ tên cũ vẫn ra.
+Lần đầu cập nhật một tỉnh nhiều hồ sơ có thể mất hơn mười phút; chạm tra cứu thì lượt cập nhật tự nhường, sau đó chạm Đọc tiếp.
+Ngay khi lên bản này, tên được sửa theo các hồ sơ còn lưu trong máy; đơn vị máy không còn hồ sơ thì ghi chưa rõ ngày hồ sơ cho tới khi gặp lại.
+Đơn vị chỉ có hồ sơ trước 01/07/2025, hoặc tên còn mang cấp huyện, nằm cuối danh sách và hiện mờ.
+Ô đang ghi mã e-GP thì dưới ô tự hiện tên hiện tại của đơn vị. Chỗ chạm Xem nguồn và nút bỏ đơn vị đã chọn nay đủ lớn cho ngón tay.
+Phần này chưa chạy được trên e-GP thật ở máy phát triển: tên nào sau cập nhật vẫn cũ thì chụp màn hình báo lại giúp.
 Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản.

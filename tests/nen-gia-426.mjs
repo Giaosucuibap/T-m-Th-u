@@ -43,7 +43,7 @@ export async function background({ search = () => [], fail = () => '', hold = ()
   if (telegram) botServers.set(telegram.token, telegram);
   agentNow = agent;
   let state = clone({ settings: { ...DEFAULT_SETTINGS, readOnlyMode: false }, provinceCatalog: { fetchedAt: new Date().toISOString(), provinces: PROVINCES, wardsByProvince: {} }, ...initial });
-  const calls = { dispatched: [], details: [], notifications: [], told: [], downloads: [], sets: [], cancelled: [], shown: [], opened: [] }, alarms = new Map(), errors = [], saved = new Map(); let nextDownload = 0;
+  const calls = { dispatched: [], details: [], notifications: [], told: [], downloads: [], sets: [], cancelled: [], shown: [], opened: [], acquired: [] }, alarms = new Map(), errors = [], saved = new Map(); let nextDownload = 0;
   /**
    * chrome.downloads giả (4.33.0 làm đủ để lib/chrome-agent.js chạy được): tệp của Agent thì hỏi Agent giả để biết nặng bao nhiêu, kiểu gì; tệp `data:` thì coi như ghi xong ngay.
    * `askSave`: lượt tải của Agent đứng ở in_progress, chưa có tên tệp đích, y như khi Chrome bật hộp hỏi chỗ lưu.
@@ -98,8 +98,9 @@ export async function background({ search = () => [], fail = () => '', hold = ()
   }
   const context = vm.createContext({ ...bindings, chrome, console, Date, URL, URLSearchParams, TextEncoder, TextDecoder, AbortController, Blob, setTimeout, clearTimeout, setInterval, clearInterval, structuredClone, crypto: webcrypto,
     btoa: (v) => Buffer.from(v, 'binary').toString('base64'), atob: (v) => Buffer.from(v, 'base64').toString('binary'), fetch: async () => { throw Error('All network disabled'); },
+    __acquired: (active) => { calls.acquired.push(Boolean(active)); },
     __egress: async (tabId, payload) => { const index = calls.dispatched.push(clone({ tabId, ...payload })) - 1; setImmediate(() => { serve(tabId, clone(payload), index).catch((error) => errors.push(error)); }); return { ok: true }; } });
-  vm.runInContext(`${executable}\nensureEgpSearchTab=async()=>({id:77,status:"complete"});dispatchLookupToTab=__egress;globalThis.__flush=async()=>{await storageQueue;};globalThis.__forget=()=>pendingKqlcntDoneByTab.clear();`, context);
+  vm.runInContext(`${executable}\nensureEgpSearchTab=async(active)=>{__acquired(active);return {id:77,status:"complete"};};dispatchLookupToTab=__egress;globalThis.__flush=async()=>{await storageQueue;};globalThis.__forget=()=>pendingKqlcntDoneByTab.clear();`, context);
   await new Promise((resolve) => setImmediate(resolve)); await context.__flush();
   /** Báo thức tới giờ. */
   const alarm = async (name) => { for (const fn of chrome.alarms.onAlarm.listeners) await fn({ name }); };

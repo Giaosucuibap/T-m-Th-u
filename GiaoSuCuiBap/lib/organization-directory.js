@@ -1,5 +1,5 @@
 import { isEgpUrl } from './egp-host.js';
-import { foldText, cleanText } from './core.js';
+import { foldText, cleanText, parseDate, VN_UTC_OFFSET_HOURS } from './core.js';
 import { codesForProvinceName, recordCodes } from './area-match.js';
 import { parseInvestorFilter } from './investor-filter.js';
 
@@ -37,9 +37,16 @@ const shortNames = name => /^ban quản lý dự án\s/iu.test(name)
 export const isCommuneBoard = entry => entry?.organizationLevel==='commune-board'||/(?:^|\s)(?:xã|phường|đặc khu)\s/iu.test(String(entry?.name||''));
 const REGIONAL_NAME=/dự án(?: đầu tư xây dựng)?(?: và phát triển quỹ đất)? khu vực(?:\s|$)/iu;
 const PROVINCE_WIDE_NAME=/công trình|\ssố\s+\d/iu;
+const OBSERVED_RANK={so:2.2,xa:3,congty:3.2,trungtam:3.4,yte:3.6,truong:3.8,khac:3.9};
 const boardRank = entry => {
   const name=String(entry?.name||''), level=entry?.organizationLevel;
   if(entry?.former)return 4;
+  // 4.36.0 — đơn vị học từ e-GP mà máy chỉ gặp hồ sơ trước 01/07/2025, hoặc tên còn mang cấp huyện: sau cùng.
+  if(entry?.status==='observed'){
+    if(entry.stale||entry.group==='huyen')return 5;
+    // Ban quản lý thì xếp như Ban trong danh mục; còn lại theo nhóm: sở ngành, xã phường, doanh nghiệp, rồi các đơn vị sự nghiệp.
+    if(entry.group&&entry.group!=='ban')return OBSERVED_RANK[entry.group]??3.9;
+  }
   if(level==='ministry-board')return 1;
   if(isCommuneBoard(entry))return 3;
   if(['subordinate-board','specialized-board'].includes(level)||REGIONAL_NAME.test(name))return 2;
@@ -110,6 +117,83 @@ export function officialDirectoryEntries(data={}) {
   });
 }
 
+/* ---------------------------------------------------------------------------
+ *  TÊN ĐƠN VỊ THEO HỒ SƠ MỚI NHẤT (4.36.0)
+ *
+ *  e-GP giữ nguyên tên đơn vị lúc đăng từng hồ sơ, nên một mã có thể mang nhiều tên: đổi tên doanh nghiệp, sắp xếp lại sau 01/07/2025.
+ *  Trước 4.36.0 tên được chọn theo THỨ TỰ NẠP: trong một lượt tra, e-GP trả hồ sơ mới trước nên tên của hồ sơ CŨ NHẤT lại thắng, và
+ *  đơn vị đã đổi tên vẫn hiện tên cũ. Nay tên là tên trên hồ sơ có ngày đăng MỚI NHẤT; các tên khác giữ lại làm "trước đây" để gõ
+ *  tên cũ vẫn ra. Hồ sơ không đọc được ngày thì không được thay tên của hồ sơ có ngày.
+ * ------------------------------------------------------------------------- */
+/** Mốc sắp xếp đơn vị hành chính. Hồ sơ đăng từ ngày này mang tên đơn vị sau sáp nhập. */
+export const MERGER_DAY='2025-07-01';
+const NAMES_KEPT=8;
+/** Ngày theo giờ Việt Nam (YYYY-MM-DD) của một mốc thời gian e-GP ghi; không đọc được thì chuỗi rỗng. */
+export const recordDay = value => {
+  // Trước năm 2000 chưa có đấu thầu qua mạng: ngày như 01/01/1970 là mốc 0 của máy tính, tức là hồ sơ không ghi ngày.
+  const sane=day=>day>='2000-01-01'?day:'';
+  if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value))return sane(value);
+  const iso=parseDate(value),at=iso?Date.parse(iso):NaN;
+  return Number.isFinite(at)?sane(new Date(at+VN_UTC_OFFSET_HOURS*3600000).toISOString().slice(0,10)):'';
+};
+/** Ngày ĐĂNG của hồ sơ, là lúc tên đơn vị được ghi vào hồ sơ. Gói đã có kết quả không ghi ngày đăng thông báo thì lấy ngày đóng, mở thầu:
+ *  ngày đăng kết quả đến sau nhiều tuần, lấy nó là gán tên cũ cho một ngày mới hơn thật. */
+const RECORD_DATE_FIELDS=['publicDate','publishDate','createdDate','bidCloseDate','closeDate','bidOpenDate','decisionDate','publicDateKqlcnt'];
+export const recordDayOf = row => {for(const field of RECORD_DATE_FIELDS){const day=recordDay(row?.[field]);if(day)return day;}return '';};
+const dayOfEntry = raw => recordDay(raw?.egpProof?.recordDate)||recordDay(raw?.egpProof?.recordDecisionDate);
+const monthText = day => day?`${day.slice(5,7)}/${day.slice(0,4)}`:'';
+const sameName = (a,b) => directoryFold(a)===directoryFold(b);
+/** Các tên một mã đã mang, mới nhất trước: [tên, ngày hồ sơ gần nhất mang tên đó]. Tên không rõ ngày xếp sau cùng. */
+function namesOfEntry(raw) {
+  const out=[];
+  const add=(name,day)=>{
+    const text=cleanText(name);if(!text)return;
+    const had=out.find(pair=>sameName(pair[0],text));
+    if(!had)out.push([text,day||'']);
+    else if((day||'')>had[1]){had[0]=text;had[1]=day;}
+  };
+  add(raw?.name,dayOfEntry(raw));
+  for(const pair of array(raw?.nameDays))if(Array.isArray(pair))add(pair[0],recordDay(pair[1]));
+  // Bản lưu cũ xếp tên gọi khác cũ trước, mới sau; ở đây mới trước.
+  for(const name of [...array(raw?.aliases)].reverse())add(name,'');
+  return out;
+}
+/** Nhóm đơn vị, đoán từ tên: để người dùng thấy lượt quét đã gom được những loại chủ đầu tư nào. Chỉ là nhãn, không dùng để lọc hồ sơ.
+ *  Cấp huyện đã bỏ từ 01/07/2025, nên tên còn chữ huyện, thị xã, quận là tên trước sáp nhập. "Thành phố" thì không đoán: có thành phố
+ *  thuộc tỉnh (đã bỏ) và thành phố trực thuộc trung ương (còn). */
+const UNIT_HEAD='(?:uy ban nhan dan|ubnd|hoi dong nhan dan|hdnd|van phong [a-z ]{2,40}?|phong [a-z ]{2,50}?|ban quan ly [a-z ]{0,70}?|ban qlda[a-z ]{0,70}?|bqlda[a-z ]{0,70}?|trung tam [a-z ]{2,70}?|doi [a-z ]{2,50}?|huyen uy|quan uy|thi uy)';
+const DISTRICT=new RegExp(`^${UNIT_HEAD} ?(?:huyen|thi xa|quan(?! (?:su|doi|khu|y|chung|doan|nhan|dan|cang|trac|ly) )) `);
+const COMMUNE=new RegExp(`^${UNIT_HEAD} (?<!thi )(?:xa|phuong|dac khu|thi tran) `);
+const GROUPS=[
+  ['ban','Ban quản lý dự án',text=>/^(?:ban quan ly|ban qlda|bqlda|ban ql) /.test(text)&&!DISTRICT.test(text)],
+  ['xa','UBND và đơn vị cấp xã, phường, đặc khu',text=>COMMUNE.test(text)],
+  ['huyen','Đơn vị cấp huyện (tên trước sáp nhập)',text=>DISTRICT.test(text)||/^(?:huyen uy|quan uy|thi uy) /.test(text)],
+  ['truong','Trường học',text=>/^(?:truong|nha tre|dai hoc|hoc vien) /.test(text)],
+  ['yte','Đơn vị y tế',text=>/^(?:benh vien|trung tam y te|tram y te|trung tam kiem soat benh tat|trung tam cap cuu|trung tam giam dinh|trung tam phap y|phong kham) /.test(text)],
+  ['congty','Doanh nghiệp',text=>/(?:^| )(?:cong ty|tong cong ty|tap doan|doanh nghiep|hop tac xa|ngan hang|chi nhanh)(?: |$)/.test(text)],
+  ['so','Sở, ngành, UBND tỉnh và đơn vị trực thuộc',text=>/^(?:so|chi cuc|cuc|van phong|ban|thanh tra|uy ban nhan dan|ubnd|hoi dong nhan dan|hdnd|vien kiem sat|toa an|cong an|bo chi huy|kho bac|bao hiem xa hoi|thi hanh an|tinh uy|thanh uy|dang uy|uy ban mat tran|mat tran|hoi|lien hiep|lien minh|tinh doan|thanh doan|dai phat thanh|bao|phong) /.test(text)],
+  ['trungtam','Trung tâm, đơn vị sự nghiệp khác',text=>/^(?:trung tam|vuon quoc gia|khu bao ton|bao tang|thu vien|nha hat|doan|quy|dai|tram|hat|doi) /.test(text)]
+];
+export const OWNER_GROUP_LABEL=Object.freeze(Object.fromEntries([...GROUPS.map(([key,label])=>[key,label]),['khac','Đơn vị khác']]));
+export const OWNER_GROUP_ORDER=Object.freeze([...GROUPS.map(([key])=>key),'khac']);
+/** Tên ngắn của nhóm, dùng trong câu đếm: "13 xã, phường; 2 Ban quản lý dự án; 2 sở, ngành". */
+export const OWNER_GROUP_SHORT=Object.freeze({ban:'Ban quản lý dự án',xa:'xã, phường',huyen:'đơn vị cấp huyện cũ',truong:'trường học',yte:'đơn vị y tế',congty:'doanh nghiệp',so:'sở, ngành',trungtam:'trung tâm, đơn vị sự nghiệp',khac:'đơn vị khác'});
+export function ownerGroup(name) {
+  const text=directoryFold(name)+' ';
+  for(const [key,,fits] of GROUPS)if(fits(text))return key;
+  return 'khac';
+}
+/** Đơn vị máy chỉ gặp trong hồ sơ đăng trước ngày sắp xếp: có thể đã giải thể hoặc đổi tên, nên xếp sau và ghi rõ. */
+export const isStaleOwner = entry => entry?.status==='observed'&&Boolean(entry.lastRecordAt)&&entry.lastRecordAt<MERGER_DAY;
+/** Câu ghi dưới một đơn vị học từ hồ sơ e-GP. Luôn nói rõ đây chưa phải xác nhận pháp lý. Tên không rõ ngày thì chỉ gọi là "tên khác",
+ *  không dám nói là tên cũ. */
+function observedLabel(entry) {
+  const last=entry.lastRecordAt||'',rest=array(entry.nameDays).slice(1).filter(pair=>Array.isArray(pair)&&pair[0]),dated=rest.find(pair=>pair[1]);
+  const when=!last?'chưa rõ ngày hồ sơ':last<MERGER_DAY?`hồ sơ gần nhất ${monthText(last)}, trước sáp nhập`:`hồ sơ gần nhất ${monthText(last)}`;
+  const other=dated?` · trước đây: ${dated[0]}`:rest.length?` · tên khác trên e-GP: ${rest[0][0]}`:'';
+  return `Tên và mã theo hồ sơ e-GP · ${when}${other} · chưa xác nhận tình trạng pháp lý hiện tại`;
+}
+
 /** Pair each name with its own code only. Project geography means observed
  * participation in that province, not the registered address of the entity. */
 export function observationsFromRows(rows, areas={}, seenAt=new Date().toISOString()) {
@@ -128,16 +212,41 @@ export function observationsFromRows(rows, areas={}, seenAt=new Date().toISOStri
     for(const [codeField,nameField] of [['investorCode','investorName'],['procuringEntityCode','procuringEntityName']]){
       const eGpCode=cleanText(row[codeField]),name=typeof row[nameField]==='string'?cleanText(row[nameField]):'';
       if(!isEgpOrganizationCode(eGpCode)||!name)continue;
-      for(const provinceName of names)out.push({id:`observed:${provinceIdentity(provinceName)}:${eGpCode.toLowerCase()}`,kind:'organization',name,eGpCode,provinceName,
-        provinceAliases:unique([provinceName,provinceIdentity(provinceName),...codesForProvinceName(provinceName)]),aliases:[],status:'observed',queryValue:eGpCode,
-        checkedAt:seenAt,sourceDate:seenAt.slice(0,10),sourceUrl,
-        egpProof:{sourceUrl,reference,version:String(row.version||row.notifyVersion||'00'),nameAtSource:name,codeAtSource:eGpCode,provinceName,codeField,seenAt,recordDecisionDate:row.decisionDate||row.publicDate||''},
-        evidenceLabel:'Mã e-GP trong hồ sơ tại tỉnh · chưa xác nhận tình trạng pháp lý hiện tại'});
+      const recordDate=recordDayOf(row);
+      for(const provinceName of names){
+        const entry={id:`observed:${provinceIdentity(provinceName)}:${eGpCode.toLowerCase()}`,kind:'organization',name,eGpCode,provinceName,
+          provinceAliases:unique([provinceName,provinceIdentity(provinceName),...codesForProvinceName(provinceName)]),aliases:[],status:'observed',queryValue:eGpCode,
+          checkedAt:seenAt,sourceDate:seenAt.slice(0,10),sourceUrl,
+          egpProof:{sourceUrl,reference,version:String(row.version||row.notifyVersion||'00'),nameAtSource:name,codeAtSource:eGpCode,provinceName,codeField,seenAt,recordDecisionDate:row.decisionDate||row.publicDate||'',recordDate},
+          nameDays:[[name,recordDate]],firstRecordAt:recordDate,lastRecordAt:recordDate,group:ownerGroup(name)};
+        out.push({...entry,evidenceLabel:observedLabel(entry)});
+      }
     }
   }
   return out;
 }
 
+/** Gộp hai lần gặp cùng một mã ở cùng một tỉnh. Tên, bằng chứng lấy của hồ sơ có ngày đăng mới hơn; cùng ngày (hoặc đều không rõ ngày)
+ *  thì lấy lần máy gặp sau; vẫn bằng nhau thì giữ bản đã có, là bản e-GP xếp trước. */
+function joinObservations(prior, raw) {
+  const a=dayOfEntry(prior),b=dayOfEntry(raw);
+  const newer=b>a||(b===a&&String(raw.checkedAt||'')>String(prior.checkedAt||''));
+  const lead=newer?raw:prior,names=[];
+  for(const [name,day] of [...namesOfEntry(lead),...namesOfEntry(newer?prior:raw)]){
+    const had=names.find(pair=>sameName(pair[0],name));
+    if(!had)names.push([name,day]);else if(day>had[1])had[1]=day;
+  }
+  // Tên đang dùng đứng đầu; các tên còn lại xếp theo ngày, mới trước, không rõ ngày sau cùng.
+  const rest=names.slice(1).sort((x,y)=>(y[1]||'').localeCompare(x[1]||'')).slice(0,NAMES_KEPT-1);
+  // Ngày hồ sơ đầu và hồ sơ gần nhất: chỉ tính khi ít nhất một bên là hồ sơ có ghi ngày (từ 4.36.0). Khi đó ngày của hồ sơ mà bản lưu cũ còn
+  // giữ cũng được tính, vì đó là một hồ sơ thật; hai bản lưu cũ gộp với nhau thì vẫn là chưa rõ.
+  const known=[prior.firstRecordAt,raw.firstRecordAt,prior.lastRecordAt,raw.lastRecordAt].map(recordDay).filter(Boolean);
+  const days=known.length?[...known,a,b,...names.map(pair=>pair[1])].map(recordDay).filter(Boolean).sort():[];
+  const checkedAt=String(raw.checkedAt||'')>String(prior.checkedAt||'')?raw.checkedAt:prior.checkedAt;
+  return {...lead,checkedAt,sourceDate:String(checkedAt||'').slice(0,10),nameDays:[names[0],...rest],
+    // Tên gọi khác xếp cũ trước, mới sau: tên vừa bị thay nằm cuối.
+    aliases:rest.map(pair=>pair[0]).reverse(),firstRecordAt:days[0]||'',lastRecordAt:days.at(-1)||''};
+}
 export function mergeDirectoryObservations(old=[], fresh=[]) {
   const map=new Map();
   for(const raw of [...array(old),...array(fresh)]){
@@ -148,10 +257,16 @@ export function mergeDirectoryObservations(old=[], fresh=[]) {
       ||provinceIdentity(proof.provinceName)!==provinceIdentity(raw.provinceName)
       ||scopedLegalKey(proof.nameAtSource,raw.provinceName)!==scopedLegalKey(raw.name,raw.provinceName))continue;
     const id=`observed:${provinceIdentity(raw.provinceName)}:${String(raw.eGpCode).toLowerCase()}`, prior=map.get(id);
-    if(prior&&String(prior.checkedAt)>String(raw.checkedAt))continue;
-    map.set(id,{...raw,id,aliases:unique([...array(prior?.aliases),...array(raw.aliases),prior?.name].filter(n=>n!==raw.name)).slice(-16)});
+    const names=namesOfEntry(raw),tracked=Array.isArray(raw.nameDays);
+    // Bản lưu từ trước 4.36.0 chỉ giữ hồ sơ nạp sau cùng, thường là hồ sơ CŨ NHẤT của lượt tra, và không ghi ngày cho từng tên. Ngày của hồ sơ đó
+    // vẫn dùng để so tên nào mới hơn, nhưng KHÔNG được coi là ngày hồ sơ gần nhất: máy đã gặp hồ sơ mới hơn mà không ghi ngày. Coi nó là hồ sơ gần
+    // nhất thì đơn vị đang hoạt động bị ghi "trước sáp nhập" và bị đẩy xuống cuối danh sách ngay sau khi nâng cấp.
+    const one={...raw,id,nameDays:names.slice(0,NAMES_KEPT),aliases:names.slice(1,NAMES_KEPT).map(pair=>pair[0]).reverse(),
+      firstRecordAt:tracked?recordDay(raw.firstRecordAt):'',lastRecordAt:tracked?recordDay(raw.lastRecordAt):''};
+    map.set(id,prior?joinObservations(prior,one):one);
   }
-  return [...map.values()].sort((a,b)=>String(b.checkedAt).localeCompare(String(a.checkedAt))).slice(0,10000);
+  return [...map.values()].map(entry=>({...entry,group:ownerGroup(entry.name),evidenceLabel:observedLabel(entry)}))
+    .sort((a,b)=>String(b.checkedAt).localeCompare(String(a.checkedAt))).slice(0,10000);
 }
 
 /** Index once after an ingest. Never scan the warehouse or call e-GP per key. */
@@ -178,7 +293,7 @@ export function createOrganizationDirectory(data={}, observations=[]) {
     if(entry.eGpCode||codes.length!==1)return {...entry,codeConflict:Boolean(entry.codeConflict)};
     const latest=matches[0];matches.forEach(o=>consumed.add(o.id));
     return {...entry,eGpCode:latest.eGpCode,queryValue:latest.eGpCode,egpProof:latest.egpProof,evidenceLabel:entry.evidenceLabel.replace('tìm theo tên; chưa xác nhận mã e-GP','mã e-GP đã đối chiếu')};
-  }).concat(observed.filter(o=>!consumed.has(o.id)));
+  }).concat(observed.filter(o=>!consumed.has(o.id)).map(o=>isStaleOwner(o)?{...o,stale:true}:o));
   const indexed=entries.map(entry=>{
     const province=provinceIdentity(entry.provinceName),labels=unique([entry.name,...array(entry.aliases),entry.eGpCode].map(resolveKey));
     const qualified=unique(labels.concat(labels.map(label=>label+' '+province)));
@@ -204,9 +319,9 @@ export function createOrganizationDirectory(data={}, observations=[]) {
       return {entry:i.entry,score,rank:rankIn(i)};
     }).filter(i=>i.score).sort((a,b)=>b.score-a.score||(a.entry.status==='official'?0:1)-(b.entry.status==='official'?0:1)||a.rank-b.rank||a.entry.name.localeCompare(b.entry.name,'vi'));
     const total=ranked.length, count=Math.min(Math.max(Number(limit)||20,1),500);
-    const officialCount=candidates.filter(i=>i.entry.status==='official').length;
-    return {ok:true,entries:ranked.slice(0,count).map(i=>i.entry),total,coverage:{officialCount,observedCount:candidates.filter(i=>i.entry.status==='observed').length,
-      checkedAt:data.checkedAt||'',text:`${officialCount} đơn vị có nguồn trong danh mục (văn bản chính thức hoặc tin báo chí)${data.checkedAt?' · rà soát '+data.checkedAt:''}. Danh mục không thay thế xác nhận pháp lý; mã e-GP được ghi riêng khi có hồ sơ đối chiếu.`}};
+    const officialCount=candidates.filter(i=>i.entry.status==='official').length,observedCount=candidates.filter(i=>i.entry.status==='observed').length;
+    return {ok:true,entries:ranked.slice(0,count).map(i=>i.entry),total,coverage:{officialCount,observedCount,
+      checkedAt:data.checkedAt||'',text:`${officialCount} đơn vị có nguồn trong danh mục (văn bản chính thức hoặc tin báo chí)${data.checkedAt?' · rà soát '+data.checkedAt:''}${observedCount?`, và ${observedCount} đơn vị máy đã gặp trong hồ sơ e-GP`:''}. Danh mục không thay thế xác nhận pháp lý; mã e-GP được ghi riêng khi có hồ sơ đối chiếu.`}};
   }
   function resolve(value,province='') {
     const parsed=parseInvestorFilter(value);if(!parsed.ok)return parsed;

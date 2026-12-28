@@ -15,6 +15,10 @@
  *  LƯỢT ĐỌC HỒ SƠ NHÀ THẦU (4.30.0). `criteria.firms` là danh sách mã số thuế: hỏi e-GP mọi gói xây lắp các nhà thầu đó đã trúng, rồi hỏi tên dự án của các gói tên chung chung.
  *  Luôn là một lượt riêng (kết quả đang xem vẫn nguyên), kết quả ghi vào sổ của lib/runtime-firms.js.
  *
+ *  LƯỢT CẬP NHẬT CHỦ ĐẦU TƯ (4.36.0). `criteria.units` là một tỉnh: đọc danh sách kế hoạch lựa chọn nhà thầu của tỉnh đó từng tháng kể từ 07/2025
+ *  (lib/owner-scan.js), mỗi kế hoạch là một hồ sơ làm chứng cho danh bạ đơn vị. Cũng là lượt riêng; đọc xong tháng nào ghi sổ tháng đó, nên
+ *  bị dừng giữa chừng thì lần sau đọc tiếp, không đọc lại từ đầu.
+ *
  *  Từ 4.28.0 lượt tìm có cả gói đã có kết quả. Bản ghi kết quả không ghi địa bàn, nên máy dùng BẢNG MÃ CHỦ ĐẦU TƯ của tỉnh: lấy từ danh bạ đơn vị đã có
  *  (lib/runtime-directory.js) cộng với các chủ đầu tư vừa thấy trong chính lượt này; xong lượt thì ghi thêm vào danh bạ, nên càng dùng càng đủ.
  * ========================================================================== */
@@ -31,6 +35,8 @@ import { followTasks, followRest, sameFollow } from './follow.js';
 import { compactAward, firmTask, firmTasks, nameTasks, sinceOf, READ_YEARS, ROWS_KEPT } from './firms.js';
 import { mergedFrom, mergedInto } from './province-names.js';
 import { splitProvinceNames } from './workspace.js';
+import { OWNER_BOOK_KEY, safeOwnerBook, monthsToRead, monthsSince, monthTasks, monthLabel, finer, replan, closeMonth, witnessOf, keepWitness, witnessRows, bookView, groupsText } from './owner-scan.js';
+import { provinceIdentity } from './organization-directory.js';
 
 export const PLAN_NAMES_KEPT = 4000;
 const CODES_MEMO_MS = 7 * 86_400_000, SHARP_MEMO_MS = 30 * 86_400_000, STORE_KEPT = 150;
@@ -54,10 +60,10 @@ export function rememberPlanNames(before, plans) {
 }
 
 export function createDiscoverRuntime({ store, local, withLock, save, claim, acquire, bind, dispatch, acknowledge, setAlarm, clearAlarm, resolveProvinces, ingestTenders, newId, now = Date.now,
-  follows = null, firms = null, ownersIn = async () => [], provincesOf = async () => new Map(), learnOwners = async () => {}, wardsOf = async () => [], cancel = null, onAside = null }) {
+  follows = null, firms = null, ownersIn = async () => [], provincesOf = async () => new Map(), learnOwners = async () => {}, wardsOf = async () => [], censusOf = async () => null, cancel = null, onAside = null }) {
   const KEY = 'discover', DATA = 'discoverData', KEPT = 'discoverKept';
   /** Lượt này do ai đặt? null là người dùng bấm tìm. */
-  const asideOf = (job) => job?.aside || (job?.criteria?.follow ? { kind: 'follow', id: '', label: '' } : job?.criteria?.firms ? { kind: 'firms', id: '', label: '' } : null);
+  const asideOf = (job) => job?.aside || (job?.criteria?.follow ? { kind: 'follow', id: '', label: '' } : job?.criteria?.firms ? { kind: 'firms', id: '', label: '' } : job?.criteria?.units ? { kind: 'units', id: '', label: '' } : null);
   const read = async () => { const state = await store.get({ [KEY]: null, [DATA]: null, areas: null }); return { job: state[KEY], data: state[DATA]?.id === state[KEY]?.id ? state[DATA] : null, areas: state.areas }; };
   /* Gói đang mời thầu vừa thấy: gom lại, ghi vào kho trên máy MỘT lần khi xong lượt. Kho vài nghìn gói mỗi lần ghi mất cả giây trên iPad,
      ghi theo từng trang kết quả là màn hình khựng từng nhịp. */
@@ -73,6 +79,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   const say = (job, qi) => { const task = job.queryBatch[qi], where = job.criteria.province ? ` ở ${job.criteria.province}` : ' trên cả nước';
     const what = task.step === 'plans' ? 'kế hoạch' : task.step === 'results' ? 'gói đã có kết quả' : 'gói mời thầu';
     if (task.step === 'follow') return task.owners ? `Đang xem các gói mới của ${task.owners} chủ đầu tư đang theo dõi…` : task.codes ? `Đang hỏi e-GP theo mã kế hoạch của ${task.codes.length} gói sắp mời…` : `Đang hỏi e-GP gói ${task.phrase}…`;
+    if (job.criteria.units) return `Đang đọc kế hoạch phê duyệt tháng ${monthLabel(task.month)}${task.grain > 1 ? `, ngày ${task.part[0]}–${task.part[1]}` : ''} ở ${job.criteria.province} (bước ${qi + 1}/${job.queryBatch.length})…`;
     if (job.criteria.firms) return task.step === 'firms' ? `Đang đọc các gói đã trúng của ${task.firms.length > 1 ? `${task.firms.length} nhà thầu` : 'một nhà thầu'} (bước ${qi + 1}/${job.queryBatch.length})…` : 'Đang tìm tên công trình của các gói chỉ ghi “Thi công xây dựng”…';
     if (task.kind === 'older') return `Ít kết quả, đang tìm thêm ${what} có “${task.phrase}” trong mọi năm${where}…`;
     if (task.kind === 'extra') return `Đang tìm thêm gói đã có kết quả có “${task.phrase}” trên cả nước…`;
@@ -145,6 +152,101 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       push(patch.codesBroken ? tasks.flatMap((task) => task.codes).slice(0, NAMES_ONE_BY_ONE).map((code) => ({ step: 'projects', mode: 'khlcnt', kind: 'one', codes: [code], control: '', query: { ...projectQuery([code]), matchType: 'exact' }, maxPages: 1, purpose: 'results' })) : tasks);
     }
   }
+  /* ----------------------------------------------------------- cập nhật chủ đầu tư của một tỉnh (4.36.0) --- */
+  const readBook = async () => safeOwnerBook((await local.get({ [OWNER_BOOK_KEY]: null }))[OWNER_BOOK_KEY]);
+  /** Đọc danh sách kế hoạch lựa chọn nhà thầu của một tỉnh từ 07/2025, tháng mới trước; tháng đã đọc hết ở lần trước thì bỏ qua. */
+  async function startUnits(payload) {
+    const names = splitProvinceNames(cleanText(payload.units?.province).slice(0, 200));
+    if (!names.length) return { ok: false, field: 'province', message: 'Chọn một tỉnh/thành trước khi cập nhật chủ đầu tư từ e-GP.' };
+    if (names.length > 1) return { ok: false, field: 'province', message: 'Mỗi lần cập nhật chủ đầu tư của một tỉnh/thành. Hãy để một tỉnh trong ô rồi bấm lại.' };
+    // Gõ tên tỉnh cũ ("Bình Phước") thì đọc tỉnh đã nhận sáp nhập: hồ sơ đăng từ 01/07/2025 mang tên tỉnh mới.
+    const resolved = await resolveProvinces(mergedInto(names[0])?.into || names[0]);
+    if (resolved.unavailable) return { ok: false, field: 'province', message: 'Chưa tải được danh mục tỉnh/thành từ e-GP. Kiểm tra mạng rồi thử lại.' };
+    if (!resolved.ok || !resolved.codes.length) return { ok: false, field: 'province', message: `Không nhận ra tỉnh/thành “${names[0]}”. Hãy chọn trong danh sách gợi ý.` };
+    const province = (resolved.official || resolved.names)[0], key = provinceIdentity(province), place = (await readBook()).places[key] || null;
+    // Đang cập nhật một tỉnh thì không tự bỏ ngang để chạy tỉnh khác: người dùng chờ xong hoặc bấm Dừng.
+    const { [KEY]: busy } = await store.get({ [KEY]: null });
+    if (busy?.criteria?.units && busy.status === 'RUNNING' && !busy.cancelled) return busy.criteria.units.key === key ? { ok: true, id: busy.id, already: true } : { ok: false, busy: true, message: `Đang cập nhật chủ đầu tư ở ${busy.criteria.units.province}. Chờ xong hoặc bấm Dừng rồi cập nhật tỉnh khác.` };
+    const months = monthsToRead(place, now()), all = monthsSince(now()).length;
+    if (!months.length) return { ok: true, nothing: true, upToDate: true, message: `Đã đọc đủ ${all} tháng kể từ 07/2025 ở ${province}; ba tháng gần nhất vừa đọc trong nửa ngày qua.` };
+    const queryBatch = months.flatMap((month) => monthTasks(month, resolved.codes, place?.grain || 1)), at = new Date(now()).toISOString(), id = newId();
+    return launch({ id, aside: payload.aside || { kind: 'units', id: '', label: province }, status: 'RUNNING',
+      criteria: { units: { key, province, months, all, grain: place?.grain || 1 }, words: '', phrases: [], wide: [], relaxed: [], provinces: resolved.codes, province, category: '', days: 0 },
+      phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false, counts: null, unitStats: { added: 0, renamed: 0 }, label: `chủ đầu tư ở ${province}` },
+      { ...payload, focusTab: payload.focusTab === true });
+  }
+  /** Tháng nào của lượt này chưa đọc hết: còn câu chưa hỏi, hỏi hỏng, chạm trần mà không chia nhỏ được nữa, hoặc đọc xong mà chưa ghi được vào danh bạ. */
+  function unitsLeft(job) {
+    const bad = new Set(job.unitsLost || []);
+    job.queryBatch.forEach((task, i) => { const row = job.steps[i]; if (row?.status !== 'OK' || (row.capped && !row.split)) bad.add(task.month); });
+    return job.criteria.units.months.filter((month) => bad.has(month));
+  }
+  const unitPlans = (job, month) => job.queryBatch.reduce((sum, task, i) => sum + (task.month === month && !job.steps[i]?.split ? Number(job.steps[i]?.got) || 0 : 0), 0);
+  /** Nhận một trang kế hoạch của lượt cập nhật chủ đầu tư. Xong một câu hỏi thì trả các hồ sơ làm chứng để ghi vào danh bạ (`flush`). */
+  async function takeUnits(job, data, payload) {
+    const qi = Number(job.qi) || 0, task = job.queryBatch[qi], step = { ...job.steps[qi], status: 'RUN' }, rows = Array.isArray(payload.records) ? payload.records : [], bag = { ...(data.owners || {}) };
+    for (const raw of rows) { const witness = witnessOf(raw); if (!witness) continue; step.hits++; step.kept++; keepWitness(bag, witness); }
+    step.got += rows.length; if (payload.totalElements !== null && payload.totalElements !== undefined) step.total = Number(payload.totalElements);
+    let patch = { ...job, steps: job.steps.map((row, i) => (i === qi ? step : row)), lastProgressAt: new Date(now()).toISOString() }, flush = null;
+    if (payload.done) {
+      const lost = payload.schemaIssue || payload.cancelled || (payload.partial && (!payload.capped || /^Thiếu \d+ trang/.test(payload.deliveryMessage || '')));
+      step.status = lost ? 'PART' : 'OK'; step.capped = Boolean(payload.capped); if (lost) { step.why = cleanText(payload.deliveryMessage || payload.failureReason).slice(0, 300); patch.partial = true; }
+      patch.failures = lost ? Number(job.failures || 0) + 1 : 0;
+      // Tháng nhiều kế hoạch hơn một câu hỏi đọc được: hỏi lại đúng khoảng ngày đó bằng các câu hẹp hơn; các tháng chưa hỏi cũng chia như vậy.
+      if (step.capped && !lost) {
+        const next = finer(task.grain);
+        // Đã chia mịn nhất mà vẫn chạm trần: câu này giữ dấu `capped` mà không có `split`, nên `unitsLeft` tính tháng đó là chưa đọc hết.
+        if (next) { step.split = true; patch = { ...patch, ...replan(patch.queryBatch, patch.steps, qi, job.criteria.provinces, next, stepRow), criteria: { ...patch.criteria, units: { ...patch.criteria.units, grain: next } } }; }
+      }
+      flush = witnessRows(bag);
+    }
+    await store.set({ [DATA]: { ...data, owners: payload.done ? {} : bag } }); await save({ [KEY]: patch });
+    return { ok: true, ...(flush ? { flush, month: task.month } : {}) };
+  }
+  /** Ghi các hồ sơ làm chứng của câu hỏi vừa xong vào danh bạ; tháng đã đọc hết mọi câu thì ghi vào sổ, lần sau khỏi đọc lại. */
+  async function absorbUnits(id, { flush, month }) {
+    let learnt = { added: 0, renamed: 0 }, kept = true;
+    if (flush.length) { try { learnt = (await learnOwners(flush)) || learnt; } catch { kept = false; } }
+    await withLock(async () => {
+      const { [KEY]: job } = await store.get({ [KEY]: null });
+      if (job?.id !== id || !job.criteria?.units) return;
+      const tally = job.unitStats || { added: 0, renamed: 0 }, patch = { ...job, unitStats: { added: tally.added + (Number(learnt.added) || 0), renamed: tally.renamed + (Number(learnt.renamed) || 0) }, ...(kept ? {} : { unitsLost: [...new Set([...(job.unitsLost || []), month])] }) };
+      await save({ [KEY]: patch });
+      if (unitsLeft(patch).includes(month) || patch.queryBatch.some((task, i) => task.month === month && ['WAIT', 'RUN'].includes(patch.steps[i]?.status))) return;
+      const u = patch.criteria.units, at = new Date(now()).toISOString();
+      await local.set({ [OWNER_BOOK_KEY]: closeMonth(await readBook(), u.key, { name: u.province, month, plans: unitPlans(patch, month), grain: u.grain, at }) });
+    });
+  }
+  /** Câu tóm tắt một lượt cập nhật chủ đầu tư, đọc từ sổ lượt. */
+  function unitsText(job) {
+    const u = job.criteria.units, left = unitsLeft(job), read = u.months.length - left.length, stats = job.unitStats || { added: 0, renamed: 0 };
+    const plans = job.steps.reduce((sum, row) => sum + (row.split ? 0 : Number(row.got) || 0), 0), few = (n) => n.toLocaleString('vi-VN');
+    const found = `${stats.added ? `thêm ${few(stats.added)} đơn vị mới vào danh sách gợi ý` : 'không có đơn vị nào mới'}${stats.renamed ? `, ${few(stats.renamed)} đơn vị đổi sang tên mới hơn` : ''}`;
+    if (!read) return `Chưa đọc xong tháng nào ở ${u.province}.`;
+    return `Đã đọc ${few(plans)} kế hoạch của ${read}/${u.months.length} tháng cần đọc ở ${u.province}: ${found}.${left.length ? ` Còn ${left.length} tháng chưa đọc hết (${[...left].sort().slice(0, 4).map(monthLabel).join(', ')}${left.length > 4 ? '…' : ''}).` : ''}`;
+  }
+  /** Người dùng vừa bấm một lượt tra ở trang khác (Kế hoạch, Tìm gói, Kết quả…): lượt cập nhật chủ đầu tư nhường ngay. Tháng nào đã đọc xong thì đã
+   *  ghi sổ, lần sau đọc tiếp từ tháng dở. */
+  async function yieldUnits() {
+    const { [KEY]: job } = await store.get({ [KEY]: null });
+    if (!job?.criteria?.units || job.status !== 'RUNNING' || job.cancelled || !cancel) return false;
+    yielded.add(job.id); await cancel(job.id); await settle(job.id);
+    return true;
+  }
+  /** Tình trạng cho ô Chủ đầu tư: đang chạy tới đâu, sổ của tỉnh đã đọc mấy tháng, danh bạ đang có bao nhiêu đơn vị, lượt gần nhất nói gì. */
+  async function unitsState(payload = {}) {
+    const { [KEY]: job, unitReport } = await store.get({ [KEY]: null, unitReport: null });
+    const live1 = job?.criteria?.units && job.status === 'RUNNING' && !job.cancelled ? job : null;
+    // Lượt đã xong mà chưa kịp trả lại kết quả cũ (trình duyệt tắt giữa chừng): làm nốt.
+    if (job?.criteria?.units && !live1) await settle(job.id);
+    const names = splitProvinceNames(cleanText(payload.province).slice(0, 200)), name = names.length === 1 ? mergedInto(names[0])?.into || names[0] : '', key = name ? provinceIdentity(name) : '';
+    const running = live1 ? { id: live1.id, key: live1.criteria.units.key, province: live1.criteria.units.province, message: live1.message, step: (Number(live1.qi) || 0) + 1, steps: live1.queryBatch.length, startedAt: live1.startedAt, added: live1.unitStats?.added || 0, renamed: live1.unitStats?.renamed || 0 } : null;
+    if (!key) return { ok: true, running, place: null, census: null, report: null };
+    const view = bookView(await readBook(), key, now()), count = await Promise.resolve().then(() => censusOf(name)).catch(() => null);
+    const fresh = (await store.get({ unitReport: null })).unitReport || unitReport;
+    return { ok: true, running, place: view, census: count ? { ...count, text: groupsText(count.groups) } : null, report: fresh?.key === key ? fresh : null };
+  }
+
   /** Xong một lượt riêng (kể cả bị dừng giữa chừng): giao kết quả cho nơi đã đặt, rồi trả lại kết quả đang có trên màn hình. Gọi mấy lần cũng chỉ làm một lần. */
   const settling = new Map(), yielded = new Set();
   function settle(id) {
@@ -167,11 +269,23 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       const learnt = firms ? await firms.learn({ codes: job.criteria.firms.filter((code) => !unfinished.has(code) || touched.has(code)), awards: data.awards || [], names: data.names || {}, since: job.criteria.since, unfinished }).catch(() => null) : null;
       report = { at: new Date(now()).toISOString(), firms: job.criteria.firms, left: [...unfinished], awards: (data.awards || []).length, ok: Boolean(learnt) && !unfinished.size, message: job.message };
     }
+    if (job.criteria.units) {
+      // Lượt bị dừng giữa một tháng: các kế hoạch đã đọc của tháng dở vẫn là hồ sơ thật, ghi nốt vào danh bạ (tháng đó vẫn tính là chưa đọc hết).
+      const rest = witnessRows(data.owners);
+      if (rest.length) { const more = await learnOwners(rest).catch(() => null); if (more) job.unitStats = { added: (job.unitStats?.added || 0) + (Number(more.added) || 0), renamed: (job.unitStats?.renamed || 0) + (Number(more.renamed) || 0) }; }
+      const u = job.criteria.units, left = unitsLeft(job).sort(), gave = yielded.has(id);
+      // Vì sao còn tháng chưa đọc: nhường lượt, người dùng bấm Dừng, đọc được mà không ghi được vào danh bạ, hoặc e-GP trục trặc.
+      const why = gave ? 'Lượt cập nhật đã nhường cho lượt tra anh vừa bấm; bấm Cập nhật lần nữa để đọc tiếp.' : job.cancelled ? 'Đã dừng theo yêu cầu; bấm Cập nhật lần nữa để đọc tiếp.'
+        : `${job.unitsLost?.length ? 'Có tháng đọc được nhưng không ghi được vào danh bạ trên máy (bộ nhớ của trình duyệt đầy hoặc bị chặn).' : cleanText(job.problem).slice(0, 200) || 'e-GP ngừng trả dữ liệu giữa chừng.'} Bấm Cập nhật lần nữa để đọc tiếp.`;
+      report = { at: new Date(now()).toISOString(), key: u.key, province: u.province, months: u.months.length, left, added: job.unitStats?.added || 0, renamed: job.unitStats?.renamed || 0, ok: !left.length, stopped: Boolean(job.cancelled), yielded: gave,
+        message: `${unitsText(job)}${left.length ? ` ${why}` : ''}` };
+    }
     // Nơi đặt lượt phải ghi xong phần cần nhớ trước khi trả lại chỗ: tắt máy đúng lúc này thì lần mở sau làm lại, không mất tin.
-    if (aside.kind !== 'follow' && onAside) await onAside({ job, data, packs: job.criteria.follow || job.criteria.firms ? [] : packsOf(job, data), report, yielded: yielded.has(id) }).catch(() => {});
+    // Lượt cập nhật chủ đầu tư không có nơi đặt: người dùng bấm, sổ của tỉnh đã ghi theo từng tháng.
+    if (!['follow', 'units'].includes(aside.kind) && onAside) await onAside({ job, data, packs: job.criteria.follow || job.criteria.firms ? [] : packsOf(job, data), report, yielded: yielded.has(id) }).catch(() => {});
     yielded.delete(id);
     const { [KEPT]: kept } = await store.get({ [KEPT]: null });
-    await store.set({ [DATA]: kept?.data || null, [KEPT]: null, ...(report ? { [job.criteria.firms ? 'firmReport' : 'followReport']: report } : {}) });
+    await store.set({ [DATA]: kept?.data || null, [KEPT]: null, ...(report ? { [job.criteria.firms ? 'firmReport' : job.criteria.units ? 'unitReport' : 'followReport']: report } : {}) });
     await save({ [KEY]: kept?.job || null });
   }
   /** Cất kết quả đang có trên màn hình trước khi chạy một lượt riêng. */
@@ -195,7 +309,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   /** Ghi sổ, chiếm lượt, mở tab e-GP rồi gửi câu hỏi đầu tiên. */
   async function launch(job, payload) {
     // Người dùng bấm đọc hồ sơ nhà thầu (không phải bộ săn đặt) thì cũng được ưu tiên hơn việc chạy ngầm.
-    if (!job.aside || (job.aside.kind === 'firms' && !job.aside.id)) await takeTurn();
+    if (!job.aside || (['firms', 'units'].includes(job.aside.kind) && !job.aside.id)) await takeTurn();
     if (job.aside) await shelve();
     job.message = say(job, 0); job.steps[0].status = 'RUN';
     const claimed = await claim(KEY, job);
@@ -206,7 +320,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       await bind(KEY, job.id, tab.id);
       await setAlarm(job.id);
       // Kho trên máy đọc song song: có gói nào khớp thì hiện ngay trong lúc e-GP chưa trả lời.
-      if (!job.criteria.follow && !job.criteria.firms) void fromStore(job.id).catch(() => {});
+      if (!job.criteria.follow && !job.criteria.firms && !job.criteria.units) void fromStore(job.id).catch(() => {});
       await dispatch(KEY, job.id);
       return { ok: true, id: job.id };
     } catch (error) {
@@ -217,6 +331,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   async function start(payload = {}) {
     if (payload.follow) return startFollow(payload);
     if (payload.firms) return startFirms(payload);
+    if (payload.units) return startUnits(payload);
     /* 4.28.0: `results` tìm cả gói đã có kết quả; `exact` tìm đúng chữ đã gõ, không đọc lại hộ. Mã nằm lẫn trong đoạn chữ dán vào cũng nhận. */
     const typed = cleanText(payload.words).slice(0, 500), { plan: code, notice, more = [] } = payload.exact ? codeIn(typed) : codeAnywhere(typed), asCode = Boolean(code || notice);
     const ask = asCode ? { text: typed, typo: null, view: {}, said: [] } : readAsk(typed, { exact: Boolean(payload.exact), now: now() }), results = Boolean(payload.results) && !asCode;
@@ -308,7 +423,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     if (plan.tasks.length) { patch.queryBatch = [...patch.queryBatch, ...plan.tasks]; patch.steps = [...patch.steps, ...plan.tasks.map(stepRow)]; }
   }
   /** Việc PHỤ hỏng (hỏi đúng dấu, nối theo mã) thì ghi lại rồi làm việc kế tiếp; hỏng hai việc liền là mạng hoặc e-GP có vấn đề, dừng. */
-  const optional = (task) => ['sharp', 'older', 'extra'].includes(task.kind) || ['results', 'probe', 'awards', 'projects', 'links', 'owners', 'area', 'follow', 'firms'].includes(task.step);
+  const optional = (task) => ['sharp', 'older', 'extra'].includes(task.kind) || ['results', 'probe', 'awards', 'projects', 'links', 'owners', 'area', 'follow', 'firms', 'units'].includes(task.step);
   /* Ba KIỂU hỏi chưa có bằng chứng chạy thật: đúng dấu, theo danh sách mã, và theo chữ ở nhóm đã có kết quả. e-GP báo lỗi với một câu thì các câu cùng kiểu
      đang chờ cũng sẽ lỗi: bỏ luôn, chuyển sang cách khác. Câu kế tiếp chạy được thì biết lỗi không do mạng; hai LƯỢT liền như vậy mới nhớ là e-GP không nhận.
      Riêng kiểu thứ ba là một nửa của kết quả nên thử đủ hai câu mới bỏ, và không nhớ sang lượt sau. */
@@ -334,7 +449,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       const stays = (i) => i <= qi || styleOf(job.queryBatch[i]) !== style;
       if (style) patch.failedStyle = style;
       if (style && (style !== 'awards' || again)) { patch[STYLE_FLAG[style]] = true; patch.queryBatch = job.queryBatch.filter((_, i) => stays(i)); patch.steps = patch.steps.filter((_, i) => stays(i)); }
-      if (job.criteria.firms) extendFirms(patch, data, { ...(await store.get({ planNames: {} })).planNames, ...(data.names || {}) }); else extend(patch, data);
+      if (job.criteria.firms) extendFirms(patch, data, { ...(await store.get({ planNames: {} })).planNames, ...(data.names || {}) }); else if (!job.criteria.units) extend(patch, data);
       await save({ [KEY]: patch });
       return true;
     });
@@ -348,6 +463,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       const { job, data, areas } = await read();
       if (!live(job, payload.planId) || !data) return { ok: false };
       if (job.criteria.firms) return takeFirms(job, data, payload);
+      if (job.criteria.units) return takeUnits(job, data, payload);
       const qi = Number(job.qi) || 0, task = job.queryBatch[qi], step = { ...job.steps[qi], status: 'RUN' }, c = job.criteria, rows = Array.isArray(payload.records) ? payload.records : [];
       const next = { ...data, plans: [...data.plans], tenders: [...data.tenders], dropped: [...data.dropped] };
       // Chủ đầu tư nào có hồ sơ ở tỉnh đang tìm thì ghi lại mã: lát nữa hỏi gói đã có kết quả theo các mã này.
@@ -463,6 +579,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       if (learnt) await local.set({ discoverMemo: remember((await local.get({ discoverMemo: null })).discoverMemo, learnt) });
       return { ok: true };
     });
+    if (outcome.flush) { const { flush, month, ...plain } = outcome; await absorbUnits(payload.planId, { flush, month }); return plain; }
     if (outcome.ok && open.length) { const have = openFound.get(payload.planId) || new Map(); for (const raw of open) have.set(`${raw.notifyNo || raw.id}:${raw.notifyVersion || ''}`, raw); openFound.set(payload.planId, have); }
     return outcome;
   }
@@ -470,7 +587,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   /** Đưa các gói đang mời thầu vừa thấy vào kho (để mở hồ sơ, theo dõi). Không báo động: người dùng đang ngồi xem, còn bộ săn thì tự soạn tin của mình. */
   async function keepOpen(id) {
     const { [KEY]: current } = await store.get({ [KEY]: null }), aside = current?.id === id ? asideOf(current) : null;
-    if (aside && (current.criteria?.follow || current.criteria?.firms)) { await settle(id); return; }
+    if (aside && (current.criteria?.follow || current.criteria?.firms || current.criteria?.units)) { await settle(id); return; }
     // Gói đang theo dõi mà lượt tìm này vừa gặp: ghi thành tin.
     if (follows) { const { data } = await read(); if (data?.id === id) await follows.learn(data.tenders.filter((row) => row.source !== 'kho')).catch(() => 0); }
     const rows = [...(openFound.get(id)?.values() || [])];
@@ -519,10 +636,10 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
         data.tenders = data.tenders.map((row) => (row.place === 'unknown' ? { ...row, place: placeOfResult(row, { wanted, wards: wards.names }).place || 'unknown' } : row));
         await store.set({ [DATA]: data });
       }
-      const reading = job.criteria.firms, counts = data && !job.criteria.follow && !reading ? counted(job, data) : job.counts, qi = Number(job.qi) || 0, steps = closeSteps(job.steps, { failedAt: failed ? qi : -1 }), left = uncovered({ ...job, steps }), partial = Boolean(job.partial || failed || left.length);
+      const units = job.criteria.units, reading = job.criteria.firms || units, counts = data && !job.criteria.follow && !reading ? counted(job, data) : job.counts, qi = Number(job.qi) || 0, steps = closeSteps(job.steps, { failedAt: failed ? qi : -1 }), left = uncovered({ ...job, steps }), partial = Boolean(job.partial || failed || left.length || (units && unitsLeft({ ...job, steps }).length));
       const any = Boolean(data && (data.plans.length || data.tenders.length || data.awards?.length)) || steps.some((row) => row.status === 'OK'), hints = job.results && data ? await hintsFor(job, data, counts) : [];
       await save({ [KEY]: { ...job, steps, counts, partial, uncovered: left, ...(hints.length ? { hints } : {}), status: failed && !any ? 'ERROR' : partial ? 'PARTIAL' : 'SUCCESS', finishedAt: new Date(now()).toISOString(), problem: String(problem || '').slice(0, 800),
-        message: failed && !any ? String(problem).slice(0, 800) : reading ? readText({ ...job, steps }, data) : tally(counts) } });
+        message: failed && !any ? String(problem).slice(0, 800) : units ? unitsText({ ...job, steps }) : reading ? readText({ ...job, steps }, data) : tally(counts) } });
     });
     await clearAlarm(id);
     await keepOpen(id);
@@ -538,7 +655,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     return [...new Set(phrases.flatMap((phrase) => nearNames(phrase, vocabulary)))].slice(0, 4);
   }
   /** Người dùng bấm Dừng, hoặc tab e-GP bị đóng: phần cần ghi thêm vào sổ. Phần đã lấy được vẫn giữ và vẫn xem được. */
-  const stopped = (job) => ({ steps: closeSteps(job.steps, { stopped: true }), uncovered: uncovered({ ...job, steps: closeSteps(job.steps, { stopped: true }) }), message: job.criteria?.firms ? 'Đã dừng đọc hồ sơ nhà thầu, phần đọc được vẫn giữ.' : `Đã dừng: giữ lại ${tally(job.counts)}` });
+  const stopped = (job) => ({ steps: closeSteps(job.steps, { stopped: true }), uncovered: uncovered({ ...job, steps: closeSteps(job.steps, { stopped: true }) }), message: job.criteria?.units ? 'Đã dừng cập nhật chủ đầu tư, các tháng đã đọc xong vẫn giữ.' : job.criteria?.firms ? 'Đã dừng đọc hồ sơ nhà thầu, phần đọc được vẫn giữ.' : `Đã dừng: giữ lại ${tally(job.counts)}` });
 
   /** Trạng thái cho màn hình. Gửi lại dữ liệu chỉ khi sổ điều khiển đã đổi (mỗi lần lưu có một mã `_viewRevision` mới). */
   async function reply(payload = {}) {
@@ -586,5 +703,5 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     return { ok: true, items: [...out, ...rows.slice(0, 7).map(({ row }) => ({ kind: 'name', text: row.text, sub: row.sub }))] };
   }
   async function clear() { await store.set({ [DATA]: null, [KEPT]: null }); await save({ [KEY]: null }); return { ok: true }; }
-  return { start, ingestPage, done, finish, stopped, keepOpen, reply, clear, suggest, current, packsOf, stepLabel: (step) => STEP_LABEL[step] || step };
+  return { start, ingestPage, done, finish, stopped, keepOpen, reply, clear, suggest, current, packsOf, unitsState, yieldUnits, stepLabel: (step) => STEP_LABEL[step] || step };
 }

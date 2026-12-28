@@ -53,6 +53,7 @@
 import { cleanText, foldText } from './core.js';
 import { describe, rate, hhi, numbers, MIN_SAMPLE } from './stats.js';
 import { parseInvestorFilter } from './investor-filter.js';
+import { recordDayOf } from './organization-directory.js';
 
 function discoveryTerms(value) {
   const parsed = parseInvestorFilter(value);
@@ -125,32 +126,42 @@ export function buildInvestorProfileQuery(scope = {}) {
 /**
  * Gom kết quả dò thành danh sách chủ đầu tư, THEO MÃ.
  *
- * Một mã có thể có nhiều tên (đổi tên sau sáp nhập) nên giữ hết trong `names`
- * và lấy tên dài nhất làm nhãn chính — tên dài thường là tên đầy đủ.
+ * Một mã có thể có nhiều tên (đổi tên doanh nghiệp, đổi tên sau sáp nhập) nên giữ hết trong `names`.
+ * Nhãn chính là tên trên gói MỚI NHẤT (4.36.0). Trước đó lấy tên DÀI NHẤT, nên đơn vị vừa đổi sang
+ * tên ngắn hơn vẫn hiện tên cũ. Gói không đọc được ngày thì xếp theo thứ tự e-GP trả về (mới trước).
  */
 export function discoverInvestors(packages) {
   const map = new Map();
+  let order = 0;
   for (const p of packages || []) {
     const code = cleanText(p.investorCode);
     const name = cleanText(p.investorName) || cleanText(p.procuringEntityName);
     if (!code && !name) continue;
     const key = code || `name:${foldText(name)}`;
-    if (!map.has(key)) map.set(key, { code, names: new Set(), packages: 0, value: 0, provinces: new Set() });
+    if (!map.has(key)) map.set(key, { code, names: new Map(), packages: 0, value: 0, provinces: new Set() });
     const row = map.get(key);
-    if (name) row.names.add(name);
+    if (name) {
+      const day = recordDayOf(p), had = row.names.get(name);
+      if (!had) row.names.set(name, { day, order: order++ });
+      else if (day > had.day) had.day = day;
+    }
     row.packages += 1;
     row.value += Number(p.winningPrice) || 0;
     for (const prov of provincesOf(p)) row.provinces.add(prov);
   }
   return [...map.values()]
-    .map((r) => ({
-      code: r.code,
-      names: [...r.names].sort((a, b) => b.length - a.length),
-      name: [...r.names].sort((a, b) => b.length - a.length)[0] || '(không rõ tên)',
-      packages: r.packages,
-      value: r.value,
-      provinces: [...r.provinces]
-    }))
+    .map((r) => {
+      // Tên có ngày mới hơn đứng trước; không rõ ngày thì sau, giữ thứ tự gặp.
+      const names = [...r.names].sort((a, b) => (b[1].day || '').localeCompare(a[1].day || '') || a[1].order - b[1].order).map(([name]) => name);
+      return {
+        code: r.code,
+        names,
+        name: names[0] || '(không rõ tên)',
+        packages: r.packages,
+        value: r.value,
+        provinces: [...r.provinces]
+      };
+    })
     .sort((a, b) => b.packages - a.packages || b.value - a.value);
 }
 

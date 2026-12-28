@@ -26,7 +26,9 @@ import { createHsmt } from './mock-hsmt.mjs';
 import { createKetQua } from './mock-ket-qua.mjs';
 import { createTelegram } from './mock-telegram.mjs';
 const chaosNumber = (name, fallback) => Number((String(process.env.MOCK_CHAOS || '').match(new RegExp(`(?:^|,)${name}=(\\d+)`)) || [])[1]) || fallback;
-const GOIY = /(?:^|,)goiy(?:,|$)/.test(String(process.env.MOCK_CHAOS || '')) ? createGoiY({ fillers: chaosNumber('fillers', 90), history: chaosNumber('history', 0) > 0, firms: chaosNumber('firms', 0) > 0 }) : null;
+/* 4.36.0 — units=1: thêm các chủ đầu tư ở Đồng Nai với kế hoạch rải theo tháng từ đầu 2025 (công ty đổi tên, phường xã mới, đơn vị cấp huyện cũ); bulk=N: thêm N kế hoạch vào tháng 03/2026. */
+const GOIY = /(?:^|,)goiy(?:,|$)/.test(String(process.env.MOCK_CHAOS || '')) ? createGoiY({ fillers: chaosNumber('fillers', 90), history: chaosNumber('history', 0) > 0, firms: chaosNumber('firms', 0) > 0,
+  owners: chaosNumber('units', 0) > 0 ? (chaosNumber('bulk', 0) ? { bulk: ['2026-03', chaosNumber('bulk', 0)] } : true) : false }) : null;
 
 /* --------------------------------------------------------------------------
  *  DANH MỤC ĐỊA BÀN

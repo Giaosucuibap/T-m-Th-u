@@ -573,3 +573,34 @@ Hạn giấy tờ trong kịch bản tính theo ngày chạy (hôm nay cộng tr
 | Hai hàng mới và từng câu kết luận; bộ săn và thẻ Telegram xếp gói thiếu người, thiếu máy ở bậc "sát ngưỡng"; màn hình; lưu cài đặt, sao lưu, chế độ chỉ xem qua nguyên phần nền; trang Hôm nay; bản tin sáng | `tests/chuong-3-nhan-su-435.test.mjs` | `lib/needs-fit.js`, `lib/needs-view.js`, `lib/own-fit.js`, `lib/capability.js`, `lib/home-summary.js`, `lib/morning-bulletin.js` |
 
 Hai tệp thử `tests/fixtures/danh-sach-xlsxwriter.xlsx` và `danh-sach-openpyxl-nhan-su.xlsx` dựng bằng `tests/fixtures/tao-danh-sach-thu.py` (xlsxwriter 3.3.7, openpyxl 3.1.5). Vẫn chưa có tệp nào do Microsoft Excel thật ghi. Mọi họ tên, biển số trong bài kiểm là bịa.
+
+## 21. Cập nhật chủ đầu tư từ e-GP, tên đơn vị theo hồ sơ mới nhất (4.36.0)
+
+```bash
+MOCK_CHAOS=autoload,goiy,units=1,slow=900 node tools/test/mock-egp.mjs &
+xvfb-run -a node tools/test/chu-dau-tu.mjs "$PWD/GiaoSuCuiBap" [thư-mục-ảnh]
+```
+
+`chu-dau-tu.mjs`, 10 bước, bấm thật trên trang Kế hoạch và trang Tìm gói thầu: trước khi cập nhật ô Chủ đầu tư chỉ có các Ban soạn sẵn và dòng mời cập nhật; bấm **Cập nhật từ e-GP** thì có dòng tiến độ với nút Dừng, tab đang xem không bị chuyển sang e-GP; xong
+thì gõ tên CŨ của một công ty ra đúng một dòng dưới tên MỚI kèm "trước đây: …"; chọn thì thẻ ghi tên mới, ô ghi mã; tra kế hoạch theo mã ra cả hồ sơ đăng dưới tên cũ; mở lại trang (ô điền lại mã) thì dưới ô tự hiện thẻ tên mới; danh sách có UBND phường xã, sở
+ngành, đơn vị còn mang tên cấp huyện nằm cuối và mờ; đang cập nhật mà bấm Tra cứu thì lượt cập nhật nhường, bấm "Đọc tiếp" thì chạy nốt; bấm Dừng; bốn cỡ cửa sổ không tràn ngang; không lỗi console. `slow=900` làm mỗi câu hỏi chậm gần một giây để kịp bấm giữa lượt.
+
+Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("CẬP NHẬT CHỦ ĐẦU TƯ TỪ e-GP…"), 4 bước: ba bước trên iPad (cập nhật, tên mới, nhường lượt rồi đọc tiếp) và một bước trên iPhone với `bulk=1600`, tức tháng 03/2026 có 1.600 kế hoạch, nhiều hơn một câu hỏi
+đọc được, phần mềm phải tự chia nhỏ. Kịch bản này bắt được hai chỗ chạm quá nhỏ có từ trước trong khung gợi ý (chữ "Xem nguồn" cao 21 px, nút × của thẻ 26×34 px). Bài nâng cấp nay chạy thêm từ đúng tệp 4.35.0 đã phát hành
+(`tools/test/fixtures/cuibap-4.35.0-015c853ff04f.js.gz`).
+
+Dữ liệu thử (`mock-goi-y.mjs`, tuỳ chọn `owners`; trên máy chủ thử là `units=1`, `bulk=N`): các đơn vị ở Đồng Nai với kế hoạch ghi **ngày tuyệt đối** rải theo tháng từ đầu 2025, vì lượt cập nhật đọc theo tháng lịch. Có một công ty giữ mã mà đổi sang tên ngắn
+hơn từ 09/2026; một phường và mười hai xã có kế hoạch sau 01/07/2025; một Ban của huyện chỉ có hồ sơ trước ngày đó; một Phòng của huyện còn đăng một kế hoạch đầu tháng 7/2025; một bản ghi ghi chủ đầu tư ở `procuringEntityName` (dạng bản ghi năm 2023); một bản
+ghi không có mã đơn vị; một đơn vị ở tỉnh khác. Giờ ghi 09:00 và ngày tránh sát các mốc 1, 10, 20, cuối tháng, để máy chạy ở múi giờ nào thì một kế hoạch cũng nằm gọn trong đúng một khoảng ngày. **Mọi tên đơn vị và mã số là bịa.**
+
+**Chưa chạy được trên e-GP thật** (tường lửa của e-GP chặn trình duyệt tự động từ máy phát triển; không lách). Ba điều bài này không chứng minh được: e-GP có ghi tên mới vào hồ sơ mới của một đơn vị đã đổi tên hay không (trong mã có ghi chú đã đo thật từ trước:
+một mã mang hai tên "Trung Tâm Y tế Huyện Đức Linh" và "Trung tâm Y tế khu vực Đức Linh"); một tỉnh thật có bao nhiêu kế hoạch mỗi tháng và lượt cập nhật mất bao lâu; bản ghi kế hoạch thật có trường ngày đăng (`publicDate`) hay chỉ có ngày phê duyệt.
+
+| Thứ cần thử | Bài đơn vị | Mã |
+|---|---|---|
+| Một mã nhiều tên: tên trên hồ sơ mới nhất đứng tên dù nạp theo thứ tự nào; hồ sơ không rõ ngày không thay được tên có ngày; tên chỉ khác chữ hoa; bản lưu từ trước 4.36.0; nạp lại danh bạ đã lưu không đổi gì; nhãn "hồ sơ gần nhất", "trước đây", "trước sáp nhập" (mốc đúng ngày 01/07/2025); ngày theo giờ Việt Nam | `tests/chu-dau-tu-436.test.mjs` (phần A) | `lib/organization-directory.js` |
+| Nâng cấp từ bản trước: đọc lại một lần các hồ sơ còn trong máy để sửa tên ngay; máy không còn hồ sơ thì giữ tên và ghi "chưa rõ ngày hồ sơ", không ghi nhầm "trước sáp nhập"; kho đọc hỏng thì lần sau thử lại; danh bạ đã ghi bằng bản mới thì không đọc kho | `tests/chu-dau-tu-436.test.mjs` (phần A) | `lib/runtime-directory.js`, `lib/organization-directory.js` |
+| Thứ tự gợi ý (sở ngành, xã phường, doanh nghiệp; đơn vị cũ nằm cuối), gõ tên cũ vẫn ra, nhóm đơn vị đoán từ tên; trang Hồ sơ chủ đầu tư lấy tên trên gói mới nhất | `tests/chu-dau-tu-436.test.mjs` (phần A) | `lib/organization-directory.js`, `lib/investor.js` |
+| Các tháng phải đọc, khoảng ngày theo giờ Việt Nam, câu hỏi không lọc loại gói, chia nhỏ tháng đông, sổ các tháng đã đọc (kể cả sổ hỏng), hồ sơ làm chứng đúng cặp tên với mã, đếm theo nhóm, câu chữ của dòng cập nhật | `tests/chu-dau-tu-436.test.mjs` (phần B) | `lib/owner-scan.js`, `investor-input.js` |
+| Chạy nguyên phần nền với e-GP giả: đọc đủ mọi tháng, kết quả đang xem vẫn nguyên; bấm lại; rớt mạng một tháng; tháng 1.600 kế hoạch; một ngày 1.600 kế hoạch; nhường lượt cho Tìm theo từ gợi ý và cho Kế hoạch; Dừng; các chốt chặn; đọc được mà không ghi được danh bạ (bộ nhớ đầy); bộ săn đang chạy ngầm phải nhường lượt cập nhật; tab e-GP không bị đưa lên trước; sổ nhớ độ chia cho lần sau; dữ liệu của bản trước đang mang tên cũ | `tests/chu-dau-tu-436.test.mjs` (phần C) | `lib/runtime-discover.js`, `lib/runtime-directory.js`, `background.js` |
+

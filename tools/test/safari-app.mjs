@@ -762,10 +762,10 @@ numbered('Thao tác LÙI của Safari (vuốt từ mép trái, nút ‹) — tr�
    4.24.0 (phát hành 30/11/2026, vài giờ trước 4.24.1), 4.24.1 — bản trên kênh ổn định cho tới khi 4.25.0 thay nó — và
    4.25.0 (phát hành 01/12/2026, trên kênh ổn định cho tới khi 4.25.1 thay nó), 4.25.1 và 4.25.2 (19/12/2026), 4.25.3
    (22/12/2026 — trên kênh ổn định vài giờ, cho tới khi 4.25.4 thay nó), 4.25.4 (22/12/2026), 4.25.5 (sáng 23/12/2026),
-   4.25.6 (24/12/2026), 4.26.0, 4.27.0, 4.28.0 (25/12/2026), 4.29.0, 4.30.0 (26/12/2026), 4.31.0, 4.32.0, 4.33.0 và 4.34.0 (27/12/2026) — bản chạy trên iPad của người dùng cho tới khi 4.35.0 thay nó.
+   4.25.6 (24/12/2026), 4.26.0, 4.27.0, 4.28.0 (25/12/2026), 4.29.0, 4.30.0 (26/12/2026), 4.31.0, 4.32.0, 4.33.0 và 4.34.0 (27/12/2026), 4.35.0 (28/12/2026) — bản chạy trên iPad của người dùng cho tới khi 4.36.0 thay nó.
    Mỗi lần phát hành, thêm tệp vừa bị thay vào tools/test/fixtures (gzip -9 -n của safari/dist/cuibap.js TRƯỚC khi
    chạy --phat-hanh). */
-for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz', 'cuibap-4.25.4-381d0a67f1e2.js.gz', 'cuibap-4.25.5-d4bc3ea4a26f.js.gz', 'cuibap-4.25.6-5a2601bbbdd6.js.gz', 'cuibap-4.26.0-4934a264b33c.js.gz', 'cuibap-4.27.0-b43c3040f890.js.gz', 'cuibap-4.28.0-74deaa3a9ddb.js.gz', 'cuibap-4.29.0-c242a51b155d.js.gz', 'cuibap-4.30.0-fe80a792fe5a.js.gz', 'cuibap-4.31.0-65771c41497a.js.gz', 'cuibap-4.32.0-f4979098b89a.js.gz', 'cuibap-4.33.0-62b4dd70a76f.js.gz', 'cuibap-4.34.0-4eff10eb24fb.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
+for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz', 'cuibap-4.25.4-381d0a67f1e2.js.gz', 'cuibap-4.25.5-d4bc3ea4a26f.js.gz', 'cuibap-4.25.6-5a2601bbbdd6.js.gz', 'cuibap-4.26.0-4934a264b33c.js.gz', 'cuibap-4.27.0-b43c3040f890.js.gz', 'cuibap-4.28.0-74deaa3a9ddb.js.gz', 'cuibap-4.29.0-c242a51b155d.js.gz', 'cuibap-4.30.0-fe80a792fe5a.js.gz', 'cuibap-4.31.0-65771c41497a.js.gz', 'cuibap-4.32.0-f4979098b89a.js.gz', 'cuibap-4.33.0-62b4dd70a76f.js.gz', 'cuibap-4.34.0-4eff10eb24fb.js.gz', 'cuibap-4.35.0-015c853ff04f.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
   const OLD = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'tools/test/fixtures', FIXTURE))).toString('utf8');
   const oldInfo = bundleInfo(OLD), newInfo = { version: PACK.version, build: PACK.build };
   const V = oldInfo.version, VR = V.replace(/\./g, '\\.');
@@ -1087,6 +1087,17 @@ numbered('MÀN CẢM ỨNG — các trang của phần mềm: chỗ bấm từ 4
         assert.ok(box.rong >= (device === 'ipad' ? 560 : 300) && box.trai >= 0 && box.phai <= box.khung + 1, JSON.stringify(box));
         assert.ok(box.seen.length >= 3 && ['dân dụng', 'giao thông', 'nông nghiệp'].every((word, i) => box.seen[i].includes(word)), `thấy cùng lúc ${box.seen.length} Ban: ${box.seen.join(' | ')} · số đo (cao khung/rộng trong/cao đầu/cao màn/đỉnh khung/phông/cao ba dòng đầu): ${box.do}`);
         console.log(`       số đo danh sách Ban: ${box.do}`);
+        // 4.36.0 — dòng "Cập nhật từ e-GP" nằm ngay dưới đầu khung. Lần chạy đủ đầu tiên của bản này, trên iPhone dòng đó cao hơn hai trăm điểm ảnh và đẩy các Ban ra khỏi
+        // màn hình (chỉ còn thấy một Ban). Trên điện thoại nó phải gọn một hàng; chạm vào chữ thì mở đủ câu, chạm lần nữa thì thu lại.
+        const scanRow = () => s.ui(`const row = D.querySelector('.investor-directory-list .investor-directory-scan'), b = row && row.querySelector('button'), t = row && row.querySelector('span'); if (!row || row.hidden) return null;
+          return { cao: Math.round(row.getBoundingClientRect().height), nut: b ? b.textContent : '', caoNut: b ? Math.round(b.getBoundingClientRect().height) : 0, cat: t.scrollHeight > t.clientHeight + 1, chu: t.textContent.slice(0, 56) };`);
+        const gon = await scanRow(); assert.ok(gon, 'có dòng cập nhật từ e-GP'); assert.equal(gon.nut, 'Cập nhật từ e-GP'); assert.ok(gon.caoNut >= 44, `nút cao ${gon.caoNut}px`); assert.match(gon.chu, /^Danh sách này hiện chỉ có các Ban quản lý dự án soạn sẵn/);
+        if (device !== 'ipad') {
+          assert.ok(gon.cao <= 80 && gon.cat, `dòng cập nhật trên điện thoại: ${JSON.stringify(gon)}`);
+          await s.ui(`D.querySelector('.investor-directory-list .investor-directory-scan span').click(); return true;`); const mo = await scanRow(); assert.ok(mo.cao > gon.cao + 40 && !mo.cat, `chạm vào chữ thì mở đủ câu: ${JSON.stringify(mo)}`);
+          await s.ui(`D.querySelector('.investor-directory-list .investor-directory-scan span').click(); return true;`); assert.equal((await scanRow()).cao, gon.cao, 'chạm lần nữa thì thu lại');
+          assert.equal(await s.ui('return !D.querySelector(".investor-directory-list").hidden'), true, 'chạm vào chữ không đóng khung gợi ý');
+        }
         await s.ui(`[...D.querySelectorAll('.investor-directory-list [role="option"]')].find((o) => /giao thông/.test(o.textContent)).click(); return true;`);
         assert.equal(await s.ui('return D.getElementById("investor").value'), 'Ban Quản lý dự án Đầu tư xây dựng Công trình giao thông Đồng Nai', 'tên gửi đi không mang chữ "thành phố" để ra cả hồ sơ ghi "tỉnh"');
         // Ô "Xã / Phường / Ban QLDA" bên cạnh cũng liệt kê Ban: đủ rộng để đọc, ba Ban mới đứng đầu, rồi tới xã/phường, tên cũ sau cùng.
@@ -2915,6 +2926,83 @@ numbered('NHÂN SỰ CHỦ CHỐT, THIẾT BỊ THI CÔNG — khai bằng Excel 
       // Thay cả danh sách: hỏi lại trước khi xoá.
       await give(s, 'danh-sach-cong-ty.xlsx', CREW); await press(s, '#preview [data-take="thay"]'); assert.match(await text(s, '#replace-ask'), /^Danh sách đang có 4 người và 4 dòng thiết bị\. Thay cả danh sách thì dòng nào không có trong tệp sẽ bị xoá\./); await fits(s, 'câu hỏi lại trên iPhone');
       await press(s, '#preview [data-take="thoi"]'); await press(s, '#preview [data-take="bo"]'); assert.equal((await capability(s)).people.length, 4); assert.deepEqual((await s.state()).errors, []);
+    });
+  });
+});
+
+/* ─ 4.36.0. "bạn hãy dò lại tất cả tên công ty, cũng như các chủ đầu tư sau khi sát nhập, vì ví dụ như hiện nay công ty này đã đổi tên ngắn lại. cách chính xác nhất là bạn hãy lấy thông tin từ
+   trang muasamcong kể từ sau sát nhập để cập nhật thêm các chủ đầu tư mới, từ xã phường, cho tới các cơ quan ban ngành" (28/12/2026). Ô Chủ đầu tư có thêm nút "Cập nhật từ e-GP": phần mềm đọc
+   danh sách kế hoạch lựa chọn nhà thầu của tỉnh từng tháng kể từ 07/2025; tên đơn vị lấy theo hồ sơ mới nhất. Mọi đơn vị trong máy chủ thử là bịa (tools/test/mock-goi-y.mjs, units=1). */
+numbered('CẬP NHẬT CHỦ ĐẦU TƯ TỪ e-GP — đọc kế hoạch từng tháng kể từ 07/2025, công ty đổi tên hiện tên mới, có xã phường và sở ngành: bấm thật trên iPad và iPhone', async () => {
+  const type = (s, id, value) => s.ui('const el = D.getElementById(arguments[0]); el.focus(); el.value = arguments[1]; for (const t of ["input", "change"]) el.dispatchEvent(new W.Event(t, { bubbles: true })); return true;', [id, value]);
+  const press = (s, selector) => s.ui('const el = D.querySelector(arguments[0]); el.click(); return true;', [selector]);
+  const text = (s, selector) => s.ui('const el = D.querySelector(arguments[0]); return el ? el.innerText.replace(/\\s+/g, " ").trim() : "";', [selector]);
+  const fits = async (s, where) => { const small = await s.ui(`return ${SMALL_TARGETS};`); assert.deepEqual(small.small, [], where); assert.ok(await s.ui('return D.documentElement.scrollWidth - W.innerWidth <= 1'), `tràn ngang: ${where}`); };
+  const OLD = 'CÔNG TY TNHH MỘT THÀNH VIÊN KHAI THÁC CÔNG TRÌNH THỦY LỢI MIỀN ĐÔNG', NEW = 'Công ty TNHH MTV Thủy lợi Miền Đông', WARD = 'Ủy ban nhân dân phường Trấn Biên Đông';
+  const MONTHS = (() => { const now = new Date(Date.now() + 7 * 3_600_000); return (now.getUTCFullYear() - 2025) * 12 + now.getUTCMonth() + 1 - 6; })();
+  /** Chạm vào ô Chủ đầu tư, gõ (nếu có), chờ khung gợi ý mở; trả các dòng gợi ý và dòng cập nhật ở đầu khung. */
+  const suggest = async (s, typed = '') => {
+    await s.ui('const el = D.getElementById("investor"); el.focus(); el.value = arguments[0]; el.dispatchEvent(new W.Event("input", { bubbles: true })); return true;', [typed]);
+    await s.until(() => s.ui('const list = D.getElementById("investor-directory-list"); return !!list && !list.hidden && !!list.querySelector(".investor-directory-coverage");'), 15000, 'khung gợi ý chủ đầu tư');
+    return s.ui('const list = D.getElementById("investor-directory-list"), scan = list.querySelector(".investor-directory-scan"), clean = (el) => (el ? el.textContent.replace(/\\s+/g, " ").trim() : ""); return { scan: scan && !scan.hidden ? clean(scan.querySelector("span")) : "", button: clean(scan && scan.querySelector("button")), rows: [...list.querySelectorAll("[role=option]")].map((el) => [clean(el.querySelector("strong")), clean(el.querySelector(".investor-directory-meta")), el.classList.contains("is-former")]) };');
+  };
+  const closeList = (s) => s.ui('D.getElementById("investor").blur(); return true;').then(() => sleep(200));
+  const line = (s) => s.ui('const box = D.querySelector(".investor-scan"); return box && !box.hidden ? { text: box.querySelector(".investor-scan-text").textContent, stop: !box.querySelector(".investor-scan-stop").hidden } : null;');
+  const done = (s, ms = 180000) => s.until(async () => { const now = await line(s); return now && /^Đã đọc [\d.]+ kế hoạch của \d+\/\d+ tháng cần đọc/.test(now.text) ? now.text : null; }, ms, 'lượt cập nhật chủ đầu tư xong');
+
+  await session({ chaos: 'autoload,goiy,units=1,slow=500', label: 'chu-dau-tu-ipad', opts: { touch: true } }, async (s) => {
+    await step('iPad: trang Kế hoạch, chọn Đồng Nai: khung gợi ý mới có các Ban soạn sẵn và dòng mời cập nhật; chạm "Cập nhật từ e-GP" thì có dòng tiến độ với nút Dừng; xong thì báo số đơn vị mới; đủ chỗ chạm, không tràn ngang', async () => {
+      await s.open('plans.html'); await s.until(() => s.ui('return !!D.getElementById("investor-directory-list");'), 15000, 'trang Kế hoạch'); await type(s, 'province', 'Thành phố Đồng Nai');
+      const before = await suggest(s); assert.equal(before.button, 'Cập nhật từ e-GP'); assert.match(before.scan, /^Danh sách này hiện chỉ có các Ban quản lý dự án soạn sẵn\. .*ở Thành phố Đồng Nai.*từ 07\/2025 tới nay\. /); assert.ok(before.rows.length >= 3 && before.rows.every((row) => /^Ban /.test(row[0])));
+      await fits(s, 'khung gợi ý có nút cập nhật'); await sleep(250); await s.wk.screenshot(path.join(OUT, 'chu-dau-tu-ipad-truoc.png'));
+      await press(s, '.investor-directory-scan-button');
+      const running = await s.until(async () => { const now = await line(s); return now && /Đang đọc kế hoạch phê duyệt tháng \d\d\/\d{4} ở Thành phố Đồng Nai \(bước \d+\/\d+\)…/.test(now.text) ? now : null; }, 30000, 'dòng tiến độ');
+      assert.equal(running.stop, true); await fits(s, 'dòng tiến độ có nút Dừng'); await s.wk.screenshot(path.join(OUT, 'chu-dau-tu-ipad-dang-chay.png'));
+      const said = await done(s); assert.match(said, new RegExp(`^Đã đọc \\d+ kế hoạch của ${MONTHS}/${MONTHS} tháng cần đọc ở Thành phố Đồng Nai: thêm \\d+ đơn vị mới vào danh sách gợi ý\\.$`));
+      const state = await s.send('OWNER_SCAN_STATE', { province: 'Đồng Nai' }); assert.deepEqual([state.running, state.report.ok, state.place.read, state.place.left.length, state.census.renamed], [null, true, MONTHS, 0, 1]); assert.ok(state.census.active >= 20);
+      assert.equal((s.mockLog().match(/NÚT NGUY HIỂM/g) || []).length, 0); assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('iPad: gõ tên CŨ của công ty ra đúng một đơn vị dưới tên MỚI kèm "trước đây"; chạm chọn thì thẻ ghi tên mới, ô ghi mã; danh sách có UBND phường xã, đơn vị mang tên cấp huyện nằm cuối và mờ', async () => {
+      const found = await suggest(s, 'khai thác công trình thủy lợi miền đông'), mine = found.rows.filter((row) => /^Mã e-GP vnz/.test(row[1]));
+      assert.deepEqual(mine.map((row) => row[0]), [NEW]); assert.match(mine[0][1], new RegExp(`^Mã e-GP vnz\\d+ · hồ sơ gần nhất \\d\\d/\\d{4} · trước đây: ${OLD}$`));
+      assert.match(found.scan, new RegExp(`^Đã cập nhật từ e-GP ngày \\d\\d/\\d\\d/\\d{4}, đủ ${MONTHS} tháng kể từ 07/2025: \\d+ đơn vị có hồ sơ từ 07/2025 \\(\\d+ xã, phường; .*\\), trong đó 1 đơn vị đã đổi tên\\.$`)); assert.equal(found.button, '');
+      await fits(s, 'gõ tên cũ'); await sleep(250); await s.wk.screenshot(path.join(OUT, 'chu-dau-tu-ipad-ten-moi.png'));
+      await s.ui('const hit = [...D.querySelectorAll("#investor-directory-list [role=option]")].find((el) => el.querySelector("strong").textContent === arguments[0]); hit.click(); return true;', [NEW]);
+      assert.match(await s.ui('return D.getElementById("investor").value;'), /^vnz\d+$/); assert.equal(await text(s, '.investor-directory-chip span'), NEW);
+      assert.match(await text(s, '#investor-directory-message'), new RegExp(`^${NEW} · dùng mã e-GP đã đối chiếu\\. Tên và mã theo hồ sơ e-GP · hồ sơ gần nhất \\d\\d/\\d{4} · trước đây: ${OLD} · chưa xác nhận tình trạng pháp lý hiện tại$`));
+      await fits(s, 'đã chọn công ty'); await s.wk.screenshot(path.join(OUT, 'chu-dau-tu-ipad-da-chon.png'));
+      // Gõ thẳng mã e-GP rồi rời ô: dưới ô tự hiện thẻ ghi tên mới của đơn vị (chỉ đọc danh bạ trên máy).
+      const code = await s.ui('return D.getElementById("investor").value;'); await press(s, '.investor-directory-remove'); assert.equal(await s.ui('return D.querySelectorAll(".investor-directory-chip").length;'), 0);
+      await type(s, 'investor', code); await s.until(() => s.ui('const chip = D.querySelector(".investor-directory-chip span"); return chip && chip.textContent;'), 10000, 'thẻ tên tự ghi'); assert.equal(await text(s, '.investor-directory-chip span'), NEW); await fits(s, 'thẻ tên tự ghi');
+      await press(s, '.investor-directory-remove'); const all = await suggest(s), names = all.rows.map((row) => row[0]);
+      for (const name of [WARD, 'Sở Nông nghiệp và Môi trường Miền Đông', 'Ủy ban nhân dân xã Thử Nghiệm Đông 1', NEW]) assert.ok(names.includes(name), `${name} không có trong: ${names.join(' | ')}`);
+      const last = all.rows.at(-1); assert.deepEqual([last[0], last[2]], ['Phòng Kinh tế và Hạ tầng huyện Thử Nghiệm Đông', true]); await closeList(s); assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('iPad: đang cập nhật Lâm Đồng mà chạm Tra cứu: lượt cập nhật nhường, tra cứu chạy, dòng báo nói rõ; mở lại khung thì nút là "Đọc tiếp"; chạm thì đọc nốt tới đủ', async () => {
+      await type(s, 'province', 'Tỉnh Lâm Đồng'); await suggest(s); await press(s, '.investor-directory-scan-button');
+      await s.until(async () => { const now = await line(s); return now && /\(bước [2-9]\/\d+\)/.test(now.text); }, 90000, 'đã đọc xong ít nhất một tháng');
+      await press(s, '#go');
+      await s.until(async () => { const now = await line(s); return now && /Lượt cập nhật đã nhường cho lượt tra anh vừa bấm; bấm Cập nhật lần nữa để đọc tiếp\.$/.test(now.text); }, 60000, 'dòng báo đã nhường');
+      const after = await s.send('OWNER_SCAN_STATE', { province: 'Lâm Đồng' }); assert.equal(after.running, null); assert.equal(after.report.yielded, true); assert.ok(after.place.read >= 1 && after.place.read < MONTHS, `đã ghi sổ ${after.place.read} tháng`);
+      await s.until(async () => { const job = (await s.send('GET_PLAN_STATE', {})).lookup; return job && (job.listFinished || !['STARTING', 'OPENING', 'RUNNING', 'LISTING'].includes(job.status)); }, 90000, 'tra kế hoạch xong'); await s.send('CANCEL_PLAN_LOOKUP');
+      const again = await suggest(s); assert.equal(again.button, 'Đọc tiếp'); assert.match(again.scan, new RegExp(`^Đã đọc e-GP ${after.place.read}/${MONTHS} tháng kể từ 07/2025`));
+      // Danh sách kế hoạch vừa tra nằm bên dưới không thuộc phần này: chỉ đo nút "Đọc tiếp" và việc tràn ngang.
+      const size = await s.ui('const r = D.querySelector(".investor-directory-scan-button").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)];'); assert.ok(size[0] >= 44 && size[1] >= 44, `nút Đọc tiếp ${size.join('×')}`);
+      assert.ok(await s.ui('return D.documentElement.scrollWidth - W.innerWidth <= 1'), 'tràn ngang khi có nút Đọc tiếp'); await s.wk.screenshot(path.join(OUT, 'chu-dau-tu-ipad-doc-tiep.png'));
+      await press(s, '.investor-directory-scan-button'); await done(s);
+      const full = await s.send('OWNER_SCAN_STATE', { province: 'Lâm Đồng' }); assert.deepEqual([full.running, full.report.ok, full.place.left.length], [null, true, 0]); assert.deepEqual((await s.state()).errors, []);
+    });
+  });
+  await session({ chaos: 'autoload,goiy,units=1,bulk=1600', label: 'chu-dau-tu-iphone', device: 'iphone', opts: { touch: true } }, async (s) => {
+    await step('iPhone: tháng 03/2026 có 1.600 kế hoạch, nhiều hơn một câu hỏi đọc được: phần mềm tự chia nhỏ, vẫn đọc đủ mọi tháng; khung gợi ý, dòng tiến độ gọn trong màn hình hẹp, đủ chỗ chạm', async () => {
+      await s.open('plans.html'); await s.until(() => s.ui('return !!D.getElementById("investor-directory-list");'), 15000, 'trang Kế hoạch'); await type(s, 'province', 'Thành phố Đồng Nai');
+      const before = await suggest(s); assert.equal(before.button, 'Cập nhật từ e-GP'); await fits(s, 'khung gợi ý trên iPhone'); await sleep(250); await s.wk.screenshot(path.join(OUT, 'chu-dau-tu-iphone-truoc.png'));
+      await press(s, '.investor-directory-scan-button');
+      await s.until(async () => { const now = await line(s); return now && now.stop; }, 30000, 'dòng tiến độ'); await fits(s, 'dòng tiến độ trên iPhone'); await s.wk.screenshot(path.join(OUT, 'chu-dau-tu-iphone-dang-chay.png'));
+      const said = await done(s, 300000); assert.match(said, new RegExp(`^Đã đọc [\\d.]+ kế hoạch của ${MONTHS}/${MONTHS} tháng cần đọc ở Thành phố Đồng Nai: thêm \\d+ đơn vị mới vào danh sách gợi ý\\.$`));
+      const state = await s.send('OWNER_SCAN_STATE', { province: 'Đồng Nai' }); assert.deepEqual([state.report.ok, state.place.left.length], [true, 0]); assert.ok(state.place.plans >= 1600, `đã đọc ${state.place.plans} kế hoạch`); assert.ok(state.census.active >= 50);
+      const crowd = await suggest(s, 'đông dân 17'); assert.deepEqual(crowd.rows.map((row) => row[0]), ['Ủy ban nhân dân xã Đông Dân 17']); await fits(s, 'sau cập nhật trên iPhone'); await s.wk.screenshot(path.join(OUT, 'chu-dau-tu-iphone-sau.png'));
+      await closeList(s); assert.deepEqual((await s.state()).errors, []);
     });
   });
 });

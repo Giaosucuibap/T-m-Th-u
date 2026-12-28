@@ -22,10 +22,15 @@
  *  Từ 4.30.0: `firms: true` thêm lịch sử trúng thầu của vài nhà thầu cùng nghề, mỗi nhà thầu một mã số thuế; lọc được theo `winningCode` như e-GP thật (đã chạy thật ở trang
  *  Nhà thầu trúng). Danh sách mã và danh sách tên của một liên danh KHÔNG cùng thứ tự, đúng như bản ghi thật.
  *    winners=1  lọc đúng, nhận nhiều mã một lúc     winners=2  nhiều mã một lúc thì trả rỗng, từng mã thì được
+ *
+ *  Từ 4.36.0: `owners: true` thêm các CHỦ ĐẦU TƯ Ở ĐỒNG NAI với kế hoạch rải theo tháng lịch từ đầu 2025 (ngày ghi tuyệt đối, vì lượt cập nhật chủ đầu tư
+ *  đọc theo từng tháng): một công ty đổi sang tên ngắn hơn mà vẫn giữ mã, phường xã lập sau 01/07/2025, đơn vị cấp huyện chỉ có hồ sơ trước ngày đó,
+ *  bản ghi ghi chủ đầu tư ở `procuringEntityName` (dạng bản ghi năm 2023), bản ghi thiếu mã. `owners: { bulk: ['2026-03', 1600] }` thêm một tháng đông
+ *  kế hoạch hơn một câu hỏi đọc được; `owners: { crowd: ['2026-07-15', 1600] }` dồn chừng ấy kế hoạch vào một ngày (chia nhỏ mấy cũng không hết).
  * ========================================================================== */
 const DAY = 86400000, NOW = Date.now();
 /** Dựng một bộ dữ liệu. `fillers`: số kế hoạch nền không liên quan (nhiều thì mô phỏng được tỉnh lớn, từ ngắn bị lẫn). */
-export function createGoiY({ fillers = 90, history = false, firms = false } = {}) {
+export function createGoiY({ fillers = 90, history = false, firms = false, owners = false } = {}) {
 /** Mỗi đơn vị một mã e-GP, đúng dạng "vnz…". */
 const codes = new Map(), codeOf = (name) => { if (!codes.has(name)) codes.set(name, `vnz99${String(codes.size + 1).padStart(7, '0')}`); return codes.get(name); };
 const iso = (days, hour = 9) => { const d = new Date(NOW + days * DAY); d.setUTCHours(hour, 0, 0, 0); return d.toISOString().slice(0, 19); };
@@ -140,6 +145,47 @@ for (let i = 0; i < fillers; i++) {
   if (i % 3 !== 0) tender(row, `Gói thầu số ${1 + (i % 5)}: Thi công xây dựng`, { price: (2 + (i % 30)) * TY, step: 1 + (i % 4), closeIn: (i % 4) === 0 ? 2 + (i % 17) : -4 - (i % 40), winner: 'Công ty TNHH Xây lắp An Bình', winPrice: (1.9 + (i % 30)) * TY });
 }
 
+/* --- CHỦ ĐẦU TƯ SAU SÁP NHẬP (4.36.0): Đồng Nai, ngày tuyệt đối. Giờ ghi 09:00, ngày tránh sát đầu tháng, cuối tháng và các mốc 10, 20: máy chạy
+       ở múi giờ nào thì một kế hoạch cũng nằm gọn trong đúng một khoảng ngày. --- */
+const UNITS = { old: 'CÔNG TY TNHH MỘT THÀNH VIÊN KHAI THÁC CÔNG TRÌNH THỦY LỢI MIỀN ĐÔNG', now: 'Công ty TNHH MTV Thủy lợi Miền Đông', ward: 'Ủy ban nhân dân phường Trấn Biên Đông',
+  board: 'Ban Quản lý dự án đầu tư xây dựng khu vực Thử Nghiệm Đông', district: 'Ban Quản lý dự án đầu tư xây dựng huyện Thử Nghiệm Đông', room: 'Phòng Kinh tế và Hạ tầng huyện Thử Nghiệm Đông',
+  office: 'Sở Nông nghiệp và Môi trường Miền Đông', branch: 'Chi cục Thủy lợi Miền Đông', school: 'Trường Trung học cơ sở Thử Nghiệm Đông', clinic: 'Trung tâm Y tế khu vực Thử Nghiệm Đông',
+  land: 'Trung tâm Phát triển quỹ đất Miền Đông', outside: 'Ủy ban nhân dân xã Ngoài Tỉnh', commune: (n) => `Ủy ban nhân dân xã Thử Nghiệm Đông ${n}`, crowd: (n) => `Ủy ban nhân dân xã Đông Dân ${n}` };
+let unitSeq = 0;
+/** Một kế hoạch phê duyệt đúng ngày `day` (YYYY-MM-DD), đăng hôm sau. `shape: 'entity'` ghi chủ đầu tư ở procuringEntityName như bản ghi năm 2023; `shape: 'bare'` thiếu mã. */
+function planOn(day, investor, topic, { place = DN, field = 'XL', shape = '' } = {}) {
+  const planNo = `PL${day.slice(2, 4)}007${String(10001 + unitSeq++).slice(-5)}`, [provCode, provName] = place, next = new Date(Date.parse(`${day}T00:00:00Z`) + DAY).toISOString().slice(0, 10), code = codeOf(investor);
+  const who = shape === 'entity' ? { procuringEntityName: investor, procuringEntityCode: code } : shape === 'bare' ? { investorName: investor } : { investorName: investor, investorCode: code, procuringEntityCode: code };
+  plans.push({ id: `chu-dau-tu-${unitSeq}`, type: 'es-plan-project-p', stepCode: 'plan-step-1', planNo, planVersion: '00', planNoStand: `${planNo}-00`, planType: 'DTPT', name: `Kế hoạch lựa chọn nhà thầu ${topic}`, pname: topic, ...who,
+    bidName: ['Gói thầu số 01'], bidPrice: [2 * TY], investField: [field], locations: [{ provCode, provName }], investTotal: 3 * TY, decisionDate: `${day}T09:00:00`, bidCloseDate: `${day}T09:00:00`, publicDate: `${next}T09:00:00`, haveBidNotNotify: 0, approvalStatus: '01', score: 'NaN' });
+}
+if (owners) {
+  // Một mã, hai tên: tên dài dùng tới 04/2026, tên ngắn từ 09/2026.
+  codes.set(UNITS.now, codeOf(UNITS.old));
+  for (const day of ['2025-03-14', '2025-09-16', '2026-04-08']) planOn(day, UNITS.old, 'Sửa chữa kênh chính Đông');
+  for (const day of ['2026-09-16', new Date(NOW - 18 * DAY).toISOString().slice(0, 10)]) planOn(day, UNITS.now, 'Nạo vét kênh tiêu Đông');
+  // Cấp huyện: Ban chỉ có hồ sơ trước sáp nhập; Phòng còn đăng một kế hoạch đầu tháng 7/2025; Ban khu vực thay thế.
+  for (const day of ['2025-02-13', '2025-05-15']) planOn(day, UNITS.district, 'Đường liên xã Đông');
+  planOn('2025-07-04', UNITS.room, 'Chỉnh trang chợ Đông');
+  for (const day of ['2025-08-14', '2026-02-13', '2026-10-07']) planOn(day, UNITS.board, 'Trường mầm non Đông');
+  for (const day of ['2025-08-13', '2026-11-13']) planOn(day, UNITS.ward, 'Vỉa hè phường Đông', { field: 'HH' });
+  for (const day of ['2025-10-15', '2026-06-17']) planOn(day, UNITS.office, 'Sửa chữa hồ chứa nước Đông', { field: 'TV' });
+  planOn('2026-01-15', UNITS.branch, 'Kiểm định đập Đông', { field: 'TV' });
+  planOn('2025-11-04', UNITS.school, 'Sửa chữa phòng học Đông'); planOn('2026-05-13', UNITS.clinic, 'Mua sắm vật tư y tế Đông', { field: 'HH' });
+  planOn('2026-08-05', UNITS.land, 'San nền khu tái định cư Đông', { shape: 'entity' });
+  planOn('2026-08-06', 'Đơn vị không ghi mã Miền Đông', 'Mua văn phòng phẩm Đông', { shape: 'bare', field: 'HH' });
+  planOn('2026-03-04', UNITS.outside, 'Đường thôn Ngoài Tỉnh', { place: LD });
+  // Mười hai xã, mỗi xã ba tháng một kế hoạch kể từ 07/2025.
+  for (let n = 1; n <= 12; n++) for (let year = 2025, month = 7 + (n % 3), guard = 0; guard < 12 && `${year}-${String(month).padStart(2, '0')}-15` < new Date(NOW - 40 * DAY).toISOString().slice(0, 10); guard++) {
+    planOn(`${year}-${String(month).padStart(2, '0')}-${String(4 + (n % 5)).padStart(2, '0')}`, UNITS.commune(n), `Đường nội đồng xã Đông ${n}`);
+    month += 3; if (month > 12) { month -= 12; year++; }
+  }
+  // Tháng đông kế hoạch: rải vào các ngày 4–8, 14–18, 24–27 của tháng đó.
+  const SPREAD = [4, 5, 6, 7, 8, 14, 15, 16, 17, 18, 24, 25, 26, 27];
+  if (owners.bulk) for (let i = 0; i < owners.bulk[1]; i++) planOn(`${owners.bulk[0]}-${String(SPREAD[i % SPREAD.length]).padStart(2, '0')}`, UNITS.crowd(1 + (i % 30)), `Sửa chữa nhà văn hóa thôn ${i + 1}`, { field: 'HH' });
+  if (owners.crowd) for (let i = 0; i < owners.crowd[1]; i++) planOn(owners.crowd[0], UNITS.crowd(31 + (i % 30)), `Mua sắm thiết bị thôn ${i + 1}`, { field: 'HH' });
+}
+
 /* ---------------------------------------------------------------- bộ tìm: hiểu đúng phần truy vấn mà tiện ích gửi --- */
 const fold = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 const tokens = (value) => fold(value).match(/[a-z0-9]+/g) || [];
@@ -182,5 +228,5 @@ const happen = {
   /** 4.30.0: gói Tân Hòa có đơn vị trúng là một nhà thầu có lịch sử trúng thầu (chỉ khi `firms`). */
   'mien-cao-trung': () => { if (!WHO) return ''; const row = tenders.find((one) => one.notifyNo === 'IB2600810001'); delete row.locations; Object.assign(row, { stepCode: 'notify-contractor-step-4-kqlcnt', statusForNotify: 'DXT', numBidderJoin: 5, winningCode: [`vn${WHO.caoNguyen[0]}`], winningContractorName: [WHO.caoNguyen[1]], bidWinningPrice: [37.2 * TY], decisionDate: iso(-1), publicDateKqlcnt: iso(-1), notifyVersion: '02' }); return row.notifyNo; }
 };
-return { plans, tenders, search, codeOf, happen, who: WHO };
+return { plans, tenders, search, codeOf, happen, who: WHO, units: UNITS };
 }

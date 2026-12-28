@@ -2,6 +2,83 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.36.0] — 2026-12-28
+
+**Tên chủ đầu tư theo hồ sơ mới nhất, và cập nhật chủ đầu tư của một tỉnh từ e-GP** (người dùng yêu cầu ngày 28/12/2026, kèm ảnh trang Kế hoạch có ô Chủ đầu tư ghi mã `vn3600253230` mà thẻ bên dưới vẫn hiện tên dài cũ: "bạn hãy dò lại tất cả tên công ty,
+cũng như các chủ đầu tư sau khi sát nhập, vì ví dụ như hiện nay công ty này đã đổi tên ngắn lại. cách chính xác nhất là bạn hãy lấy thông tin từ trang muasamcong kể từ sau sát nhập để cập nhật thêm các chủ đầu tư mới, từ xã phường, cho tới các cơ quan ban
+ngành"). Máy phát triển không vào được muasamcong (tường lửa của e-GP chặn trình duyệt tự động; không lách), nên việc lấy danh sách do phần mềm làm trên máy người dùng, bằng chính trang e-GP đang mở.
+
+### Sửa
+
+- **Một mã e-GP mang nhiều tên thì tên của hồ sơ CŨ NHẤT đứng tên** (`mergeDirectoryObservations`, `lib/organization-directory.js`). Danh bạ đơn vị học từ hồ sơ e-GP để dòng nạp sau cùng đứng tên; trong một lượt tra e-GP trả hồ sơ mới trước, nên dòng nạp sau
+  cùng là hồ sơ cũ nhất, và tên mới bị đẩy xuống làm tên gọi khác. Đơn vị đã đổi tên vì vậy vẫn hiện tên cũ. Nay đứng tên là tên trên hồ sơ có ngày đăng mới nhất, dù nạp theo thứ tự nào; cùng ngày thì lấy lần máy gặp sau; hồ sơ không đọc được ngày không
+  thay được tên của hồ sơ có ngày. Các tên còn lại giữ kèm ngày (`nameDays`), tối đa tám tên.
+- **Trang Hồ sơ chủ đầu tư lấy tên DÀI NHẤT làm tên chính** (`discoverInvestors`, `lib/investor.js`): đơn vị đổi sang tên ngắn hơn vẫn hiện tên dài cũ. Nay lấy tên trên gói mới nhất; không gói nào ghi ngày thì giữ thứ tự e-GP trả về.
+- Trên màn cảm ứng, chữ "Xem nguồn" trong khung gợi ý chủ đầu tư chỉ cao 21 px và nút × của thẻ đơn vị đã chọn chỉ 26×34 px (có từ trước; kịch bản Safari mới đo khung này lần đầu). Nay "Xem nguồn" là một nút vuông 44 px ở mép phải của dòng, nút × cũng 44 px.
+
+### Thêm
+
+- **Nút "Cập nhật từ e-GP" ở ô Chủ đầu tư** (`investor-input.js`, `lib/owner-scan.js`, `lib/runtime-discover.js`; lệnh nền `OWNER_SCAN_START`, `OWNER_SCAN_STATE`, `OWNER_SCAN_STOP`). Nằm ở đầu khung gợi ý của mọi trang có ô Chủ đầu tư, khi ô tỉnh đang ghi một
+  tỉnh. Phần mềm đọc danh sách kế hoạch lựa chọn nhà thầu của tỉnh đó, mỗi tháng một câu hỏi theo ngày phê duyệt, từ tháng mới nhất lùi về 07/2025, không lọc loại gói. Mỗi kế hoạch là một hồ sơ làm chứng cho danh bạ: đúng cặp tên với mã như bản ghi ghi
+  (`procuringEntityName` với `procuringEntityCode`, `investorName` với `investorCode`); bản ghi thiếu mã, mã không phải mã e-GP, hoặc không ghi tỉnh thì bỏ. Trên màn hình hẹp (điện thoại) dòng này gọn một hàng, chạm vào chữ thì mở đủ câu, để ba đơn vị đầu danh sách vẫn nằm trong khung.
+- **Sổ các tháng đã đọc**, mỗi tỉnh một sổ (`ownerScanBook` trong bộ nhớ của trình duyệt). Đọc xong tháng nào ghi sổ tháng đó; lần sau bỏ qua, riêng ba tháng gần nhất đọc lại nếu lần đọc trước đã quá nửa ngày. Dòng đầu khung gợi ý ghi đã đọc mấy tháng, còn
+  tháng nào, và nút đổi thành "Đọc tiếp" hoặc "Cập nhật".
+- **Tháng nhiều kế hoạch hơn một câu hỏi đọc được** (1.500): tự chia đúng khoảng ngày đó làm ba phần, vẫn nhiều thì chia sáu, và nhớ độ chia cho các tháng sau và cho lần sau. Chia sáu vẫn không hết thì tháng đó ghi là chưa đọc hết, không coi là đủ.
+- **Nhường lượt.** Lượt cập nhật là một lượt riêng: kết quả đang xem ở trang Tìm theo từ gợi ý vẫn nguyên, tab đang xem không bị chuyển sang e-GP. Người dùng bấm bất kỳ lượt tra nào (Tìm gói, Kế hoạch, Kết quả, Mở thầu, bộ săn…) thì lượt cập nhật dừng ngay,
+  các kế hoạch đã đọc của tháng dở vẫn vào danh bạ, và dòng dưới ô nói rõ là đã nhường. Bấm Dừng cũng vậy. Một tháng rớt mạng thì bỏ qua tháng đó, đọc tiếp các tháng sau, cuối cùng nói rõ còn tháng nào.
+- **Tự sửa một lần ngay khi nâng cấp** (`lib/runtime-directory.js`). Danh bạ lưu từ bản trước không ghi ngày theo từng tên. Lần đầu mở sau khi lên 4.36.0, phần mềm đọc lại một lần các hồ sơ còn trong máy (kho gói thầu và các lượt tra gần nhất) rồi gộp vào
+  danh bạ theo quy tắc mới: đơn vị nào máy còn hồ sơ thì tên được sửa theo hồ sơ mới nhất ngay, người dùng chưa phải bấm gì. Ghi lại xong thì lần mở sau không đọc kho nữa; không đọc được kho thì dùng danh bạ như đang có và lần mở sau thử lại.
+- **Nhãn mới cho đơn vị học từ e-GP**: "Tên và mã theo hồ sơ e-GP · hồ sơ gần nhất 12/2026 · trước đây: <tên cũ> · chưa xác nhận tình trạng pháp lý hiện tại". Tên không rõ ngày chỉ được gọi là "tên khác trên e-GP", không gọi là tên cũ. Gõ tên cũ vẫn ra đơn vị.
+- **Thứ tự và nhóm.** Đơn vị học từ e-GP được đoán nhóm theo tên (`ownerGroup`: Ban quản lý dự án, xã phường, cấp huyện cũ, trường học, y tế, doanh nghiệp, sở ngành, trung tâm) để xếp thứ tự và để đếm ở dòng tổng kết. Đơn vị máy chỉ gặp hồ sơ trước
+  01/07/2025, và đơn vị tên còn mang chữ huyện, thị xã, quận, nằm cuối danh sách và hiện mờ.
+- **Thẻ tên tự ghi.** Ô Chủ đầu tư đang chứa mã e-GP (gõ tay, hoặc trang điền lại tiêu chí lần trước) thì dưới ô tự hiện thẻ ghi tên hiện tại của đơn vị, đọc từ danh bạ trên máy. Thẻ này không chặn tra cứu khi đổi tỉnh như thẻ do người dùng chọn.
+- Trang Tìm theo từ gợi ý ghi đúng "Đang cập nhật chủ đầu tư ở <tỉnh> từ e-GP" khi lượt này đang chạy.
+
+### Đổi
+
+- Nhãn cũ "Mã e-GP trong hồ sơ tại tỉnh · chưa xác nhận tình trạng pháp lý hiện tại · <ngày máy gặp>" thay bằng nhãn mới ở trên. Ngày máy gặp hồ sơ không còn hiện; thay vào đó là tháng của hồ sơ gần nhất.
+- Chân khung gợi ý ghi thêm số đơn vị máy đã gặp trong hồ sơ e-GP ở tỉnh đang chọn.
+- Ngày như 01/01/1970 (mốc 0 của máy tính) được coi là hồ sơ không ghi ngày.
+
+### An toàn
+
+- **Không thêm quyền nào.** Lượt cập nhật chỉ đọc danh sách kế hoạch công khai bằng trang e-GP đang mở trên máy, đúng bộ máy phân trang của các lượt tra khác; không gọi máy chủ nào khác. Không bấm thì không chạy.
+- Mã chỉ lấy từ hồ sơ e-GP có đường dẫn e-GP và mã kế hoạch; tên nào đi với mã nấy. Chữ từ e-GP vào trang đều qua `textContent`.
+- Đang khoá chỉnh sửa và tự động hoá thì `OWNER_SCAN_START` bị chặn; xem tình trạng thì vẫn được. Trang Chính sách bảo mật đã ghi việc này.
+
+### Cần biết
+
+- **Tên là tên e-GP ghi trên hồ sơ gần nhất, không phải tên trên giấy phép.** Đơn vị đổi tên mà chưa đăng hồ sơ nào dưới tên mới, hoặc chưa đổi tên tài khoản e-GP, thì phần mềm vẫn hiện tên cũ, đúng như e-GP.
+- Đơn vị đã lưu từ bản trước mà máy không còn hồ sơ nào thì chưa sửa được ngay: tên được sửa ở lần đầu máy gặp lại hồ sơ của đơn vị (một lượt tra, hoặc một lượt cập nhật). Cho tới lúc đó dòng của đơn vị ghi "chưa rõ ngày hồ sơ" và không bị xếp
+  xuống cuối: bản trước chỉ giữ hồ sơ nạp sau cùng của mỗi đơn vị, thường là hồ sơ cũ nhất của lượt tra, nên ngày của hồ sơ đó chỉ dùng để so tên nào mới hơn, không dùng làm "hồ sơ gần nhất" (dùng thì đơn vị đang hoạt động bị ghi "trước sáp nhập" ngay sau
+  khi nâng cấp).
+- Lượt cập nhật chỉ thấy đơn vị có kế hoạch phê duyệt từ 07/2025. Hồ sơ đăng dưới tên tỉnh cũ vẫn nằm dưới tên tỉnh cũ.
+- Mỗi máy giữ danh bạ và sổ riêng. Danh bạ giữ tối đa 10.000 đơn vị.
+- Danh mục 781 Ban quản lý dự án soạn sẵn (rà soát 22/12/2026) không đổi trong bản này.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+**Chưa chạy được trên e-GP thật.** Ba điều chưa chứng minh được: (1) e-GP có ghi tên mới vào hồ sơ mới của một đơn vị đã đổi tên hay không; chỗ dựa duy nhất là ghi chú đã đo thật từ trước trong `lib/investor.js` (mã `vn3400599721` mang cả hai tên "Trung Tâm
+Y tế Huyện Đức Linh" và "Trung tâm Y tế khu vực Đức Linh"); (2) một tỉnh thật mỗi tháng có bao nhiêu kế hoạch và lượt cập nhật mất bao lâu; (3) bản ghi kế hoạch thật có trường ngày đăng hay chỉ có ngày phê duyệt (có thì dùng ngày đăng, không thì dùng ngày
+phê duyệt). **Chưa thấy tên mới của công ty trong ảnh của người dùng.** Chưa chạy trên iPad thật.
+
+### Kiểm thử
+
+- Đơn vị: tệp mới `tests/chu-dau-tu-436.test.mjs`, 30 bài, ba phần. A, danh bạ đơn vị: một mã nhiều tên với đủ sáu thứ tự nạp của ba hồ sơ, mốc 01/07/2025, hồ sơ không rõ ngày, bản lưu từ trước 4.36.0, tự sửa khi nâng cấp, nhóm đoán từ tên, trang Hồ sơ chủ đầu
+  tư. B, các hàm tính của lượt cập nhật: tháng và khoảng ngày theo giờ Việt Nam, chia nhỏ tháng đông, sổ các tháng đã đọc (kể cả sổ hỏng), hồ sơ làm chứng, đếm theo nhóm, câu chữ của dòng cập nhật. C, chạy nguyên phần nền với e-GP giả biết lọc theo tỉnh và
+  ngày phê duyệt: đọc đủ mọi tháng, bấm lại, rớt mạng một tháng, đọc được mà không ghi được danh bạ, tháng 1.600 kế hoạch, một ngày 1.600 kế hoạch, nhường lượt, Dừng, các chốt chặn, bộ săn đang chạy ngầm phải nhường, tab e-GP không bị đưa lên trước.
+- Thử phá mã: cố tình sửa sai 122 chỗ trong mã mới. 121 chỗ bị bài kiểm bắt; chỗ còn lại là mã bảo vệ hai lớp (lượt cập nhật xong không báo kết quả sang bộ săn: bộ săn vốn không nhận lượt không mang mã của một bộ săn). Ở lượt đầu lọt 16 trong 112 chỗ; xét
+  từng chỗ thì lộ ra một lỗi thật (ngày 01/01/1970, mốc 0 của máy tính, bị coi là ngày đăng hồ sơ) và một dòng mã thừa đã bỏ; còn lại là thiếu bài kiểm và đã bổ sung.
+- Nâng cấp trên máy tính, chạy tay trên Chromium, từ đúng bản 4.35.0 đã phát hành: tra kế hoạch ở một tỉnh trên 4.35.0 thì công ty đã đổi tên hiện tên CŨ (dựng lại đúng lỗi người dùng gặp), rồi chép đè 4.36.0 và nạp lại. Hai trường hợp, mỗi trường hợp 7/7
+  bước. Lượt tra còn trong máy: không xin thêm quyền, đủ từng đơn vị trong danh bạ, công ty hiện tên MỚI kèm "trước đây" ngay sau khi nâng cấp, chưa bấm gì. Máy không còn hồ sơ của các đơn vị: dòng cũ ghi "chưa rõ ngày hồ sơ", không dòng nào ghi "trước
+  sáp nhập", bấm Cập nhật từ e-GP thì ra tên mới và báo một đơn vị đổi tên. Cả hai: 26 trang mở không lỗi. Chính bài này làm lộ ra hai việc đã xử lý trước khi phát hành: ngày của hồ sơ mà bản lưu cũ còn giữ (hồ sơ cũ nhất của lượt tra) từng bị coi là
+  "hồ sơ gần nhất", khiến đơn vị đang hoạt động bị ghi "trước sáp nhập" và mờ đi ngay sau khi nâng cấp; và lượt tra còn lưu trong máy đủ để sửa tên ngay, từ đó có bước tự sửa một lần.
+- Chromium: `tools/test/chu-dau-tu.mjs`, 10 bước, đã đưa vào CI (`MOCK_CHAOS=autoload,goiy,units=1,slow=900`). Trên máy phát triển, 29 lượt chạy kịch bản Chromium (mọi kịch bản tiện ích của CI) đều đạt.
+- Nhân Safari: kịch bản cuối của `tools/test/safari-app.mjs` ("CẬP NHẬT CHỦ ĐẦU TƯ TỪ e-GP…"), 4 bước trên iPad và iPhone; thêm bài nâng cấp từ đúng tệp 4.35.0 đã phát hành. Lượt chạy đủ đầu tiên: 59 kịch bản, 364 bước, 363 đạt. Bước hỏng là lỗi thật của bản
+  này: trên iPhone dòng cập nhật mới cao hơn hai trăm điểm ảnh và đẩy các Ban ra khỏi khung gợi ý, chỉ còn thấy một Ban (kịch bản "MÀN CẢM ỨNG" đòi thấy ba Ban cùng lúc). Đã sửa bố cục cho màn hình hẹp (dòng cập nhật gọn một hàng, chạm vào chữ thì mở đủ
+  câu; tên đơn vị dùng trọn bề ngang, nút mở nguồn về góc dưới bên phải) và thêm phép đo dòng đó vào kịch bản; chạy lại kịch bản đó 12/12 bước, kịch bản mới 4/4 bước.
+- Cả bộ đơn vị trên máy phát triển: 1.739 bài, 1.717 đạt, 22 bỏ qua, 0 hỏng, không lần nào gọi mạng; cũng vậy trên bản xuống dòng CRLF.
+
 ## [4.35.0] — 2026-12-28
 
 **Hồ sơ năng lực đầy đủ: nhân sự chủ chốt và thiết bị thi công** (người dùng yêu cầu ngày 28/12/2026: "bây phần mềm đã chạy rất ok nhưng mà cập nhật thêm nhiều tính năng nữa để để hoàn thiện tối đa / Bạn hãy xem áp dụng thêm nhiều tính năng của đầu thầu info

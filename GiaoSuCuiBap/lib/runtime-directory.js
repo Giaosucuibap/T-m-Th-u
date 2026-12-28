@@ -1,7 +1,10 @@
 import { ORGANIZATION_DIRECTORY } from './organization-directory-data.js';
-import { createOrganizationDirectory, observationsFromRows, mergeDirectoryObservations, directoryProvinceNames, provinceIdentity, placesOf } from './organization-directory.js';
+import { createOrganizationDirectory, observationsFromRows, mergeDirectoryObservations, directoryProvinceNames, provinceIdentity, placesOf, directoryFold } from './organization-directory.js';
+import { census } from './owner-scan.js';
 
 export const ORGANIZATION_CACHE_KEY='organizationDirectoryObservations';
+/** Những chỗ trong máy còn giữ hồ sơ e-GP: kho gói thầu và các lượt tra gần nhất. */
+const WAREHOUSE=Object.freeze({tenders:[],planLookup:null,winnerLookup:null,areaScan:null,investorScan:null,bidOpenScan:null,areas:null,provinceCatalog:null});
 /** A small separate store and a reusable index. Typing does not read tenders,
  * run histories, credentials, or issue any portal search. */
 export function createDirectoryRuntime({local,storage,data=ORGANIZATION_DIRECTORY,getCatalog}={}) {
@@ -19,9 +22,25 @@ export function createDirectoryRuntime({local,storage,data=ORGANIZATION_DIRECTOR
     loading=(async()=>{
       const stored=(await local.get({[ORGANIZATION_CACHE_KEY]:null}))[ORGANIZATION_CACHE_KEY];
       if(generation!==epoch){await queue;return cached||index([]);}
-      if(stored?.schema===1)return index(mergeDirectoryObservations([],stored.entries));
+      if(stored?.schema===1){
+        const kept=Array.isArray(stored.entries)?stored.entries:[];
+        if(!kept.some(entry=>!Array.isArray(entry?.nameDays)))return index(mergeDirectoryObservations([],kept));
+        // 4.36.0 — danh bạ lưu từ bản trước không ghi ngày theo từng tên, nên một mã nhiều tên còn mang tên của hồ sơ cũ nhất. Đọc lại MỘT LẦN
+        // các hồ sơ còn trong máy (kho gói thầu và các lượt tra gần nhất): đơn vị nào còn hồ sơ thì tên được sửa theo hồ sơ mới nhất ngay sau khi
+        // nâng cấp, không chờ người dùng tra lại. Ghi xong thì mọi dòng đã có ngày theo từng tên, lần mở sau không đọc kho nữa.
+        // Thời điểm gặp ghi là lần danh bạ được ghi gần nhất, không phải bây giờ: đọc lại hồ sơ cũ không phải là vừa gặp lại đơn vị.
+        let fresh;
+        const lastWrite=[stored.updatedAt,stored.migratedAt].find(value=>typeof value==='string'&&Number.isFinite(Date.parse(value)))||new Date().toISOString();
+        try{const old=await storage.get({...WAREHOUSE});fresh=observationsFromRows(rowsOf(old),old.provinceCatalog||old.areas||{},lastWrite);}
+        catch{return index(mergeDirectoryObservations([],kept));}          // không đọc được kho: dùng danh bạ như đang có, lần mở sau thử lại
+        const entries=mergeDirectoryObservations(kept,fresh);
+        return serial(async()=>{
+          if(generation!==epoch)return cached||index([]);
+          await local.set({[ORGANIZATION_CACHE_KEY]:{schema:1,entries,redatedAt:new Date().toISOString()}}).catch(()=>{});return index(entries);
+        });
+      }
       // Upgrade migration once only, then only the small organization store.
-      const old=await storage.get({tenders:[],planLookup:null,winnerLookup:null,areaScan:null,investorScan:null,bidOpenScan:null,areas:null,provinceCatalog:null});
+      const old=await storage.get({...WAREHOUSE});
       const entries=mergeDirectoryObservations([],observationsFromRows(rowsOf(old),old.provinceCatalog||old.areas||{}));
       return serial(async()=>{
         if(generation!==epoch)return cached||index([]);
@@ -35,17 +54,25 @@ export function createDirectoryRuntime({local,storage,data=ORGANIZATION_DIRECTOR
     const rows=rowsOf(patch).filter(r=>{
       return !seen.has(keyOf(r));
     });
-    if(!rows.length)return;if(seen.size>50000)seen=new Set();
+    // 4.36.0 — trả về đã gặp mấy đơn vị, mấy đơn vị mới, mấy đơn vị vừa đổi tên: lượt cập nhật chủ đầu tư dùng để báo cho người dùng.
+    const nothing={seen:0,added:0,renamed:0};
+    if(!rows.length)return nothing;if(seen.size>50000)seen=new Set();
     await ready();
     return serial(async()=>{
-      if(generation!==epoch)return;
+      if(generation!==epoch)return nothing;
       const state=cached,catalog=(await getCatalog?.())||{};
       const fresh=observationsFromRows(rows,catalog);
-      if(!fresh.length)return;
+      if(!fresh.length)return nothing;
+      const before=new Map(state.entries.map(entry=>[entry.id,entry.name])),touched=new Set(fresh.map(entry=>entry.id));
       const entries=mergeDirectoryObservations(state.entries,fresh);
       await local.set({[ORGANIZATION_CACHE_KEY]:{schema:1,entries,updatedAt:new Date().toISOString()}});index(entries);
       // Missing geography or a transient persistence failure must be retryable.
       for(const row of rows)if(observationsFromRows([row],catalog).length)seen.add(keyOf(row));
+      let added=0,renamed=0;
+      for(const entry of entries)if(touched.has(entry.id)){
+        if(!before.has(entry.id))added++;else if(directoryFold(before.get(entry.id))!==directoryFold(entry.name))renamed++;
+      }
+      return {seen:touched.size,added,renamed};
     });
   }
   return {
@@ -69,6 +96,8 @@ export function createDirectoryRuntime({local,storage,data=ORGANIZATION_DIRECTOR
       }
       return out;
     },
+    /** 4.36.0 — đếm các đơn vị máy đã gặp trên e-GP ở một tỉnh, theo nhóm (xã phường, Ban, sở ngành…). Chỉ đọc danh bạ trên máy. */
+    census:async province=>census((await ready()).entries,province),
     clear:()=>{epoch++;return serial(async()=>{await local.set({[ORGANIZATION_CACHE_KEY]:{schema:1,entries:[],clearedAt:new Date().toISOString()}});seen.clear();index([]);});},
     invalidate:()=>{epoch++;cached=null;seen.clear();}
   };

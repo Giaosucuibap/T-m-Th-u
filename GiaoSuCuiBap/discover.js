@@ -243,7 +243,7 @@ function paintOther() {
   const reading = OTHER?.kind === 'firms'; FIRMS.progress(reading ? OTHER : null);
   // Đang xem Nhà thầu thì tiến trình đọc hồ sơ nằm ngay trong khung chấm điểm, khỏi lặp lại ở đây.
   $('other').hidden = !OTHER || (reading && VIEW.mode === 'nha'); if (!OTHER) return;
-  const what = OTHER.kind === 'bot' ? `Đang trả lời câu nhắn từ Telegram “${OTHER.label}”` : reading ? (OTHER.label ? `Bộ săn “${OTHER.label}” vừa thấy kết quả, đang đọc hồ sơ đơn vị trúng` : 'Đang đọc hồ sơ nhà thầu') : `Bộ săn “${OTHER.label}” đang chạy`;
+  const what = OTHER.kind === 'units' ? `Đang cập nhật chủ đầu tư ở ${OTHER.label} từ e-GP` : OTHER.kind === 'bot' ? `Đang trả lời câu nhắn từ Telegram “${OTHER.label}”` : reading ? (OTHER.label ? `Bộ săn “${OTHER.label}” vừa thấy kết quả, đang đọc hồ sơ đơn vị trúng` : 'Đang đọc hồ sơ nhà thầu') : `Bộ săn “${OTHER.label}” đang chạy`;
   $('other-text').textContent = `${what}. ${OTHER.message || ''} Cứ bấm tìm nếu cần, lượt này tự nhường.`;
 }
 $('other-stop').addEventListener('click', async () => { $('other-stop').disabled = true; await send('CANCEL_DISCOVER'); $('other-stop').disabled = false; await refresh(); });
