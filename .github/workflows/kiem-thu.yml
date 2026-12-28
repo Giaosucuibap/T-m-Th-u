@@ -451,6 +451,19 @@ jobs:
           MOCK_CHAOS=autoload,goiy,units=1,slow=900 node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
           for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
           xvfb-run -a node tools/test/chu-dau-tu.mjs "$PWD/GiaoSuCuiBap"
+      # 4.37.0 — câu hỏi của người dùng ngày 29/12/2026: "…vào tỉnh Đồng Nai và mình chọn chủ đầu tư là công ty khai thác thì không hiện lên gợi ý các chủ đầu tư". Khung gợi ý nay nói thẳng
+      # là danh sách trên máy chưa có đơn vị khớp và có nút "Tìm trên e-GP": hỏi e-GP đúng mấy chữ đang gõ. e-GP ở đây là GIẢ LẬP (units=1), mọi tên đơn vị là bịa. CHƯA chạy được trên e-GP thật.
+      - name: Tìm nhanh chủ đầu tư trên e-GP theo chữ đang gõ — nói rõ khi danh sách chưa có đơn vị khớp, bấm Tìm trên e-GP ra công ty dưới tên mới, gõ tắt, e-GP không có, nhường lượt
+        timeout-minutes: 8
+        env:
+          MOCK_PORT: '9443'
+          MOCK_LOG: ${{ runner.temp }}/mock.log
+        run: |
+          pkill -f "node tools/test/mock-egp.mjs" || true; sleep 1
+          : > "$MOCK_LOG"
+          MOCK_CHAOS=autoload,goiy,units=1,slow=300 node tools/test/mock-egp.mjs >> "$MOCK_LOG" 2>&1 &
+          for i in $(seq 1 30); do curl -sk --max-time 2 https://127.0.0.1:9443/ -o /dev/null && break; sleep 1; done
+          xvfb-run -a node tools/test/tim-chu-dau-tu.mjs "$PWD/GiaoSuCuiBap"
       - name: Kết quả tức thì từ kho + Tìm nhanh (Ctrl K) dưới e-GP chậm
         env:
           MOCK_PORT: '9443'

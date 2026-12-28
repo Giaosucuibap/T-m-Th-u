@@ -2,6 +2,79 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.37.0] — 2026-12-29
+
+**Tìm nhanh một chủ đầu tư trên e-GP theo chữ đang gõ** (người dùng hỏi ngày 29/12/2026: "Sao mình tìm trong kế hoạch lựa chọn nhà thầu khi vào tỉnh Đồng Nai và mình chọn chủ đầu tư là công ty khai thác thì không hiện lên gợi ý các chủ đầu tư vậy").
+
+Bấm lại đúng như vậy trên 4.36.1 với e-GP giả lập thì ra đúng hiện tượng. Danh sách gợi ý ở ô Chủ đầu tư chỉ có hai nguồn: các Ban quản lý dự án soạn sẵn (Đồng Nai có 5 Ban của thành phố và 2 Ban Thủy lợi của Bộ) và những đơn vị máy đó đã gặp trên e-GP. Công ty
+khai thác công trình thủy lợi không có trong phần soạn sẵn, nên máy chưa gặp công ty này thì gõ "công ty khai thác" không khớp gì. Bộ so chữ không sai: máy đã gặp công ty thì các cách gõ "công ty khai thác", "khai thác", "công ty thủy lợi" đều ra, kể cả khi công ty
+đã đổi sang tên không còn chữ "khai thác". Chỗ làm khó người dùng là màn hình: khung chỉ còn một dòng nền vàng dài năm dòng chữ nhỏ mời cập nhật cả tỉnh và dòng chân "Chưa có gợi ý khớp", không nói vì sao; và lối ra duy nhất là đọc cả tỉnh, hơn mười phút với tỉnh
+nhiều hồ sơ, để lấy một công ty.
+
+### Thêm
+
+- **Nút "Tìm trên e-GP" trong khung gợi ý của ô Chủ đầu tư** (`investor-input.js`, `lib/owner-scan.js`, `lib/runtime-discover.js`; lệnh nền `OWNER_FIND_START`). Đang chọn đúng một tỉnh và đã gõ từ hai chữ cái trở lên thì khung mời hỏi thẳng e-GP mấy chữ đó. Bấm nút:
+  phần mềm gửi **một** câu hỏi (các kế hoạch lựa chọn nhà thầu của tỉnh mà tên chủ đầu tư có đủ các chữ đã gõ, mọi năm, không lọc loại gói), đọc tối đa sáu trang là 300 kế hoạch mới nhất, ghi các đơn vị thấy được vào danh bạ trên máy, rồi **tự mở lại khung gợi ý**
+  (ô vẫn đang được gõ) với các đơn vị vừa tìm. Đây chính là câu trang Kế hoạch vẫn gửi khi ô Chủ đầu tư ghi một cái tên (`buildKhlcntQuery`), nên không thêm kiểu hỏi nào chưa từng chạy thật. Lượt tìm chạy ở tab nền như lượt cập nhật: tab đang xem không bị chuyển đi.
+- **Tên mới nhất của đơn vị vừa tìm.** Đơn vị đã đổi tên thì các kế hoạch đăng dưới tên mới không còn mấy chữ vừa gõ, câu hỏi đầu không thấy chúng, và gợi ý sẽ hiện tên cũ. Vì vậy khi câu đầu thấy từ năm đơn vị trở xuống, phần mềm hỏi thêm mỗi mã một trang (hồ sơ
+  mới nhất của mã đó trong tỉnh). Danh bạ lấy tên trên hồ sơ mới nhất như từ 4.36.0, tên cũ thành "trước đây". Thấy nhiều hơn năm đơn vị (gõ "ubnd xã") thì không hỏi thêm.
+- **Tìm được cả đơn vị chỉ có hồ sơ trước 07/2025.** Lượt cập nhật cả tỉnh chỉ đọc từ 07/2025; lượt tìm không lọc ngày. Đơn vị như vậy vẫn hiện mờ và nằm cuối, ghi "trước sáp nhập", như từ 4.36.0.
+- **Hỏi theo mã.** Gõ mã đơn vị trên e-GP (`vn…`, `vnz…`) hoặc mã số thuế 10 số (phần mềm thêm "vn" đứng trước) thì hỏi đúng mã đó, một trang; tìm xong dưới ô tự hiện thẻ ghi tên đơn vị.
+- **Chữ viết tắt trong tên đơn vị** (`lib/unit-words.js`, `lib/organization-directory.js`). Khi so gợi ý, cả chữ gõ lẫn tên đơn vị được đọc ra đủ chữ: "cty khai thác" khớp "Công ty … Khai thác…", "công ty một thành viên" khớp tên ghi "MTV", "ubnd xã" khớp "Ủy ban nhân
+  dân xã…", "ban qlda khu vực" khớp "Ban Quản lý dự án đầu tư xây dựng khu vực…". Bảng có 22 chữ viết tắt một nghĩa trong tên cơ quan, doanh nghiệp; "ct", "tt", "kt" nhiều nghĩa nên không có. Khớp nhờ đọc chữ viết tắt xếp **sau** khớp đúng chữ đã gõ; câu gõ không
+  có chữ tắt mà tên cũng không có thì kết quả như trước.
+- **Chữ đem hỏi e-GP.** e-GP so từng chữ trọn vẹn, không phân biệt dấu, và đòi tên có đủ mọi chữ. "cty" được gửi thành "công ty" (không tên nào trên e-GP ghi "cty"). Chữ viết tắt mà e-GP ghi cả hai kiểu ("tnhh", "mtv", "cp", "ubnd", "qlda"…) thì **không gửi**: gửi kiểu
+  nào cũng sót kiểu kia, các chữ còn lại đủ để khoanh, và danh bạ trên máy so lại cả hai kiểu. Gõ toàn chữ tắt thì gửi dạng đủ chữ của chữ đầu tiên. Tối đa 12 chữ, 80 ký tự. Dòng mời tìm ghi rõ chữ sẽ đem hỏi.
+
+### Đổi
+
+- **Dòng đầu khung gợi ý luôn có, và nói thẳng khi không có gợi ý**: "Danh sách trên máy chưa có đơn vị nào khớp “…” ở <tỉnh>." Trước đây không có gợi ý thì khung mất luôn dòng đầu.
+- **Thứ tự các dòng.** Không có gợi ý nào: dòng đầu, dòng Tìm trên e-GP, rồi dòng cập nhật cả tỉnh lùi làm lựa chọn thứ hai (câu ngắn hơn, nút viền). Đang gõ và đã có gợi ý: gợi ý lên trước; dòng Tìm trên e-GP ("Chưa thấy đơn vị cần tìm?…") và dòng cập nhật nằm cuối.
+  Ô còn trống: như 4.36.0, dòng cập nhật đứng đầu.
+- **Vừa hỏi e-GP thì khung ghi câu e-GP trả lời** thay cho lời mời hỏi lại y như cũ (dòng báo dưới ô bị khung gợi ý che): có đơn vị thì chỉ nhắc câu đó; e-GP không có, hoặc chưa hỏi xong, thì kèm nút **Tìm lại**. Nhắc trong mười phút.
+- Dòng chân khi không có gợi ý: "Không chọn gợi ý vẫn tra cứu được theo tên hoặc mã đang gõ." (trước là "Chưa có gợi ý khớp; có thể nhập tên hoặc mã để tra cứu.").
+- `OWNER_SCAN_STATE`: `running.find` là chữ đang hỏi (rỗng nếu là lượt cập nhật cả tỉnh); báo cáo của lượt tìm có `find`, `units`. Nút Dừng dùng chung `OWNER_SCAN_STOP`.
+- Máy chủ thử có lệnh `/__mock/slow?ms=N` để đổi độ chậm giữa bài (bước "đang tìm mà bấm Tra cứu").
+- Trang Chính sách bảo mật ghi thêm việc nút mới làm.
+
+### Cần biết
+
+- **Hai lượt không chen nhau.** Đang cập nhật cả tỉnh thì khung không mời tìm, và lệnh tìm bị từ chối với câu chỉ cách (bấm Dừng rồi tìm; các tháng đã đọc vẫn giữ, sau đó bấm Đọc tiếp). Đang tìm thì chưa cập nhật được. Người dùng bấm Tra cứu ở bất kỳ trang nào thì
+  lượt tìm nhường ngay, khung ghi "Lượt tìm đã nhường…" kèm nút Tìm lại.
+- **Tìm được một đơn vị không phải là đã đọc đủ tỉnh.** Lượt tìm không ghi gì vào sổ các tháng đã đọc; dòng mời Cập nhật từ e-GP vẫn còn.
+- **Gõ dở chữ cuối** ("khai th"): gợi ý trên máy vẫn khớp vì máy so phần đầu chữ, còn e-GP thì không. Câu trả lời ghi rõ "e-GP so từng chữ trọn vẹn: gõ đủ chữ cuối, hoặc bớt chữ rồi tìm lại."
+- **Nhiều kế hoạch khớp hơn sáu trang**: báo "Mới đọc 300 kế hoạch mới nhất trong N kế hoạch khớp; chưa thấy đơn vị cần tìm thì gõ thêm chữ rồi tìm lại." Không chia nhỏ như lượt cập nhật.
+- **Câu đầu hỏng** (rớt mạng, có bản ghi sai cấu trúc): báo "Chưa hỏi xong e-GP về “…”" kèm lý do, không ghi nhầm là e-GP không có; hồ sơ đã đọc được vẫn vào danh bạ. Chỉ câu hỏi thêm hỏng thì vẫn là tìm xong, gợi ý mang tên của hồ sơ đã thấy.
+- **e-GP trả kế hoạch mà không tên chủ đầu tư nào có đủ các chữ đã hỏi** (e-GP thật có thể so chữ khác với e-GP giả lập): phần mềm không báo là "không có". Câu báo ghi số kế hoạch e-GP trả và số đơn vị trong các kế hoạch ấy đã vào gợi ý, khuyên gõ lại theo tên đang
+  thấy hoặc bớt chữ. Trường hợp này không hỏi thêm theo mã.
+- Máy tính trong ảnh người dùng gửi ngày 28/12 còn ở bản 4.27.0, chưa có cả nút Cập nhật từ e-GP. Chưa biết câu hỏi ngày 29/12 gặp trên máy nào.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+- **Nút Tìm trên e-GP chưa chạy lần nào trên e-GP thật** (tường lửa của e-GP chặn trình duyệt tự động từ máy phát triển; không lách). Mới thử với e-GP giả lập.
+- Chưa biết e-GP thật có trả hồ sơ mới trước hay không. Lượt tìm chỉ đọc sáu trang đầu, câu hỏi thêm theo mã chỉ đọc một trang; nếu e-GP xếp khác thì đơn vị vẫn tìm ra, nhưng tên hiện có thể là tên cũ cho tới khi người dùng tra kế hoạch của đơn vị đó.
+- Chưa biết e-GP so chữ trên tên chủ đầu tư, tên bên mời thầu hay cả hai (máy chủ thử gộp cả bốn trường của câu hỏi).
+- Chưa đo lượt tìm thật mất bao lâu. Màn hình ghi "Thường xong trong mươi giây" là ước lượng từ thời gian mở trang e-GP và đọc một trang danh sách đã đo ở các bản trước.
+- Nút Cập nhật từ e-GP của 4.36.0 cũng vẫn chưa có bằng chứng trên e-GP thật.
+
+### Kiểm thử
+
+- `tests/tim-chu-dau-tu-437.test.mjs` (25 bài, mọi tên đơn vị và mã số là bịa). Phần tính toán: chữ gõ thành chữ gửi e-GP, chữ viết tắt, giới hạn độ dài, mã đơn vị và mã số thuế; danh bạ hiểu chữ viết tắt ở cả hai phía và giữ nguyên kết quả của câu gõ không có chữ tắt; câu
+  hỏi của lượt tìm, cách đếm đơn vị khớp, các câu báo; dòng "Tìm trên e-GP", dòng đầu khung, dòng cập nhật rút gọn. Chạy nguyên `background.js` với e-GP giả biết lọc theo tên chủ đầu tư (11 bài): Đồng Nai gõ "công ty khai thác" ra công ty dưới tên mới bằng đúng hai câu hỏi,
+  sổ các tháng không đổi, kết quả đang xem ở trang Tìm theo từ gợi ý vẫn nguyên; gõ tắt; mười hai xã thì không hỏi thêm; đơn vị chỉ có hồ sơ trước 07/2025; e-GP không có; hỏi theo mã; nhiều hơn sáu trang; rớt mạng ở câu đầu, ở câu hỏi thêm, bản ghi sai cấu trúc; e-GP trả kế
+  hoạch mà không tên nào có đủ các chữ; các chốt chặn; hai lượt không chen nhau; nhường lượt tra của người dùng; tìm nhanh rồi cập nhật cả tỉnh.
+- **Thử phá mã** (sửa sai có chủ ý từng chỗ trong phần mới rồi chạy bài kiểm): lượt đầu bắt được 55/58. Một chỗ lọt là thay đổi không ảnh hưởng gì (bỏ khỏi danh sách); hai chỗ còn lại chỉ ra hai trường hợp chưa có bài kiểm (thứ hạng của khớp nhờ chữ viết tắt; câu đầu về đủ
+  trang nhưng có bản ghi sai cấu trúc mà vẫn hỏi thêm). Sau khi bổ sung bài kiểm và thêm hai chỗ sửa sai cho phần "e-GP trả kế hoạch mà không tên nào khớp": 59/59.
+- Cả bộ đơn vị: 1.793 bài, 1.771 đạt, 22 bỏ qua, 0 hỏng, 0 lần gọi mạng; trên bản xuống dòng CRLF cùng kết quả. Bộ này bắt được một lỗi của chính bản này trước khi phát hành: ba dòng đầu của ghi chú "Có bản mới" dài 418 ký tự, quá hộp báo 400 ký tự của các bản Safari cũ.
+- Chromium, tiện ích thật, e-GP giả lập: kịch bản mới `tim-chu-dau-tu` 11/11; cả 30 kịch bản của CI chạy lại đều đạt (`chu-dau-tu` 10/10, `tim-goi-y` 19/19, `nang-luc` 12/12, `ho-so` 18/18, `bao-cao` 36/36, `nang-luc-excel`, `telegram`, `plan-lookup`, `plans-ui`, `load-all`, `ui-shots`…).
+- Nhân Safari (WebKit cỡ iPad, iPhone): cả 60 kịch bản, 368/368 bước. Kịch bản mới "TÌM NHANH CHỦ ĐẦU TƯ TRÊN e-GP…" 3/3 (hai bước trên iPad, một bước trên iPhone); kịch bản "CẬP NHẬT CHỦ ĐẦU TƯ TỪ e-GP…" 4/4.
+- Nâng cấp Chromium 4.36.1 → 4.37.0 (chép đè thư mục, bấm nạp lại ở trang Tiện ích), bài thử để ngoài kho: 6/6. Ở 4.36.1 bấm Cập nhật từ e-GP cho Đồng Nai (28 đơn vị vào danh bạ, sổ đủ 18 tháng), gõ "cty khai thác" không ra. Lên 4.37.0: không xin thêm quyền; danh bạ, sổ các
+  tháng, cấu hình còn nguyên; "cty khai thác" và "công ty một thành viên" nay ra công ty; gõ chữ không có trong danh sách thì dòng đầu nói rõ và có nút Tìm trên e-GP; tìm ra Ban của huyện chỉ có hồ sơ trước 07/2025; lượt tìm không đụng tới sổ các tháng; mười trang chính mở
+  không lỗi.
+- Bấm thử trên 4.36.1 trước khi sửa, để ngoài kho: chọn tỉnh theo bốn cách gõ ("Thành phố Đồng Nai", "Đồng Nai", "Tỉnh Đồng Nai", "đồng nai"), gõ "công ty khai thác", "khai thác", "công ty", "cty khai thác": khung mở, có dòng mời cập nhật cả tỉnh, không có gợi ý; bấm Cập nhật từ
+  e-GP xong thì ba cách gõ đầu ra công ty, "cty khai thác" vẫn không ra.
+- `node tools/test/cu-phap-safari.mjs`: ĐẠT (205 tệp JS). `node safari/build.mjs --check`: bản ổn định nguyên vẹn, mã dấu trang khớp. Lõi app di động khớp tiện ích.
+
 ## [4.36.1] — 2026-12-29
 
 **Bộ săn theo năng lực chọn cụm đúng hơn khi bảng kê có nhiều loại việc** (bản vá). Sau khi phát hành 4.36.0, bảng kê hợp đồng tương tự thật của người dùng được cho đi qua đúng màn hình của phần mềm (chọn tệp, xem trước, bấm Thêm vào danh sách, bảng Sức, tạo bộ săn)
@@ -63,6 +136,8 @@ người dùng: không tệp nào, tên nào, con số nào của nó nằm tron
 **Kênh ổn định của bản Safari:** 4.36.1 · bản dựng `ceedfe5afcc8`.
 - Tệp phát hành: 6.132.712 byte, SHA-256 `dc3ee48e…639b`. Đủ thông tin trong `safari/dist/phien-ban.json`.
 - Đưa lên rạng sáng 29/12/2026 giờ Việt Nam (khoảng 18 giờ UTC ngày 28/12), sau khi CI đạt trên `eae0f3f` như ghi ở trên. Mã dấu trang không đổi: máy đang dùng 4.35.0 hay 4.36.0 chạm dấu trang là thấy hộp "Có bản mới 4.36.1".
+- CI trên `00a0315`, commit đưa bản dựng lên kênh ổn định: 16/16 việc đạt. Việc "App iOS" lần này được cấp máy Mac và đạt đủ 9 bước ở cả hai lượt (lượt theo PR sau một lần chạy lại, vì lần đầu lại bị huỷ sau 15 phút xếp hàng). Bước không chặn CI "đường hầm Cloudflare
+  thật" hỏng 2/3 ở cả hai lượt Windows: máy CI không gọi được địa chỉ `trycloudflare.com` vừa mở trong 90 giây. Chưa rõ nguyên nhân; bước này không dính tới bản vá.
 
 ## [4.36.0] — 2026-12-28
 

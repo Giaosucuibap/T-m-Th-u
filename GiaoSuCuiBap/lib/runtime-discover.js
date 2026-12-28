@@ -19,6 +19,10 @@
  *  (lib/owner-scan.js), mỗi kế hoạch là một hồ sơ làm chứng cho danh bạ đơn vị. Cũng là lượt riêng; đọc xong tháng nào ghi sổ tháng đó, nên
  *  bị dừng giữa chừng thì lần sau đọc tiếp, không đọc lại từ đầu.
  *
+ *  LƯỢT TÌM NHANH MỘT ĐƠN VỊ (4.37.0). `criteria.units.find` là mấy chữ người dùng đang gõ ở ô Chủ đầu tư: hỏi e-GP một câu theo tên chủ đầu tư trong tỉnh,
+ *  thấy ít đơn vị thì hỏi thêm mỗi mã một trang để lấy tên mới nhất (lib/owner-scan.js). Cùng là lượt riêng như lượt cập nhật, nhưng không đụng tới sổ các
+ *  tháng đã đọc.
+ *
  *  Từ 4.28.0 lượt tìm có cả gói đã có kết quả. Bản ghi kết quả không ghi địa bàn, nên máy dùng BẢNG MÃ CHỦ ĐẦU TƯ của tỉnh: lấy từ danh bạ đơn vị đã có
  *  (lib/runtime-directory.js) cộng với các chủ đầu tư vừa thấy trong chính lượt này; xong lượt thì ghi thêm vào danh bạ, nên càng dùng càng đủ.
  * ========================================================================== */
@@ -35,7 +39,8 @@ import { followTasks, followRest, sameFollow } from './follow.js';
 import { compactAward, firmTask, firmTasks, nameTasks, sinceOf, READ_YEARS, ROWS_KEPT } from './firms.js';
 import { mergedFrom, mergedInto } from './province-names.js';
 import { splitProvinceNames } from './workspace.js';
-import { OWNER_BOOK_KEY, safeOwnerBook, monthsToRead, monthsSince, monthTasks, monthLabel, finer, replan, closeMonth, witnessOf, keepWitness, witnessRows, bookView, groupsText } from './owner-scan.js';
+import { OWNER_BOOK_KEY, safeOwnerBook, monthsToRead, monthsSince, monthTasks, monthLabel, finer, replan, closeMonth, witnessOf, keepWitness, witnessRows, bookView, groupsText, findTask, codeTask, findHits, findText, bagUnits, FIND_CODES } from './owner-scan.js';
+import { findWords, isUnitCode } from './unit-words.js';
 import { provinceIdentity } from './organization-directory.js';
 
 export const PLAN_NAMES_KEPT = 4000;
@@ -79,6 +84,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   const say = (job, qi) => { const task = job.queryBatch[qi], where = job.criteria.province ? ` ở ${job.criteria.province}` : ' trên cả nước';
     const what = task.step === 'plans' ? 'kế hoạch' : task.step === 'results' ? 'gói đã có kết quả' : 'gói mời thầu';
     if (task.step === 'follow') return task.owners ? `Đang xem các gói mới của ${task.owners} chủ đầu tư đang theo dõi…` : task.codes ? `Đang hỏi e-GP theo mã kế hoạch của ${task.codes.length} gói sắp mời…` : `Đang hỏi e-GP gói ${task.phrase}…`;
+    if (job.criteria.units?.find) return task.after ? `Đang lấy tên mới nhất của ${job.found?.units > 1 ? `${job.found.units} đơn vị` : 'đơn vị'} vừa thấy trên e-GP…` : isUnitCode(task.find) ? `Đang hỏi e-GP đơn vị mang mã ${task.find} ở ${job.criteria.province}…` : `Đang hỏi e-GP các chủ đầu tư ở ${job.criteria.province} có tên chứa “${task.find}”…`;
     if (job.criteria.units) return `Đang đọc kế hoạch phê duyệt tháng ${monthLabel(task.month)}${task.grain > 1 ? `, ngày ${task.part[0]}–${task.part[1]}` : ''} ở ${job.criteria.province} (bước ${qi + 1}/${job.queryBatch.length})…`;
     if (job.criteria.firms) return task.step === 'firms' ? `Đang đọc các gói đã trúng của ${task.firms.length > 1 ? `${task.firms.length} nhà thầu` : 'một nhà thầu'} (bước ${qi + 1}/${job.queryBatch.length})…` : 'Đang tìm tên công trình của các gói chỉ ghi “Thi công xây dựng”…';
     if (task.kind === 'older') return `Ít kết quả, đang tìm thêm ${what} có “${task.phrase}” trong mọi năm${where}…`;
@@ -157,8 +163,11 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
   /** Đọc danh sách kế hoạch lựa chọn nhà thầu của một tỉnh từ 07/2025, tháng mới trước; tháng đã đọc hết ở lần trước thì bỏ qua. */
   async function startUnits(payload) {
     const names = splitProvinceNames(cleanText(payload.units?.province).slice(0, 200));
-    if (!names.length) return { ok: false, field: 'province', message: 'Chọn một tỉnh/thành trước khi cập nhật chủ đầu tư từ e-GP.' };
-    if (names.length > 1) return { ok: false, field: 'province', message: 'Mỗi lần cập nhật chủ đầu tư của một tỉnh/thành. Hãy để một tỉnh trong ô rồi bấm lại.' };
+    // 4.37.0 — có `find` (kể cả chuỗi rỗng) là lượt tìm nhanh một đơn vị theo chữ đang gõ, không phải cập nhật cả tỉnh.
+    const finding = Object.hasOwn(payload.units || {}, 'find'), words = finding ? findWords(cleanText(payload.units.find).slice(0, 200)) : '';
+    if (!names.length) return { ok: false, field: 'province', message: finding ? 'Chọn một tỉnh/thành trước khi tìm đơn vị trên e-GP.' : 'Chọn một tỉnh/thành trước khi cập nhật chủ đầu tư từ e-GP.' };
+    if (names.length > 1) return { ok: false, field: 'province', message: finding ? 'Mỗi lần tìm đơn vị ở một tỉnh/thành. Hãy để một tỉnh trong ô rồi bấm lại.' : 'Mỗi lần cập nhật chủ đầu tư của một tỉnh/thành. Hãy để một tỉnh trong ô rồi bấm lại.' };
+    if (finding && !words) return { ok: false, field: 'investor', message: 'Gõ ít nhất hai chữ cái trong tên đơn vị, hoặc mã đơn vị, rồi bấm Tìm trên e-GP.' };
     // Gõ tên tỉnh cũ ("Bình Phước") thì đọc tỉnh đã nhận sáp nhập: hồ sơ đăng từ 01/07/2025 mang tên tỉnh mới.
     const resolved = await resolveProvinces(mergedInto(names[0])?.into || names[0]);
     if (resolved.unavailable) return { ok: false, field: 'province', message: 'Chưa tải được danh mục tỉnh/thành từ e-GP. Kiểm tra mạng rồi thử lại.' };
@@ -166,7 +175,20 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     const province = (resolved.official || resolved.names)[0], key = provinceIdentity(province), place = (await readBook()).places[key] || null;
     // Đang cập nhật một tỉnh thì không tự bỏ ngang để chạy tỉnh khác: người dùng chờ xong hoặc bấm Dừng.
     const { [KEY]: busy } = await store.get({ [KEY]: null });
-    if (busy?.criteria?.units && busy.status === 'RUNNING' && !busy.cancelled) return busy.criteria.units.key === key ? { ok: true, id: busy.id, already: true } : { ok: false, busy: true, message: `Đang cập nhật chủ đầu tư ở ${busy.criteria.units.province}. Chờ xong hoặc bấm Dừng rồi cập nhật tỉnh khác.` };
+    if (busy?.criteria?.units && busy.status === 'RUNNING' && !busy.cancelled) {
+      const b = busy.criteria.units;
+      // Lượt tìm nhanh chỉ hỏi một hai câu; lượt cập nhật cả tỉnh thì dài. Không lượt nào tự bỏ ngang lượt kia: người dùng chờ, hoặc bấm Dừng.
+      if (b.find) return finding && b.key === key && b.find === words ? { ok: true, id: busy.id, already: true } : { ok: false, busy: true, message: `Đang tìm “${b.find}” trên e-GP. Chờ một lát rồi bấm lại.` };
+      if (finding) return { ok: false, busy: true, message: `Đang cập nhật chủ đầu tư ở ${b.province}: xong lượt đó là có đủ đơn vị. Muốn tìm ngay thì bấm Dừng rồi bấm Tìm trên e-GP.` };
+      return b.key === key ? { ok: true, id: busy.id, already: true } : { ok: false, busy: true, message: `Đang cập nhật chủ đầu tư ở ${b.province}. Chờ xong hoặc bấm Dừng rồi cập nhật tỉnh khác.` };
+    }
+    if (finding) {
+      const queryBatch = [findTask(words, resolved.codes)], at = new Date(now()).toISOString(), id = newId();
+      return launch({ id, aside: payload.aside || { kind: 'units', id: '', label: province }, status: 'RUNNING',
+        criteria: { units: { key, province, find: words, months: [], all: 0, grain: 1 }, words: '', phrases: [], wide: [], relaxed: [], provinces: resolved.codes, province, category: '', days: 0 },
+        phase: 'words', queryBatch, qi: 0, steps: queryBatch.map(stepRow), startedAt: at, lastProgressAt: at, finishedAt: null, cancelled: false, partial: false, counts: null, unitStats: { added: 0, renamed: 0 }, found: null, label: `đơn vị “${words}” ở ${province}` },
+        { ...payload, focusTab: payload.focusTab === true });
+    }
     const months = monthsToRead(place, now()), all = monthsSince(now()).length;
     if (!months.length) return { ok: true, nothing: true, upToDate: true, message: `Đã đọc đủ ${all} tháng kể từ 07/2025 ở ${province}; ba tháng gần nhất vừa đọc trong nửa ngày qua.` };
     const queryBatch = months.flatMap((month) => monthTasks(month, resolved.codes, place?.grain || 1)), at = new Date(now()).toISOString(), id = newId();
@@ -192,8 +214,18 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       const lost = payload.schemaIssue || payload.cancelled || (payload.partial && (!payload.capped || /^Thiếu \d+ trang/.test(payload.deliveryMessage || '')));
       step.status = lost ? 'PART' : 'OK'; step.capped = Boolean(payload.capped); if (lost) { step.why = cleanText(payload.deliveryMessage || payload.failureReason).slice(0, 300); patch.partial = true; }
       patch.failures = lost ? Number(job.failures || 0) + 1 : 0;
+      if (task.find) {
+        // Lượt tìm nhanh: đọc chưa hết trang là chuyện thường (e-GP trả hồ sơ mới trước), không chia nhỏ. Xong câu đầu thì đếm đơn vị khớp;
+        // ít đơn vị thì hỏi thêm mỗi mã một trang để có tên trên hồ sơ mới nhất của mã đó.
+        if (!task.after) {
+          const hits = findHits(bag, task.find);
+          patch.found = { units: hits.length, plans: step.got, total: Math.max(Number(step.total) || 0, step.got), seen: bagUnits(bag) };
+          const more = !lost && !isUnitCode(task.find) && hits.length <= FIND_CODES ? hits.map((hit) => codeTask(hit.code, job.criteria.provinces)) : [];
+          if (more.length) { patch.queryBatch = [...patch.queryBatch, ...more]; patch.steps = [...patch.steps, ...more.map(stepRow)]; }
+        }
+      }
       // Tháng nhiều kế hoạch hơn một câu hỏi đọc được: hỏi lại đúng khoảng ngày đó bằng các câu hẹp hơn; các tháng chưa hỏi cũng chia như vậy.
-      if (step.capped && !lost) {
+      else if (step.capped && !lost) {
         const next = finer(task.grain);
         // Đã chia mịn nhất mà vẫn chạm trần: câu này giữ dấu `capped` mà không có `split`, nên `unitsLeft` tính tháng đó là chưa đọc hết.
         if (next) { step.split = true; patch = { ...patch, ...replan(patch.queryBatch, patch.steps, qi, job.criteria.provinces, next, stepRow), criteria: { ...patch.criteria, units: { ...patch.criteria.units, grain: next } } }; }
@@ -212,13 +244,15 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       if (job?.id !== id || !job.criteria?.units) return;
       const tally = job.unitStats || { added: 0, renamed: 0 }, patch = { ...job, unitStats: { added: tally.added + (Number(learnt.added) || 0), renamed: tally.renamed + (Number(learnt.renamed) || 0) }, ...(kept ? {} : { unitsLost: [...new Set([...(job.unitsLost || []), month])] }) };
       await save({ [KEY]: patch });
-      if (unitsLeft(patch).includes(month) || patch.queryBatch.some((task, i) => task.month === month && ['WAIT', 'RUN'].includes(patch.steps[i]?.status))) return;
+      // Lượt tìm nhanh không có tháng nào để ghi sổ.
+      if (!month || unitsLeft(patch).includes(month) || patch.queryBatch.some((task, i) => task.month === month && ['WAIT', 'RUN'].includes(patch.steps[i]?.status))) return;
       const u = patch.criteria.units, at = new Date(now()).toISOString();
       await local.set({ [OWNER_BOOK_KEY]: closeMonth(await readBook(), u.key, { name: u.province, month, plans: unitPlans(patch, month), grain: u.grain, at }) });
     });
   }
   /** Câu tóm tắt một lượt cập nhật chủ đầu tư, đọc từ sổ lượt. */
   function unitsText(job) {
+    if (job.criteria.units.find) return findText({ province: job.criteria.units.province, words: job.criteria.units.find, ...(job.found || {}) });
     const u = job.criteria.units, left = unitsLeft(job), read = u.months.length - left.length, stats = job.unitStats || { added: 0, renamed: 0 };
     const plans = job.steps.reduce((sum, row) => sum + (row.split ? 0 : Number(row.got) || 0), 0), few = (n) => n.toLocaleString('vi-VN');
     const found = `${stats.added ? `thêm ${few(stats.added)} đơn vị mới vào danh sách gợi ý` : 'không có đơn vị nào mới'}${stats.renamed ? `, ${few(stats.renamed)} đơn vị đổi sang tên mới hơn` : ''}`;
@@ -240,7 +274,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     // Lượt đã xong mà chưa kịp trả lại kết quả cũ (trình duyệt tắt giữa chừng): làm nốt.
     if (job?.criteria?.units && !live1) await settle(job.id);
     const names = splitProvinceNames(cleanText(payload.province).slice(0, 200)), name = names.length === 1 ? mergedInto(names[0])?.into || names[0] : '', key = name ? provinceIdentity(name) : '';
-    const running = live1 ? { id: live1.id, key: live1.criteria.units.key, province: live1.criteria.units.province, message: live1.message, step: (Number(live1.qi) || 0) + 1, steps: live1.queryBatch.length, startedAt: live1.startedAt, added: live1.unitStats?.added || 0, renamed: live1.unitStats?.renamed || 0 } : null;
+    const running = live1 ? { id: live1.id, key: live1.criteria.units.key, province: live1.criteria.units.province, find: live1.criteria.units.find || '', message: live1.message, step: (Number(live1.qi) || 0) + 1, steps: live1.queryBatch.length, startedAt: live1.startedAt, added: live1.unitStats?.added || 0, renamed: live1.unitStats?.renamed || 0 } : null;
     if (!key) return { ok: true, running, place: null, census: null, report: null };
     const view = bookView(await readBook(), key, now()), count = await Promise.resolve().then(() => censusOf(name)).catch(() => null);
     const fresh = (await store.get({ unitReport: null })).unitReport || unitReport;
@@ -274,11 +308,21 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
       const rest = witnessRows(data.owners);
       if (rest.length) { const more = await learnOwners(rest).catch(() => null); if (more) job.unitStats = { added: (job.unitStats?.added || 0) + (Number(more.added) || 0), renamed: (job.unitStats?.renamed || 0) + (Number(more.renamed) || 0) }; }
       const u = job.criteria.units, left = unitsLeft(job).sort(), gave = yielded.has(id);
+      if (u.find) {
+        // Lượt tìm nhanh: câu hỏi đầu đã có trả lời trọn vẹn thì coi là tìm xong, dù câu hỏi thêm (lấy tên mới nhất) có hỏng.
+        const asked = job.steps[0]?.status === 'OK';
+        // Câu hỏi hỏng được ghi lý do ngay trên bước đó (`why`); lượt bị chốt vì lỗi thì lý do nằm ở `problem`.
+        const cause = cleanText(job.problem || job.steps.find((step) => step.status !== 'OK' && step.why)?.why).slice(0, 200);
+        const why = gave ? 'Lượt tìm đã nhường cho lượt tra anh vừa bấm; bấm Tìm trên e-GP lần nữa.' : job.cancelled ? 'Đã dừng theo yêu cầu.' : `${cause || 'e-GP ngừng trả dữ liệu giữa chừng.'} Bấm Tìm trên e-GP lần nữa.`;
+        report = { at: new Date(now()).toISOString(), key: u.key, province: u.province, find: u.find, units: job.found?.units || 0, added: job.unitStats?.added || 0, renamed: job.unitStats?.renamed || 0, ok: asked, stopped: Boolean(job.cancelled), yielded: gave,
+          message: asked ? unitsText(job) : `Chưa hỏi xong e-GP về “${u.find}”. ${why}` };
+      } else {
       // Vì sao còn tháng chưa đọc: nhường lượt, người dùng bấm Dừng, đọc được mà không ghi được vào danh bạ, hoặc e-GP trục trặc.
       const why = gave ? 'Lượt cập nhật đã nhường cho lượt tra anh vừa bấm; bấm Cập nhật lần nữa để đọc tiếp.' : job.cancelled ? 'Đã dừng theo yêu cầu; bấm Cập nhật lần nữa để đọc tiếp.'
         : `${job.unitsLost?.length ? 'Có tháng đọc được nhưng không ghi được vào danh bạ trên máy (bộ nhớ của trình duyệt đầy hoặc bị chặn).' : cleanText(job.problem).slice(0, 200) || 'e-GP ngừng trả dữ liệu giữa chừng.'} Bấm Cập nhật lần nữa để đọc tiếp.`;
       report = { at: new Date(now()).toISOString(), key: u.key, province: u.province, months: u.months.length, left, added: job.unitStats?.added || 0, renamed: job.unitStats?.renamed || 0, ok: !left.length, stopped: Boolean(job.cancelled), yielded: gave,
         message: `${unitsText(job)}${left.length ? ` ${why}` : ''}` };
+      }
     }
     // Nơi đặt lượt phải ghi xong phần cần nhớ trước khi trả lại chỗ: tắt máy đúng lúc này thì lần mở sau làm lại, không mất tin.
     // Lượt cập nhật chủ đầu tư không có nơi đặt: người dùng bấm, sổ của tỉnh đã ghi theo từng tháng.
@@ -655,7 +699,7 @@ export function createDiscoverRuntime({ store, local, withLock, save, claim, acq
     return [...new Set(phrases.flatMap((phrase) => nearNames(phrase, vocabulary)))].slice(0, 4);
   }
   /** Người dùng bấm Dừng, hoặc tab e-GP bị đóng: phần cần ghi thêm vào sổ. Phần đã lấy được vẫn giữ và vẫn xem được. */
-  const stopped = (job) => ({ steps: closeSteps(job.steps, { stopped: true }), uncovered: uncovered({ ...job, steps: closeSteps(job.steps, { stopped: true }) }), message: job.criteria?.units ? 'Đã dừng cập nhật chủ đầu tư, các tháng đã đọc xong vẫn giữ.' : job.criteria?.firms ? 'Đã dừng đọc hồ sơ nhà thầu, phần đọc được vẫn giữ.' : `Đã dừng: giữ lại ${tally(job.counts)}` });
+  const stopped = (job) => ({ steps: closeSteps(job.steps, { stopped: true }), uncovered: uncovered({ ...job, steps: closeSteps(job.steps, { stopped: true }) }), message: job.criteria?.units?.find ? 'Đã dừng tìm đơn vị trên e-GP.' : job.criteria?.units ? 'Đã dừng cập nhật chủ đầu tư, các tháng đã đọc xong vẫn giữ.' : job.criteria?.firms ? 'Đã dừng đọc hồ sơ nhà thầu, phần đọc được vẫn giữ.' : `Đã dừng: giữ lại ${tally(job.counts)}` });
 
   /** Trạng thái cho màn hình. Gửi lại dữ liệu chỉ khi sổ điều khiển đã đổi (mỗi lần lưu có một mã `_viewRevision` mới). */
   async function reply(payload = {}) {

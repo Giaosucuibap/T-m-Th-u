@@ -20,6 +20,7 @@
 import { buildKhlcntQuery, normalizeKhlcntPlan } from './khlcnt.js';
 import { cleanText, VN_UTC_OFFSET_HOURS } from './core.js';
 import { provinceIdentity, isEgpOrganizationCode, directoryFold, recordDayOf, ownerGroup, OWNER_GROUP_SHORT, OWNER_GROUP_ORDER, MERGER_DAY } from './organization-directory.js';
+import { expandShortForms, isUnitCode } from './unit-words.js';
 
 export const OWNER_BOOK_KEY = 'ownerScanBook';
 /** Tháng đầu tiên phải đọc: chính quyền sau sắp xếp hoạt động từ 01/07/2025. */
@@ -141,6 +142,55 @@ export function keepWitness(bag, witness) {
 }
 /** Các hồ sơ đem ghi vào danh bạ, cũ trước, mới sau. */
 export const witnessRows = (bag) => Object.values(bag || {}).flatMap((had) => [had.old, had.new].filter(Boolean)).sort((a, b) => recordDayOf(a).localeCompare(recordDayOf(b)));
+
+/* ---------------------------------------------------------------------------
+ *  TÌM NHANH MỘT ĐƠN VỊ THEO CHỮ ĐANG GÕ (4.37.0)
+ *
+ *  Cập nhật cả tỉnh mất hơn mười phút, trong khi người dùng thường chỉ cần MỘT đơn vị và nhớ vài chữ trong tên ("công ty khai thác").
+ *  Lượt này hỏi e-GP đúng một câu: các kế hoạch của tỉnh mà tên chủ đầu tư có đủ các chữ đó, mọi năm, e-GP trả hồ sơ mới trước, đọc tối
+ *  đa FIND_PAGES trang. Đây chính là câu trang Kế hoạch gửi khi ô Chủ đầu tư ghi một cái tên (lib/khlcnt.js): không thêm kiểu hỏi nào
+ *  chưa từng chạy thật.
+ *
+ *  Thấy ít đơn vị (tối đa FIND_CODES) thì hỏi thêm mỗi mã một trang, để có tên trên hồ sơ MỚI NHẤT của mã đó: đơn vị đã đổi tên thì các
+ *  kế hoạch đăng dưới tên mới không còn mấy chữ vừa gõ, câu hỏi đầu không thấy chúng, và gợi ý sẽ hiện tên cũ.
+ *
+ *  Không ghi gì vào sổ các tháng đã đọc: tìm được một đơn vị không phải là đã đọc đủ tỉnh. Chữ đem hỏi do lib/unit-words.js soạn.
+ * ------------------------------------------------------------------------- */
+export const FIND_PAGES = 6, FIND_CODES = 5;
+/** Câu hỏi đầu của lượt tìm: tên chủ đầu tư có đủ các chữ này (hoặc đúng mã này), trong tỉnh, không lọc ngày và loại gói. */
+export const findTask = (words, provinces) => ({ step: 'units', mode: 'khlcnt', find: words, query: buildKhlcntQuery({ provinces, investor: words }), maxPages: isUnitCode(words) ? 1 : FIND_PAGES, purpose: 'results' });
+/** Câu hỏi thêm cho một mã vừa thấy: một trang hồ sơ mới nhất của mã đó trong tỉnh. */
+export const codeTask = (code, provinces) => ({ ...findTask(code, provinces), after: true, maxPages: 1 });
+const PAIRS = [['investorCode', 'investorName'], ['procuringEntityCode', 'procuringEntityName']];
+/** Các đơn vị trong túi hồ sơ làm chứng có tên chứa đủ các chữ đã hỏi (hoặc mang đúng mã đã hỏi), đơn vị có hồ sơ mới hơn đứng trước.
+ *  So từng chữ trọn vẹn như e-GP; tên ghi tắt ("TNHH MTV") được đọc ra đủ chữ. */
+export function findHits(bag, words) {
+  const code = isUnitCode(words) ? String(words).toLowerCase() : '', want = code ? [] : directoryFold(words).split(' ').filter(Boolean), best = new Map();
+  if (!code && !want.length) return [];
+  for (const had of Object.values(bag || {})) for (const row of [had?.new, had?.old]) for (const [codeField, nameField] of PAIRS) {
+    const unit = cleanText(row?.[codeField]).toLowerCase(), name = cleanText(row?.[nameField]);
+    if (!unit || !name) continue;
+    if (code) { if (unit !== code) continue; }
+    else { const list = directoryFold(name).split(' '), have = new Set([...list, ...expandShortForms(list)]); if (!want.every((word) => have.has(word))) continue; }
+    const day = recordDayOf(row), prior = best.get(unit);
+    if (!prior || day > prior.day) best.set(unit, { code: cleanText(row[codeField]), name, day });
+  }
+  return [...best.values()].sort((a, b) => b.day.localeCompare(a.day) || a.name.localeCompare(b.name, 'vi'));
+}
+/** Số đơn vị (mã) có mặt trong túi hồ sơ làm chứng, khớp chữ đã hỏi hay không. */
+export const bagUnits = (bag) => new Set(Object.values(bag || {}).flatMap((had) => [had?.new, had?.old]).flatMap((row) => PAIRS.map(([codeField]) => cleanText(row?.[codeField]).toLowerCase())).filter(Boolean)).size;
+/** Câu báo kết quả một lượt tìm nhanh. `units`: số đơn vị khớp; `plans`: số kế hoạch đã đọc; `total`: số kế hoạch e-GP nói là khớp;
+ *  `seen`: số đơn vị có mặt trong các kế hoạch đã đọc, kể cả đơn vị không khớp chữ. */
+export function findText({ province, words, units = 0, plans = 0, total = 0, seen = 0 }) {
+  const few = (count) => (Number(count) || 0).toLocaleString('vi-VN');
+  if (isUnitCode(words)) return units ? `e-GP có hồ sơ của đơn vị mang mã ${words} ở ${province}: tên đơn vị đã có trong danh sách gợi ý.` : `e-GP không có kế hoạch nào ở ${province} của đơn vị mang mã ${words}. Kiểm tra lại mã, hoặc đổi tỉnh.`;
+  // e-GP có trả kế hoạch mà không tên nào có đủ các chữ đã hỏi: e-GP so chữ theo cách của nó (chưa đo được trên e-GP thật). Không được báo là "không có":
+  // các đơn vị trong những kế hoạch ấy vẫn là đơn vị thật và đã vào danh bạ.
+  if (!units && plans) return `e-GP trả ${few(plans)} kế hoạch cho mấy chữ “${words}” ở ${province}, nhưng không tên chủ đầu tư nào có đủ các chữ đó${seen ? `. ${few(seen)} đơn vị trong các kế hoạch ấy đã vào danh sách gợi ý: gõ lại theo tên đang thấy` : ''}. Bớt chữ rồi tìm lại nếu chưa thấy đơn vị cần tìm.`;
+  if (!units) return `e-GP không có kế hoạch nào ở ${province} mà tên chủ đầu tư có đủ các chữ “${words}”. e-GP so từng chữ trọn vẹn: gõ đủ chữ cuối, hoặc bớt chữ rồi tìm lại. Muốn có đủ mọi đơn vị của tỉnh thì bấm Cập nhật từ e-GP.`;
+  const more = total > plans ? ` Mới đọc ${few(plans)} kế hoạch mới nhất trong ${few(total)} kế hoạch khớp; chưa thấy đơn vị cần tìm thì gõ thêm chữ rồi tìm lại.` : '';
+  return `e-GP có ${few(units)} đơn vị ở ${province} tên chứa “${words}”, đã đưa vào danh sách gợi ý.${more}`;
+}
 
 /** Đếm các đơn vị máy đã gặp trên e-GP ở một tỉnh, theo nhóm. `entries` là danh bạ đã gộp (mỗi mã một dòng cho mỗi tỉnh). */
 export function census(entries, province) {

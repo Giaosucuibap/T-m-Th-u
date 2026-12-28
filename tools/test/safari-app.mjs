@@ -3023,6 +3023,98 @@ numbered('CẬP NHẬT CHỦ ĐẦU TƯ TỪ e-GP — đọc kế hoạch từng
   });
 });
 
+/* ─ 4.37.0. "Sao mình tìm trong kế hoạch lựa chọn nhà thầu khi vào tỉnh Đồng Nai và mình chọn chủ đầu tư là công ty khai thác thì không hiện lên gợi ý các chủ đầu tư vậy" (29/12/2026).
+   Danh sách gợi ý trên máy chỉ có các Ban soạn sẵn và những đơn vị máy đã gặp. Từ bản này khung gợi ý nói thẳng là danh sách chưa có đơn vị khớp, và có nút "Tìm trên e-GP": hỏi e-GP đúng mấy
+   chữ đang gõ, vài giây là có đơn vị, khỏi chờ cập nhật cả tỉnh. Mọi đơn vị trong máy chủ thử là bịa (tools/test/mock-goi-y.mjs, units=1). */
+numbered('TÌM NHANH CHỦ ĐẦU TƯ TRÊN e-GP — gõ "công ty khai thác" ở Đồng Nai, chạm "Tìm trên e-GP", ra công ty dưới tên mới; gõ tắt "cty"; e-GP không có thì nói rõ: bấm thật trên iPad và iPhone', async () => {
+  const type = (s, id, value) => s.ui('const el = D.getElementById(arguments[0]); el.focus(); el.value = arguments[1]; for (const t of ["input", "change"]) el.dispatchEvent(new W.Event(t, { bubbles: true })); return true;', [id, value]);
+  const press = (s, selector) => s.ui('const el = D.querySelector(arguments[0]); el.click(); return true;', [selector]);
+  const text = (s, selector) => s.ui('const el = D.querySelector(arguments[0]); return el ? el.innerText.replace(/\\s+/g, " ").trim() : "";', [selector]);
+  const fits = async (s, where) => { const small = await s.ui(`return ${SMALL_TARGETS};`); assert.deepEqual(small.small, [], where); assert.ok(await s.ui('return D.documentElement.scrollWidth - W.innerWidth <= 1'), `tràn ngang: ${where}`); };
+  const OLD = 'CÔNG TY TNHH MỘT THÀNH VIÊN KHAI THÁC CÔNG TRÌNH THỦY LỢI MIỀN ĐÔNG', NEW = 'Công ty TNHH MTV Thủy lợi Miền Đông', WHERE = 'Thành phố Đồng Nai';
+  /** Khung gợi ý đang mở: dòng đầu, dòng Tìm trên e-GP, dòng cập nhật cả tỉnh, các gợi ý, thứ tự các dòng. Đang đóng thì null. */
+  const panel = (s) => s.ui('const list = D.getElementById("investor-directory-list"); if (!list || list.hidden || !list.querySelector(".investor-directory-coverage")) return null; const clean = (el) => (el ? el.textContent.replace(/\\s+/g, " ").trim() : ""), scan = list.querySelector(".investor-directory-scan"), find = list.querySelector(".investor-directory-find"), head = list.querySelector(".investor-directory-head"), box = (el) => { if (!el) return [0, 0]; const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };'
+    + ' return { head: clean(head), empty: !!head && head.classList.contains("is-empty"), find: find ? { text: clean(find.querySelector("span")), button: clean(find.querySelector("button")), lead: find.classList.contains("is-lead"), asked: find.classList.contains("is-asked"), size: box(find.querySelector("button")), wide: Math.round(find.getBoundingClientRect().width) } : null,'
+    + ' scan: scan && !scan.hidden ? { text: clean(scan.querySelector("span")), button: clean(scan.querySelector("button")), quiet: scan.classList.contains("is-quiet") } : null, rows: [...list.querySelectorAll("[role=option]")].map((el) => [clean(el.querySelector("strong")), clean(el.querySelector(".investor-directory-meta"))]), order: [...list.children].map((el) => el.className.replace("investor-directory-", "").split(" ")[0]).join(" ") };');
+  /** Chạm vào ô Chủ đầu tư, gõ, chờ khung gợi ý mở. */
+  const suggest = async (s, typed = '') => {
+    await s.ui('const el = D.getElementById("investor"); el.focus(); el.value = arguments[0]; el.dispatchEvent(new W.Event("input", { bubbles: true })); return true;', [typed]);
+    await s.until(() => s.ui('const list = D.getElementById("investor-directory-list"); return !!list && !list.hidden && !!list.querySelector(".investor-directory-coverage");'), 15000, 'khung gợi ý chủ đầu tư'); await sleep(150);
+    return panel(s);
+  };
+  const closeList = (s) => s.ui('D.getElementById("investor").blur(); return true;').then(() => sleep(200));
+  const line = (s) => s.ui('const box = D.querySelector(".investor-scan"); return box && !box.hidden ? { text: box.querySelector(".investor-scan-text").textContent, stop: !box.querySelector(".investor-scan-stop").hidden } : null;');
+  /** Chạm nút Tìm trên e-GP (hoặc Tìm lại) trong khung đang mở, chờ câu trả lời dưới ô, rồi chờ khung tự mở lại. Trả [câu dưới ô, khung]. */
+  const findNow = async (s, done = /^e-GP (?:có|không có) /) => {
+    await press(s, '#investor-directory-list .investor-directory-find-button');
+    const said = await s.until(async () => { const now = await line(s); return now && done.test(now.text) ? now.text : null; }, 60000, 'câu trả lời của e-GP dưới ô');
+    await s.until(() => s.ui('const list = D.getElementById("investor-directory-list"); return !!list && !list.hidden && !!list.querySelector(".investor-directory-coverage");'), 15000, 'khung gợi ý tự mở lại'); await sleep(300);
+    return [said, await panel(s)];
+  };
+  const slow = (s, ms) => s.ui('return W.fetch("/__mock/slow?ms=" + arguments[0]).then((r) => r.json());', [ms]);
+
+  await session({ chaos: 'autoload,goiy,units=1,slow=300', label: 'tim-chu-dau-tu-ipad', opts: { touch: true } }, async (s) => {
+    await step('iPad: Đồng Nai, gõ "công ty khai thác": dòng đầu nói danh sách trên máy chưa có đơn vị khớp, dòng "Tìm trên e-GP" đứng ngay dưới; chạm thì có dòng tiến độ, xong thì khung tự mở lại với công ty dưới TÊN MỚI kèm "trước đây"; đủ chỗ chạm, không tràn ngang', async () => {
+      await s.open('plans.html'); await s.until(() => s.ui('return !!D.getElementById("investor-directory-list");'), 15000, 'trang Kế hoạch'); await type(s, 'province', WHERE);
+      const blank = await suggest(s); assert.equal(blank.find, null); assert.equal(blank.scan.button, 'Cập nhật từ e-GP'); assert.match(blank.order, /^head scan option/);
+      const before = await suggest(s, 'công ty khai thác');
+      assert.equal(before.head, 'Danh sách trên máy chưa có đơn vị nào khớp “công ty khai thác” ở Thành phố Đồng Nai.'); assert.equal(before.empty, true); assert.deepEqual(before.rows, []); assert.equal(before.order, 'head find scan coverage');
+      assert.deepEqual([before.find.text, before.find.button, before.find.lead, before.find.asked], ['Hỏi thẳng e-GP xem ở Thành phố Đồng Nai có đơn vị nào tên chứa “công ty khai thác”. Thường xong trong mươi giây.', 'Tìm trên e-GP', true, false]);
+      assert.ok(before.find.size[0] >= 44 && before.find.size[1] >= 44, `nút Tìm trên e-GP ${before.find.size.join('×')}`);
+      assert.deepEqual([before.scan.text, before.scan.button, before.scan.quiet], ['Hoặc lấy một lần đủ mọi chủ đầu tư ở Thành phố Đồng Nai (xã phường, sở ngành, công ty) từ 07/2025 tới nay. Tỉnh nhiều hồ sơ có thể mất hơn mười phút.', 'Cập nhật từ e-GP', true]);
+      await fits(s, 'khung chưa có đơn vị khớp'); await sleep(250); await s.wk.screenshot(path.join(OUT, 'tim-chu-dau-tu-ipad-truoc.png'));
+      const [said, list] = await findNow(s);
+      assert.equal(said, 'e-GP có 1 đơn vị ở Thành phố Đồng Nai tên chứa “công ty khai thác”, đã đưa vào danh sách gợi ý.');
+      assert.equal(list.head, '1 gợi ý ở Thành phố Đồng Nai'); assert.deepEqual(list.rows.map((row) => row[0]), [NEW]); assert.match(list.rows[0][1], new RegExp(`^Mã e-GP vnz\\d+ · hồ sơ gần nhất \\d\\d/\\d{4} · trước đây: ${OLD}$`));
+      assert.deepEqual([list.find.text, list.find.button, list.find.lead, list.find.asked], [said, '', false, true]); assert.equal(list.order, 'head option find scan coverage');
+      assert.equal(await s.ui('return D.activeElement && D.activeElement.id;'), 'investor', 'ô vẫn đang được gõ'); assert.equal(await s.ui('return D.getElementById("investor").value;'), 'công ty khai thác');
+      const state = await s.send('OWNER_SCAN_STATE', { province: 'Đồng Nai' }); assert.deepEqual([state.running, state.report.ok, state.report.find, state.report.units, state.place.read], [null, true, 'công ty khai thác', 1, 0]);
+      // Đúng hai câu hỏi tới e-GP: theo tên (không lọc ngày), rồi theo mã để lấy tên mới nhất.
+      const asked = [...s.mockLog().matchAll(/\[mock\] SEARCH page=0 size=50 [^\n]*query\.filters=([^ ]+) \| keyWord=“([^”]+)”/g)].map((m) => [m[1], m[2]]);
+      assert.deepEqual(asked.slice(0, 1), [['type,locations.provCode', 'công ty khai thác']]); assert.equal(asked.length, 2); assert.match(asked[1][1], /^vnz\d+$/);
+      await fits(s, 'khung sau khi tìm'); await s.wk.screenshot(path.join(OUT, 'tim-chu-dau-tu-ipad-sau.png'));
+      // Chạm chọn: ô ghi mã, thẻ ghi tên mới.
+      await s.ui('const hit = [...D.querySelectorAll("#investor-directory-list [role=option]")].find((el) => el.querySelector("strong").textContent === arguments[0]); hit.click(); return true;', [NEW]);
+      assert.match(await s.ui('return D.getElementById("investor").value;'), /^vnz\d+$/); assert.equal(await text(s, '.investor-directory-chip span'), NEW); await fits(s, 'đã chọn công ty');
+      await press(s, '.investor-directory-remove'); assert.equal((s.mockLog().match(/NÚT NGUY HIỂM/g) || []).length, 0); assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('iPad: gõ tắt "cty tnhh mtv thủy lợi" ra ngay từ danh sách trên máy; e-GP không có đơn vị nào thì câu trả lời nằm trong khung kèm nút "Tìm lại"; đang tìm mà chạm Tra cứu thì lượt tìm nhường', async () => {
+      for (const typed of ['cty tnhh mtv thủy lợi', 'công ty một thành viên', 'cty khai thác']) { const list = await suggest(s, typed); assert.deepEqual(list.rows.map((row) => row[0]), [NEW], typed); }
+      const before = await suggest(s, 'viện hải dương học'); assert.equal(before.find.button, 'Tìm trên e-GP');
+      const [said, none] = await findNow(s);
+      assert.equal(said, 'e-GP không có kế hoạch nào ở Thành phố Đồng Nai mà tên chủ đầu tư có đủ các chữ “viện hải dương học”. e-GP so từng chữ trọn vẹn: gõ đủ chữ cuối, hoặc bớt chữ rồi tìm lại. Muốn có đủ mọi đơn vị của tỉnh thì bấm Cập nhật từ e-GP.');
+      assert.deepEqual([none.find.text, none.find.button, none.find.lead, none.find.asked], [said, 'Tìm lại', true, true]); assert.equal(none.empty, true); assert.ok(none.find.size[0] >= 44 && none.find.size[1] >= 44, `nút Tìm lại ${none.find.size.join('×')}`);
+      await fits(s, 'e-GP không có'); await s.wk.screenshot(path.join(OUT, 'tim-chu-dau-tu-ipad-khong-co.png'));
+      // e-GP giả trả lời chậm sáu giây: lượt tìm chắc chắn còn đang chờ lúc chạm Tra cứu.
+      assert.deepEqual(await slow(s, 6000), { ok: true, slow: 6000 });
+      await suggest(s, 'sở nông nghiệp'); await press(s, '#investor-directory-list .investor-directory-find-button');
+      const running = await s.until(async () => { const now = await line(s); return now && /^Đang hỏi e-GP các chủ đầu tư ở Thành phố Đồng Nai có tên chứa “sở nông nghiệp”…$/.test(now.text) ? now : null; }, 30000, 'lượt tìm đang hỏi e-GP');
+      assert.equal(running.stop, true); await fits(s, 'dòng tiến độ của lượt tìm'); await press(s, '#go');
+      const gave = await s.until(async () => { const now = await line(s); return now && /^Chưa hỏi xong e-GP/.test(now.text) ? now.text : null; }, 60000, 'dòng báo đã nhường');
+      assert.equal(gave, 'Chưa hỏi xong e-GP về “sở nông nghiệp”. Lượt tìm đã nhường cho lượt tra anh vừa bấm; bấm Tìm trên e-GP lần nữa.'); await slow(s, 300);
+      await s.until(async () => { const job = (await s.send('GET_PLAN_STATE', {})).lookup; return job && (job.listFinished || !['STARTING', 'OPENING', 'RUNNING', 'LISTING'].includes(job.status)); }, 90000, 'tra kế hoạch xong'); await s.send('CANCEL_PLAN_LOOKUP');
+      const again = await suggest(s, 'sở nông nghiệp'); assert.deepEqual([again.find.text, again.find.button], [gave, 'Tìm lại']);
+      const [done, found] = await findNow(s); assert.equal(done, 'e-GP có 1 đơn vị ở Thành phố Đồng Nai tên chứa “sở nông nghiệp”, đã đưa vào danh sách gợi ý.'); assert.deepEqual(found.rows.map((row) => row[0]), ['Sở Nông nghiệp và Môi trường Miền Đông']);
+      await closeList(s); assert.deepEqual((await s.state()).errors, []);
+    });
+  });
+  await session({ chaos: 'autoload,goiy,units=1,slow=300', label: 'tim-chu-dau-tu-iphone', device: 'iphone', opts: { touch: true } }, async (s) => {
+    await step('iPhone: dòng "Tìm trên e-GP" đứng đầu thì chữ trọn bề ngang, nút nằm dưới và rộng hết khung; chạm thì ra công ty; gõ "ubnd xã" rồi tìm ra mười hai xã; khung gọn trong màn hình hẹp, đủ chỗ chạm', async () => {
+      await s.open('plans.html'); await s.until(() => s.ui('return !!D.getElementById("investor-directory-list");'), 15000, 'trang Kế hoạch'); await type(s, 'province', WHERE);
+      const before = await suggest(s, 'công ty khai thác');
+      assert.equal(before.head, 'Danh sách trên máy chưa có đơn vị nào khớp “công ty khai thác” ở Thành phố Đồng Nai.'); assert.deepEqual([before.find.button, before.find.lead], ['Tìm trên e-GP', true]);
+      assert.ok(before.find.size[1] >= 44 && before.find.size[0] >= before.find.wide - 40, `nút rộng ${before.find.size[0]} trong dòng rộng ${before.find.wide}`);
+      await fits(s, 'khung chưa có đơn vị khớp trên iPhone'); await sleep(250); await s.wk.screenshot(path.join(OUT, 'tim-chu-dau-tu-iphone-truoc.png'));
+      const [said, list] = await findNow(s); assert.equal(said, 'e-GP có 1 đơn vị ở Thành phố Đồng Nai tên chứa “công ty khai thác”, đã đưa vào danh sách gợi ý.'); assert.deepEqual(list.rows.map((row) => row[0]), [NEW]);
+      await fits(s, 'khung sau khi tìm trên iPhone'); await s.wk.screenshot(path.join(OUT, 'tim-chu-dau-tu-iphone-sau.png'));
+      const wards = await suggest(s, 'ubnd xã'); assert.equal(wards.find.text, 'Hỏi thẳng e-GP xem ở Thành phố Đồng Nai có đơn vị nào tên chứa “xã”. Thường xong trong mươi giây.');
+      const [told, many] = await findNow(s); assert.equal(told, 'e-GP có 12 đơn vị ở Thành phố Đồng Nai tên chứa “xã”, đã đưa vào danh sách gợi ý.'); assert.equal(many.rows.length, 12); assert.match(many.head, /^12 gợi ý ở Thành phố Đồng Nai/);
+      await fits(s, 'mười hai xã trên iPhone'); await s.wk.screenshot(path.join(OUT, 'tim-chu-dau-tu-iphone-xa.png'));
+      await closeList(s); assert.deepEqual((await s.state()).errors, []);
+    });
+  });
+});
+
 const picked = ONLY.length ? ONLY.map((n) => scenarios[n - 1]).filter(Boolean) : QUICK ? scenarios.slice(0, 2) : scenarios.filter((_, i) => i % PARTS === PART - 1);
 console.log(`Chạy ${picked.length}/${scenarios.length} kịch bản${PARTS > 1 ? ` (phần ${PART}/${PARTS})` : ''}.`);
 for (const run of picked) await run();

@@ -617,3 +617,33 @@ một mã mang hai tên "Trung Tâm Y tế Huyện Đức Linh" và "Trung tâm 
 | Các tháng phải đọc, khoảng ngày theo giờ Việt Nam, câu hỏi không lọc loại gói, chia nhỏ tháng đông, sổ các tháng đã đọc (kể cả sổ hỏng), hồ sơ làm chứng đúng cặp tên với mã, đếm theo nhóm, câu chữ của dòng cập nhật | `tests/chu-dau-tu-436.test.mjs` (phần B) | `lib/owner-scan.js`, `investor-input.js` |
 | Chạy nguyên phần nền với e-GP giả: đọc đủ mọi tháng, kết quả đang xem vẫn nguyên; bấm lại; rớt mạng một tháng; tháng 1.600 kế hoạch; một ngày 1.600 kế hoạch; nhường lượt cho Tìm theo từ gợi ý và cho Kế hoạch; Dừng; các chốt chặn; đọc được mà không ghi được danh bạ (bộ nhớ đầy); bộ săn đang chạy ngầm phải nhường lượt cập nhật; tab e-GP không bị đưa lên trước; sổ nhớ độ chia cho lần sau; dữ liệu của bản trước đang mang tên cũ | `tests/chu-dau-tu-436.test.mjs` (phần C) | `lib/runtime-discover.js`, `lib/runtime-directory.js`, `background.js` |
 
+
+## 22. Tìm nhanh một chủ đầu tư trên e-GP theo chữ đang gõ (4.37.0)
+
+```bash
+MOCK_CHAOS=autoload,goiy,units=1,slow=300 node tools/test/mock-egp.mjs &
+xvfb-run -a node tools/test/tim-chu-dau-tu.mjs "$PWD/GiaoSuCuiBap" [thư-mục-ảnh]
+```
+
+`tim-chu-dau-tu.mjs`, 11 bước, bấm thật trên trang Kế hoạch và trang Tìm gói thầu: ở Đồng Nai gõ "công ty khai thác" thì dòng đầu khung gợi ý ghi danh sách trên máy chưa có đơn vị khớp, dòng **Tìm trên e-GP** đứng ngay dưới, dòng cập nhật cả tỉnh lùi xuống
+làm lựa chọn thứ hai; bấm nút thì có dòng tiến độ dưới ô, tab đang xem không bị chuyển sang e-GP, khung gợi ý tự mở lại với công ty dưới tên MỚI kèm "trước đây: …" (công ty trong máy chủ thử đã đổi sang tên không còn chữ "khai thác"); chọn rồi tra kế hoạch
+theo mã ra cả hồ sơ tên cũ lẫn tên mới; gõ tắt "cty tnhh mtv thủy lợi" ra ngay từ danh sách trên máy; "ubnd xã" hỏi e-GP ra mười hai xã; e-GP không có đơn vị nào thì câu trả lời nằm trong khung kèm nút **Tìm lại**; gõ một mã chưa gặp thì hỏi theo mã và dưới ô
+tự hiện thẻ tên; đang tìm mà bấm Tra cứu thì lượt tìm nhường; chưa chọn đúng một tỉnh hoặc mới gõ một chữ cái thì không có nút; bốn cỡ cửa sổ không tràn ngang; không lỗi console.
+
+Bước "nhường" cần e-GP trả lời chậm đúng lúc đó, nên máy chủ thử có thêm lệnh `/__mock/slow?ms=N` (đổi độ chậm của mọi phản hồi tìm kiếm giữa bài; `ms=0` là hết chậm). Cả bài chạy với `slow=300`, riêng bước đó tự đặt 6.000 ms rồi trả lại.
+
+Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("TÌM NHANH CHỦ ĐẦU TƯ TRÊN e-GP…"), 3 bước: hai bước trên iPad (tìm ra công ty dưới tên mới, đủ chỗ chạm 44 px; gõ tắt, e-GP không có, nhường lượt) và một bước trên iPhone (dòng đứng đầu thì chữ trọn bề
+ngang, nút nằm dưới và rộng hết khung; "ubnd xã" ra mười hai xã).
+
+**Chưa chạy được trên e-GP thật.** Câu hỏi của lượt tìm (tên chủ đầu tư có đủ các chữ, khoanh mã tỉnh) là chính câu trang Kế hoạch vẫn gửi khi ô Chủ đầu tư ghi một cái tên, kiểu hỏi đó đã chạy thật từ các bản trước. Ba điều bài này không chứng minh được:
+e-GP thật trả hồ sơ mới trước hay không (lượt tìm chỉ đọc sáu trang đầu, và câu hỏi thêm theo mã chỉ đọc một trang); e-GP có so chữ trên cả tên bên mời thầu lẫn tên chủ đầu tư như máy chủ thử hay không; lượt tìm thật mất bao lâu (màn hình ghi "thường xong trong
+mươi giây" là ước lượng, chưa đo).
+
+| Thứ cần thử | Bài đơn vị | Mã |
+|---|---|---|
+| Chữ gõ → chữ gửi e-GP: "cty" thành "công ty"; chữ viết tắt e-GP ghi cả hai kiểu (tnhh, mtv, ubnd, qlda…) thì không gửi; gõ toàn chữ tắt; mã đơn vị, mã số thuế gõ trần; giới hạn 12 chữ, 80 ký tự; chữ không đáng hỏi | `tests/tim-chu-dau-tu-437.test.mjs` (phần A) | `lib/unit-words.js` |
+| Danh bạ hiểu chữ viết tắt ở cả hai phía; khớp đúng chữ đã gõ xếp trước khớp nhờ đọc chữ tắt; câu gõ không có chữ tắt thì kết quả như trước | `tests/tim-chu-dau-tu-437.test.mjs` (phần B) | `lib/organization-directory.js` |
+| Câu hỏi của lượt tìm (không lọc ngày và loại gói, sáu trang; theo mã thì một trang), đếm đơn vị khớp theo chữ trọn vẹn, câu báo; dòng "Tìm trên e-GP", dòng đầu khung, dòng cập nhật rút gọn | `tests/tim-chu-dau-tu-437.test.mjs` (phần C) | `lib/owner-scan.js`, `investor-input.js` |
+| Chạy nguyên phần nền với e-GP giả: ra công ty dưới tên mới bằng hai câu hỏi, sổ các tháng không đổi, kết quả đang xem vẫn nguyên; gõ tắt; mười hai xã không hỏi thêm; đơn vị chỉ có hồ sơ trước 07/2025; e-GP không có; theo mã; hơn sáu trang; rớt mạng ở câu đầu, ở câu hỏi thêm, bản ghi sai cấu trúc; các chốt chặn; hai lượt không chen nhau; nhường lượt tra của người dùng; tìm nhanh rồi cập nhật cả tỉnh; e-GP trả kế hoạch mà không tên nào có đủ các chữ đã hỏi | `tests/tim-chu-dau-tu-437.test.mjs` (phần D, 11 bài) | `lib/runtime-discover.js`, `background.js` |
+
+Thử phá mã (sửa sai có chủ ý rồi xem bài kiểm có bắt được không): 59 chỗ trong sáu tệp trên, bắt đủ 59. Hai chỗ lọt ở lượt đầu (thứ hạng của khớp nhờ chữ viết tắt; câu đầu về đủ trang nhưng có bản ghi sai cấu trúc mà vẫn hỏi thêm) đã có bài kiểm riêng.

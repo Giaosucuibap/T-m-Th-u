@@ -1,4 +1,8 @@
-# Giáo Sư Cùi Bắp 4.36.1
+# Giáo Sư Cùi Bắp 4.37.0
+
+**Bản 4.37.0 (29/12/2026)** thêm nút **Tìm trên e-GP** ở ô Chủ đầu tư. Người dùng chọn tỉnh Đồng Nai, gõ "công ty khai thác" và không thấy gợi ý nào: danh sách trên máy chỉ có các Ban quản lý dự án soạn sẵn và những đơn vị máy đã gặp, mà khung gợi ý không nói điều đó, lối ra duy nhất là cập nhật cả tỉnh (hơn mười phút). Nay không có gợi ý thì dòng đầu khung ghi thẳng "Danh sách trên máy chưa có đơn vị nào khớp…", ngay dưới là nút hỏi e-GP **đúng mấy chữ đang gõ** trong tỉnh đang chọn: một câu hỏi, tối đa sáu trang, rồi đưa đơn vị tìm được vào gợi ý và tự mở lại khung. Đơn vị đã đổi tên thì gõ chữ của tên cũ vẫn tìm ra, gợi ý hiện tên trên hồ sơ mới nhất kèm "trước đây". Gõ tắt cũng hiểu (cty, tnhh, mtv, ubnd, ban qlda); gõ mã đơn vị hoặc mã số thuế thì hỏi theo mã. Nút Cập nhật từ e-GP vẫn còn, dùng khi muốn đủ mọi chủ đầu tư của tỉnh. **Chưa chạy được trên e-GP thật** (tường lửa của e-GP chặn trình duyệt tự động từ máy phát triển): mới thử với e-GP giả lập. Chi tiết: [HUONG-DAN-4.37.0.md](HUONG-DAN-4.37.0.md).
+
+### 4.36.1
 
 **Bản vá 4.36.1 (29/12/2026)** sửa cách chọn cụm cho **bộ săn theo năng lực** khi bảng kê có nhiều loại việc hơn mười hai chỗ của ba bộ săn: loại việc đã có hợp đồng riêng được chọn trước, loại việc mới là một phần trong hợp đồng khác (ví dụ "cầu qua tràn" ghi ở ô Hạng mục chính của hợp đồng hồ chứa) đứng sau, và màn hình nói rõ vì sao. Bảng kê từ mười hai loại việc trở xuống thì không đổi gì. Ghi chú trong hộp "Có bản mới" của bản Safari được viết lại cho vừa 160 ký tự mỗi dòng (bản 4.36.0 có một dòng bị cắt cụt). Xem mục I của `HUONG-DAN-4.36.0.md`.
 

@@ -2,6 +2,7 @@ import { parseInvestorFilter } from './lib/investor-filter.js';
 import { foldText } from './lib/core.js';
 import { TOUCH } from './lib/device.js';
 import { placePop, fitPop, onViewportChange } from './lib/suggest.js';
+import { findWords, isUnitCode } from './lib/unit-words.js';
 
 const controllers = new WeakMap();
 /** Board names are long and the form field is one narrow column: a list as
@@ -70,16 +71,42 @@ export function scanProvince(value) {
   const names = String(value ?? '').split(/[,;\r\n]+/).map(name => name.trim()).filter(Boolean);
   return names.length === 1 ? names[0] : '';
 }
-/** Dòng nằm đầu khung gợi ý: danh sách đang lấy từ đâu, đã đọc e-GP tới đâu, và nút bấm ghi gì. */
-export function scanSummary(state, province, typed = '') {
+/** Dòng nằm đầu khung gợi ý: danh sách đang lấy từ đâu, đã đọc e-GP tới đâu, và nút bấm ghi gì.
+ *  `brief` (4.37.0): dòng "Tìm trên e-GP" đã đứng ngay trên, nên câu mời cập nhật cả tỉnh chỉ còn nói nó khác gì cách tìm nhanh. */
+export function scanSummary(state, province, typed = '', {brief = false} = {}) {
   if (!province) return {text: typed ? 'Mỗi lần cập nhật chủ đầu tư của một tỉnh/thành: để một tỉnh trong ô tỉnh rồi mở lại danh sách này.' : 'Chọn một tỉnh/thành để cập nhật chủ đầu tư của tỉnh đó từ e-GP.', button: ''};
   const place = state?.place, census = state?.census;
+  if (state?.running?.find) return {text: state.running.key === place?.key || !place ? `Đang tìm “${state.running.find}” trên e-GP…` : `Đang tìm “${state.running.find}” trên e-GP ở ${state.running.province}; chờ một lát.`, button: ''};
   if (state?.running) return state.running.key === place?.key || !place ? {text: 'Đang cập nhật chủ đầu tư từ e-GP…', button: ''} : {text: `Đang cập nhật chủ đầu tư ở ${state.running.province}; xong mới cập nhật được tỉnh khác.`, button: ''};
   if (!place) return {text: '', button: ''};
+  if (brief && !place.read) return {text: `Hoặc lấy một lần đủ mọi chủ đầu tư ở ${province} (xã phường, sở ngành, công ty) từ ${place.from} tới nay. Tỉnh nhiều hồ sơ có thể mất hơn mười phút.`, button: 'Cập nhật từ e-GP'};
   const seen = census?.active ? `${few(census.active)} đơn vị có hồ sơ từ ${place.from}${census.text ? ` (${census.text})` : ''}${census.renamed ? `, trong đó ${few(census.renamed)} đơn vị đã đổi tên` : ''}` : '';
   if (!place.read) return {text: `Danh sách này hiện chỉ có các Ban quản lý dự án soạn sẵn${census?.total ? ` và ${few(census.total)} đơn vị máy đã gặp khi tra cứu` : ''}. Muốn có đủ UBND xã phường, sở ngành, công ty ở ${province} theo đúng tên e-GP đang ghi, bấm Cập nhật: phần mềm đọc danh sách kế hoạch lựa chọn nhà thầu từ ${place.from} tới nay. Tỉnh nhiều hồ sơ có thể mất hơn mười phút; trong lúc đó vẫn làm việc khác được.`, button: 'Cập nhật từ e-GP'};
   if (place.left.length) return {text: `Đã đọc e-GP ${place.read}/${place.months} tháng kể từ ${place.from}${seen ? `: ${seen}` : ''}. Còn ${place.left.length} tháng chưa đọc (${place.leftText}).`, button: 'Đọc tiếp'};
   return {text: `Đã cập nhật từ e-GP${place.at ? ` ngày ${dayText(place.at)}` : ''}, đủ ${place.months} tháng kể từ ${place.from}${seen ? `: ${seen}` : ''}.`, button: place.due ? 'Cập nhật' : ''};
+}
+
+/** Câu trả lời của một lượt tìm nhanh còn được nhắc lại trong khung gợi ý bao lâu. */
+export const FIND_REPORT_MS = 10 * 60_000;
+/** Dòng "Tìm trên e-GP" trong khung gợi ý (4.37.0): hỏi thẳng e-GP mấy chữ đang gõ để có ngay đơn vị cần tìm, khỏi chờ cập nhật cả tỉnh.
+ *  Chỉ mời khi đang chọn đúng một tỉnh, chữ gõ đủ để hỏi, không có lượt nào đang chạy, và danh sách chưa chắc đã đủ: không có gợi ý nào khớp,
+ *  hoặc tỉnh này chưa đọc hết e-GP. `shown` là số gợi ý đang hiện. Trả null khi không mời.
+ *  Vừa hỏi e-GP đúng mấy chữ này thì không mời hỏi lại y như cũ: dòng này ghi câu e-GP vừa trả lời (khung gợi ý che mất dòng báo dưới ô);
+ *  chưa có gợi ý nào thì kèm nút Tìm lại. */
+export function findOffer(state, province, typed, shown = 0, now = Date.now()) {
+  const words = findWords(typed), place = state?.place;
+  if (!province || !words || !place || state.running) return null;
+  const complete = Boolean(place.read) && !place.left?.length, code = isUnitCode(words), report = state.report;
+  const asked = report?.find === words && report.message && now - Date.parse(report.at) < FIND_REPORT_MS ? report : null;
+  if (asked) return {words, button: shown && asked.ok ? '' : 'Tìm lại', lead: !shown, asked: true, text: asked.message};
+  if (shown) return complete || code ? null : {words, button: 'Tìm trên e-GP', lead: false, text: `Chưa thấy đơn vị cần tìm? Hỏi thẳng e-GP mấy chữ “${words}”.`};
+  return {words, button: 'Tìm trên e-GP', lead: true, text: code ? `Hỏi e-GP tên của đơn vị mang mã ${words} ở ${province}.` : `Hỏi thẳng e-GP xem ở ${province} có đơn vị nào tên chứa “${words}”. Thường xong trong mươi giây.`};
+}
+/** Dòng đầu khung gợi ý: có bao nhiêu gợi ý, hoặc nói thẳng là danh sách trên máy chưa có đơn vị nào khớp chữ đang gõ. */
+export function headText({count = 0, shown = 0, province = '', typed = ''} = {}) {
+  const where = province ? ` ở ${province}` : '';
+  if (!shown) return typed ? `Danh sách trên máy chưa có đơn vị nào khớp “${typed}”${where}.` : `Danh sách trên máy chưa có đơn vị nào${where}.`;
+  return `${count} gợi ý${where}${count > shown ? ` · đang hiện ${shown}, gõ thêm chữ để thu hẹp` : ''}`;
 }
 
 /** Shared entry point for an organization chosen from the combined area picker. */
@@ -154,7 +181,7 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
   input.title = 'Gõ tên hoặc tên viết tắt để xem gợi ý có nguồn. Chọn gợi ý dùng mã e-GP đã đối chiếu nếu có; mục chưa có mã tìm theo tên. Dấu ; tách các mục, dấu phẩy trong tên được giữ nguyên.';
 
   let entries = [], active = -1, request = 0, timer, blurTimer, selected = new Map(), choosing = false;
-  let scanState = null, scanTimer = 0, scanFor = '', scanBusy = false, scanMisses = 0, scanOpen = false;
+  let scanState = null, scanTimer = 0, scanFor = '', scanBusy = false, scanMisses = 0, scanOpen = false, finding = false;
   const cache = new Map();
   const provinceValue = () => provinceField?.value.trim() || '';
   const notice = (text, error = false) => {
@@ -234,11 +261,18 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
     input.removeAttribute('aria-activedescendant');
     const opened = list.hidden;
     const count = Number.isFinite(Number(result.total)) ? Number(result.total) : entries.length;
-    const head = document.createElement('div');
+    const head = document.createElement('div'), typed = investorTermRange(input.value, input.selectionStart ?? input.value.length).query;
     head.className = 'investor-directory-head';
-    head.textContent = `${count} gợi ý${provinceValue() ? ` ở ${provinceValue()}` : ''}${count > entries.length ? ` · đang hiện ${entries.length}, gõ thêm chữ để thu hẹp` : ''}`;
-    if (entries.length) list.append(head);
-    if (provinceField) list.append(scanRow());
+    // 4.37.0 — không có gợi ý nào thì dòng đầu nói thẳng điều đó (trước đây khung chỉ còn dòng cập nhật và chân khung, trông như bị hỏng).
+    head.textContent = headText({count, shown: entries.length, province: provinceValue(), typed});
+    head.classList.toggle('is-empty', !entries.length);
+    list.append(head);
+    // Hỏi thẳng e-GP mấy chữ đang gõ. Chưa có gợi ý nào thì dòng này đứng ngay dưới dòng đầu; đã có vài gợi ý thì nằm cuối danh sách.
+    const offer = provinceField ? findOffer(scanState, scanProvince(provinceValue()), typed, entries.length) : null;
+    if (offer?.lead) list.append(findRow(offer));
+    // Đang gõ mà đã có gợi ý: gợi ý lên trước, dòng cập nhật cả tỉnh xuống cuối. Ô còn trống (đang xem lướt) thì dòng cập nhật vẫn đứng đầu như 4.36.0.
+    const scanFirst = !typed || !entries.length;
+    if (provinceField && scanFirst) list.append(scanRow(Boolean(offer?.lead)));
     entries.forEach((entry, index) => {
       const option = document.createElement('div');
       option.className = 'investor-directory-option';
@@ -270,9 +304,11 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
       }
       list.append(option);
     });
+    if (offer && !offer.lead) list.append(findRow(offer));
+    if (provinceField && !scanFirst) list.append(scanRow(false));
     const footer = document.createElement('div');
     footer.className = 'investor-directory-coverage';
-    footer.textContent = [entries.length ? '' : 'Chưa có gợi ý khớp; có thể nhập tên hoặc mã để tra cứu.', result.coverage?.text].filter(Boolean).join(' · ');
+    footer.textContent = [entries.length ? '' : 'Không chọn gợi ý vẫn tra cứu được theo tên hoặc mã đang gõ.', result.coverage?.text].filter(Boolean).join(' · ');
     list.append(footer);
     list.hidden = false;
     list.scrollTop = 0;
@@ -281,7 +317,7 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
     // The on-screen keyboard slides up after the field is focused and the
     // resize event does not always reach a framed page: measure again.
     if (opened && TOUCH) for (const ms of [380, 900]) setTimeout(() => fit(document.activeElement === input), ms);
-    if (list.scrollHeight > list.clientHeight + 4) head.textContent += ' · cuộn xuống để xem hết';
+    if (entries.length && list.scrollHeight > list.clientHeight + 4) head.textContent += ' · cuộn xuống để xem hết';
   }
   /** Ô đang ghi mã e-GP mà chưa có thẻ tên (gõ tay, hoặc trang vừa mở lại và điền sẵn tiêu chí lần trước): hỏi danh bạ trên máy để ghi tên đơn vị ĐANG DÙNG
    *  trên e-GP ngay dưới ô. Chỉ đọc danh bạ trên máy, không hỏi e-GP. Mã chưa gặp bao giờ thì để nguyên. */
@@ -303,10 +339,30 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
     for (const [key, entry] of found) if (!selected.has(key)) selected.set(key, entry);
     syncSelections();
   }
-  /** Dòng "Cập nhật từ e-GP" ở đầu khung gợi ý. */
-  function scanRow() {
-    const row = document.createElement('div'), info = scanSummary(scanState, scanProvince(provinceValue()), provinceValue());
+  /** Dòng "Tìm trên e-GP": hỏi thẳng e-GP mấy chữ đang gõ (4.37.0). */
+  function findRow(offer) {
+    const row = document.createElement('div'), text = document.createElement('span');
+    row.className = 'investor-directory-find';
+    row.classList.toggle('is-lead', Boolean(offer.lead));
+    row.classList.toggle('is-asked', Boolean(offer.asked));
+    text.textContent = offer.text;
+    row.append(text);
+    if (offer.button) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'investor-directory-scan-button investor-directory-find-button';
+      button.textContent = offer.button;
+      button.disabled = scanBusy;
+      button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); void startFind(); });
+      row.append(button);
+    }
+    return row;
+  }
+  /** Dòng "Cập nhật từ e-GP" ở đầu khung gợi ý. `quiet`: dòng "Tìm trên e-GP" đang đứng trên, dòng này lùi xuống làm lựa chọn thứ hai. */
+  function scanRow(quiet = false) {
+    const row = document.createElement('div'), info = scanSummary(scanState, scanProvince(provinceValue()), provinceValue(), {brief: quiet});
     row.className = 'investor-directory-scan';
+    row.classList.toggle('is-quiet', quiet);
     const text = document.createElement('span');
     text.textContent = info.text;
     // Màn hình hẹp chỉ hiện hai dòng đầu của câu này (workspace.css); chạm vào chữ thì mở đủ, chạm lần nữa thì thu lại.
@@ -331,7 +387,10 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
     scan.hidden = !(mine || done);
     scan.classList.toggle('is-running', Boolean(mine));
     scanStop.hidden = !mine;
-    scanText.textContent = mine ? `${running.message || 'Đang cập nhật chủ đầu tư từ e-GP…'}${running.added ? ` Đã thêm ${few(running.added)} đơn vị.` : ''} Cứ làm việc khác, bấm tra cứu thì lượt này tự nhường.` : done;
+    // Lượt tìm nhanh chỉ hỏi một hai câu: không cần dặn "cứ làm việc khác". Dòng tiến độ không mang màu báo lỗi của lần bấm trước.
+    if (mine) scan.classList.remove('is-error');
+    scanText.textContent = !mine ? done : running.find ? (running.message || `Đang tìm “${running.find}” trên e-GP…`)
+      : `${running.message || 'Đang cập nhật chủ đầu tư từ e-GP…'}${running.added ? ` Đã thêm ${few(running.added)} đơn vị.` : ''} Cứ làm việc khác, bấm tra cứu thì lượt này tự nhường.`;
   }
   async function readScan() {
     const province = scanProvince(provinceValue());
@@ -350,7 +409,9 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
       if (!state) { if (++scanMisses < 6) watchScan(); return; }
       scanMisses = 0;
       if (state.running && state.running.key === state.place?.key) { paintScan(); watchScan(); return; }
-      cache.clear(); paintScan(state.report?.message || 'Lượt cập nhật chủ đầu tư đã dừng.'); if (!list.hidden) void loadSuggestions();
+      // Lượt tìm nhanh xong thì mở lại khung gợi ý (ô vẫn đang được gõ): đơn vị vừa tìm thấy hiện ra ngay, khỏi phải gõ lại.
+      const reopen = !list.hidden || (finding && document.activeElement === input);
+      cache.clear(); paintScan(state.report?.message || (finding ? 'Lượt tìm trên e-GP đã dừng.' : 'Lượt cập nhật chủ đầu tư đã dừng.')); finding = false; if (reopen) void loadSuggestions();
       // Thẻ tên tự ghi có thể đang mang tên cũ: ghi lại theo danh bạ vừa cập nhật.
       for (const [key, entry] of selected) if (entry.autoNamed) selected.delete(key);
       syncSelections(); void nameCodes();
@@ -370,6 +431,24 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
     scan.classList.remove('is-error');
     await readScan();
     paintScan(scanState?.running ? '' : `Đang mở e-GP để cập nhật chủ đầu tư ở ${province}…`);
+    watchScan();
+  }
+  /** Bấm "Tìm trên e-GP": hỏi e-GP mấy chữ đang gõ ở ô này, trong tỉnh đang chọn. Xong thì đơn vị tìm thấy có ngay trong gợi ý. */
+  async function startFind() {
+    const province = scanProvince(provinceValue()), typed = investorTermRange(input.value, input.selectionStart ?? input.value.length).query, words = findWords(typed);
+    if (!province || scanBusy || !words) return;
+    scanBusy = true;
+    scanFor = province;
+    finding = true;
+    close();
+    notice('');
+    scan.classList.remove('is-error');
+    scan.hidden = false; scanStop.hidden = true; scanText.textContent = `Đang mở e-GP để tìm “${words}” ở ${province}…`;
+    const reply = await send('OWNER_FIND_START', {province, query: typed}).catch(error => ({ok: false, message: String(error?.message || error)}));
+    scanBusy = false;
+    if (!reply?.ok) { finding = false; paintScan(reply?.message || 'Chưa bắt đầu được lượt tìm trên e-GP.'); scan.classList.add('is-error'); return; }
+    await readScan();
+    paintScan(scanState?.running ? '' : `Đang mở e-GP để tìm “${words}” ở ${province}…`);
     watchScan();
   }
   scanStop.addEventListener('click', async () => {
@@ -471,7 +550,7 @@ export function initInvestorInput(input, {province = true, provinceInput, send =
     close();
     syncSelections();
     // Đổi tỉnh: dòng tiến độ của tỉnh trước không còn đúng chỗ. Lượt đang chạy ở nền vẫn chạy tiếp.
-    if (scanFor && scanFor !== scanProvince(provinceValue())) { clearTimeout(scanTimer); scanFor = ''; scanState = null; scan.hidden = true; }
+    if (scanFor && scanFor !== scanProvince(provinceValue())) { clearTimeout(scanTimer); scanFor = ''; scanState = null; scan.hidden = true; finding = false; }
     void nameCodes();
   });
   // Trang điền sẵn tiêu chí lần trước sau khi dựng ô này, không phát sự kiện nào: chờ một nhịp rồi ghi tên cho mã đang có trong ô.

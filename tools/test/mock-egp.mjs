@@ -393,6 +393,17 @@ const server = https.createServer(
       return;
     }
 
+    /* Đổi độ chậm của mọi phản hồi tìm kiếm GIỮA bài thử (4.37.0): /__mock/slow?ms=5000 · ?ms=0 là hết chậm. Bài thử cần e-GP trả lời chậm đúng một bước
+       (bấm Tra cứu trong lúc lượt tìm chủ đầu tư còn đang hỏi) mà không muốn cả bài chậm theo. */
+    if (url.pathname === '/__mock/slow') {
+      const ms = Math.max(0, Math.min(Number(url.searchParams.get('ms')) || 0, 30000));
+      if (ms) CHAOS.slow = ms; else delete CHAOS.slow;
+      console.log(`[mock] ĐỔI ĐỘ CHẬM: ${ms} ms`);
+      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+      res.end(JSON.stringify({ ok: true, slow: ms }));
+      return;
+    }
+
     /* Đổi "thời tiết" của GitHub giả GIỮA bài thử: /__mock/github?rawhang=1 · ?rawhang=0&rawms=800 … Chỉ nhận các
        khoá raw* (xem danh sách ở trên); giá trị rỗng hoặc 0 là tắt. */
     if (url.pathname === '/__mock/github') {

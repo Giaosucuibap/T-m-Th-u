@@ -2,6 +2,7 @@ import { isEgpUrl } from './egp-host.js';
 import { foldText, cleanText, parseDate, VN_UTC_OFFSET_HOURS } from './core.js';
 import { codesForProvinceName, recordCodes } from './area-match.js';
 import { parseInvestorFilter } from './investor-filter.js';
+import { expandShortForms, hasShortForm } from './unit-words.js';
 
 const array = v => Array.isArray(v) ? v : [];
 const unique = v => [...new Set(v.filter(Boolean))];
@@ -300,7 +301,10 @@ export function createOrganizationDirectory(data={}, observations=[]) {
     // Typing an old name also suggests the board that took it over. Suggestion
     // only: an exact old name still resolves to the old-name record.
     const findable=unique(qualified.concat(array(entry.formerNames).map(name=>resolveKey(name)+' '+province),servedBy(entry).map(place=>labels[0]+' '+provinceIdentity(place))));
-    return {entry,labels:qualified,words:findable.map(l=>l.split(' ')),province,rank:boardRank(entry)};
+    const words=findable.map(l=>l.split(' '));
+    // 4.37.0 — tên có chữ viết tắt ("TNHH MTV", "Ban QLDA") được đọc thêm ra đủ chữ, để gõ kiểu nào cũng gặp. Chữ gốc vẫn giữ: gõ dở "tnh" vẫn khớp "tnhh".
+    const wide=words.filter(hasShortForm).map(list=>[...new Set([...list,...expandShortForms(list)])]);
+    return {entry,labels:qualified,words,wide,province,rank:boardRank(entry)};
   });
   const provinceIndex=new Map();
   for(const item of indexed)for(const key of unique([item.province,...array(item.entry.provinceAliases).map(provinceIdentity)])){
@@ -310,12 +314,16 @@ export function createOrganizationDirectory(data={}, observations=[]) {
   const inScope=(item,provinces)=>!provinces.length||provinces.some(p=>item.province===p||array(item.entry.provinceAliases).map(provinceIdentity).includes(p));
   function search({province='',query='',limit=20,officialOnly=false}={}) {
     const provinces=scopeNames(province),q=resolveKey(query),tokens=q.split(' ').filter(Boolean),candidates=scoped(provinces);
+    // 4.37.0 — chữ viết tắt trong câu gõ ("cty", "ubnd", "qlda") đọc ra đủ chữ. Khớp kiểu này xếp sau khớp đúng chữ đã gõ.
+    const spelled=expandShortForms(tokens),typedShort=spelled.length!==tokens.length;
+    const covers=(lists,wanted)=>lists.some(words=>wanted.every(t=>words.some(w=>w.startsWith(t))));
     // Where all of a province's own boards are regional (Quảng Ninh, Phú Thọ),
     // they still come before the ministry's board.
     const provinceWide=candidates.some(i=>i.rank===0&&i.entry.status==='official'),rankIn=i=>i.rank===1&&!provinceWide?2.5:i.rank;
     const ranked=candidates.filter(i=>(!officialOnly||i.entry.status==='official')).map(i=>{
       const labels=i.labels;
-      const score=!q?1:labels.some(l=>l===q)?100:labels.some(l=>l.startsWith(q))?80:i.words.some(words=>tokens.every(t=>words.some(w=>w.startsWith(t))))?50:0;
+      const score=!q?1:labels.some(l=>l===q)?100:labels.some(l=>l.startsWith(q))?80:covers(i.words,tokens)?50
+        :(typedShort&&covers(i.words,spelled))||(i.wide.length&&covers(i.wide,spelled))?40:0;
       return {entry:i.entry,score,rank:rankIn(i)};
     }).filter(i=>i.score).sort((a,b)=>b.score-a.score||(a.entry.status==='official'?0:1)-(b.entry.status==='official'?0:1)||a.rank-b.rank||a.entry.name.localeCompare(b.entry.name,'vi'));
     const total=ranked.length, count=Math.min(Math.max(Number(limit)||20,1),500);
