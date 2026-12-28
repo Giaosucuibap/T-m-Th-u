@@ -2,6 +2,100 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.35.0] — 2026-12-28
+
+**Hồ sơ năng lực đầy đủ: nhân sự chủ chốt và thiết bị thi công** (người dùng yêu cầu ngày 28/12/2026: "bây phần mềm đã chạy rất ok nhưng mà cập nhật thêm nhiều tính năng nữa để để hoàn thiện tối đa / Bạn hãy xem áp dụng thêm nhiều tính năng của đầu thầu info
+để áp dụng vào cho mình"). Đối chiếu từng nhóm tính năng DauThau.info giới thiệu với phần mềm thì gần hết đã có tương đương (bảng ở mục H của `HUONG-DAN-4.35.0.md`, kèm nguồn). Chỗ còn hở rõ nhất là nhân sự và thiết bị: Chương III đòi hai bảng này, bản 4.31.0 đã
+bóc ra nhưng chỉ liệt kê, chưa so với công ty. Bản này làm phần đó. Trang DauThau.info trả mã 403 cho máy đọc tự động; không vượt chặn, chỉ dựa vào các bài giới thiệu mà công cụ tìm kiếm còn giữ.
+
+### Thêm
+
+- **Hai danh sách ở trang Năng lực công ty** (`lib/resources.js`). Nhân sự chủ chốt: họ tên, chức danh, trình độ, chuyên ngành, chứng chỉ hành nghề, hạng, ngày hết hạn chứng chỉ, số năm kinh nghiệm, hạn chứng nhận an toàn lao động, đang ở công trình nào, ghi chú.
+  Thiết bị thi công: loại, thông số chính, số lượng, sở hữu hay thuê, biển số, hạn kiểm định, đang ở công trình nào, ghi chú. Tối đa 200 người và 400 dòng thiết bị. Lưu trong hồ sơ năng lực (`settings.capability.people`, `.machines`); chưa khai thì không
+  có hai khoá đó, hồ sơ lưu từ bản trước giữ nguyên dạng.
+- **Nạp bằng Excel** (`lib/resources-sheet.js`). Cùng một tệp với bảng kê hợp đồng: tệp mẫu `Mau-ke-khai-nang-luc.xlsx` nay có năm trang (Hợp đồng tương tự, Nhân sự chủ chốt, Thiết bị thi công, Năng lực chung, Hướng dẫn); **Xuất ra Excel** ra
+  `Nang-luc-cong-ty-<ngày>.xlsx` cùng dạng. Danh sách nhân sự, danh sách xe máy sẵn có của công ty nạp thẳng được: nhận cột theo tên cột, cần cột chức danh (hoặc tên thiết bị) và thêm ít nhất một cột riêng của bảng đó. Xem trước từng dòng (Đọc được, Cần xem
+  lại, Bỏ qua kèm lý do), rồi Thêm vào danh sách hoặc Thay cả danh sách (có hỏi lại). Nạp ở trang Năng lực công ty hay ở trang Hợp đồng tương tự thì cả tệp cũng vào đủ (`readCapabilityFile`).
+- **Gõ tay** từng người, từng thiết bị; khi gõ có dòng nhắc "Phần mềm hiểu là: …" cho chức danh và loại máy, "Đọc được: 20 CV" cho thông số. Xoá phải bấm hai lần.
+- **So với Chương III của từng gói** (`matchStaff`, `matchGear`, `lib/needs-fit.js`, `lib/needs-view.js`). Khung "Chương III đòi gì" có thêm hai hàng Nhân sự chủ chốt và Thiết bị thi công; mở "Câu trích trong hồ sơ, nhân sự, thiết bị" thấy từng vị trí, từng
+  loại máy là Đủ, Phải xem hay Thiếu, kèm tên người, tên máy được xếp và lý do. Mỗi người chỉ đứng một vị trí trong một gói (xếp sao cho lấp được nhiều vị trí nhất), mỗi chiếc máy chỉ tính cho một dòng. So được: chức danh, trình độ, hạng và hạn chứng chỉ,
+  tổng số năm kinh nghiệm, loại máy, số lượng, công suất (m³, tấn, lít, kW, kVA, CV, m³/h; khoảng "8-10 tấn"; mức trần "không quá 10 tấn"), hạn kiểm định. Chứng chỉ hết hạn thì người đó không được tính cho vị trí đòi chứng chỉ; máy hết hạn kiểm định thì không
+  được tính.
+- **Kỷ luật "không bao giờ báo đủ khi chưa chắc".** Vị trí mà hồ sơ còn điều kiện máy không so được (lĩnh vực của chứng chỉ, kinh nghiệm công việc tương tự, công trình đã làm, hợp đồng lao động, chứng nhận), điều người dùng chưa khai, số năm ghi theo cách
+  không chắc (ô có chữ "hoặc", nhiều mức khác nhau), máy chưa ghi công suất, hoặc bảng trong hồ sơ đọc không trọn: tối đa là "Phải xem", kèm lời nhắc.
+- **Kết luận mới "Đủ hợp đồng tương tự, còn thiếu nhân sự"** (hoặc thiết bị, hoặc cả hai), kèm việc cần làm. Thiếu người, thiếu máy không làm đổi kết luận về hợp đồng tương tự và tiền; các kết luận khác chỉ thêm một câu. Gói như vậy nằm trong nhóm Phải xem
+  lại; ở bộ săn và thẻ Telegram nó đứng ở bậc "sát ngưỡng" (`lib/own-fit.js`).
+- **Đọc hai bảng từ Chương III** (`lib/chapter3.js`): tiêu đề theo mẫu E-HSMT xây lắp và vài cách ghi khác; tiêu đề lặp lại ở đầu trang sau; hàng bị ngắt trang được nối vào dòng trước; ô chỉ ghi con số lấy nghĩa theo tên cột ("7" ở cột Tổng số năm kinh
+  nghiệm thành "7 năm kinh nghiệm"); dòng số lượng 0 bị bỏ qua; bảng dán từ trang web (có dấu tab ngăn ô) cũng đọc được. Bảng đọc không trọn (dòng có số thứ tự mà không đọc được số lượng, hoặc dài quá 30 dòng) mang dấu `staffCut`, `gearCut`.
+- **Dán riêng hai bảng vào gói đã đọc** (`lib/runtime-needs.js`). Trên e-GP hai bảng này là biểu mẫu của Hệ thống, có gói không nằm trong tệp Chương III. Gói đã đọc thì phần dán chỉ có hai bảng được ghép thêm vào bản đã đọc, phần hợp đồng tương tự và tiền giữ
+  nguyên; gói chưa đọc thì nói phải đọc Chương III trước.
+- **Giấy tờ sắp hết hạn** (`papersDue`): chứng chỉ hành nghề, chứng nhận an toàn lao động, kiểm định thiết bị, tính ngày theo giờ Việt Nam. Khung ở trang Năng lực công ty (đã hết hạn hoặc còn dưới 60 ngày); thẻ ở trang Hôm nay (tối đa sáu dòng); mục "Giấy tờ
+  năng lực tới hạn" trong bản tin Telegram buổi sáng (còn từ 7 ngày trở xuống thì ngày nào cũng nhắc; thứ Hai nhắc thêm giấy còn tới 30 ngày và giấy đã hết hạn; tối đa tám dòng).
+- **Bảng "Các gói đã đọc Chương III đòi gì"** ở trang Năng lực công ty (`demandOf`, lệnh `GET_NEEDS_DEMAND`): chức danh, loại máy nào được đòi ở nhiều gói nhất, một gói đòi nhiều nhất bao nhiêu, công ty đã khai bao nhiêu.
+- Bản đọc hồ sơ bằng AI (`lib/hsmt-ai.js`) khi so yêu cầu nhân sự, thiết bị nhìn thêm hai danh sách có cấu trúc.
+
+### Đổi
+
+- Tệp mẫu và tệp xuất đổi tên (`Mau-ke-khai-nang-luc.xlsx`, `Nang-luc-cong-ty-<ngày>.xlsx`) và có năm trang. **Tệp mẫu của 4.34.0 đã điền vẫn nạp được nguyên như cũ.** Chỉ khai nhân sự hay thiết bị, chưa khai hợp đồng, cũng là tệp có dữ liệu.
+- Khi chưa có hợp đồng nào của công ty để so, dòng kết luận "Chưa có số liệu công ty mình để so" nói thêm còn thiếu nhân sự, thiết bị nếu hai danh sách đã khai mà còn thiếu.
+- Trên màn cảm ứng, các đường dẫn ở góc thẻ của trang Hôm nay ("Mở kho gói", "Tìm thêm", "Quản lý bộ săn"…) cao đủ 44 px; trước đó chỉ cao 23 px. Hai ô gõ tay nhân sự, thiết bị dùng chữ 16 px.
+
+### Sửa trong lúc làm
+
+- **Bảng thiết bị không có cột số thứ tự, đứng ngay sau bảng nhân sự, bị nối hết vào tên người cuối cùng** ("Cán bộ trắc đạc Máy đầm dùi"), vì các hàng của nó trông y như phần nối của một hàng bị ngắt trang. Nay dòng tiêu đề của một bảng khác làm bảng đang
+  đọc dừng lại. Lỗi do đợt thử phá mã làm lộ ra.
+- **Ô "Đại học từ 3 năm kinh nghiệm hoặc cao đẳng từ 5 năm kinh nghiệm" từng cho ra "Đủ" với người cao đẳng 1 năm**: con số ở ô có chữ "hoặc" không dùng để loại người, mà không có gì khác buộc vị trí đó phải xem lại. Nay ô có "hoặc", ô ghi nhiều mức và ô nói số
+  năm làm công việc tương tự đều đưa vị trí về "Phải xem"; ghi nhiều mức thì chỉ dùng mức thấp nhất để loại người. Lỗi do đợt thử phá mã làm lộ ra.
+- **Bảng trong hồ sơ có dòng không đọc được số lượng thì phần mềm dừng đọc ở đó mà không nói gì**, nên các dòng đọc được mà xếp đủ là báo "Đủ" trên một bảng đọc thiếu. Nay bảng mang dấu "đọc thiếu" và hàng đó tối đa là "Phải xem", kèm câu nhắc xem đủ bảng trên
+  e-GP. Dòng số lượng 0 từng làm bảng dừng sớm; nay bị bỏ qua và đọc tiếp.
+- Cột "Chứng chỉ hành nghề" bị nhận là cột ngày hết hạn, vì bỏ dấu thì "hành" chứa "hạn". Nay chữ "hạn" phải đứng riêng.
+- Danh sách xe máy có cột "Năm sản xuất", danh sách nhân sự có cột "Tên" và "Ghi chú" bị bộ đọc bảng kê hợp đồng đoán thành hợp đồng. Nay trang đã nhận là nhân sự hay thiết bị thì không đem đọc thành bảng kê hợp đồng; cột "Vị trí công trình", "Phần việc đảm
+  nhận" của bảng kê hợp đồng không bị coi là chức danh.
+- Dòng "Tổng cộng" của danh sách xe máy bị nạp thành một máy. Nay bị bỏ qua và có đếm; máy tên bắt đầu bằng chữ "Tổng" mà có biển số, thông số thì vẫn là máy.
+- Phần bóc hai bảng của bản 4.31.0 chưa từng được thử: bỏ mất ô chỉ ghi con số (số năm), mất phần nối của hàng bị ngắt trang, chỉ nhận đúng một kiểu tiêu đề. Đã viết lại.
+- Gói đã đọc Chương III có kết luận mới rơi về ước lượng theo giá ở bộ săn, vì bộ săn không nhận ra tiêu đề kết luận mới. Đã thêm vào bảng xếp bậc.
+- Ở bảng xem trước (cả trang Hợp đồng tương tự của 4.34.0), dòng lỗi nằm ở vị trí chẵn không được tô nền đỏ. Đã sửa.
+- Thứ tự kể tên những người được xếp vào một vị trí không ổn định; nay theo thứ tự đã khai.
+
+### An toàn
+
+- **Không thêm quyền nào.** Tệp Excel vẫn được đọc ngay trong trang; hai danh sách chỉ lưu trên máy và có trong bản sao lưu.
+- Bản tin Telegram buổi sáng có ghi tên người và tên thiết bị có giấy tờ tới hạn; trang Chính sách bảo mật đã ghi việc này và cách tránh. Chữ từ danh sách đi vào trang và vào tin đều được thoát ký tự.
+- Mã của dòng trong tệp không được dùng. Đang ở chế độ chỉ xem thì không ghi được hai danh sách.
+
+### Cần biết
+
+- **Kết quả so là để soát nhanh.** "Đủ" nghĩa là các điều kiện máy đọc được đều đạt theo số liệu đã khai; bên mời thầu chấm theo tài liệu chứng minh.
+- Chức danh và loại máy nhận theo chữ (khoảng mười nhóm chức danh, hơn hai mươi loại máy hay gặp); chữ lạ thì so theo chữ. Phần mềm không so chuyên ngành, lĩnh vực của chứng chỉ, và không biết người hay máy đang bận tới khi nào.
+- Bảng "Các gói đã đọc Chương III đòi gì" chỉ đếm theo chức danh và loại máy, chưa xét trình độ, chứng chỉ, công suất.
+- Mỗi máy giữ danh sách riêng; chép sang máy khác bằng Xuất ra Excel rồi nạp, hoặc bằng bản sao lưu.
+- **Bốn việc của DauThau.info chưa làm được**: báo khi gói có yêu cầu làm rõ, kiến nghị (các trang e-GP phần mềm đang đọc không có phần này ở dạng đọc chắc được); lịch sử vi phạm của nhà thầu (chưa có đường lấy dữ liệu); nhãn gói dành cho doanh nghiệp nhỏ (chưa
+  kiểm lại điều luật); báo cáo PDF đóng sẵn. Hai việc để lại chờ người dùng quyết: thời gian chấm thầu trung bình của chủ đầu tư, biểu đồ theo năm.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+**Chưa có Chương III thật nào của e-GP có hai bảng nhân sự, thiết bị được đem đối chiếu.** Tên cột trong bộ đọc và trong e-GP giả lập dựng theo Mẫu E-HSMT xây lắp ("Vị trí công việc | Số lượng | Tổng số năm kinh nghiệm | Kinh nghiệm trong các công việc tương tự
+| Chứng chỉ/trình độ chuyên môn"; "Loại thiết bị và đặc điểm thiết bị | Số lượng tối thiểu cần có") và theo lời Báo Đấu thầu ngày 22/04/2025 rằng trên e-GP đây là "Bảng số 02 (webform Hệ thống)". Gói thật ghi tên cột khác thì máy có thể không nhận ra bảng; vì
+vậy có đường dán riêng. **Chưa có tệp nào do Microsoft Excel thật ghi** (thử với tệp do xlsxwriter 3.3.7, openpyxl 3.1.5 và chính phần mềm ghi). Danh sách nhân sự, xe máy "của công ty" trong bộ thử là do người viết phần mềm dựng. Chưa chạy trên iPad thật, e-GP
+thật, Telegram thật.
+
+### Kiểm thử
+
+- Đơn vị: thêm 48 bài trong ba tệp `tests/nhan-su-thiet-bi-435.test.mjs` (21, phần lõi), `tests/nang-luc-excel-435.test.mjs` (11, hai trang Excel và lệnh xuất), `tests/chuong-3-nhan-su-435.test.mjs` (16: bóc hai bảng, ghép bảng dán, hai hàng mới và từng câu kết
+  luận, bộ săn, màn hình, lưu cài đặt và sao lưu qua nguyên phần nền, trang Hôm nay, bản tin sáng).
+- Hai danh sách kiểu doanh nghiệp do xlsxwriter và openpyxl ghi (`tests/fixtures/danh-sach-xlsxwriter.xlsx`, `danh-sach-openpyxl-nhan-su.xlsx`, dựng bằng `tests/fixtures/tao-danh-sach-thu.py`): tiêu đề lớn có ô gộp, dòng đánh số cột, ô ngày kiểu Excel, dòng
+  tổng là công thức, dòng trống xen giữa, một trang hợp đồng có cột "Vị trí công trình".
+- Thử phá mã: cố tình sửa sai 184 chỗ trong mã mới. 182 chỗ bị bài kiểm bắt; hai chỗ còn lại là mã bảo vệ hai lớp, sửa một lớp không đổi kết quả ("25 m³/h" không bị đọc thêm thành "25 m³"; mã của dòng trong tệp không được dùng). Ở lượt đầu lọt 13 trong 163
+  chỗ; xét từng chỗ thì lộ ra ba lỗi thật ghi ở mục Sửa trong lúc làm (bảng thiết bị bị nối vào người cuối, ô có "hoặc" cho ra "Đủ", bảng đọc thiếu mà không nói), còn lại là thiếu bài kiểm và đã bổ sung.
+- Chromium: `tools/test/nang-luc-excel.mjs` 29 bước (thêm phần C, 9 bước, về nhân sự, thiết bị, giấy tờ sắp hết hạn, bản tin Telegram giả) và `tools/test/ho-so-moi-thau.mjs` 18 bước (thêm 5 bước: hai hàng mới, chấm Đủ, Phải xem, Thiếu, bổ sung đủ, dán riêng hai
+  bảng, bảng "các gói đã đọc đòi gì"); hai kịch bản đều có sẵn trong CI. Trên máy phát triển, cả 27 kịch bản Chromium của CI đều đạt.
+- Nhân Safari: kịch bản cuối của `tools/test/safari-app.mjs` ("NHÂN SỰ CHỦ CHỐT, THIẾT BỊ THI CÔNG…"), 4 bước trên iPad và iPhone; thêm bài nâng cấp từ đúng tệp 4.34.0 đã phát hành. Kịch bản này bắt được hai lỗi giao diện: ô gõ tay dùng chữ 15 px, và các đường
+  dẫn ở góc thẻ của trang Hôm nay chỉ cao 23 px (lỗi có từ trước; kịch bản "MÀN CẢM ỨNG" nay đo thêm trang Hôm nay và trang Hợp đồng tương tự). Trên máy phát triển: 57 kịch bản, 352 bước, đều đạt.
+- Nâng cấp trên máy tính, chạy tay trên Chromium: đang dùng 4.34.0 có hai hợp đồng, hồ sơ năng lực kiểu cũ, một bộ săn "chỉ gói vừa sức" đã chạy và một gói đã đọc Chương III; chép đè 4.35.0 rồi nạp lại. 9/9 bước: không xin thêm quyền, hồ sơ năng lực cũ đúng
+  từng khoá (không thêm khoá nào), bộ săn cũ không gửi lại tin "Đã bật tự tìm", gói đã đọc ở bản cũ hiện đúng và đọc lại thì có hai hàng mới, khai thêm người và máy không làm mất các ô cũ, 26 trang mở không lỗi.
+- Hạn giấy tờ trong các kịch bản tính theo ngày chạy, để kịch bản không tự hỏng khi ngày ghi cứng trôi qua.
+- Cả bộ đơn vị trên máy phát triển: 1.709 bài, 1.687 đạt, 22 bỏ qua, 0 hỏng, không lần nào gọi mạng; cũng vậy trên bản xuống dòng CRLF.
+
 ## [4.34.0] — 2026-12-27
 
 **Khai hợp đồng tương tự bằng Excel, tự tìm gói hợp năng lực mỗi ngày** (người dùng yêu cầu ngày 27/12/2026: "bây giờ mình phải kê khai thủ công vào như thế nào hay mình kê khai trên Excel rồi mình upload lên cho bạn được không / Rồi lúc đó bạn sẽ

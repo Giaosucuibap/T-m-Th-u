@@ -15,6 +15,7 @@ import { createHsmtReader, learnRoute, plainUrl, viewerLike, PROBLEM } from './h
 import { isEgpUrl } from './egp-host.js';
 import { normalizeCapability } from './capability.js';
 import { asksOf } from './needs-fit.js';
+import { demandOf } from './resources.js';
 
 export const NEEDS_KEY = 'hsmtNeeds', META_KEY = 'hsmtMeta', TRACE_KEY = 'hsmtTrace', NEEDS_KEPT = 300, QUEUE_MAX = 30, GIVE_UP = 3;
 const TRACE_KEPT = 160, YIELDS_MAX = 5;
@@ -28,10 +29,12 @@ export function pickFacts(raw) {
   const out = {}; for (const [label, value] of Object.entries(raw || {})) { const name = fold(label), hit = FACT_LABELS.find(([key, test]) => !out[key] && test.test(name)); if (hit && String(value).trim()) out[hit[0]] = String(value).trim().slice(0, 300); } return Object.keys(out).length ? out : null;
 }
 const bytesOf = (base64) => { const raw = atob(base64), out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; };
-/** Tệp hoặc chữ → yêu cầu. Trả {needs} hoặc {needs:null, problem, note}. */
+/** Tài liệu không có bảng tiêu chuẩn năng lực nhưng có bảng nhân sự chủ chốt hoặc thiết bị thi công (4.35.0): giữ hai bảng đó để ghép vào bản đã đọc. */
+const crewOf = (needs) => (needs.staff.length || needs.gear.length ? { staff: needs.staff, gear: needs.gear, staffCut: Boolean(needs.staffCut), gearCut: Boolean(needs.gearCut) } : null);
+/** Tệp hoặc chữ → yêu cầu. Trả {needs} hoặc {needs:null, crew, problem, note}. */
 export async function parseDoc({ kind, data = '', blocks = [], text = '' }) {
-  if (kind === 'pdf') { const pdf = await readPdf(bytesOf(data)); if (!pdf.ok) return { needs: null, problem: pdf.problem, note: `${pdf.pages || 0} trang` }; const needs = readNeeds(pdf); return needs.ok ? { needs, note: `${pdf.pages} trang` } : { needs: null, problem: 'khong-co-muc', note: `${pdf.pages} trang, ${pdf.text.length} chữ` }; }
-  const needs = readNeeds({ blocks, text }); return needs.ok ? { needs } : { needs: null, problem: 'khong-co-muc', note: `${text.length} chữ` };
+  if (kind === 'pdf') { const pdf = await readPdf(bytesOf(data)); if (!pdf.ok) return { needs: null, problem: pdf.problem, note: `${pdf.pages || 0} trang` }; const needs = readNeeds(pdf); return needs.ok ? { needs, note: `${pdf.pages} trang` } : { needs: null, crew: crewOf(needs), problem: 'khong-co-muc', note: `${pdf.pages} trang, ${pdf.text.length} chữ` }; }
+  const needs = readNeeds({ blocks, text }); return needs.ok ? { needs } : { needs: null, crew: crewOf(needs), problem: 'khong-co-muc', note: `${text.length} chữ` };
 }
 
 const STAGE = { 'mo-trang': 'mo', 'trang-len': 'mo', 'mo-the': 'tim', bam: 'tim', 'co-dia-chi': 'chuong', 'co-noi-dung': 'doc' };
@@ -108,6 +111,16 @@ export function createNeedsRuntime({ store, withLock, tabs, session = null, read
   /* ------------------------------------------------------------------ đường dự phòng --- */
   const LINK = /^\s*(https:\/\/\S+)\s*$/;
   /** Dán vào thẻ của một gói: đường dẫn trang Chương III, hoặc phần chữ của Chương III. */
+  /**
+   * 4.35.0 — phần vừa dán hoặc tệp vừa nạp chỉ có bảng nhân sự chủ chốt, bảng thiết bị thi công. Trên e-GP hai bảng này là webform riêng của Hệ thống, có gói không nằm
+   * trong trang Chương III. Gói đã đọc Chương III thì ghép hai bảng vào bản đã đọc; chưa đọc thì nói phải đọc trước.
+   */
+  async function addCrew(no, crew) {
+    const had = (await read())[no]; if (!had?.needs) return { ok: false, field: 'text', message: 'Phần vừa đưa vào có bảng nhân sự, thiết bị, nhưng gói này chưa đọc được Chương III. Đọc Chương III trước, rồi đưa hai bảng này vào sau.' };
+    // Bảng nào có trong phần vừa đưa vào thì thay bảng đó, kèm luôn dấu "đọc thiếu" của nó (bản dán đủ thì dấu cũ được gỡ); bảng kia giữ nguyên.
+    const needs = { ...had.needs }; for (const [list, flag] of [['staff', 'staffCut'], ['gear', 'gearCut']]) if (crew[list].length) { needs[list] = crew[list]; if (crew[flag]) needs[flag] = true; else delete needs[flag]; }
+    return { ok: true, crew: { staff: crew.staff.length, gear: crew.gear.length }, entry: await put(no, { ...had, needs }) };
+  }
   async function paste({ no: raw = '', version: ver = '', url = '', text = '' } = {}) {
     const no = noticeNo(raw), body = String(text || '').slice(0, 900_000); if (!no) return { ok: false, message: 'Thiếu mã thông báo mời thầu của gói.' }; if (!body.trim()) return { ok: false, field: 'text', message: 'Chưa có gì để đọc. Dán đường dẫn hoặc phần chữ của Chương III.' };
     const link = body.match(LINK)?.[1];
@@ -117,12 +130,13 @@ export function createNeedsRuntime({ store, withLock, tabs, session = null, read
       const route = learnRoute(link, url); if (!route) return { ok: false, field: 'text', message: 'Trong đường dẫn không có mã của gói này nên máy không dám dùng, sợ lấy nhầm hồ sơ gói khác. Dán phần chữ hoặc nạp tệp PDF thay cho đường dẫn.' };
       return enqueue({ items: [{ no, version: ver, url, known: false, link: true, route }], front: true });
     }
-    const { needs } = await parseDoc({ kind: 'text', text: body }); if (!needs) return { ok: false, field: 'text', message: 'Trong phần chữ vừa dán không thấy mục hợp đồng tương tự. Chép cả bảng Tiêu chuẩn đánh giá về năng lực và kinh nghiệm rồi dán lại.' };
+    const { needs, crew } = await parseDoc({ kind: 'text', text: body }); if (!needs && crew) return addCrew(no, crew);
+    if (!needs) return { ok: false, field: 'text', message: 'Trong phần chữ vừa dán không thấy mục hợp đồng tương tự. Chép cả bảng Tiêu chuẩn đánh giá về năng lực và kinh nghiệm rồi dán lại.' };
     return { ok: true, entry: await put(no, { no, version: versionOf(ver), at: stamp(), via: 'dan', needs, facts: null, problem: '' }) };
   }
   async function file({ no: raw = '', version: ver = '', data = '' } = {}) {
     const no = noticeNo(raw); if (!no) return { ok: false, message: 'Thiếu mã thông báo mời thầu của gói.' }; if (!/^[A-Za-z0-9+/=]{200,}$/.test(String(data).slice(0, 4000))) return { ok: false, message: 'Tệp trống hoặc không đọc được.' };
-    const { needs, problem, note } = await parseDoc({ kind: 'pdf', data }); if (!needs) return { ok: false, message: `${PROBLEM[problem] || PROBLEM.hong}${problem === 'khong-co-muc' && note ? ` (${note})` : ''}` };
+    const { needs, crew, problem, note } = await parseDoc({ kind: 'pdf', data }); if (!needs && crew) return addCrew(no, crew); if (!needs) return { ok: false, message: `${PROBLEM[problem] || PROBLEM.hong}${problem === 'khong-co-muc' && note ? ` (${note})` : ''}` };
     return { ok: true, entry: await put(no, { no, version: versionOf(ver), at: stamp(), via: 'tep', needs, facts: null, problem: '' }) };
   }
   const remove = ({ no: raw = '' } = {}) => withLock(async () => { const { [noticeNo(raw)]: dropped, ...rest } = await read(); book = rest; await store.set({ [NEEDS_KEY]: rest }); touch(); return { ok: true, removed: Boolean(dropped) }; });
@@ -138,7 +152,9 @@ export function createNeedsRuntime({ store, withLock, tabs, session = null, read
   /** Phần của công ty mình để so: gói đã trúng trên e-GP, hợp đồng tự khai, hai con số tài chính. */
   async function own() {
     const capability = normalizeCapability((await readSettings()).capability), entry = capability.taxCode ? (await readBook())[capability.taxCode] : null, contracts = await readContracts();
-    return { taxCode: capability.taxCode, read: Boolean(entry), short: Boolean(entry?.short), at: entry?.at || '', rows: (entry?.rows || []).map(({ no, name, project, value, at, joint }) => ({ no, name, project, value, at, joint })), contracts: contracts.map(({ id, name, price, year, workType, role, ownValue, doneDate, ongoing, grade, works, province }) => ({ id, name, price, year, workType, ...(role ? { role } : {}), ...(ownValue ? { ownValue } : {}), ...(doneDate ? { doneDate } : {}), ...(ongoing ? { ongoing: true } : {}), ...(grade ? { grade } : {}), ...(works ? { works } : {}), ...(province ? { province } : {}) })), cash: capability.liquidAssets, revenue: capability.avgRevenue };
+    return { taxCode: capability.taxCode, read: Boolean(entry), short: Boolean(entry?.short), at: entry?.at || '', rows: (entry?.rows || []).map(({ no, name, project, value, at, joint }) => ({ no, name, project, value, at, joint })), contracts: contracts.map(({ id, name, price, year, workType, role, ownValue, doneDate, ongoing, grade, works, province }) => ({ id, name, price, year, workType, ...(role ? { role } : {}), ...(ownValue ? { ownValue } : {}), ...(doneDate ? { doneDate } : {}), ...(ongoing ? { ongoing: true } : {}), ...(grade ? { grade } : {}), ...(works ? { works } : {}), ...(province ? { province } : {}) })), cash: capability.liquidAssets, revenue: capability.avgRevenue,
+      // 4.35.0 — nhân sự chủ chốt và thiết bị đã khai, để so với hai bảng yêu cầu của Chương III (lib/resources.js)
+      people: capability.people || [], machines: capability.machines || [] };
   }
   async function view({ nos = [], rev = '', own: wantOwn = false } = {}) {
     const mark = `${boot}:${count}`; if (rev === mark && !wantOwn) return { ok: true, unchanged: true, rev: mark }; const all = await read(), info = await meta();
@@ -146,11 +162,13 @@ export function createNeedsRuntime({ store, withLock, tabs, session = null, read
   }
   /** Nền của Chrome từng bị tắt khi đang đọc dở: tab đọc còn nằm lại thì đóng. Số tab chỉ có nghĩa trong một lần mở trình duyệt, nên chỉ nhớ ở `session`. */
   async function sweep() { if (!session || job.running) return; const { hsmtTab: id = null } = await session.get({ hsmtTab: null }); if (!Number.isInteger(id) || job.running) return; await session.set({ hsmtTab: null }); await tabs.remove(id).catch(() => {}); }
+  /** 4.35.0 — các gói đã đọc Chương III đòi nhân sự gì, máy gì nhiều nhất, và công ty đang có bao nhiêu (lib/resources.js). */
+  async function demand() { const capability = normalizeCapability((await readSettings()).capability); return { ok: true, ...demandOf(Object.values(await read()), { people: capability.people, machines: capability.machines }) }; }
   const get = async (no) => (await read())[noticeNo(no)] || null;
   /** Gói nào đã đọc Chương III thì kèm bản gọn `asks`, cho tin Telegram và tệp Excel. */
   async function mark(packs) { const all = await read(); if (!packs.some((pack) => all[pack.notifyNo]?.needs)) return packs; const mine = await own(); return packs.map((pack) => (all[pack.notifyNo]?.needs ? { ...pack, asks: asksOf(all[pack.notifyNo].needs, { price: Number(pack.price) || 0, own: mine, now: now() }) } : pack)); }
   async function clear() { cancel(); book = {}; trace = []; await withLock(() => store.set({ [NEEDS_KEY]: {}, [META_KEY]: {}, [TRACE_KEY]: [] })); touch(); return { ok: true }; }
   const forget = () => { cancel(); book = null; trace = []; touch(); };
   async function fromPage(type, payload, sender) { await reader.settled(); if (reader.owns(sender?.tab?.id)) return reader.accept(type, payload, sender); return type === 'HSMT_DOC' ? observe(payload, sender) : { ok: true, go: false }; }
-  return { view, own, get, mark, sweep, enqueue, cancel, paste, file, remove, clear, forget, fromPage, giveWay, traceText, settled: () => reader.settled(), ownsTab: (id) => reader.owns(id), lostTab: (id) => reader.lostTab(id), popup: (tab) => reader.popup(tab), isRunning: () => job.running, idle: () => working || Promise.resolve() };
+  return { view, own, demand, get, mark, sweep, enqueue, cancel, paste, file, remove, clear, forget, fromPage, giveWay, traceText, settled: () => reader.settled(), ownsTab: (id) => reader.owns(id), lostTab: (id) => reader.lostTab(id), popup: (tab) => reader.popup(tab), isRunning: () => job.running, idle: () => working || Promise.resolve() };
 }

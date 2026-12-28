@@ -12,7 +12,7 @@ cách mở nhanh hơn — **dấu trang đời 2** (mở từ bản lưu sẵn t
 `HUONG-DAN-4.26.0.md`. Bản **4.27.0** làm lại màu sắc cả phần mềm và để iPad **tự hỏi ngay khi có bản mới** — xem `HUONG-DAN-4.27.0.md`. Bản
 **4.28.0** cho trang Tìm theo từ gợi ý **ra thẳng gói thầu**, chưa mở lẫn đã có kết quả — xem `HUONG-DAN-4.28.0.md`. Bản **4.29.0** gửi kết quả qua
 Telegram — xem `HUONG-DAN-4.29.0.md`. Bản **4.30.0** đánh giá **năng lực nhà thầu theo hạng mục** — xem `HUONG-DAN-4.30.0.md`. Bản **4.31.0** cho thấy
-**Chương III đòi gì** ngay trên thẻ gói — xem `HUONG-DAN-4.31.0.md`. Bản **4.32.0** tải **báo cáo đánh giá** về máy tính để xem trên iPad qua thư mục đám mây — xem `HUONG-DAN-4.32.0.md`. Bản **4.33.0** gửi các tệp đó **vào Telegram** — xem `HUONG-DAN-4.33.0.md`. Bản **4.34.0** cho **khai hợp đồng tương tự bằng Excel** và **tự tìm gói hợp năng lực mỗi ngày** — xem `HUONG-DAN-4.34.0.md`.
+**Chương III đòi gì** ngay trên thẻ gói — xem `HUONG-DAN-4.31.0.md`. Bản **4.32.0** tải **báo cáo đánh giá** về máy tính để xem trên iPad qua thư mục đám mây — xem `HUONG-DAN-4.32.0.md`. Bản **4.33.0** gửi các tệp đó **vào Telegram** — xem `HUONG-DAN-4.33.0.md`. Bản **4.34.0** cho **khai hợp đồng tương tự bằng Excel** và **tự tìm gói hợp năng lực mỗi ngày** — xem `HUONG-DAN-4.34.0.md`. Bản **4.35.0** thêm **nhân sự chủ chốt và thiết bị thi công** vào hồ sơ năng lực, so với Chương III của từng gói và nhắc khi giấy tờ sắp hết hạn — xem `HUONG-DAN-4.35.0.md`.
 
 - Không cần máy tính công ty đang bật. Không quét mã QR. Không cài thêm app nào.
 - Dữ liệu vẫn do **chính trang muasamcong** trả về cho máy của anh, đúng cơ chế của tiện ích trên Chrome —

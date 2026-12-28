@@ -1,4 +1,5 @@
 /** Hồ sơ năng lực công ty — chấm điểm bổ sung, không thay thế tiêu chí e-GP. */
+import { safePeople, safeMachines } from './resources.js';
 
 function fold(value) {
   return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -20,6 +21,7 @@ export function normalizeCapability(raw = {}) {
   const maxComfort = Number(raw.maxComfortPrice);
   const money = (value) => { const n = Number(value); return Number.isFinite(n) && n > 0 ? Math.min(1e15, Math.round(n)) : 0; };
   const taxDigits = String(raw.taxCode ?? '').trim().replace(/^vn/i, '').replace(/[^0-9]/g, '');
+  const people = safePeople(raw.people), machines = safeMachines(raw.machines);
   return {
     trades,
     equipment,
@@ -31,7 +33,11 @@ export function normalizeCapability(raw = {}) {
     // thì các bảng đối chiếu ghi "chưa có dữ liệu", không đoán.
     taxCode: taxDigits.length === 10 || taxDigits.length === 13 ? taxDigits.slice(0, 10) : '',
     avgRevenue: money(raw.avgRevenue),
-    liquidAssets: money(raw.liquidAssets)
+    liquidAssets: money(raw.liquidAssets),
+    // 4.35.0 — danh sách nhân sự chủ chốt và thiết bị thi công (lib/resources.js), để so với hai bảng yêu cầu ở Chương III. Chưa khai thì không có hai khoá
+    // này: hồ sơ lưu từ các bản trước giữ nguyên dạng.
+    ...(people.length ? { people } : {}),
+    ...(machines.length ? { machines } : {})
   };
 }
 

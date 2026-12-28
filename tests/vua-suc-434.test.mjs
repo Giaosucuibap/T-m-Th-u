@@ -417,7 +417,7 @@ const DONE = ago(500), MINE = [{ name: HO.name, contractNo: '12/HĐ-XD', price: 
 test('lệnh nạp bảng kê bị chặn khi đang ở chế độ chỉ xem; lệnh xuất thì không', async () => {
   const { h, tg } = await start({ settings: { readOnlyMode: true } });
   const blocked = await h.send('IMPORT_CONTRACTS', { contracts: MINE, mode: 'them' }); assert.equal(blocked.ok, false); assert.equal((h.state.pastContracts || []).length, 0);
-  const out = await h.send('EXPORT_CONTRACTS_XLSX', { template: true }); assert.equal(out.ok, true, out.message); assert.equal(h.calls.downloads.at(-1).filename, 'GiaoSuCuiBap/Mau-ke-khai-hop-dong-tuong-tu.xlsx'); tg.close();
+  const out = await h.send('EXPORT_CONTRACTS_XLSX', { template: true }); assert.equal(out.ok, true, out.message); assert.equal(h.calls.downloads.at(-1).filename, 'GiaoSuCuiBap/Mau-ke-khai-nang-luc.xlsx'); tg.close();
 });
 test('sửa một hợp đồng bằng ô gõ tay không làm mất trường mà trang không gửi (ghi chú, hạng mục nạp từ Excel); ô để trống thì vẫn là xoá', async () => {
   const { h, tg } = await start();

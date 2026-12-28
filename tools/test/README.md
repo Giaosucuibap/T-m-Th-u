@@ -509,14 +509,15 @@ MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log MOCK_CHAOS=autoload,goiy node tools/test/m
 MOCK_PORT=9443 MOCK_LOG=/tmp/mock.log xvfb-run -a node tools/test/nang-luc-excel.mjs "$PWD/GiaoSuCuiBap" /tmp/anh-nang-luc
 ```
 
-Kịch bản có ba phần, 20 bước. Có thư mục ảnh thì ngoài ảnh màn hình còn ghi nguyên văn bốn tin Telegram ra tệp `tin-*.txt`, đọc được đúng như người nhận thấy.
+Kịch bản có bốn phần, 29 bước (từ 4.35.0 thêm phần C về nhân sự, thiết bị, xem mục 20). Có thư mục ảnh thì ngoài ảnh màn hình còn ghi nguyên văn bốn tin Telegram ra tệp `tin-*.txt`, đọc được đúng như người nhận thấy.
 
 - **Phần A**, khai bằng Excel: tải tệp mẫu rồi nạp lại chính nó; nạp một bảng kê "của công ty" không theo mẫu (cột giá trị ghi theo tỷ đồng mà tiêu đề không nói, dòng sai ngày, dòng trùng, dòng tổng, cột lạ); nạp tệp do
   LibreOffice ghi (`tests/fixtures/bang-ke-hop-dong-libreoffice.xlsx`); nạp lại không thành hai lần; dán các dòng chép từ Excel; tệp `.xls` cũ, PDF, tệp trên 8 MB; thay cả danh sách; xuất rồi nạp lại; gõ tay; và một bảng kê kiểu nhà thầu hay làm do xlsxwriter ghi
   (`tests/fixtures/bang-ke-xlsxwriter-o-gop.xlsx`: tiêu đề hai dòng có ô gộp, dòng "Đơn vị tính", dòng đánh số cột, dòng mục I, II có số cộng, một hợp đồng "Đang thi công"), rồi sửa hợp đồng đang thi công bằng ô gõ tay và xem bảng sức đổi theo.
 - **Phần B**, tự tìm: bảng "Sức của công ty" khớp phép tính của `lib/own-fit.js`, loại việc chỉ ghi ở ô Hạng mục chính (khoan phụt trong hợp đồng hồ chứa) có tên hợp đồng mà không ra con số, và gói khoan phụt vì thế chỉ là "sát ngưỡng"; tạo bộ săn từ bảng kê (gõ từng phím, ô đang gõ không được vẽ lại); bộ săn "chỉ gói vừa sức" và "ghi mức hợp" chạy thật với e-GP giả, đọc tin ở **Telegram giả**;
   khai thêm một hợp đồng lớn thì gói từng bị bỏ được báo như gói mới; trang Tìm theo từ gợi ý có dòng mức hợp trên từng gói chưa mở, đổi theo khi bảng kê đổi; chưa khai gì mà bật xét năng lực.
-- **Phần C**: năm cỡ cửa sổ không tràn ngang, không lỗi console.
+- **Phần C** (4.35.0): nhân sự chủ chốt, thiết bị thi công, xem mục 20.
+- **Phần D**: năm cỡ cửa sổ không tràn ngang ở trang Hợp đồng tương tự và trang Năng lực công ty, không lỗi console.
 
 Ba điều bài này **không** chứng minh:
 
@@ -525,7 +526,7 @@ Ba điều bài này **không** chứng minh:
    `tests/doc-excel-434.test.mjs` (chữ nhiều đoạn, tiền tố `x:`, đường dẫn tuyệt đối, lịch 1904, mục ZIP để trống cỡ ở đầu).
 2. Hai ngưỡng 50% và 40% của mức hợp lấy theo lời Báo Đấu thầu trích ghi chú (13) Mẫu số 3A kèm Thông tư 79/2025/TT-BTC. **Bản gốc thông tư chưa được đối chiếu.** Các bài kiểm khoá cách tính theo hai ngưỡng đó, không chứng minh
    hai ngưỡng đó đúng với mọi hồ sơ; vì vậy trên màn hình và trong tin, kết quả luôn mang chữ "ước lượng" và tên hợp đồng đem ra so.
-3. Playwright tự đổi tên mọi tệp tải về thành một mã ngẫu nhiên, nên kịch bản không kiểm được **tên tệp** trên đĩa. Tên tệp (`Mau-ke-khai-hop-dong-tuong-tu.xlsx`, `Hop-dong-tuong-tu-<ngày>.xlsx`, ngày theo giờ Việt Nam) được kiểm ở bài đơn vị.
+3. Playwright tự đổi tên mọi tệp tải về thành một mã ngẫu nhiên, nên kịch bản không kiểm được **tên tệp** trên đĩa. Tên tệp (từ 4.35.0 là `Mau-ke-khai-nang-luc.xlsx`, `Nang-luc-cong-ty-<ngày>.xlsx`, ngày theo giờ Việt Nam) được kiểm ở bài đơn vị.
 
 Ngày trong bảng kê thử tính theo năm hiện tại (hợp đồng chỉ được đem ra so trong 5 năm): ghi cứng năm thì kịch bản tự hỏng khi sang năm mới. Phép tính theo một ngày cố định nằm ở `tests/vua-suc-434.test.mjs`.
 
@@ -533,7 +534,7 @@ Ngày trong bảng kê thử tính theo năm hiện tại (hợp đồng chỉ �
 |---|---|---|
 | Giải nén deflate, mục lục ZIP, bảng chuỗi dùng chung, ô ngày, ô gộp, trang ẩn, `.csv` nhiều bảng mã, tệp hỏng và tệp quá cỡ | `tests/doc-excel-434.test.mjs` | `lib/xlsx-read.js` |
 | Số tiền và ngày kiểu Việt Nam, đơn vị của cột, nhận cột theo tên, từng lỗi và điều cần xem lại của một dòng, dòng tổng (không nhầm "Cống" với "Cộng"), dán không có tiêu đề | `tests/bang-ke-excel-434.test.mjs` | `lib/contracts-sheet.js` |
-| Tệp mẫu: ba trang tính, danh sách thả xuống, ô trống giữ kiểu cột; xuất rồi nạp lại không đổi gì | `tests/bang-ke-excel-434.test.mjs` | `lib/contracts-sheet.js`, `lib/xlsx.js` |
+| Tệp mẫu (trang hợp đồng, trang năng lực chung, trang hướng dẫn; từ 4.35.0 có năm trang), danh sách thả xuống, ô trống giữ kiểu cột; xuất rồi nạp lại không đổi gì | `tests/bang-ke-excel-434.test.mjs` | `lib/contracts-sheet.js`, `lib/xlsx.js` |
 | Hợp đồng ghi thêm được gì, liên danh tính phần mình làm, nhập thêm và thay cả danh sách, lệnh nạp không bao giờ xoá sạch vì một tệp hỏng, tên tệp xuất | `tests/bang-ke-excel-434.test.mjs` | `lib/contracts.js`, `lib/handlers/contracts.js` |
 | Loại việc đọc từ tên, sức của công ty, mức hợp của một gói ở từng tình huống, cụm nên tự tìm, câu "không báo N gói" | `tests/vua-suc-434.test.mjs` | `lib/own-fit.js` |
 | Việc chính và hạng mục: "vừa sức" chỉ khi tên hợp đồng nói đúng loại việc của gói; loại việc chỉ ghi ở ô Hạng mục chính thì sát ngưỡng và bảng sức không ra số; hồ chứa và đập là một; khoan phụt là việc chuyên biệt; hồ, đập đứng sau một loại việc khác chỉ là nơi làm; gói đã trúng trên e-GP xếp loại theo tên gói | `tests/vua-suc-434.test.mjs` | `lib/own-fit.js` |
@@ -542,4 +543,33 @@ Ngày trong bảng kê thử tính theo năm hiện tại (hợp đồng chỉ �
 | Hợp đồng đang thi công: lưu, nạp, xuất, nhận lại theo tên khi đã xong; không cho ra "vừa sức", bảng sức không ra số, Chương III chỉ là "phải xem thêm"; và đường đi nguyên phần nền từ danh sách hợp đồng tới tin Telegram | `tests/bang-ke-excel-434.test.mjs`, `tests/vua-suc-434.test.mjs` | `lib/contracts.js`, `lib/own-fit.js`, `lib/needs-fit.js`, `lib/runtime-needs.js` |
 | Bộ săn "chỉ gói vừa sức" và "ghi mức hợp" chạy nguyên phần nền: tin đầu, khai thêm hợp đồng, đổi chế độ, chưa khai gì, chế độ chỉ xem | `tests/vua-suc-434.test.mjs` | `lib/runtime-hunt.js`, `lib/hunts.js`, `lib/hunt-news.js`, `lib/telegram-cards.js` |
 
-Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("KHAI NĂNG LỰC BẰNG EXCEL…"): chọn tệp qua ô chọn tệp, tải tệp mẫu qua nút lưu tệp của lớp vỏ, tạo bộ săn, đọc tin ở Telegram giả trên iPad, xem trước bảng kê có ô gộp do xlsxwriter ghi; dán, tệp sai kiểu và gõ tay trên iPhone.
+Trên nhân Safari là kịch bản "KHAI NĂNG LỰC BẰNG EXCEL…" của `safari-app.mjs`: chọn tệp qua ô chọn tệp, tải tệp mẫu qua nút lưu tệp của lớp vỏ, tạo bộ săn, đọc tin ở Telegram giả trên iPad, xem trước bảng kê có ô gộp do xlsxwriter ghi; dán, tệp sai kiểu và gõ tay trên iPhone.
+
+## 20. Nhân sự chủ chốt, thiết bị thi công (4.35.0)
+
+Không có kịch bản riêng: phần này nằm trong hai kịch bản đã có, chạy như ở mục 17 và mục 19.
+
+- `nang-luc-excel.mjs`, **phần C**, 9 bước: tệp mẫu năm trang; nạp một danh sách nhân sự và một danh sách xe máy "của công ty" không theo mẫu (dòng chưa ghi chức danh, số lượng ghi bằng chữ, dòng tổng, cột lạ, kiểm định đã hết hạn); xem trước từng dòng; thêm
+  và thay cả danh sách (có hỏi lại); gõ tay với dòng nhắc "Phần mềm hiểu là…"; xoá phải bấm hai lần; lưu khung nghề không làm mất hai danh sách; xuất rồi nạp lại không đổi gì; nạp tệp ở trang Hợp đồng tương tự thì hai danh sách cũng vào; khung giấy tờ sắp hết
+  hạn; thẻ ở trang Hôm nay; bản tin sáng gửi vào Telegram giả có mục "Giấy tờ năng lực tới hạn".
+- `ho-so-moi-thau.mjs`, nhóm "Nhân sự chủ chốt, thiết bị thi công", 5 bước: bật hai bảng cho một gói (`/__mock/hsmt-nhan-su?no=IB…&bat=1`), đọc lại thì khung có hai hàng mới; chưa khai thì nói là chưa khai; khai rồi thì từng vị trí, từng loại máy được chấm
+  Đủ, Phải xem, Thiếu kèm lý do, kết luận thành "đủ hợp đồng tương tự, còn thiếu nhân sự và thiết bị" và gói vào nhóm Phải xem lại; bổ sung đủ thì trở lại "đủ" mà không hỏi lại e-GP; gói đã đọc mà không có hai bảng thì dán hai bảng chép từ trang web vào
+  (có dấu tab ngăn ô), phần hợp đồng tương tự giữ nguyên; bảng "Các gói đã đọc Chương III đòi gì" ở trang Năng lực công ty.
+- Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("NHÂN SỰ CHỦ CHỐT, THIẾT BỊ THI CÔNG…"), 4 bước trên iPad và iPhone, và bài nâng cấp từ đúng tệp 4.34.0 đã phát hành. Kịch bản "MÀN CẢM ỨNG" đo thêm trang Hôm nay và trang Hợp đồng tương tự.
+
+Hai bảng trong Chương III giả lập (`mock-hsmt.mjs`: `crewFor`, `STAFF_COLS`, `GEAR_COLS`) dựng theo tên cột của Mẫu E-HSMT xây lắp: "Vị trí công việc | Số lượng | Tổng số năm kinh nghiệm | Kinh nghiệm trong các công việc tương tự | Chứng chỉ/trình độ chuyên
+môn" và "Loại thiết bị và đặc điểm thiết bị | Số lượng tối thiểu cần có". **Chưa có Chương III thật nào của e-GP có hai bảng này để đối chiếu.** Trên e-GP đây là biểu mẫu của Hệ thống ("Bảng số 02 (webform Hệ thống)", Báo Đấu thầu 22/04/2025), có gói không
+nằm trong tệp Chương III; vì vậy có đường dán riêng. Bài này chứng minh phần mềm đọc đúng bảng dựng theo mẫu, không chứng minh được trên hồ sơ thật. Khi có ảnh hay tệp của một gói thật thì sửa `mock-hsmt.mjs` theo đó trước, rồi mới sửa `lib/chapter3.js`.
+
+Hạn giấy tờ trong kịch bản tính theo ngày chạy (hôm nay cộng trừ mấy ngày): ghi cứng ngày thì kịch bản tự hỏng khi ngày đó trôi qua. Phép tính theo một ngày cố định nằm ở bài đơn vị.
+
+| Thứ cần thử | Bài đơn vị | Mã |
+|---|---|---|
+| Nhận chức danh, loại máy, con số có đơn vị từ chữ; trình độ, hạng chứng chỉ, sở hữu hay thuê; chuẩn hoá, bỏ trùng, gộp khi nạp lại; giấy tờ sắp hết hạn theo giờ Việt Nam | `tests/nhan-su-thiet-bi-435.test.mjs` | `lib/resources.js` |
+| So nhân sự: mỗi người một vị trí (ghép cặp), trình độ, hạng, số năm, chứng chỉ hết hạn, điều chưa khai, điều kiện máy không so được; số năm ghi có "hoặc", ghi nhiều mức, số năm làm công việc tương tự | `tests/nhan-su-thiet-bi-435.test.mjs` | `lib/resources.js` |
+| So thiết bị: mỗi chiếc một dòng, công suất (khoảng, mức trần), hết kiểm định, máy thuê, dòng đòi lớn được chọn trước; bảng "các gói đã đọc đòi gì" | `tests/nhan-su-thiet-bi-435.test.mjs` | `lib/resources.js` |
+| Tệp mẫu năm trang, xuất rồi nạp lại; danh sách không theo mẫu; từng lỗi của một dòng; ba chỗ dễ nhận nhầm (cột "Chứng chỉ hành nghề", ô dài không phải tên cột, danh sách xe máy bị đoán thành bảng kê hợp đồng); hai tệp do xlsxwriter và openpyxl ghi; lệnh xuất | `tests/nang-luc-excel-435.test.mjs` | `lib/resources-sheet.js`, `lib/handlers/contracts.js` |
+| Bóc hai bảng từ PDF: tiêu đề lặp lại, hàng ngắt trang, ô chỉ ghi con số, dòng số lượng 0, dòng không đọc được số lượng (dấu "đọc thiếu"), bảng sau không có cột số thứ tự; bảng dán có dấu tab; dán riêng vào gói đã đọc | `tests/chuong-3-nhan-su-435.test.mjs` | `lib/chapter3.js`, `lib/runtime-needs.js` |
+| Hai hàng mới và từng câu kết luận; bộ săn và thẻ Telegram xếp gói thiếu người, thiếu máy ở bậc "sát ngưỡng"; màn hình; lưu cài đặt, sao lưu, chế độ chỉ xem qua nguyên phần nền; trang Hôm nay; bản tin sáng | `tests/chuong-3-nhan-su-435.test.mjs` | `lib/needs-fit.js`, `lib/needs-view.js`, `lib/own-fit.js`, `lib/capability.js`, `lib/home-summary.js`, `lib/morning-bulletin.js` |
+
+Hai tệp thử `tests/fixtures/danh-sach-xlsxwriter.xlsx` và `danh-sach-openpyxl-nhan-su.xlsx` dựng bằng `tests/fixtures/tao-danh-sach-thu.py` (xlsxwriter 3.3.7, openpyxl 3.1.5). Vẫn chưa có tệp nào do Microsoft Excel thật ghi. Mọi họ tên, biển số trong bài kiểm là bịa.

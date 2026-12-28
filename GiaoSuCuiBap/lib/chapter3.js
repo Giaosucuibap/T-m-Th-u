@@ -73,23 +73,61 @@ const SHARE = /tương.{0,14}đương.{0,6}phần.{0,14}công.{0,4}việc/iu;
 const LABELS = { similar: /kinh nghiem thuc hien (?:cac )?hop dong (?:xay lap |thi cong |cung cap )?tuong tu|hop dong (?:xay lap )?tuong tu/, revenue: /doanh thu binh quan/, finance: /nguon luc tai chinh/, history: /khong hoan thanh hop dong/, worth: /ket qua hoat dong tai chinh|tai san rong/, tax: /ke khai thue/ };
 
 /* ------------------------------------------------------------------ nhân sự, thiết bị --- */
+/* Hai bảng của Mục 2.2 Chương III (mẫu E-HSMT xây lắp): nhân sự chủ chốt "Vị trí công việc | Số lượng | …" và thiết bị thi công chủ yếu "Loại thiết bị và đặc điểm thiết bị |
+   Số lượng tối thiểu cần có". Trên e-GP hai bảng này là webform của Hệ thống (Bộ Kế hoạch và Đầu tư gọi là "Bảng số 02 (webform Hệ thống)", Báo Đấu thầu 22/04/2025), nên có
+   gói chúng nằm ngay trong trang Chương III, có gói phải dán riêng. CHƯA có tệp thật nào để đối chiếu: tên cột dưới đây theo mẫu và theo cách các hồ sơ hay ghi. */
+const STAFF_HEAD = /^vi tri cong viec|^vi tri(?: du kien| dam nhan| dam nhiem)?$|^chuc danh/, GEAR_HEAD = /^loai thiet bi|^ten thiet bi|^thiet bi(?: thi cong)?(?: chu yeu)?$|^loai may|^may moc,? thiet bi/, AMOUNT_HEAD = /^so luong/;
+const ANY_HEAD = /^(?:stt|tt|vi tri cong viec|chuc danh|loai thiet bi|ten thiet bi|so luong)\b/;
+/**
+ * Một bảng "tên | số lượng | điều kiện…" → từng dòng. `more`: các ô điều kiện đi kèm; ô chỉ có một con số thì lấy nghĩa theo tên cột ("Tổng số năm kinh nghiệm": 5 thành
+ * "5 năm kinh nghiệm"), cột số thứ tự thì bỏ. Hàng bị ngắt sang trang sau (không có số thứ tự, không có số lượng) được nối vào dòng trước.
+ * @returns {{list:{text:string, count:number, more:string[]}[], cut:boolean}} `cut`: bảng trong hồ sơ còn dòng mà máy không lấy được (dòng có số thứ tự nhưng không đọc được
+ *   số lượng, hoặc bảng dài quá `max` dòng). Bảng đọc thiếu thì nơi dùng không được báo "đủ".
+ */
 function listOf(blocks, title, amount, max = 30) {
-  const out = []; let cols = null;
+  const out = []; let cols = null, last = null, short = false;
   for (const block of blocks || []) {
     if (block.kind !== 'row') continue; const cells = block.cells.map((cell) => ({ ...cell, key: fold(cell.text).replace(/\s+/g, ' ').trim() })), name = cells.find((cell) => title.test(cell.key)), count = cells.find((cell) => amount.test(cell.key));
-    if (name && count && name !== count) { cols = { name: name.left, count: count.left }; continue; } if (!cols) continue; const near = (left) => cells.find((cell) => Math.abs(cell.left - left) < 12), what = near(cols.name), n = near(cols.count)?.text.match(/\d{1,3}/);
-    if (what && n) out.push({ text: cut(what.text, 240), count: Number(n[0]), more: cells.filter((cell) => cell !== what && cell.left !== cols.count && !/^\d{1,3}$/.test(cell.key)).map((cell) => cut(cell.text, 200)).filter(Boolean).slice(0, 3) }); else if (cells.length >= 3) cols = null; if (out.length >= max) break;
+    if (name && count && name !== count) { cols = { name: name.left, count: count.left, heads: cells.map((cell) => ({ left: cell.left, key: cell.key })) }; continue; }   // tiêu đề, kể cả tiêu đề lặp lại ở đầu trang sau
+    if (!cols) continue; const near = (left) => cells.find((cell) => Math.abs(cell.left - left) < 12), what = near(cols.name), amountCell = near(cols.count), n = amountCell?.text.match(/\d{1,3}/);
+    const headOf = (cell) => cols.heads.find((head) => Math.abs(head.left - cell.left) < 12)?.key || '';
+    // Ô của cột kinh nghiệm được ghi kèm tên cột cho đủ nghĩa: ô chỉ có số 5 thành "5 năm kinh nghiệm", ô chữ thành "Kinh nghiệm: …". Các cột khác giữ nguyên chữ của hồ sơ.
+    const extra = cells.filter((cell) => cell !== what && cell !== amountCell).map((cell) => {
+      const head = headOf(cell), similar = /tuong tu/.test(head), about = /kinh nghiem|so nam/.test(head);
+      if (/^\d{1,3}$/.test(cell.key)) { const years = Number(cell.key); return !years || !about ? '' : similar ? `${years} năm làm công việc tương tự` : `${years} năm kinh nghiệm`; }
+      return cut(about && !/kinh nghiem/.test(cell.key) ? `${similar ? 'Kinh nghiệm công việc tương tự' : 'Kinh nghiệm'}: ${cell.text}` : cell.text, 200);
+    }).filter(Boolean);
+    if (what && n) {
+      // Số lượng 0: hồ sơ không đòi dòng này. Bỏ qua và đọc tiếp, nhưng không để phần nối của nó dính vào dòng trước.
+      if (!(Number(n[0]) > 0)) { last = null; continue; }
+      if (out.length >= max) { short = true; break; }
+      out.push(last = { text: cut(what.text, 240), count: Number(n[0]), more: extra.slice(0, 3) }); continue;
+    }
+    // Dòng tiêu đề của một bảng KHÁC (có ô "Số lượng…", hoặc ô ở cột tên là một tên cột, mà không phải một hàng có số lượng của bảng đang đọc): bảng đang đọc kết thúc ở đây.
+    // Không dừng thì các hàng của bảng sau, khi nằm thẳng cột tên mà lệch cột số lượng, trông y như phần nối của một hàng bị ngắt trang và bị nối hết vào dòng cuối.
+    if (cells.some((cell) => amount.test(cell.key)) || (what && ANY_HEAD.test(what.key))) { cols = null; last = null; continue; }
+    // Phần còn lại của một hàng bị ngắt trang: nằm ở cột tên, không có ô nào bên trái nó (cột số thứ tự trống), không có số lượng.
+    if (last && what && !amountCell && cells.every((cell) => cell.left >= what.left - 12)) { last.text = cut(`${last.text} ${what.text}`, 240); last.more = [...last.more, ...extra].slice(0, 3); continue; }
+    // Một hàng của chính bảng này (có số thứ tự, có tên) mà không đọc được số lượng ("đủ dùng", để trống): không đoán, và ghi nhận là bảng đọc thiếu.
+    const first = cells.reduce((low, cell) => (!low || cell.left < low.left ? cell : low), null);
+    if (what && first !== what && /^\d{1,3}\.?$/.test(first.key)) short = true;
+    if (cells.length >= 3) { cols = null; last = null; }
   }
-  return out;
+  return { list: out, cut: short };
+}
+/** Chữ dán từ một bảng trên trang web (mỗi ô cách nhau một dấu tab) → các hàng cùng hình dạng với bảng đọc từ PDF, để hai bảng nhân sự, thiết bị dán vào cũng đọc được. */
+function pastedRows(text) {
+  return String(text ?? '').split(/\r?\n/).map((line) => line.split('\t').map((cell) => cell.trim())).filter((cells) => cells.filter(Boolean).length >= 2)
+    .map((cells) => ({ kind: 'row', cells: cells.map((cell, i) => ({ left: i * 100, right: i * 100 + 90, text: cell })).filter((cell) => cell.text) }));
 }
 
 /**
  * Bóc yêu cầu từ chữ của Chương III.
  * @param {{blocks?:object[], text?:string, columns?:string}|string} source kết quả của readPdf, bảng đọc từ trang web cùng hình dạng, hoặc chữ dán vào
- * @returns {{ok:boolean, applies:boolean|null, similar:object[], revenue:object|null, finance:object|null, history:object|null, worth:boolean, joint:string, site:string, staff:object[], gear:object[]}}
+ * @returns {{ok:boolean, applies:boolean|null, similar:object[], revenue:object|null, finance:object|null, history:object|null, worth:boolean, joint:string, site:string, staff:object[], gear:object[], staffCut?:true, gearCut?:true}}
  */
 export function readNeeds(source) {
-  const { blocks = [], text = '', columns = '' } = typeof source === 'string' ? { text: source } : source || {}, rows = logicalRows(blocks), pick = (test) => rows.find((row) => row.label && test.test(fold(row.label).replace(/\s+/g, ' ')));
+  const { blocks = [], text = '', columns = '' } = typeof source === 'string' ? { text: source } : source || {}, rows = logicalRows(blocks), tables = blocks.some((block) => block.kind === 'row') ? blocks : pastedRows(text), pick = (test) => rows.find((row) => row.label && test.test(fold(row.label).replace(/\s+/g, ' ')));
   // Bảng tách ô được thì lấy đúng ô "Yêu cầu"; không thì tìm trong cả đoạn chữ, bỏ phần ghi chú vì phần đó có ví dụ kèm số.
   const plain = [text, columns].map((one) => flat(one).replace(/Phải\s+thỏa(?:\s+mãn(?:\s+yêu\s+cầu(?:\s+này)?)?)?/giu, ' ').replace(/\s+/g, ' ')), body = (from, to = 1600, want = null) => { for (const one of plain) for (const hit of one.matchAll(new RegExp(from.source, 'giu'))) { const piece = one.slice(hit.index, hit.index + to).split(/Ghi chú\s*:/u)[0]; if (!want || want.test(piece)) return piece; } return ''; };
   // `want`: tên mục nằm cả ở cột "Mô tả" lẫn cột "Yêu cầu"; chỉ nhận chỗ nào có con số đi kèm.
@@ -99,6 +137,7 @@ export function readNeeds(source) {
   const rev = cell('revenue', /doanh\s+thu\s+bình\s+quân\s+h[ằà]ng\s+năm/iu, 500, MIN).text, revMoney = rev.match(MIN), revYears = rev.match(/(?:của|trong(?:\s+vòng)?)\s+(\d{1,2})\s*(?:\([^)]*\)\s*)?năm/iu);
   const fin = cell('finance', /nguồn\s+lực\s+tài\s+chính/iu, 1500, WORTH).text, finMoney = fin.match(WORTH), credit = fin.match(/cam\s+kết\s+cung\s+cấp\s+tín\s+dụng\s*\.?\s*(không\s+yêu\s+cầu|yêu\s+cầu)/iu);
   const his = cell('history', /(?:lịch\s+sử\s+không\s+hoàn\s+thành\s+hợp\s+đồng|Từ\s+ngày\s+\d{1,2}[^.]{0,80}?nhà\s+thầu\s+không\s+có\s+hợp\s+đồng)/iu, 400, /ngày\s+\d{1,2}[^.]{0,120}?không\s+có\s+hợp\s+đồng/iu).text, each = flat([sim.row?.each, sim.row?.rest].filter(Boolean).join(' ')) || body(SHARE, 80), site = sim.text.match(/(?:điều\s+kiện\s+tương\s+tự\s+về|tương\s+tự\s+về\s+điều\s+kiện)\s+hiện\s+trường\s*:\s*([^.]{4,300})/iu);
+  const staff = listOf(tables, STAFF_HEAD, AMOUNT_HEAD), gear = listOf(tables, GEAR_HEAD, AMOUNT_HEAD);
   const out = {
     applies, similar,
     revenue: revMoney ? { value: money(revMoney[1], revMoney[2]), years: Number(revYears?.[1]) || 0, quote: cut(rev, 500) } : null,
@@ -106,7 +145,9 @@ export function readNeeds(source) {
     history: dateOf(his) ? { since: dateOf(his) } : null, worth: /tài\s+sản\s+ròng/iu.test(plain[0]),
     // Liên danh: E-HSMT xét từng thành viên theo phần việc đảm nhận, hay đòi mỗi bên đủ như nhà thầu độc lập.
     joint: SHARE.test(each) ? 'phan-viec' : sim.row?.each && /thỏa\s+mãn/iu.test(sim.row.each) ? 'du-ca' : '', site: site ? cut(site[1], 300) : '',
-    staff: listOf(blocks, /^vi tri cong viec/, /^so luong/), gear: listOf(blocks, /^loai thiet bi/, /^so luong/)
+    staff: staff.list, gear: gear.list,
+    // Bảng nhân sự, thiết bị đọc thiếu (còn dòng không lấy được số lượng): nơi so với công ty không được báo "đủ". Chỉ có khoá khi đúng là đọc thiếu.
+    ...(staff.cut ? { staffCut: true } : {}), ...(gear.cut ? { gearCut: true } : {})
   };
   return { ok: Boolean(similar.length || applies === false || out.finance || out.revenue), ...out };
 }

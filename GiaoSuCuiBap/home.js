@@ -94,6 +94,15 @@ function renderFollows(s) {
   $('follow-title').innerHTML = `Đang theo dõi ${s.followCount} gói${s.followNews ? ` <span class="home-tag news">${s.followNews} tin mới</span>` : ''}`;
   $('home-followed').innerHTML = list.map((r) => followRow(r, now)).join('') + (s.followCount > list.length ? `<p class="home-empty">Còn ${s.followCount - list.length} gói nữa ở trang Tìm theo từ gợi ý.</p>` : '');
 }
+/** Giấy tờ năng lực sắp hết hạn (4.35.0): chứng chỉ hành nghề, chứng nhận an toàn lao động, kiểm định máy. Không có giấy nào tới hạn thì khung không hiện. */
+function renderPapers(s) {
+  const list = Array.isArray(s.papers) ? s.papers : [];
+  $('home-papers').hidden = !list.length; if (!list.length) return;
+  $('papers-title').innerHTML = `Giấy tờ năng lực sắp hết hạn${s.paperExpired ? ` <span class="home-tag news">${Number(s.paperExpired)} giấy đã hết hạn</span>` : ''}`;
+  $('home-paper-list').innerHTML = list.map((p) => `<a class="home-row" href="capability.html#papers"><span class="home-row-main"><b>${esc(p.label)}</b><small>${esc(`${p.what} · hạn ${String(p.date).split('-').reverse().join('/')}`)}</small></span>`
+    + `<span class="home-row-side"><span class="home-due ${p.expired ? 'danger' : p.left <= 7 ? 'warn' : 'info'}">${p.expired ? 'Đã hết hạn' : p.left ? `Còn ${Number(p.left)} ngày` : 'Hôm nay'}</span></span></a>`).join('')
+    + (s.paperCount > list.length ? `<p class="home-empty">Còn ${s.paperCount - list.length} giấy nữa ở trang Năng lực công ty.</p>` : '');
+}
 function huntRow(h) {
   const state = !h.enabled ? ['Đang tắt', 'neutral'] : h.failed ? ['Đang lỗi', 'danger'] : ['Đang bật', 'ok'];
   const next = h.next ? `Lượt tới ${h.next.tomorrow ? 'ngày mai ' : ''}${h.next.time}` : (h.enabled ? 'Chưa hẹn giờ' : '');
@@ -113,7 +122,7 @@ function renderSaved(s) {
 }
 function render(s) {
   summary = s;
-  renderKpis(s); renderFollows(s); renderLists(s); renderHunts(s); renderSaved(s);
+  renderKpis(s); renderFollows(s); renderPapers(s); renderLists(s); renderHunts(s); renderSaved(s);
   const alertBox = $('home-alert');
   if (s.readOnly) { alertBox.className = 'notice warn'; alertBox.textContent = 'Phần mềm đang ở chế độ chỉ đọc: xem được dữ liệu, không chạy tra cứu mới. Tắt ở Cấu hình khi cần tìm.'; }
   else alertBox.className = 'notice hidden';

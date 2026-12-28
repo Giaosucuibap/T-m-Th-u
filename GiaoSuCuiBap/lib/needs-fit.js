@@ -9,10 +9,15 @@
  *
  *  4.34.0: hợp đồng tự khai nay ghi được cấp công trình, ngày hoàn thành, vai trò và phần công ty mình làm. Có khai thì dùng: hợp đồng liên danh tính theo phần mình
  *  làm, hợp đồng cấp thấp hơn cấp hồ sơ đòi thì không đem ra tính, và công trình đã khai đúng cấp thì thôi nhắc "đối chiếu cấp". Không khai thì như trước.
+ *
+ *  4.35.0: thêm hai hàng Nhân sự chủ chốt và Thiết bị thi công, so hai bảng yêu cầu của Chương III với danh sách công ty đã khai (lib/resources.js). Thiếu người,
+ *  thiếu máy không làm đổi kết luận về hợp đồng tương tự (người và máy còn lo thêm được trước ngày nộp), chỉ thêm một câu nhắc; khi mọi thứ khác đã đủ mà còn
+ *  thiếu người hoặc máy thì kết luận là "đủ hợp đồng tương tự, còn thiếu nhân sự hoặc thiết bị".
  * ========================================================================== */
 import { moneyShort } from './nl-query.js';
 import { YOUNG_MONTHS, monthYear } from './firms.js';
 import { worthOf, doneOf, gradeRank, gradeLabel, workTypeLabel } from './contracts.js';
+import { matchStaff, matchGear } from './resources.js';
 
 const squeeze = (value) => ` ${String(value ?? '').normalize('NFC').toLocaleLowerCase('vi-VN').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `, fold = (value) => squeeze(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 /**
@@ -110,6 +115,12 @@ export function judgeNeeds(needs, { price = 0, own = {}, now = Date.now() } = {}
   }
   const compare = (id, title, need, have, what) => { if (!need?.value) return; rows.push({ id, title, need: `${what} từ ${moneyShort(need.value)}`, state: !(have > 0) ? 'chua' : have >= need.value ? 'du' : 'thieu', text: !(have > 0) ? 'Chưa khai ở trang Năng lực công ty.' : have >= need.value ? `Công ty mình khai ${moneyShort(have)}.` : `Công ty mình khai ${moneyShort(have)}, thiếu ${moneyShort(need.value - have)}.`, quote: need.quote }); };
   compare('finance', 'Nguồn lực tài chính', needs?.finance, Number(own.cash) || 0, 'Tiền, tài sản thanh khoản hoặc hạn mức tín dụng'); compare('revenue', 'Doanh thu bình quân', needs?.revenue, Number(own.revenue) || 0, `Bình quân ${needs?.revenue?.years || 3} năm gần nhất`);
+  // Nhân sự chủ chốt, thiết bị thi công: gói có bảng yêu cầu thì mới có hàng. `items`: từng vị trí, từng loại máy, để màn hình mở ra xem.
+  // Bảng trong hồ sơ đọc thiếu (lib/chapter3.js: còn dòng không lấy được số lượng) thì không bao giờ là "đủ": hạ xuống "phải xem" và nói rõ vì sao.
+  const partial = (got, cut, what) => (got && cut ? { ...got, state: got.state === 'du' ? 'xem' : got.state, text: `${got.text} Bảng ${what} trong hồ sơ còn dòng máy không đọc được số lượng: xem đủ bảng trên e-GP.` } : got);
+  const staff = partial(matchStaff(needs?.staff, own.people, { now }), needs?.staffCut, 'nhân sự'), gear = partial(matchGear(needs?.gear, own.machines, { now }), needs?.gearCut, 'thiết bị');
+  if (staff) rows.push({ id: 'staff', title: 'Nhân sự chủ chốt', need: `${staff.items.length} vị trí${staff.total > staff.items.length ? `, ${staff.total} người` : ''}`, state: staff.state, text: staff.text, quote: '', items: staff.items });
+  if (gear) rows.push({ id: 'gear', title: 'Thiết bị thi công', need: `${gear.items.length} loại máy${gear.total > gear.items.length ? `, ${gear.total} chiếc` : ''}`, state: gear.state, text: gear.text, quote: '', items: gear.items });
   // Đi liên danh thì phần việc nhận được bị chặn bởi công trình tương tự yếu nhất.
   const shares = hits.map((hit) => (hit.state === 'du' ? 100 : hit.share)), share = shares.length ? Math.min(...shares) : 0, cover = price > 0 ? Math.floor((price * share) / 100) : 0;
   return { rows, verdict: verdictOf(needs, rows, hits, { share, cover, price, own }), share, cover };
@@ -127,15 +138,23 @@ export function asksOf(needs, { price = 0, own = {}, now = Date.now() } = {}) {
 /** Vì sao mới chỉ là "có thể đủ". Chi tiết công trình nào đã có ở hàng bên dưới, ở đây chỉ nói phải xem lại điều gì. */
 const DOUBT = { capduoi: 'Mẫu hồ sơ cho tính hai công trình cấp thấp hơn liền kề là một công trình tương tự khi mỗi công trình đạt mức giá trị hồ sơ ghi: đọc đúng câu đó trong Chương III của gói.', moi: 'Công trình đủ lớn thì mới trúng chưa đầy một năm, nghiệm thu rồi mới được tính.', chuaxong: 'Hợp đồng đủ lớn của mình thì chưa xong, nghiệm thu rồi mới được tính.', liendanh: 'Công trình đủ lớn là gói liên danh, chỉ được tính phần công ty mình làm.', ten: 'Có gói đủ giá trị nhưng tên ghi chung chung, mở hợp đồng xem có đúng loại công trình này không.', tenmoi: 'Có gói đủ giá trị nhưng tên ghi chung chung, lại mới trúng chưa đầy một năm: đúng loại công trình này và đã nghiệm thu thì mới được tính.', gia: 'Hồ sơ không ghi giá trị đọc được, xem câu trích.' };
 function verdictOf(needs, rows, hits, { share, cover, price, own }) {
-  const similar = rows.filter((row) => row.id.startsWith('similar')), other = rows.filter((row) => !row.id.startsWith('similar')), short = other.filter((row) => row.state === 'thieu'), money = short.length ? ` Còn thiếu ${short.map((row) => row.title.toLocaleLowerCase('vi-VN')).join(', ')}.` : '', grade = needs?.similar?.some((one, i) => one.grade && !hits[i]?.graded) ? ' Cấp công trình e-GP không ghi, anh đối chiếu trong hợp đồng.' : '';
+  const similar = rows.filter((row) => row.id.startsWith('similar')), means = rows.filter((row) => row.id === 'staff' || row.id === 'gear'), other = rows.filter((row) => !row.id.startsWith('similar') && !means.includes(row)), lower = (row) => row.title.toLocaleLowerCase('vi-VN');
+  // Người và máy còn lo thêm được trước ngày nộp, nên thiếu thì chỉ nhắc thêm một câu (`crew`), không đổi kết luận về hợp đồng tương tự và tiền.
+  const lacking = means.filter((row) => row.state === 'thieu'), crew = lacking.length ? ` Còn thiếu ${lacking.map(lower).join(' và ')}, xem bảng dưới.` : '';
+  const short = other.filter((row) => row.state === 'thieu'), money = `${short.length ? ` Còn thiếu ${short.map(lower).join(', ')}.` : ''}${crew}`, grade = needs?.similar?.some((one, i) => one.grade && !hits[i]?.graded) ? ' Cấp công trình e-GP không ghi, anh đối chiếu trong hợp đồng.' : '';
   const part = share >= 1 ? `tới khoảng ${share}% gói${cover ? `, cỡ ${moneyShort(cover)}` : ''}` : '';
   if (needs?.applies === false) return { id: short.length ? 'thieu' : 'khong-doi', tone: short.length ? 'warn' : 'good', title: 'Gói này không đòi hợp đồng tương tự', text: money.trim() };
   if (!similar.length) return { id: 'chua-doc', tone: 'info', title: 'Chưa đọc được yêu cầu hợp đồng tương tự', text: 'Mở Chương III trên e-GP để xem trực tiếp.' };
-  if (similar.some((row) => row.state === 'chua')) return { id: 'chua', tone: 'info', title: 'Chưa có số liệu công ty mình để so', text: own.taxCode ? 'Bấm Đọc hồ sơ công ty mình, máy lấy các gói đã trúng trên e-GP rồi so ngay.' : 'Ghi mã số thuế công ty mình một lần là máy tự so.' };
+  // Chưa có hợp đồng nào của công ty để so, nhưng người và máy đã khai thì vẫn được chấm ở hai hàng dưới: thiếu thì nói luôn ở đây, kẻo người đọc tưởng chưa so gì.
+  if (similar.some((row) => row.state === 'chua')) return { id: 'chua', tone: 'info', title: 'Chưa có số liệu công ty mình để so', text: `${own.taxCode ? 'Bấm Đọc hồ sơ công ty mình, máy lấy các gói đã trúng trên e-GP rồi so ngay.' : 'Ghi mã số thuế công ty mình một lần là máy tự so.'}${crew}` };
   if (hits.some((hit) => hit.other)) return { id: 'khac-nghe', tone: 'bad', title: `Khác nghề: gói đòi công trình ${label([...new Set(hits.filter((hit) => hit.other).flatMap((hit) => hit.want))]) || 'loại khác'}`, text: `Chưa thấy công ty mình có công trình loại này, dự một mình thì trượt ngay ở bước năng lực.${money}` };
   if (similar.some((row) => row.state === 'thieu')) return { id: 'lien-danh', tone: 'warn', title: 'Dự một mình chưa đủ hợp đồng tương tự', text: needs.joint === 'du-ca' ? `Gói này đòi từng thành viên liên danh phải đủ như nhà thầu độc lập nên đi liên danh cũng chưa được.${money}` : `${part ? `Đi liên danh thì nhận được phần việc ${part}, vì từng thành viên được xét theo phần việc mình làm.` : 'Phải đi liên danh với đơn vị đã có công trình đủ giá trị.'}${money}` };
   if (similar.some((row) => row.state === 'xem')) return { id: 'xem', tone: 'warn', title: 'Có thể đủ, phải xem lại hợp đồng của mình', text: `${[...new Set(hits.filter((hit) => hit.state === 'xem').map((hit) => DOUBT[hit.why]))].join(' ')}${part && share < 100 ? ` Không dùng được thì đi liên danh, nhận phần việc ${part}.` : ''}${money}${grade}` };
   if (short.length) return { id: 'thieu-tien', tone: 'warn', title: 'Đủ hợp đồng tương tự, còn vướng tài chính', text: `${money.trim()}${grade}` };
-  const blank = other.filter((row) => row.state === 'chua').map((row) => row.title.toLocaleLowerCase('vi-VN'));
-  return { id: 'du', tone: 'good', title: 'Công ty mình đủ về giá trị và loại công trình', text: `${!other.length ? '' : blank.length ? `Chưa khai ${blank.join(', ')} nên chưa so được ${blank.length > 1 ? 'hai mục' : 'mục'} đó.` : 'Các số tài chính đã khai cũng đủ.'}${grade}`.trim() };
+  if (lacking.length) return { id: 'thieu-nguoi-may', tone: 'warn', title: `Đủ hợp đồng tương tự, còn thiếu ${lacking.map((row) => (row.id === 'staff' ? 'nhân sự' : 'thiết bị')).join(' và ')}`, text: `${lacking.map((row) => row.text).join(' ')} Tuyển, thuê hoặc ký hợp đồng nguyên tắc trước ngày nộp; hồ sơ cho bổ sung, thay thế tới đâu thì đọc đúng mục đó trong Chương III.${grade}` };
+  const blank = [...other, ...means].filter((row) => row.state === 'chua').map(lower), COUNT = { 2: 'hai mục', 3: 'ba mục', 4: 'bốn mục' };
+  // Người và máy: xếp đủ nhưng còn điều kiện máy không so được thì nói rõ là phải đối chiếu, không nói "cũng đủ".
+  const crewNote = means.some((row) => row.state === 'xem') ? ' Nhân sự, thiết bị xếp đủ theo danh sách đã khai, còn điều kiện phải đối chiếu.' : means.length && means.every((row) => row.state === 'du') ? ' Nhân sự, thiết bị đã khai cũng đủ.' : '';
+  const funds = other.length && other.every((row) => row.state === 'du') ? 'Các số tài chính đã khai cũng đủ.' : '';
+  return { id: 'du', tone: 'good', title: 'Công ty mình đủ về giá trị và loại công trình', text: `${blank.length ? `Chưa khai ${blank.join(', ')} nên chưa so được ${COUNT[blank.length] || 'mục'} đó.` : funds}${crewNote}${grade}`.trim() };
 }

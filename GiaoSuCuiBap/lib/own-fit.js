@@ -244,7 +244,8 @@ export function fitPacks(packs, own, options = {}) {
   return (packs || []).map((pack) => (pack.side === 'da' ? pack : { ...pack, fit: fitOf(pack, own, { ...options, works }) }));
 }
 /** Kết luận của Chương III (lib/needs-fit.js asksOf) đổi sang cùng thang với ước lượng, để gói đã đọc hồ sơ không bị ước lượng đè lên. */
-const VERDICT_STATE = [[/^Công ty mình đủ|không đòi hợp đồng tương tự/, 'vua'], [/^Có thể đủ|còn vướng tài chính/, 'sat'], [/^Dự một mình chưa đủ/, 'lon'], [/^Khác nghề/, 'khac']];
+/* 4.35.0: "Đủ hợp đồng tương tự, còn thiếu nhân sự / thiết bị" đứng cùng bậc với "còn vướng tài chính": hợp đồng tương tự đã đủ, còn một việc phải lo trước ngày nộp. */
+const VERDICT_STATE = [[/^Công ty mình đủ|không đòi hợp đồng tương tự/, 'vua'], [/^Có thể đủ|còn vướng tài chính|còn thiếu (?:nhân sự|thiết bị)/, 'sat'], [/^Dự một mình chưa đủ/, 'lon'], [/^Khác nghề/, 'khac']];
 export function fitFromAsks(asks) {
   const title = String(asks?.title || ''), state = title ? VERDICT_STATE.find(([test]) => test.test(title))?.[1] : '';
   return state ? { state, ...FIT_STATE[state], text: `Theo Chương III đã đọc: ${title}.`, ratio: 0, share: 0, work: null, kind: '', read: true } : null;

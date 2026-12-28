@@ -1,11 +1,15 @@
 /* TRANG HỢP ĐỒNG TƯƠNG TỰ. 4.34.0: nạp bảng kê từ Excel (đọc ngay trên máy, lib/xlsx-read.js và lib/contracts-sheet.js), xem trước từng dòng rồi mới ghi; bảng "sức của
-   công ty" và nút tạo bộ săn tự tìm gói hợp năng lực (lib/own-fit.js). Phần gõ tay từng hợp đồng vẫn còn, thêm các ô E-HSMT hay hỏi. */
+   công ty" và nút tạo bộ săn tự tìm gói hợp năng lực (lib/own-fit.js). Phần gõ tay từng hợp đồng vẫn còn, thêm các ô E-HSMT hay hỏi.
+   4.35.0: tệp mẫu có thêm hai trang Nhân sự chủ chốt và Thiết bị thi công (lib/resources-sheet.js). Nạp tệp ở trang này thì hai trang đó cũng được nạp vào Năng lực công ty,
+   để người dùng chỉ phải chọn tệp một lần. */
 import { escapeHtml } from './lib/html.js';
 import { contractExpiryAlert } from './lib/checklist-due.js';
 import { contractMatrix, matrixSummary } from './lib/hsmt-matrix.js';
 import { attachMoneyEcho } from './lib/money-echo.js';
 import { readTableFile, readCsv, FILE_MAX } from './lib/xlsx-read.js';
-import { readContractSheets, moneyOf, unitLabel, UNITS, GENERAL_LABEL } from './lib/contracts-sheet.js';
+import { moneyOf, unitLabel, UNITS, GENERAL_LABEL } from './lib/contracts-sheet.js';
+import { readCapabilityFile } from './lib/resources-sheet.js';
+import { mergePeople, mergeMachines, PEOPLE_MAX, MACHINES_MAX } from './lib/resources.js';
 import { WORK_TYPES, ROLES, GRADES, workTypeLabel, roleLabel, gradeLabel, worthOf, doneOf, CONTRACTS_MAX } from './lib/contracts.js';
 import { capacityOf, suggestHunts, sinceOf, FIT_FULL, FIT_NEAR, FIT_YEARS } from './lib/own-fit.js';
 import { normalizeCapability } from './lib/capability.js';
@@ -30,6 +34,8 @@ $('ongoing').addEventListener('change', paintOngoing);
 let STATE = { pastContracts: [], hunts: [], settings: {} }, OWN = null;
 /** Tệp đang xem trước: các trang tính đã đọc, kết quả nhận cột, đơn vị người dùng chọn (0 là để phần mềm tự xét). */
 let SHEETS = null, PARSED = null, UNIT = 0, SOURCE = '';
+/** Hai bảng nhân sự, thiết bị của tệp đang xem trước (null khi tệp không có). */
+let CREW = { people: null, machines: null };
 
 function say(message, kind = 'ok') { const box = $('alert'); box.textContent = message || ''; box.className = `notice ${kind}${message ? '' : ' hidden'}`; if (message) box.scrollIntoView({ block: 'nearest' }); }
 
@@ -56,7 +62,8 @@ async function refresh() {
   STATE = { pastContracts: s?.pastContracts || [], hunts: s?.hunts || [], settings: s?.settings || {} }; OWN = needs?.own || { rows: [], contracts: STATE.pastContracts };
   $('count').textContent = STATE.pastContracts.length ? `(${vn(STATE.pastContracts.length)})` : '';
   $('list').innerHTML = STATE.pastContracts.map(itemHtml).join('') || '<p class="muted">Chưa có hợp đồng nào. Nạp bảng kê từ Excel ở khung trên, hoặc mở khung “Thêm hoặc sửa một hợp đồng bằng tay”.</p>';
-  $('export').textContent = STATE.pastContracts.length ? 'Xuất danh sách ra Excel' : 'Xuất danh sách ra Excel (chưa có gì)'; $('export').disabled = !STATE.pastContracts.length;
+  const any = STATE.pastContracts.length || STATE.settings.capability?.people?.length || STATE.settings.capability?.machines?.length;   // tệp xuất gồm cả nhân sự, thiết bị (4.35.0)
+  $('export').textContent = any ? 'Xuất danh sách ra Excel' : 'Xuất danh sách ra Excel (chưa có gì)'; $('export').disabled = !any;
   paintCapacity(); paintAuto();
 }
 
@@ -134,7 +141,16 @@ $('auto').addEventListener('click', async (event) => {
 /* ------------------------------------------------------------------ nạp từ Excel --- */
 const STATE_TAG = { ok: ['good', 'Đọc được'], warn: ['warn', 'Cần xem lại'], error: ['bad', 'Bỏ qua'] };
 const SHOWN_ROWS = 300;
+/** Nhân sự, thiết bị có trong tệp: mấy dòng nạp được, mấy dòng lỗi. */
+function crewOf() {
+  const people = CREW.people ? Math.min(CREW.people.counts.usable, PEOPLE_MAX) : 0, machines = CREW.machines ? Math.min(CREW.machines.counts.usable, MACHINES_MAX) : 0, bad = (CREW.people?.counts.error || 0) + (CREW.machines?.counts.error || 0);
+  return { count: people + machines, bad, text: [people ? `${vn(people)} nhân sự chủ chốt` : '', machines ? `${vn(machines)} dòng thiết bị` : ''].filter(Boolean).join(' và ') };
+}
 function previewHtml(got) {
+  const crew = crewOf(), crewBad = crew.bad ? `<p class="muted small">Bảng nhân sự, thiết bị có ${vn(crew.bad)} dòng lỗi sẽ bị bỏ qua. Muốn xem từng dòng thì nạp tệp này ở trang <a href="capability.html">Năng lực công ty</a>.</p>` : '';
+  // Tệp chỉ có nhân sự, thiết bị (danh sách riêng của công ty): không phải lỗi, nạp thẳng vào Năng lực công ty.
+  if (!got.ok && crew.count) return `<div class="hd-sum"><b>${SOURCE ? esc(SOURCE[0].toLocaleUpperCase('vi-VN') + SOURCE.slice(1)) : 'Tệp'} không có bảng kê hợp đồng tương tự.</b> Có ${crew.text}: hai danh sách này nằm ở trang Năng lực công ty.</div>${crewBad}
+    <div class="form-actions"><button class="btn" type="button" data-take="nhan-su">Nạp ${crew.text}</button><a class="btn light" href="capability.html">Mở trang Năng lực công ty</a><button class="btn light" type="button" data-take="bo">Đóng</button></div>`;
   if (!got.ok) return `<p class="notice error">${esc(got.message)}</p><div class="form-actions"><button class="btn light" type="button" data-take="bo">Đóng</button></div>`;
   const c = got.counts, skipped = [c.examples ? `${vn(c.examples)} dòng ví dụ` : '', c.totals ? `${vn(c.totals)} dòng tổng cộng` : '', c.headings ? `${vn(c.headings)} dòng mục chia nhóm` : '', c.numbering ? `${vn(c.numbering)} dòng đánh số cột` : ''].filter(Boolean).join(', '), general = got.general ? Object.entries(got.general).map(([key, value]) => `${GENERAL_LABEL[key]} ${key === 'taxCode' ? esc(value) : esc(moneyShort(value))}`).join(' · ') : '';
   const rowHtml = (row) => { const k = row.contract, [tone, label] = STATE_TAG[row.state], worth = k ? worthOf(k) : null;
@@ -149,13 +165,27 @@ function previewHtml(got) {
     ${(got.notes || []).map((text) => `<p class="hd-note muted small">${esc(text)}</p>`).join('')}
     ${got.unit.guessed || got.unit.chosen || got.unit.line ? `<div class="hd-unit"><label for="unit">Cột giá trị ghi theo</label><select id="unit">${UNITS.map((unit) => `<option value="${unit}"${unit === got.unit.value ? ' selected' : ''}>${esc(unitLabel(unit))}</option>`).join('')}</select><span class="${got.unit.guessed ? 'bad' : 'muted'} small">${got.unit.guessed ? `Tiêu đề cột không ghi đơn vị mà số nào cũng nhỏ, nên phần mềm đang hiểu là ${esc(unitLabel(got.unit.value))}. Sai thì chọn lại.` : got.unit.line ? `Theo dòng “${esc(got.unit.line)}” ghi phía trên bảng. Sai thì chọn lại.` : 'Đơn vị anh vừa chọn.'}</span></div>` : ''}
     ${general ? `<label class="checkline hd-general"><input id="take-general" type="checkbox" checked>Cập nhật luôn trang Năng lực công ty: ${general}</label>` : ''}
+    ${crew.count ? `<label class="checkline hd-general"><input id="take-crew" type="checkbox" checked>Nạp luôn ${crew.text} có trong tệp vào trang Năng lực công ty (thêm mới, cập nhật dòng trùng)</label>${crewBad}` : ''}
     ${got.rows.length ? `<table class="hd-table" data-fit-pin="2"><thead><tr><th class="num">Dòng</th><th>Hợp đồng</th><th class="num">Giá trị</th><th>Hoàn thành</th><th>Loại, cấp, vai trò</th><th>Kết quả đọc</th></tr></thead><tbody>${got.rows.slice(0, SHOWN_ROWS).map(rowHtml).join('')}</tbody></table>${got.rows.length > SHOWN_ROWS ? `<p class="muted small">Còn ${vn(got.rows.length - SHOWN_ROWS)} dòng nữa không hiện ở đây, vẫn được nạp.</p>` : ''}` : ''}
     <div class="form-actions"><button class="btn" type="button" data-take="them"${c.usable ? '' : ' disabled'}>Thêm vào danh sách (${vn(Math.min(c.usable, CONTRACTS_MAX))})</button>${STATE.pastContracts.length ? `<button class="btn light" type="button" data-take="thay"${c.usable ? '' : ' disabled'}>Thay cả danh sách</button>` : ''}<button class="btn light" type="button" data-take="bo">Bỏ</button>
       <span>Thêm: hợp đồng trùng tên và số hợp đồng thì được cập nhật, còn lại giữ nguyên.</span></div>
     <div id="replace-ask" class="notice warn" hidden>Danh sách đang có ${vn(STATE.pastContracts.length)} hợp đồng. Thay cả danh sách thì hợp đồng nào không có trong tệp sẽ bị xoá. <button class="btn" type="button" data-take="thay-chac">Thay bằng ${vn(Math.min(c.usable, CONTRACTS_MAX))} hợp đồng trong tệp</button> <button class="btn light" type="button" data-take="thoi">Thôi</button></div>`;
 }
-function showPreview() { PARSED = readContractSheets(SHEETS, { unit: UNIT }); const box = $('preview'); box.innerHTML = previewHtml(PARSED); box.hidden = false; box.scrollIntoView({ block: 'nearest' }); }
-function closePreview() { SHEETS = null; PARSED = null; UNIT = 0; SOURCE = ''; $('preview').hidden = true; $('preview').innerHTML = ''; $('file').value = ''; }
+function showPreview() { const all = readCapabilityFile(SHEETS, { unit: UNIT }); PARSED = all.contracts; CREW = { people: all.people, machines: all.machines }; const box = $('preview'); box.innerHTML = previewHtml(PARSED); box.hidden = false; box.scrollIntoView({ block: 'nearest' }); }
+function closePreview() { SHEETS = null; PARSED = null; CREW = { people: null, machines: null }; UNIT = 0; SOURCE = ''; $('preview').hidden = true; $('preview').innerHTML = ''; $('file').value = ''; }
+/**
+ * Ghi vào Năng lực công ty: ba con số chung (`general`) và hai danh sách nhân sự, thiết bị của tệp (`crew`). Đọc lại bản đang lưu ngay trước khi ghi.
+ * @returns {Promise<string>} câu báo nối vào sau câu "Đã nạp…"
+ */
+async function saveCapability(general, crew) {
+  if (!general && !crew) return '';
+  const state = await send('GET_STATE').catch(() => null), current = normalizeCapability(state?.settings?.capability || {});
+  const people = crew?.people ? mergePeople(current.people, crew.people.items) : null, machines = crew?.machines ? mergeMachines(current.machines, crew.machines.items) : null;
+  const saved = await send('UPDATE_SETTINGS', { capability: normalizeCapability({ ...current, ...(general || {}), ...(people ? { people: people.list } : {}), ...(machines ? { machines: machines.list } : {}) }) }).catch(() => null);
+  if (!saved?.ok) return ` Chưa cập nhật được trang Năng lực công ty${saved?.message ? `: ${saved.message}` : '.'}`;
+  const told = (got, unit) => (got ? ` ${unit}: thêm ${vn(got.added)}${got.updated ? `, cập nhật ${vn(got.updated)}` : ''}${got.same ? `, ${vn(got.same)} đã có sẵn` : ''}.` : '');
+  return ` Đã cập nhật trang Năng lực công ty.${told(people, 'Nhân sự')}${told(machines, 'Thiết bị')}`;
+}
 function open(got, source) {
   if (!got.ok) { closePreview(); say(got.message, 'error'); return; }
   say(''); SHEETS = got.sheets; UNIT = 0; SOURCE = source; showPreview();
@@ -173,17 +203,20 @@ $('preview').addEventListener('click', async (event) => {
   if (how === 'bo') { closePreview(); return; }
   if (how === 'thay') { $('replace-ask').hidden = false; $('replace-ask').scrollIntoView({ block: 'nearest' }); return; }
   if (how === 'thoi') { $('replace-ask').hidden = true; return; }
-  const general = $('take-general')?.checked ? PARSED.general : null, buttons = [...$('preview').querySelectorAll('button')]; buttons.forEach((button) => { button.disabled = true; });
+  const general = $('take-general')?.checked ? PARSED.general : null, crew = how === 'nhan-su' || $('take-crew')?.checked ? CREW : null, buttons = [...$('preview').querySelectorAll('button')]; buttons.forEach((button) => { button.disabled = true; });
+  if (how === 'nhan-su') {   // tệp chỉ có nhân sự, thiết bị
+    const told = await saveCapability(null, crew); if (/^ Chưa cập nhật/.test(told)) { buttons.forEach((button) => { button.disabled = false; }); say(told.trim(), 'error'); return; }
+    closePreview(); $('paste').value = ''; say(told.trim()); await refresh(); return;
+  }
   const reply = await send('IMPORT_CONTRACTS', { contracts: PARSED.contracts, mode: how === 'thay-chac' ? 'thay' : 'them' }).catch((error) => ({ ok: false, message: String(error?.message || error) }));
   if (!reply?.ok) { buttons.forEach((button) => { button.disabled = false; }); say(reply?.message || 'Chưa nạp được.', 'error'); return; }
-  let extra = '';
-  if (general) { const state = await send('GET_STATE'), saved = await send('UPDATE_SETTINGS', { capability: normalizeCapability({ ...(state?.settings?.capability || {}), ...general }) }).catch(() => null); extra = saved?.ok ? ' Đã cập nhật trang Năng lực công ty.' : ' Chưa cập nhật được trang Năng lực công ty.'; }
+  const extra = await saveCapability(general, crew);
   closePreview(); $('paste').value = '';
   say(`Đã nạp: thêm ${vn(reply.added)} hợp đồng${reply.updated ? `, cập nhật ${vn(reply.updated)}` : ''}${reply.same ? `, ${vn(reply.same)} hợp đồng đã có sẵn và không đổi` : ''}${reply.removed ? `, xoá ${vn(reply.removed)} hợp đồng không có trong tệp` : ''}${reply.dropped ? `. Vượt ${vn(CONTRACTS_MAX)} hợp đồng nên bỏ ${vn(reply.dropped)} hợp đồng cuối` : ''}. Danh sách hiện có ${vn(reply.total)} hợp đồng.${extra}`);
   await refresh();
 });
-$('template').addEventListener('click', async () => { const reply = await send('EXPORT_CONTRACTS_XLSX', { template: true }).catch((error) => ({ ok: false, message: String(error?.message || error) })); say(reply?.ok ? 'Đã tạo tệp mẫu Mau-ke-khai-hop-dong-tuong-tu.xlsx. Điền trang “Hợp đồng tương tự”, lưu lại rồi bấm Chọn tệp Excel để nạp.' : reply?.message || 'Chưa tạo được tệp mẫu.', reply?.ok ? 'ok' : 'error'); });
-$('export').addEventListener('click', async () => { const reply = await send('EXPORT_CONTRACTS_XLSX', {}).catch((error) => ({ ok: false, message: String(error?.message || error) })); say(reply?.ok ? `Đã xuất ${vn(reply.count)} hợp đồng ra Excel. Sửa trong tệp rồi nạp lại được: hợp đồng trùng tên và số hợp đồng sẽ được cập nhật.` : reply?.message || 'Chưa xuất được.', reply?.ok ? 'ok' : 'error'); });
+$('template').addEventListener('click', async () => { const reply = await send('EXPORT_CONTRACTS_XLSX', { template: true }).catch((error) => ({ ok: false, message: String(error?.message || error) })); say(reply?.ok ? 'Đã tạo tệp mẫu Mau-ke-khai-nang-luc.xlsx. Điền trang “Hợp đồng tương tự”, lưu lại rồi bấm Chọn tệp Excel để nạp. Hai trang “Nhân sự chủ chốt” và “Thiết bị thi công” nằm cùng tệp: điền thêm thì phần mềm so được cả nhân sự, thiết bị mà Chương III đòi.' : reply?.message || 'Chưa tạo được tệp mẫu.', reply?.ok ? 'ok' : 'error'); });
+$('export').addEventListener('click', async () => { const reply = await send('EXPORT_CONTRACTS_XLSX', {}).catch((error) => ({ ok: false, message: String(error?.message || error) })); say(reply?.ok ? `Đã xuất ${vn(reply.count)} hợp đồng${reply.people || reply.machines ? `, ${vn(reply.people)} nhân sự và ${vn(reply.machines)} dòng thiết bị` : ''} ra Excel. Sửa trong tệp rồi nạp lại được: hợp đồng trùng tên và số hợp đồng sẽ được cập nhật.` : reply?.message || 'Chưa xuất được.', reply?.ok ? 'ok' : 'error'); });
 
 /* ------------------------------------------------------------------ gõ tay một hợp đồng --- */
 $('parse').onclick = async () => {

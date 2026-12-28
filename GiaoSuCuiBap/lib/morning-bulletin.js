@@ -12,6 +12,8 @@ import { isVagueTitle } from './trade-words.js';
  *       ≤1 ngày được đưa lên đầu.
  *       Từ 4.29.0 gồm cả các gói theo dõi ở trang Tìm theo từ gợi ý (gói có thể chưa từng nằm trong kho).
  *    3. Tình trạng: lượt quét gần nhất, bộ săn, kiểm tra cấu trúc e-GP, độ ổn định.
+ *    Từ 4.35.0, giữa mục 2 và mục 3 có thêm các giấy tờ năng lực tới hạn (chứng chỉ hành nghề, chứng nhận an toàn lao động, kiểm định máy)
+ *    khi có giấy tới hạn; không có thì bản tin như cũ.
  *  Chỉ dùng dữ liệu đã có trên máy — bản tin KHÔNG tự hỏi e-GP. Mỗi ngày tối đa
  *  một tin (chống gửi lặp khi Chrome khởi động lại).
  * ========================================================================== */
@@ -60,7 +62,19 @@ const nameOf=t=>t.projectName&&t.projectName!==t.bidName&&isVagueTitle(t.bidName
 /** Chỉ đường dẫn https tới e-GP mới được đưa vào tin. */
 function safeLink(u){return isEgpUrl(u)?currentEgpUrl(u):'';}
 
-export function buildBulletin({tenders=[],follows=[],hunts=[],minScore=70,now=Date.now(),lastRun=null,liveCanary=null,trace=null,limit=10,maxShown=3800,maxRaw=14_000}={}){
+/** Giấy tờ được nhắc mỗi ngày khi còn từ chừng này ngày trở xuống; thứ Hai nhắc thêm giấy còn tới PAPER_WEEKLY ngày và giấy đã hết hạn. */
+export const PAPER_DAILY=7,PAPER_WEEKLY=30,PAPER_LINES=8;
+/**
+ * Giấy tờ năng lực đáng nhắc trong bản tin HÔM NAY. Bản tin gửi mỗi sáng, nên không nhắc một tờ giấy suốt 60 ngày liền: còn từ 7 ngày trở xuống thì ngày nào cũng nhắc,
+ * còn xa hơn (tới 30 ngày) và giấy đã hết hạn thì chỉ nhắc vào thứ Hai.
+ * @param {{left:number, text:string}[]} papers kết quả của papersDue (lib/resources.js)
+ */
+export function papersForBulletin(papers,now=Date.now()){
+  const monday=new Date(now+VN).getUTCDay()===1;
+  return (Array.isArray(papers)?papers:[]).filter(p=>p&&typeof p.text==='string'&&p.text&&Number.isFinite(p.left)&&((p.left>=0&&p.left<=PAPER_DAILY)||(monday&&p.left<=PAPER_WEEKLY)));
+}
+
+export function buildBulletin({tenders=[],follows=[],hunts=[],papers=[],minScore=70,now=Date.now(),lastRun=null,liveCanary=null,trace=null,limit=10,maxShown=3800,maxRaw=14_000}={}){
   const open=t=>{const c=Date.parse(t.closeDate);return Number.isFinite(c)&&c>now;};
   const fresh=tenders.filter(t=>t&&t.filterState==='MATCH'&&open(t)&&Number(t.score||0)>=minScore
       &&Number.isFinite(Date.parse(t.firstSeenAt))&&now-Date.parse(t.firstSeenAt)<=DAY)
@@ -83,6 +97,12 @@ export function buildBulletin({tenders=[],follows=[],hunts=[],minScore=70,now=Da
   lines.push('',`<b>2. Gói đang theo dõi sắp đóng thầu (≤3 ngày): ${soon.length}</b>${urgent.length?` · <b>${urgent.length} gói ≤1 ngày</b>`:''}`);
   if(!soon.length)lines.push('Không có gói theo dõi nào sắp đóng thầu.');
   for(const t of soon.slice(0,limit))lines.push(`${Date.parse(t.closeDate)-now<=DAY?'🔴':'🟡'} ${esc(nameOf(t))} — ${left(t.closeDate,now)} (${esc(t.displayCode||t.notifyNo||'')})`);
+  const due=papersForBulletin(papers,now);
+  if(due.length){
+    lines.push('',`<b>Giấy tờ năng lực tới hạn: ${due.length}</b>`);
+    for(const p of due.slice(0,PAPER_LINES))lines.push(`${p.left<0?'🔴':p.left<=PAPER_DAILY?'🟠':'🟡'} ${esc(p.text)}`);
+    if(due.length>PAPER_LINES)lines.push(`… và ${due.length-PAPER_LINES} giấy nữa ở trang Năng lực công ty.`);
+  }
   lines.push('','<b>3. Tình trạng</b>');
   if(lastRun?.startedAt){
     const ago=Math.round((now-Date.parse(lastRun.finishedAt||lastRun.startedAt))/H);
@@ -104,5 +124,5 @@ export function buildBulletin({tenders=[],follows=[],hunts=[],minScore=70,now=Da
     const text=lines.join('\n');
     if(shownLength(text)+shownLength(add)<=maxShown&&text.length+add.length<=maxRaw){lines[freshAt+i]+=add;linked++;}
   });
-  return {text:lines.join('\n'),counts:{fresh:fresh.length,soon:soon.length,urgent:urgent.length,linked}};
+  return {text:lines.join('\n'),counts:{fresh:fresh.length,soon:soon.length,urgent:urgent.length,linked,...(due.length?{papers:due.length}:{})}};
 }

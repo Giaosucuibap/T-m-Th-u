@@ -9,8 +9,11 @@
  *              kiểu Excel, trang Năng lực chung); nạp lại không thành hai; dán từ Excel; tệp .xls cũ, PDF, tệp quá lớn; thay cả danh sách; xuất ra rồi nạp lại; gõ tay và sửa.
  *    B  TÌM    bảng sức của công ty khớp phép tính; tạo bộ săn từ bảng kê; bộ săn "chỉ gói vừa sức" bỏ gói lớn hơn sức và nói đã bỏ mấy gói; khai thêm hợp đồng lớn thì gói từng bị
  *              bỏ được báo như gói mới; bộ săn "ghi mức hợp" báo cả gói phải liên danh; chưa khai gì thì nói là chưa khai, không bỏ gói nào.
- *    C         cửa sổ hẹp không tràn ngang, không lỗi console.
- *  Tệp Excel ở đây do chính phần mềm và LibreOffice ghi: CHƯA có tệp nào do Microsoft Excel thật ghi. Mọi tên hợp đồng, đơn vị, mã số thuế là bịa.
+ *    C  NGƯỜI, MÁY (4.35.0)  trang Năng lực công ty: nạp danh sách nhân sự, xe máy riêng của công ty (dòng lỗi có lý do, dòng tổng không tính), gõ tay thêm, sửa, xoá hai lần bấm;
+ *              lưu khung nghề không làm mất hai danh sách và ngược lại; tệp mẫu năm trang, xuất ra rồi nạp lại; thay cả danh sách chỉ đụng bảng có trong tệp; nạp ở trang Hợp đồng
+ *              tương tự thì nhân sự, thiết bị cũng vào; giấy tờ sắp hết hạn lên trang Hôm nay và vào bản tin sáng gửi Telegram giả.
+ *    D         cửa sổ hẹp không tràn ngang, không lỗi console.
+ *  Tệp Excel ở đây do chính phần mềm và LibreOffice ghi: CHƯA có tệp nào do Microsoft Excel thật ghi. Mọi tên hợp đồng, họ tên, đơn vị, mã số thuế là bịa.
  *
  *  MOCK_CHAOS=autoload,goiy node tools/test/mock-egp.mjs &   (cổng MOCK_PORT, mặc định 9443)
  *  xvfb-run -a node tools/test/nang-luc-excel.mjs <thư-mục-tiện-ích> [thư-mục-ảnh]
@@ -67,6 +70,38 @@ const FILES = {
   huge: write('rat-nang.xlsx', (() => { const bytes = Buffer.alloc(8 * 1024 * 1024 + 10); bytes[0] = 0x50; bytes[1] = 0x4b; return bytes; })())
 };
 
+/* Danh sách nhân sự, xe máy "của công ty" (4.35.0): không theo mẫu, có cột lạ, dòng thiếu chức danh, dòng trùng, ngày sai, số lượng ghi bằng chữ, dòng tổng. Hạn giấy tờ tính theo
+   HÔM NAY (ghi cứng ngày thì kịch bản tự hỏng khi ngày đó trôi qua). Phép tính theo ngày cố định nằm ở tests/nhan-su-thiet-bi-435.test.mjs và tests/nang-luc-excel-435.test.mjs. */
+const dmy = (date) => `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`, later = (days) => dmy(new Date(Date.now() + days * 86_400_000));
+const STAFF = [
+  { stt: 1, ten: 'Lê Văn Bình', cd: 'Chỉ huy trưởng công trường', td: 'Kỹ sư thủy lợi', cc: 'Giám sát thi công xây dựng công trình NN&PTNT hạng II', han: later(540), kn: 12, at: later(400) },
+  { stt: 2, ten: 'Trần Quốc Dũng', cd: 'Cán bộ kỹ thuật thi công', td: 'Đại học', kn: 7 },
+  { stt: 3, ten: 'Phạm Thị Hoa', cd: 'Cán bộ kỹ thuật thi công; cán bộ khối lượng', td: 'Cao đẳng xây dựng', kn: 5 },
+  { stt: 4, ten: 'Đỗ Minh Khang', cd: 'Cán bộ phụ trách an toàn lao động', td: 'Cao đẳng', kn: 6, at: later(20) },
+  { stt: 5, ten: 'Võ Thành Long', cd: 'Trắc đạc', td: 'Trung cấp', kn: 'chín năm' },
+  { stt: 6, ten: 'Ngô Văn Mạnh', cd: '', td: 'Đại học', kn: 3 },
+  { stt: 7, ten: 'Lê Văn Bình', cd: 'Chỉ huy trưởng công trường', td: '', kn: '' },
+  { stt: 8, ten: 'Hồ Sỹ Nam', cd: 'Thủ kho', td: '', han: '31/02/2027', kn: 2 }
+];
+const STAFF_COLUMNS = [{ header: 'STT', key: 'stt', type: 'auto' }, { header: 'Họ và tên', key: 'ten', width: 24 }, { header: 'Chức danh', key: 'cd', width: 34 }, { header: 'Trình độ chuyên môn', key: 'td' }, { header: 'Chứng chỉ hành nghề', key: 'cc', width: 40 },
+  { header: 'Ngày hết hạn chứng chỉ', key: 'han' }, { header: 'Số năm kinh nghiệm', key: 'kn', type: 'auto' }, { header: 'Thẻ an toàn hết hạn', key: 'at' }, { header: 'Số điện thoại', key: 'dt' }];
+const MACHINES = [
+  { stt: 1, ten: 'Máy đào bánh xích Komatsu PC200', ts: 'gầu 0,8 m3', sl: 2, nam: 2019, nguon: 'Sở hữu', kd: later(240) },
+  { stt: 2, ten: 'Ô tô tự đổ Howo', ts: '10 tấn', sl: 3, nam: 2021, nguon: 'Thuê', kd: later(-30) },
+  { stt: 3, ten: 'Lu rung Sakai', ts: '', sl: 1, nam: 2018, nguon: 'Sở hữu' },
+  { stt: 4, ten: 'Máy trộn bê tông', ts: '250 lít', sl: 4, nam: 2022, nguon: 'của công ty' },
+  { stt: 5, ten: 'Máy khoan phụt vữa XY-1', ts: '', sl: 'hai', nam: 2020 },
+  { stt: '', ten: 'Tổng cộng', sl: 10 }
+];
+const MACHINE_COLUMNS = [{ header: 'STT', key: 'stt', type: 'auto' }, { header: 'Tên thiết bị', key: 'ten', width: 34 }, { header: 'Công suất', key: 'ts' }, { header: 'Số lượng', key: 'sl', type: 'auto' }, { header: 'Năm sản xuất', key: 'nam', type: 'auto' }, { header: 'Sở hữu/thuê', key: 'nguon' }, { header: 'Hạn kiểm định', key: 'kd' }];
+const staffSheet = (rows) => ({ sheetName: 'Nhân sự', columns: STAFF_COLUMNS, rows }), machineSheet = (rows) => ({ sheetName: 'Xe máy', columns: MACHINE_COLUMNS, rows });
+Object.assign(FILES, {
+  crew: write('danh-sach-cong-ty.xlsx', buildXlsx({ info: false, sheets: [staffSheet(STAFF), machineSheet(MACHINES)] })),
+  staffOnly: write('chi-nhan-su.xlsx', buildXlsx({ info: false, sheets: [staffSheet([{ stt: 1, ten: 'Bùi Anh Tú', cd: 'Đội trưởng thi công', td: 'Trung cấp', kn: 15 }])] })),
+  // Một tệp đủ cả ba bảng, như sổ năng lực của một công ty.
+  all: write('nang-luc-day-du.xlsx', buildXlsx({ info: false, sheets: [{ sheetName: 'Năng lực', columns: COMPANY_COLUMNS, rows: COMPANY.filter((row) => row.stt === 4) }, staffSheet([{ stt: 1, ten: 'Cao Thị Yến', cd: 'Cán bộ thí nghiệm', td: 'Cao đẳng', kn: 4 }, { stt: 2, ten: 'Chưa có chức danh', cd: '' }]), machineSheet([{ stt: 1, ten: 'Máy đầm cóc', sl: 5, nguon: 'Sở hữu' }])] }))
+});
+
 const UD = fs.mkdtempSync(path.join(os.tmpdir(), 'gscb-nang-luc-'));
 const ctx = await chromium.launchPersistentContext(UD, { headless: false, viewport: { width: 1366, height: 860 }, acceptDownloads: true,
   args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run', '--proxy-server=direct://', '--proxy-bypass-list=*', '--ignore-certificate-errors',
@@ -120,6 +155,11 @@ const said = () => text('#alert');
 /** Bấm một nút của khung xem trước rồi chờ câu "Đã nạp…". */
 async function take(how) { await page.click(`#preview [data-take="${how}"]`); await until(() => /^Đã nạp:/.test(document.getElementById('alert').textContent), 'câu báo đã nạp', 15000); return said(); }
 const previewRows = () => page.$$eval('#preview table.hd-table tbody tr', (rows) => rows.map((row) => ({ state: row.className.replace('hd-', '').replace(/\s*fit-\S+/g, '').trim(), cells: [...row.cells].map((cell) => cell.innerText.replace(/\s+/g, ' ').trim()) })));
+const texts = (selector) => page.$$eval(selector, (els) => els.map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
+/** Trang Năng lực công ty (4.35.0): hồ sơ đang lưu; bấm một nút của khung xem trước rồi chờ câu "Đã nạp."; chờ một câu báo. */
+const capability = async () => (await send('GET_STATE')).settings.capability, crewRows = (list) => texts(`#${list} .row-item .row-main`);
+async function takeCrew(how) { await page.click(`#preview [data-take="${how}"]`); await until(() => /^Đã nạp\./.test(document.getElementById('alert').textContent), 'câu báo đã nạp nhân sự, thiết bị', 15000); return said(); }
+const told = async (pattern, what) => { await until((source) => new RegExp(source).test(document.getElementById('alert').textContent), what, 10000, pattern.source); return said(); };
 const items = () => page.$$eval('#list .row-item', (rows) => rows.map((row) => row.querySelector('.row-main').innerText.replace(/\s+/g, ' ').trim()));
 async function runHunt(name) {
   await open('hunts.html'); const row = page.locator('#hunt-list .row-item', { hasText: name }); await row.waitFor({ timeout: 8000 });
@@ -138,14 +178,15 @@ await step('Chưa khai gì: danh sách trống, nút Xuất bị khoá, chưa c�
   await open('contracts.html'); assert.match(await text('#list'), /Chưa có hợp đồng nào\. Nạp bảng kê từ Excel/); assert.equal(await page.isDisabled('#export'), true);
   assert.equal(await page.isVisible('#capacity'), false); assert.equal(await page.isVisible('#auto'), false); assert.equal(await page.isVisible('#preview'), false); await shot('a1-trong');
 });
-await step('Tải tệp mẫu: là tệp .xlsx thật có ba trang tính, hai dòng ví dụ, ô chọn sẵn loại, cấp, vai trò; nạp chính tệp mẫu chưa điền thì không có hợp đồng nào và nút Thêm bị khoá', async () => {
-  const file = await download('#template'); assert.match(await said(), /^Đã tạo tệp mẫu Mau-ke-khai-hop-dong-tuong-tu\.xlsx/);
+await step('Tải tệp mẫu: là tệp .xlsx thật có năm trang tính (từ 4.35.0 thêm Nhân sự chủ chốt, Thiết bị thi công), hai dòng ví dụ, ô chọn sẵn loại, cấp, vai trò; nạp chính tệp mẫu chưa điền thì không có hợp đồng nào và nút Thêm bị khoá', async () => {
+  const file = await download('#template'); assert.match(await said(), /^Đã tạo tệp mẫu Mau-ke-khai-nang-luc\.xlsx/);
   const bytes = new Uint8Array(fs.readFileSync(file)), book = readXlsx(bytes); assert.equal(book.ok, true, book.message);
-  assert.deepEqual(book.sheets.map((sheet) => sheet.name), ['Hợp đồng tương tự', 'Năng lực chung', 'Hướng dẫn']); assert.equal(book.sheets[0].rows.length, 3, 'tiêu đề và hai dòng ví dụ; các dòng trống kẻ sẵn không tính');
+  assert.deepEqual(book.sheets.map((sheet) => sheet.name), ['Hợp đồng tương tự', 'Nhân sự chủ chốt', 'Thiết bị thi công', 'Năng lực chung', 'Hướng dẫn']); assert.equal(book.sheets[0].rows.length, 3, 'tiêu đề và hai dòng ví dụ; các dòng trống kẻ sẵn không tính');
   assert.deepEqual(book.sheets[0].rows[0], ['Tên hợp đồng / công trình', 'Số hợp đồng', 'Chủ đầu tư', 'Tỉnh / thành phố', 'Loại công trình', 'Cấp công trình', 'Vai trò', 'Giá trị hợp đồng (đồng)', 'Phần công ty mình làm (đồng)', 'Ngày ký', 'Ngày hoàn thành', 'Hạng mục chính, quy mô', 'Ghi chú']);
   const raw = Buffer.from(bytes).toString('latin1'); assert.match(raw, /<dataValidations count="3">/); assert.match(raw, /<dataValidation type="list"[^>]*sqref="G2:G203"/, 'ô chọn vai trò phủ cả 200 dòng trống');
-  const named = write('Mau-ke-khai-hop-dong-tuong-tu.xlsx', bytes);   // dưới Playwright, Chrome lưu tệp tải về bằng một tên ngẫu nhiên: chép ra đúng tên rồi mới nạp
-  await pick(named); assert.match(await text('#preview .hd-sum'), /^Không đọc được hợp đồng nào từ tệp “Mau-ke-khai-hop-dong-tuong-tu\.xlsx”.*Không tính 2 dòng ví dụ\./); assert.equal(await page.isDisabled('#preview [data-take="them"]'), true);
+  const named = write('Mau-ke-khai-nang-luc.xlsx', bytes);   // dưới Playwright, Chrome lưu tệp tải về bằng một tên ngẫu nhiên: chép ra đúng tên rồi mới nạp
+  await pick(named); assert.match(await text('#preview .hd-sum'), /^Không đọc được hợp đồng nào từ tệp “Mau-ke-khai-nang-luc\.xlsx”.*Không tính 2 dòng ví dụ\./); assert.equal(await page.isDisabled('#preview [data-take="them"]'), true);
+  assert.equal(await page.$('#take-crew'), null, 'hai trang nhân sự, thiết bị của tệp mẫu chỉ có dòng ví dụ: không mời nạp gì');
   await page.click('#preview [data-take="bo"]'); assert.equal(await page.isVisible('#preview'), false); assert.equal((await contracts()).length, 0);
 });
 await step('Nạp bảng kê riêng của công ty: nhận cột theo tên, đoán đơn vị tỷ đồng và nói là đang đoán, đổi đơn vị thì đọc lại; dòng sai ngày, dòng trùng, dòng không đọc được tiền bị bỏ kèm lý do; dòng tổng không tính', async () => {
@@ -369,11 +410,100 @@ await step('Chưa khai hợp đồng nào mà bật xét năng lực: tin nói r
   await open('contracts.html'); assert.equal(await page.isVisible('#capacity'), false); assert.equal(await page.isVisible('#auto'), false);
 });
 
-console.log('■ PHẦN C — cửa sổ hẹp, lỗi console');
-await step('Năm cỡ cửa sổ không tràn ngang khi đang xem trước một tệp, có bảng sức của công ty và khung tự tìm; không lỗi console', async () => {
+console.log('■ PHẦN C — nhân sự chủ chốt, thiết bị thi công (4.35.0)');
+await step('Trang Năng lực công ty khi chưa khai người, máy: hai danh sách trống kèm lời chỉ cách khai, khung giấy tờ chưa hiện, nút Xuất bị khoá; bảng “các gói đã đọc” nói là chưa có gói nào', async () => {
+  await open('capability.html'); await until(() => !document.getElementById('demand').hidden, 'khung các gói đã đọc', 8000);
+  assert.match(await text('#people-list'), /^Chưa khai ai\. Nạp danh sách từ Excel ở khung trên/); assert.match(await text('#machines-list'), /^Chưa khai thiết bị nào\./); assert.equal(await page.isVisible('#papers'), false); assert.equal(await page.isVisible('#preview'), false);
+  assert.equal(await page.isDisabled('#export'), true, 'chưa có hợp đồng, người, máy nào thì không có gì để xuất'); assert.match(await text('#demand-body'), /^Chưa có gói nào được đọc Chương III mà có bảng nhân sự, thiết bị\./); await shot('c1-trong');
+});
+await step('Nạp danh sách riêng của công ty: hai trang “Nhân sự”, “Xe máy” được nhận theo tên cột, cột lạ nói ra; dòng thiếu chức danh, dòng trùng, ngày sai, số lượng ghi bằng chữ bị bỏ kèm lý do; dòng tổng không phải máy', async () => {
+  await pick(FILES.crew); const [people, machines] = await texts('#preview .hd-sum'), [peopleCols, machineCols] = await texts('#preview .hd-cols');
+  assert.equal(people, 'Đọc được 5 người, trang tính “Nhân sự”, tiêu đề ở dòng 1. 3 dòng có lỗi sẽ bị bỏ qua. 1 dòng cần xem lại, vẫn nạp.'); assert.equal(machines, 'Đọc được 4 dòng thiết bị, trang tính “Xe máy”, tiêu đề ở dòng 1. 1 dòng có lỗi sẽ bị bỏ qua. 2 dòng cần xem lại, vẫn nạp. Không tính 1 dòng tổng cộng.');
+  assert.equal(peopleCols, 'Cột nhận ra: Họ và tên Chức danh Trình độ chuyên môn Chứng chỉ hành nghề Ngày hết hạn chứng chỉ Số năm kinh nghiệm Thẻ an toàn hết hạn · Cột không dùng: Số điện thoại'); assert.equal(machineCols, 'Cột nhận ra: Tên thiết bị Công suất Số lượng Sở hữu/thuê Hạn kiểm định · Cột không dùng: Năm sản xuất');
+  const rows = await previewRows(); assert.deepEqual(rows.map((row) => row.state), ['ok', 'ok', 'ok', 'ok', 'warn', 'error', 'error', 'error', 'ok', 'warn', 'warn', 'ok', 'error']);
+  assert.deepEqual(rows[0].cells.slice(0, 3), ['2', 'Lê Văn Bình Chỉ huy trưởng công trường', 'Đại học Chứng chỉ hạng II 12 năm']); assert.match(rows[4].cells[1], /Không đọc được số năm kinh nghiệm “chín năm”, đang bỏ trống\./); assert.match(rows[5].cells[1], /Chưa ghi chức danh: phần mềm không biết đem người này so với vị trí nào\./);
+  assert.match(rows[6].cells[1], /Trùng với dòng 2 \(cùng họ tên và chức danh\): chỉ lấy dòng trên\./); assert.match(rows[7].cells[1], /Không đọc được ngày hết hạn chứng chỉ “31\/02\/2027”/);
+  assert.deepEqual(rows[8].cells.slice(1, 4), ['Máy đào bánh xích Komatsu PC200 gầu 0,8 m3', '2', 'Máy đào Sở hữu']); assert.match(rows[9].cells[1], /Kiểm định đã hết hạn ngày \d\d\/\d\d\/\d{4}: máy này không được tính\./); assert.match(rows[10].cells[1], /Chưa ghi công suất hay tải trọng/); assert.match(rows[12].cells[1], /Không đọc được số lượng “hai”/);
+  assert.equal(await page.$('#take-contracts'), null, 'tệp không có bảng kê hợp đồng'); assert.equal(await page.$('#preview [data-take="thay"]'), null, 'chưa có gì để thay'); assert.equal(await text('#preview [data-take="them"]'), 'Thêm vào danh sách (5 người, 4 dòng thiết bị)'); await shot('c2-xem-truoc');
+  assert.equal(await takeCrew('them'), 'Đã nạp. Nhân sự: thêm 5. Thiết bị: thêm 4. Hiện có 5 người và 4 dòng thiết bị.'); assert.equal(await page.isVisible('#preview'), false);
+  const saved = await capability(); assert.deepEqual([saved.people.length, saved.machines.length], [5, 4]);
+  assert.deepEqual({ ...saved.people[0], id: '', certExpiry: '', safetyExpiry: '' }, { id: '', job: 'Chỉ huy trưởng công trường', name: 'Lê Văn Bình', degree: 'dai-hoc', major: 'Kỹ sư thủy lợi', cert: 'Giám sát thi công xây dựng công trình NN&PTNT hạng II', certGrade: 'II', certExpiry: '', years: 12, safetyExpiry: '' });
+  assert.deepEqual(saved.machines.map((one) => [one.kind, one.spec || '', one.count, one.own || '']), [['Máy đào bánh xích Komatsu PC200', 'gầu 0,8 m3', 2, 'so-huu'], ['Ô tô tự đổ Howo', '10 tấn', 3, 'thue'], ['Lu rung Sakai', '', 1, 'so-huu'], ['Máy trộn bê tông', '250 lít', 4, 'so-huu']]);
+});
+await step('Hai danh sách sau khi nạp: mỗi người kèm chức danh phần mềm hiểu, trình độ, hạng chứng chỉ; mỗi máy kèm loại, số chiếc, sở hữu hay thuê; khung giấy tờ kê giấy đã hết hạn và giấy còn dưới 60 ngày', async () => {
+  const people = await crewRows('people-list'), machines = await crewRows('machines-list'); assert.equal(await text('#people-count'), '(5)'); assert.equal(await text('#machines-count'), '(4 dòng, 10 chiếc)');
+  assert.match(people[0], /^Lê Văn Bình Chỉ huy trưởng Đại học Chứng chỉ hạng II Chỉ huy trưởng công trường · Kỹ sư thủy lợi · 12 năm kinh nghiệm Chứng chỉ: Giám sát thi công xây dựng công trình NN&PTNT hạng II · hạn chứng chỉ \d\d\/\d\d\/\d{4} · an toàn lao động tới \d\d\/\d\d\/\d{4}$/);
+  assert.match(people[2], /^Phạm Thị Hoa Khối lượng, thanh toán Kỹ thuật thi công Cao đẳng /); assert.match(people[3], /Chứng nhận an toàn lao động hết hạn ngày \d\d\/\d\d\/\d{4}, còn (19|20|21) ngày\.$/); assert.equal(people[4], 'Võ Thành Long Trắc đạc Trung cấp Trắc đạc');
+  assert.match(machines[0], /^Máy đào bánh xích Komatsu PC200 · gầu 0,8 m3 Máy đào 2 chiếc Sở hữu kiểm định tới /); assert.match(machines[1], /^Ô tô tự đổ Howo · 10 tấn Ô tô tự đổ 3 chiếc Thuê .*Kiểm định đã hết hạn ngày \d\d\/\d\d\/\d{4}\.$/); assert.match(machines[2], /Chưa ghi công suất hay tải trọng/);
+  assert.equal(await page.isVisible('#papers'), true); const papers = await texts('#papers-body li');
+  assert.equal(papers.length, 2); assert.match(papers[0], /^Đã hết hạn Kiểm định Ô tô tự đổ Howo 10 tấn đã hết hạn ngày /); assert.match(papers[1], /^Còn (19|20|21) ngày Chứng nhận an toàn lao động của Đỗ Minh Khang hết hạn ngày /);
+  assert.match(await text('#papers-body'), /^1 giấy đã hết hạn, 1 giấy hết hạn trong 60 ngày tới\./); assert.equal(await page.isDisabled('#export'), false); await shot('c3-da-nap');
+});
+await step('Gõ tay: dòng nhắc cho biết phần mềm hiểu chức danh, loại máy, con số là gì; thêm, báo trùng, sửa đúng dòng; xoá phải bấm hai lần', async () => {
+  await page.click('#person-manual > summary'); await page.fill('#p-name', 'Bùi Anh Tú'); await page.fill('#p-job', 'Kỹ sư trắc đạc'); assert.equal(await text('#p-job-hint'), 'Phần mềm hiểu là: trắc đạc'); await page.fill('#p-job', 'Quản đốc'); assert.equal(await text('#p-job-hint'), 'Chưa nhận ra chức danh này trong danh sách hay gặp; vẫn lưu được');
+  await page.fill('#p-job', ''); await page.click('#p-save'); assert.match(await told(/^Chưa ghi chức danh\./, 'báo thiếu chức danh'), /mới biết đem người này so với vị trí nào/);
+  await page.fill('#p-job', 'Kỹ sư trắc đạc'); await page.selectOption('#p-degree', 'dai-hoc'); await page.fill('#p-years', '8'); await page.fill('#p-cert', 'Khảo sát địa hình hạng III'); await page.fill('#p-certExpiry', new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)); await page.click('#p-save');
+  assert.equal(await told(/^Đã lưu Bùi Anh Tú\.$/, 'lưu người mới'), 'Đã lưu Bùi Anh Tú.'); assert.equal(await page.inputValue('#p-name'), '', 'lưu xong thì ô nhập trống lại'); assert.equal((await capability()).people.length, 6);
+  assert.equal((await capability()).people.at(-1).certGrade, 'III', 'hạng lấy từ ô chứng chỉ');
+  await page.fill('#p-name', 'Bùi Anh Tú'); await page.fill('#p-job', 'Kỹ sư trắc đạc'); await page.click('#p-save'); assert.match(await told(/trùng họ tên và chức danh/, 'báo trùng'), /^Đã có một người trùng họ tên và chức danh trong danh sách\./); assert.equal((await capability()).people.length, 6); await page.click('#p-reset');
+  const row = page.locator('#people-list .row-item', { hasText: 'Bùi Anh Tú' }); await row.locator('[data-edit]').click(); assert.equal(await page.inputValue('#p-years'), '8'); assert.equal(await text('#p-save'), 'Lưu thay đổi'); await page.fill('#p-years', '9'); await page.click('#p-save'); await told(/^Đã lưu Bùi Anh Tú\.$/, 'lưu sửa');
+  assert.match(await row.innerText(), /9 năm kinh nghiệm/); assert.equal((await capability()).people.length, 6, 'sửa không thành hai người');
+  await page.click('#machine-manual > summary'); await page.fill('#m-kind', 'Máy đầm dùi'); await page.fill('#m-spec', '1,5 kW'); assert.equal(await text('#m-kind-hint'), 'Phần mềm hiểu là: máy đầm'); assert.equal(await text('#m-spec-hint'), 'Đọc được: 1,5 kW');
+  await page.fill('#m-count', '0'); await page.click('#m-save'); await told(/^Số lượng ghi số nguyên từ 1 tới 999\.$/, 'báo số lượng sai'); await page.fill('#m-count', '6'); await page.selectOption('#m-own', 'so-huu'); await page.click('#m-save'); await told(/^Đã lưu Máy đầm dùi 1,5 kW\.$/, 'lưu máy');
+  const machine = page.locator('#machines-list .row-item', { hasText: 'Máy đầm dùi' }); assert.match(await machine.innerText(), /6 chiếc/); await machine.locator('[data-del]').click(); assert.equal(await machine.locator('[data-del]').innerText(), 'Bấm lần nữa để xóa'); assert.equal((await capability()).machines.length, 5, 'bấm một lần thì chưa xoá');
+  await machine.locator('[data-del]').click(); await told(/^Đã xóa Máy đầm dùi 1,5 kW\.$/, 'xoá máy'); assert.equal((await capability()).machines.length, 4); await shot('c4-go-tay');
+});
+await step('Lưu khung nghề và cỡ gói: hai danh sách còn nguyên; thêm một người khi đang gõ dở ở khung nghề thì chữ đang gõ không bị xoá', async () => {
+  await page.fill('#notes', 'đang gõ dở, chưa bấm lưu'); await page.fill('#p-name', 'Cao Văn Sơn'); await page.fill('#p-job', 'Cán bộ vật tư'); await page.click('#p-save'); await told(/^Đã lưu Cao Văn Sơn\.$/, 'lưu người');
+  assert.equal(await page.inputValue('#notes'), 'đang gõ dở, chưa bấm lưu', 'sửa danh sách không điền lại các ô của khung nghề'); assert.equal((await capability()).notes, '', 'và cũng không lưu hộ chữ đang gõ dở');
+  await page.fill('#trades', 'thủy lợi\nkênh mương'); await page.fill('#taxCode', '5800000999'); await page.click('#form button[type="submit"]'); await told(/^Đã lưu hồ sơ năng lực và chấm lại các gói đang lưu\.$/, 'lưu khung nghề');
+  const saved = await capability(); assert.deepEqual([saved.trades, saved.taxCode, saved.notes, saved.people.length, saved.machines.length], [['thủy lợi', 'kênh mương'], '5800000999', 'đang gõ dở, chưa bấm lưu', 7, 4]);
+});
+await step('Tải tệp mẫu từ trang Năng lực công ty: cùng tệp năm trang; xuất ra Excel rồi nạp lại chính tệp đó thì không người nào, máy nào bị thêm hay đổi', async () => {
+  const sample = readXlsx(new Uint8Array(fs.readFileSync(await download('#template')))); assert.match(await said(), /^Đã tạo tệp mẫu Mau-ke-khai-nang-luc\.xlsx\. Điền trang “Nhân sự chủ chốt” và “Thiết bị thi công”/);
+  assert.deepEqual(sample.sheets.map((sheet) => [sheet.name, sheet.rows.length]).slice(0, 4), [['Hợp đồng tương tự', 3], ['Nhân sự chủ chốt', 3], ['Thiết bị thi công', 3], ['Năng lực chung', 4]]); assert.ok(!JSON.stringify(sample.sheets).includes('Lê Văn Bình'), 'tệp mẫu không lộ danh sách của công ty');
+  const bytes = new Uint8Array(fs.readFileSync(await download('#export'))), book = readXlsx(bytes); assert.equal(await said(), 'Đã xuất ra Excel: 0 hợp đồng tương tự, 7 người, 4 dòng thiết bị. Sửa trong tệp rồi nạp lại được: dòng trùng thì cập nhật, dòng mới thì thêm.');
+  assert.deepEqual(book.sheets.map((sheet) => [sheet.name, sheet.rows.length]).slice(0, 3), [['Hợp đồng tương tự', 3], ['Nhân sự chủ chốt', 8], ['Thiết bị thi công', 5]]); assert.equal(book.sheets[1].rows[1][0], 'Lê Văn Bình');
+  await pick(write('Nang-luc-cong-ty.xlsx', bytes)); const [people, machines] = await texts('#preview .hd-sum'); assert.match(people, /^Đọc được 7 người, trang tính “Nhân sự chủ chốt”, tiêu đề ở dòng 1\./); assert.match(machines, /^Đọc được 4 dòng thiết bị, trang tính “Thiết bị thi công”, tiêu đề ở dòng 1\./);
+  assert.match(await text('#preview .hd-general'), /Cập nhật luôn số liệu chung: Mã số thuế 5800000999/); assert.equal(await page.$('#take-contracts'), null, 'trang Hợp đồng tương tự của tệp xuất chỉ có dòng ví dụ');
+  assert.equal(await takeCrew('them'), 'Đã nạp. Nhân sự: thêm 0, 7 đã có sẵn và không đổi. Thiết bị: thêm 0, 4 đã có sẵn và không đổi. Hiện có 7 người và 4 dòng thiết bị. Đã cập nhật số liệu chung.');
+});
+await step('Thay cả danh sách bằng một tệp chỉ có nhân sự: hỏi lại trước khi xoá và nói rõ danh sách thiết bị không bị đụng; bấm Thôi thì giữ nguyên; đồng ý thì chỉ còn người trong tệp, máy còn đủ', async () => {
+  await pick(FILES.staffOnly); assert.match(await text('#preview'), /Tệp không có bảng thiết bị: danh sách thiết bị đang lưu giữ nguyên\./); assert.equal(await page.isVisible('#replace-ask'), false);
+  await page.click('#preview [data-take="thay"]'); assert.equal(await text('#replace-ask'), 'Danh sách đang có 7 người. Thay cả danh sách thì dòng nào không có trong tệp sẽ bị xoá; danh sách thiết bị không đụng tới vì tệp không có bảng đó. Thay bằng 1 người trong tệp Thôi');
+  await page.click('#preview [data-take="thoi"]'); assert.equal(await page.isVisible('#replace-ask'), false); assert.equal((await capability()).people.length, 7);
+  await page.click('#preview [data-take="thay"]'); assert.equal(await takeCrew('thay-chac'), 'Đã nạp. Nhân sự: thêm 1, xoá 7 không có trong tệp. Hiện có 1 người và 4 dòng thiết bị.');
+  const saved = await capability(); assert.deepEqual([saved.people.map((one) => one.name), saved.machines.length, saved.taxCode], [['Bùi Anh Tú'], 4, '5800000999']);
+  await pick(FILES.crew); assert.equal(await takeCrew('them'), 'Đã nạp. Nhân sự: thêm 5. Thiết bị: thêm 0, 4 đã có sẵn và không đổi. Hiện có 6 người và 4 dòng thiết bị.');
+});
+await step('Nạp ở trang Hợp đồng tương tự: tệp chỉ có nhân sự thì không báo lỗi mà mời nạp vào Năng lực công ty; tệp đủ ba bảng thì một lần bấm vào đủ hợp đồng, người và máy', async () => {
+  await open('contracts.html'); await pick(FILES.staffOnly);
+  assert.equal(await text('#preview .hd-sum'), 'Tệp “chi-nhan-su.xlsx” không có bảng kê hợp đồng tương tự. Có 1 nhân sự chủ chốt: hai danh sách này nằm ở trang Năng lực công ty.'); assert.equal(/error/.test(await page.getAttribute('#alert', 'class')), false);
+  await page.click('#preview [data-take="nhan-su"]'); assert.equal(await told(/^Đã cập nhật trang Năng lực công ty\./, 'nạp nhân sự từ trang hợp đồng'), 'Đã cập nhật trang Năng lực công ty. Nhân sự: thêm 0, 1 đã có sẵn.'); assert.equal(await page.isVisible('#preview'), false);
+  await pick(FILES.all); assert.match(await text('#preview .hd-sum'), /^Đọc được 1 hợp đồng từ tệp “nang-luc-day-du\.xlsx”, trang tính “Năng lực”/);
+  assert.match(await text('#preview'), /Nạp luôn 1 nhân sự chủ chốt và 1 dòng thiết bị có trong tệp vào trang Năng lực công ty \(thêm mới, cập nhật dòng trùng\)/); assert.match(await text('#preview'), /Bảng nhân sự, thiết bị có 1 dòng lỗi sẽ bị bỏ qua\. Muốn xem từng dòng thì nạp tệp này ở trang Năng lực công ty\./); assert.equal(await page.isChecked('#take-crew'), true);
+  await shot('c8-ba-bang'); assert.equal(await take('them'), 'Đã nạp: thêm 1 hợp đồng. Danh sách hiện có 1 hợp đồng. Đã cập nhật trang Năng lực công ty. Nhân sự: thêm 1. Thiết bị: thêm 1.');
+  const saved = await capability(); assert.deepEqual([(await contracts()).length, saved.people.length, saved.machines.length, saved.people[0].name, saved.machines[0].kind], [1, 7, 5, 'Cao Thị Yến', 'Máy đầm cóc']);
+  // Bỏ dấu chọn thì chỉ hợp đồng được nạp.
+  await pick(FILES.all); await page.uncheck('#take-crew'); assert.equal(await take('them'), 'Đã nạp: thêm 0 hợp đồng, 1 hợp đồng đã có sẵn và không đổi. Danh sách hiện có 1 hợp đồng.');
+});
+await step('Giấy tờ sắp hết hạn lên trang Hôm nay, bấm vào là tới trang Năng lực công ty; bản tin sáng gửi Telegram có mục giấy tờ năng lực tới hạn', async () => {
+  // Bùi Anh Tú (gõ tay ở trên, chứng chỉ còn 3 ngày) đã bị xoá khi thay cả danh sách: khai lại một giấy sắp tới hạn để bản tin của ngày nào cũng có.
+  const soon = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10), had = await capability(); assert.equal((await send('UPDATE_SETTINGS', { capability: { ...had, people: [...had.people, { name: 'Mai Xuân Phúc', job: 'Chỉ huy trưởng', cert: 'Giám sát hạng III', certExpiry: soon }] } })).ok, true);
+  await open('home.html'); await until(() => !document.getElementById('home-papers').hidden, 'khung giấy tờ ở trang Hôm nay', 8000); const rows = await texts('#home-paper-list .home-row');
+  assert.match(await text('#papers-title'), /^Giấy tờ năng lực sắp hết hạn 1 giấy đã hết hạn$/); assert.equal(rows.length, 3); assert.match(rows[0], /^Ô tô tự đổ Howo 10 tấn Kiểm định thiết bị · hạn \d\d\/\d\d\/\d{4} Đã hết hạn$/); assert.match(rows[1], /^Mai Xuân Phúc Chứng chỉ hành nghề · hạn \d\d\/\d\d\/\d{4} Còn [234] ngày$/); assert.match(rows[2], /^Đỗ Minh Khang Chứng nhận an toàn lao động · hạn .* Còn (19|20|21) ngày$/);
+  assert.equal(await page.getAttribute('#home-paper-list .home-row', 'href'), 'capability.html#papers'); await shot('c9-hom-nay');
+  const from = await count(), sent = await send('MORNING_BULLETIN_SEND'); assert.equal(sent.ok, true, sent.message); const bulletin = keep('tin-c9-ban-tin', await arrives(from, /Bản tin sáng/, 'bản tin sáng'));
+  assert.match(bulletin, /Giấy tờ năng lực tới hạn: \d+/); assert.match(bulletin, /🟠 Chứng chỉ hành nghề của Mai Xuân Phúc hết hạn ngày \d\d\/\d\d\/\d{4}, còn [234] ngày/); assert.match(bulletin, /Giấy tờ năng lực tới hạn[\s\S]*3\. Tình trạng/, 'mục giấy tờ đứng trước mục Tình trạng');
+});
+
+console.log('■ PHẦN D — cửa sổ hẹp, lỗi console');
+await step('Năm cỡ cửa sổ không tràn ngang khi đang xem trước một tệp, có bảng sức của công ty và khung tự tìm; trang Năng lực công ty cũng vậy khi đang xem trước và mở hai ô gõ tay; không lỗi console', async () => {
   await open('contracts.html'); await pick(FILES.company); await take('them'); await pick(FILES.changed); await page.click('#manual summary');
   for (const [width, height] of [[1920, 1080], [1366, 768], [1024, 768], [720, 900], [400, 800]]) { await fits(width, height); await shot(`c-${width}`); await page.evaluate(() => document.getElementById('capacity').scrollIntoView({ block: 'start' })); await shot(`c-${width}-suc`); await page.evaluate(() => window.scrollTo(0, 0)); }
+  await page.setViewportSize({ width: 1366, height: 860 }); await open('capability.html'); await pick(FILES.crew); await page.click('#person-manual > summary'); await page.click('#machine-manual > summary');
+  for (const [width, height] of [[1920, 1080], [1366, 768], [1024, 768], [720, 900], [400, 800]]) { await fits(width, height); await shot(`d-nang-luc-${width}`); }
   assert.deepEqual(errors, []);
 });
 
-console.log(`\nKhai năng lực bằng Excel, tự tìm gói hợp năng lực: ĐẠT ${passed}/${passed + failures.length}`); await ctx.close(); process.exit(failures.length ? 1 : 0);
+console.log(`\nKhai năng lực bằng Excel (hợp đồng tương tự, nhân sự, thiết bị), tự tìm gói hợp năng lực: ĐẠT ${passed}/${passed + failures.length}`); await ctx.close(); process.exit(failures.length ? 1 : 0);

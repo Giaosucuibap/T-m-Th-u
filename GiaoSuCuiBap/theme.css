@@ -953,6 +953,8 @@ html[data-room="xs"] .home-id{flex-direction:column-reverse;align-items:flex-sta
 html[data-room="xs"] .home-logo img{max-height:64px}
 html[data-room="xs"] .home-hero h2{font-size:22px}
 html[data-touch] .home-row{padding-top:14px;padding-bottom:14px}
+/* Đường dẫn ở góc mỗi thẻ ("Mở kho gói", "Quản lý bộ săn", "Mở Năng lực công ty"…): trên màn cảm ứng cao đủ 44 px cho ngón tay (trước 4.35.0 chỉ cao 23 px). */
+html[data-touch] :is(.home-list,.home-hunts) .section-label a.right{display:inline-flex;align-items:center;min-height:44px;padding:0 2px}
 html[data-touch] .home-shortcuts a,html[data-touch] .home-kpi{min-height:64px}
 @media print{.home-search,.home-saved,.home-shortcuts{display:none!important}}
 
@@ -1731,6 +1733,12 @@ body:has(.popup-launch) .chip.active,body:has(.popup-launch) .tpl.active{backgro
 .nd-more blockquote{margin:0;padding:8px 13px;border-left:3px solid var(--nd);border-radius:0 8px 8px 0;background:var(--surface-2);color:var(--text);font-size:14px;line-height:1.6}
 .nd-more ul{display:grid;gap:3px;margin:0;padding-left:19px;color:var(--text);font-size:14px;line-height:1.55}
 .nd-more li small{color:var(--muted)}
+/* 4.35.0 — từng vị trí, từng loại máy: công ty mình có ai, có máy gì */
+.nd-fit{list-style:none;padding-left:0!important;gap:7px!important}
+.nd-fit li{padding:7px 11px;border-left:3px solid var(--line-strong,var(--line));border-radius:0 8px 8px 0;background:var(--surface-2)}
+.nd-fit li[data-fit="du"]{border-left-color:var(--ok)}.nd-fit li[data-fit="xem"]{border-left-color:var(--warn)}.nd-fit li[data-fit="thieu"]{border-left-color:var(--bad)}
+.nd-got{display:block;margin-top:2px;color:var(--text)}
+.nd-fit li[data-fit="du"] .nd-got>b{color:var(--ok)}.nd-fit li[data-fit="xem"] .nd-got>b{color:var(--warn)}.nd-fit li[data-fit="thieu"] .nd-got>b{color:var(--bad)}
 .nd-from{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:36px;color:var(--muted);font-size:13px}
 .nd-link{display:inline-flex;align-items:center;min-height:32px;padding:0;border:0;background:none;color:var(--brand-700);font:inherit;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer}
 .nd-link:hover{text-decoration:underline}
@@ -1815,7 +1823,7 @@ table.hd-table td{vertical-align:top}
 table.hd-table td .sub{color:var(--muted);font-size:13px}
 table.hd-table td.num .sub{white-space:nowrap!important;width:auto!important}          /* "phần mình 5,64 tỷ" đứng trên một dòng: bảng thu hẹp (fit-mb) vốn ép dòng phụ về bề rộng một chữ */
 table.hd-table td .sub.hd-why{margin-top:3px;font-weight:500}
-table.hd-table tr.hd-error>td{background:var(--bad-bg)}
+body.workspace main table.hd-table tr.hd-error>td{background:var(--bad-bg)}                    /* đủ nặng để thắng quy tắc bỏ nền xen kẽ của mọi bảng: trước 4.35.0 dòng lỗi ở vị trí chẵn không được tô */
 table.hd-table tr.hd-error>td b{color:var(--text-2);font-weight:600}
 table.hd-table tr.hd-error .hd-why{color:var(--bad)}
 table.hd-table tr.hd-warn .hd-why{color:var(--warn)}
@@ -1831,3 +1839,20 @@ table.hd-table .hd-money{white-space:nowrap}                                    
 #replace-ask .btn{width:auto;margin:8px 6px 0 0}
 html[data-touch] .hd-paste>summary{display:flex;align-items:center;min-height:44px}
 html[data-touch] .hd-paste textarea{font-size:16px}
+
+/* ====================================================================================
+ *  TRANG NĂNG LỰC CÔNG TY — nhân sự chủ chốt, thiết bị thi công, giấy tờ sắp hết hạn (4.35.0)
+ * ==================================================================================== */
+body.workspace main .cap-sub{margin:22px 0 8px;color:var(--ink);font-size:16px;font-weight:700}
+body.workspace main .hd-preview>.cap-sub:first-child{margin-top:0}
+.cap-papers{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.cap-papers li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.cap-papers li .tag{flex:none;white-space:nowrap}
+.cap-papers li>span:last-child{flex:1 1 240px;min-width:0}
+body.workspace main .cap-soon{color:var(--warn)}
+.cap-extra{margin:16px 0 0}
+.cap-extra:empty{display:none}
+body.workspace main table.cap-demand{margin-top:12px}
+body.workspace main table.cap-demand+table.cap-demand{margin-top:20px}
+/* Ô gõ tay trên màn cảm ứng: chữ 16 px, để Safari trên iPhone không tự phóng to trang khi chạm vào ô. Lớp vỏ của bản Safari đã chặn bằng maximum-scale=1; đây là lớp chặn thứ hai. */
+html[data-touch] :is(#person-form,#machine-form) :is(input,select,textarea){font-size:16px}

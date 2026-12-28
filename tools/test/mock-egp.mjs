@@ -280,7 +280,8 @@ const CHAOS = Object.fromEntries(String(process.env.MOCK_CHAOS || '').split(',')
   .map((part) => { const [k, v] = part.split('='); return [k.trim(), v === undefined ? true : Number(v)]; }));
 /* MOCK_CHAOS=hsmt[=ms] — trang chi tiết gói thầu có thẻ Hồ sơ mời thầu, có trang xem Chương III (4.31.0): xem mock-hsmt.mjs. Đổi kiểu trang của một gói: /__mock/hsmt-kieu?no=IB…&kieu=xo */
 const hsmtKinds = new Map(), hsmtFind = (key) => { const row = (GOIY ? GOIY.tenders : ALL).find((one) => one.notifyNo === key || one.id === key); if (!row) return null; const name = [].concat(row.bidName)[0], plan = GOIY?.plans.find((one) => one.planNo === row.planNo); return { no: row.notifyNo, id: row.id, name, topic: plan?.pname || row.projectName || name, investor: row.investorName, price: Number([].concat(row.bidPrice)[0]), place: (row.locations || []).map((one) => [one.districtName, one.provName].filter(Boolean).join(', '))[0] || '' }; };
-const HSMT = CHAOS.hsmt ? createHsmt({ find: hsmtFind, kindOf: (no) => hsmtKinds.get(no) || hsmtKinds.get('*') || '', delay: CHAOS.hsmt === true || CHAOS.hsmt === 1 || CHAOS.hsmt === '1' ? 0 : Number(CHAOS.hsmt) || 0 }) : null;
+const hsmtCrew = new Set();   // gói có thêm hai bảng nhân sự, thiết bị trong Chương III (4.35.0): /__mock/hsmt-nhan-su?no=IB…&bat=1
+const HSMT = CHAOS.hsmt ? createHsmt({ find: hsmtFind, crewOn: (no) => hsmtCrew.has(no) || hsmtCrew.has('*'), kindOf: (no) => hsmtKinds.get(no) || hsmtKinds.get('*') || '', delay: CHAOS.hsmt === true || CHAOS.hsmt === 1 || CHAOS.hsmt === '1' ? 0 : Number(CHAOS.hsmt) || 0 }) : null;
 /* MOCK_CHAOS=ketqua[=ms] — trang kết quả lựa chọn nhà thầu tự nạp danh sách tệp quyết định, báo cáo đánh giá (4.32.0): xem mock-ket-qua.mjs. Đổi kiểu trang của một gói: /__mock/ket-qua-kieu?no=IB…&kieu=qd */
 const ketQuaKinds = new Map();
 const KETQUA = CHAOS.ketqua ? createKetQua({ find: hsmtFind, kindOf: (no) => ketQuaKinds.get(no) || ketQuaKinds.get('*') || '', delay: CHAOS.ketqua === true || CHAOS.ketqua === 1 ? 0 : Number(CHAOS.ketqua) || 0 }) : null;
@@ -479,6 +480,7 @@ const server = https.createServer(
       return;
     }
     if (HSMT && url.pathname === '/__mock/hsmt-kieu') { hsmtKinds.set(url.searchParams.get('no') || '*', url.searchParams.get('kieu') || ''); res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end('{"ok":true}'); return; }
+    if (HSMT && url.pathname === '/__mock/hsmt-nhan-su') { const no = url.searchParams.get('no') || '*'; if (url.searchParams.get('bat') === '0') hsmtCrew.delete(no); else hsmtCrew.add(no); res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end('{"ok":true}'); return; }
     if (HSMT && HSMT.handle(url, req, res)) return;
     if (KETQUA && url.pathname === '/__mock/ket-qua-kieu') { ketQuaKinds.set(url.searchParams.get('no') || '*', url.searchParams.get('kieu') || ''); res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end('{"ok":true}'); return; }
     if (KETQUA && KETQUA.handle(url, req, res)) return;

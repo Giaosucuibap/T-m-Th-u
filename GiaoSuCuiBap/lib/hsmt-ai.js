@@ -235,7 +235,9 @@ export function matchRequirements(read, { capability = {}, contracts = [], tende
         else { status = 'thieu'; company = fit.length ? `Mới có ${fit.length}/${need} hợp đồng khớp: ${names}` : `Không có hợp đồng đã khai nào khớp (trong ${pool.length} hợp đồng).`; note = `Yêu cầu ${need} hợp đồng${req.value ? ` từ ${money(req.value)}` : ''}${req.years ? ` trong ${req.years} năm` : ''}.`; }
       }
     } else if (req.group === 'nhan_su' || req.group === 'thiet_bi') {
-      const lines = req.group === 'nhan_su' ? cap.staff : cap.equipment;
+      // 4.35.0 — ngoài hai ô chữ tự do, nhìn cả danh sách nhân sự, thiết bị đã khai có cấu trúc (lib/resources.js).
+      const typed = req.group === 'nhan_su' ? (Array.isArray(cap.people) ? cap.people : []).map((one) => [one.name, one.job, one.cert].filter(Boolean).join(', ')) : (Array.isArray(cap.machines) ? cap.machines : []).map((one) => [one.count > 1 ? one.count : '', one.kind, one.spec].filter(Boolean).join(' '));
+      const lines = [...(Array.isArray(req.group === 'nhan_su' ? cap.staff : cap.equipment) ? (req.group === 'nhan_su' ? cap.staff : cap.equipment) : []), ...typed];
       const where = req.group === 'nhan_su' ? 'Nhân sự chủ chốt' : 'Thiết bị chủ lực';
       const line = closestLine(req.text, lines);
       if (line) { company = `Đã khai: “${line}”`; note = `Tự đối chiếu số lượng${req.count ? ` (yêu cầu ${req.count})` : ''}, thông số và chứng chỉ với câu trích.`; }

@@ -327,14 +327,16 @@ test('lệnh nạp: thêm và cập nhật đúng số, trả lại danh sách m
   assert.equal((await h.handlers.IMPORT_CONTRACTS({ contracts: [{ name: 'Kênh N2 xã Tân Lập', price: 7.2e9 }], mode: 'xoá hết' })).total, 2, 'chế độ lạ thì là thêm');
 });
 test('lệnh xuất: chưa có hợp đồng thì tải tệp mẫu; có rồi thì tải danh sách kèm ba con số năng lực, tên tệp ghi ngày theo giờ Việt Nam', async () => {
-  const empty = nen(); assert.deepEqual(await empty.handlers.EXPORT_CONTRACTS_XLSX({}), { ok: true, count: 0, template: true }); assert.equal(empty.files[0].filename, 'GiaoSuCuiBap/Mau-ke-khai-hop-dong-tuong-tu.xlsx'); assert.equal(empty.files[0].spec.sheets[0].rows.length, 2 + SPARE_ROWS);
+  // Từ 4.35.0 tệp có thêm hai trang Nhân sự chủ chốt, Thiết bị thi công (tests/nhan-su-thiet-bi-435.test.mjs) nên tên tệp là "năng lực"; trang Hợp đồng tương tự vẫn đứng đầu.
+  const general = (file) => file.spec.sheets.find((one) => one.sheetName === GENERAL_SHEET);
+  const empty = nen(); assert.deepEqual(await empty.handlers.EXPORT_CONTRACTS_XLSX({}), { ok: true, count: 0, people: 0, machines: 0, template: true }); assert.equal(empty.files[0].filename, 'GiaoSuCuiBap/Mau-ke-khai-nang-luc.xlsx'); assert.equal(empty.files[0].spec.sheets[0].sheetName, SHEET_NAME); assert.equal(empty.files[0].spec.sheets[0].rows.length, 2 + SPARE_ROWS);
   // 27/12/2026 lúc 23:30 giờ Việt Nam là 16:30 UTC: tên tệp phải ghi ngày 27, không phải 28; 00:30 giờ Việt Nam ngày 28 là 17:30 UTC ngày 27.
   for (const [utc, day] of [['2026-12-27T16:30:00Z', '2026-12-27'], ['2026-12-27T17:30:00Z', '2026-12-28']]) {
     const h = nen({ contracts: [{ ...HO, id: 'a' }], capability: { taxCode: '5800000123', avgRevenue: 42.5e9 }, at: Date.parse(utc) });
-    assert.deepEqual(await h.handlers.EXPORT_CONTRACTS_XLSX({}), { ok: true, count: 1, template: false }); assert.equal(h.files[0].filename, `GiaoSuCuiBap/Hop-dong-tuong-tu-${day}.xlsx`);
-    assert.equal(h.files[0].spec.sheets[0].rows[0].name, HO.name); assert.deepEqual(h.files[0].spec.sheets[1].rows.map((row) => row.value), ['5800000123', 42.5e9, '']);
+    assert.deepEqual(await h.handlers.EXPORT_CONTRACTS_XLSX({}), { ok: true, count: 1, people: 0, machines: 0, template: false }); assert.equal(h.files[0].filename, `GiaoSuCuiBap/Nang-luc-cong-ty-${day}.xlsx`);
+    assert.equal(h.files[0].spec.sheets[0].rows[0].name, HO.name); assert.deepEqual(general(h.files[0]).rows.map((row) => row.value), ['5800000123', 42.5e9, '']);
     // Bấm "Tải tệp mẫu" khi đã có hợp đồng: vẫn là tệp mẫu, không lộ danh sách và số liệu công ty.
-    assert.deepEqual(await h.handlers.EXPORT_CONTRACTS_XLSX({ template: true }), { ok: true, count: 0, template: true }); assert.equal(h.files[1].filename, 'GiaoSuCuiBap/Mau-ke-khai-hop-dong-tuong-tu.xlsx'); assert.ok(h.files[1].spec.sheets[1].rows.every((row) => row.value === ''));
+    assert.deepEqual(await h.handlers.EXPORT_CONTRACTS_XLSX({ template: true }), { ok: true, count: 0, people: 0, machines: 0, template: true }); assert.equal(h.files[1].filename, 'GiaoSuCuiBap/Mau-ke-khai-nang-luc.xlsx'); assert.ok(general(h.files[1]).rows.every((row) => row.value === ''));
   }
 });
 

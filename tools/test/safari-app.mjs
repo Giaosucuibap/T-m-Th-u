@@ -44,6 +44,7 @@ import { oldPlans, oldAwards, oldDiscover, oldState, OLD_PAGES } from './ket-qua
 import { buildXlsx } from '../../GiaoSuCuiBap/lib/xlsx.js';
 import { readXlsx } from '../../GiaoSuCuiBap/lib/xlsx-read.js';
 import { readContractSheets } from '../../GiaoSuCuiBap/lib/contracts-sheet.js';
+import { readCapabilityFile } from '../../GiaoSuCuiBap/lib/resources-sheet.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'test-results', process.env.SAFARI_OUT || 'safari-app');
@@ -761,10 +762,10 @@ numbered('Thao tác LÙI của Safari (vuốt từ mép trái, nút ‹) — tr�
    4.24.0 (phát hành 30/11/2026, vài giờ trước 4.24.1), 4.24.1 — bản trên kênh ổn định cho tới khi 4.25.0 thay nó — và
    4.25.0 (phát hành 01/12/2026, trên kênh ổn định cho tới khi 4.25.1 thay nó), 4.25.1 và 4.25.2 (19/12/2026), 4.25.3
    (22/12/2026 — trên kênh ổn định vài giờ, cho tới khi 4.25.4 thay nó), 4.25.4 (22/12/2026), 4.25.5 (sáng 23/12/2026),
-   4.25.6 (24/12/2026), 4.26.0, 4.27.0, 4.28.0 (25/12/2026), 4.29.0, 4.30.0 (26/12/2026), 4.31.0, 4.32.0 và 4.33.0 (27/12/2026) — bản chạy trên iPad của người dùng cho tới khi 4.34.0 thay nó.
+   4.25.6 (24/12/2026), 4.26.0, 4.27.0, 4.28.0 (25/12/2026), 4.29.0, 4.30.0 (26/12/2026), 4.31.0, 4.32.0, 4.33.0 và 4.34.0 (27/12/2026) — bản chạy trên iPad của người dùng cho tới khi 4.35.0 thay nó.
    Mỗi lần phát hành, thêm tệp vừa bị thay vào tools/test/fixtures (gzip -9 -n của safari/dist/cuibap.js TRƯỚC khi
    chạy --phat-hanh). */
-for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz', 'cuibap-4.25.4-381d0a67f1e2.js.gz', 'cuibap-4.25.5-d4bc3ea4a26f.js.gz', 'cuibap-4.25.6-5a2601bbbdd6.js.gz', 'cuibap-4.26.0-4934a264b33c.js.gz', 'cuibap-4.27.0-b43c3040f890.js.gz', 'cuibap-4.28.0-74deaa3a9ddb.js.gz', 'cuibap-4.29.0-c242a51b155d.js.gz', 'cuibap-4.30.0-fe80a792fe5a.js.gz', 'cuibap-4.31.0-65771c41497a.js.gz', 'cuibap-4.32.0-f4979098b89a.js.gz', 'cuibap-4.33.0-62b4dd70a76f.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
+for (const FIXTURE of ['cuibap-4.21.0-5663e848c26b.js.gz', 'cuibap-4.22.0-081028c6ffac.js.gz', 'cuibap-4.23.0-dae03b85bb4d.js.gz', 'cuibap-4.24.0-645c660e5b8e.js.gz', 'cuibap-4.24.1-faaa9f1384d6.js.gz', 'cuibap-4.25.0-1fc71dfd21ae.js.gz', 'cuibap-4.25.1-48356daa9f57.js.gz', 'cuibap-4.25.2-ac29565cf961.js.gz', 'cuibap-4.25.3-acd89260e7af.js.gz', 'cuibap-4.25.4-381d0a67f1e2.js.gz', 'cuibap-4.25.5-d4bc3ea4a26f.js.gz', 'cuibap-4.25.6-5a2601bbbdd6.js.gz', 'cuibap-4.26.0-4934a264b33c.js.gz', 'cuibap-4.27.0-b43c3040f890.js.gz', 'cuibap-4.28.0-74deaa3a9ddb.js.gz', 'cuibap-4.29.0-c242a51b155d.js.gz', 'cuibap-4.30.0-fe80a792fe5a.js.gz', 'cuibap-4.31.0-65771c41497a.js.gz', 'cuibap-4.32.0-f4979098b89a.js.gz', 'cuibap-4.33.0-62b4dd70a76f.js.gz', 'cuibap-4.34.0-4eff10eb24fb.js.gz']) numbered(`PHÁT HÀNH AN TOÀN: nâng cấp từ đúng bản ${FIXTURE.split('-')[1]} người dùng đang chạy — hỏi trước, để sau, cập nhật, quay về, tự cứu`, async (index) => {
   const OLD = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'tools/test/fixtures', FIXTURE))).toString('utf8');
   const oldInfo = bundleInfo(OLD), newInfo = { version: PACK.version, build: PACK.build };
   const V = oldInfo.version, VR = V.replace(/\./g, '\\.');
@@ -1122,7 +1123,7 @@ numbered('MÀN CẢM ỨNG — các trang của phần mềm: chỗ bấm từ 4
       });
       await step(`${name} · không còn chỗ bấm nào dưới 44 px trên các màn hình chính (kể cả khi mở danh mục và các khối thu gọn)`, async () => {
         const report = [];
-        for (const page of ['discover.html', 'search.html', 'dashboard.html', 'plans.html', 'winners.html', 'bidopen.html', 'hunts.html', 'checklist.html', 'options.html', 'analytics.html', 'market.html', 'capability.html', 'diagnostics.html']) {
+        for (const page of ['home.html', 'discover.html', 'search.html', 'dashboard.html', 'plans.html', 'winners.html', 'bidopen.html', 'hunts.html', 'checklist.html', 'options.html', 'analytics.html', 'market.html', 'capability.html', 'contracts.html', 'diagnostics.html']) {
           await s.open(page);
           await s.ui('D.body.classList.add("nav-open"); for (const d of D.querySelectorAll("main details:not([open])")) d.open = true; return true;');
           await sleep(200);
@@ -2752,9 +2753,9 @@ numbered('KHAI NĂNG LỰC BẰNG EXCEL, TỰ TÌM GÓI HỢP NĂNG LỰC — ch
   const savedBytes = async (s, name) => { const got = await s.until(() => s.wk.exec('const hit = window.__saved.find((one) => one.name === arguments[0]); return hit ? fetch(hit.href).then((r) => r.arrayBuffer()).then((buf) => { const bytes = new Uint8Array(buf); let raw = ""; for (let i = 0; i < bytes.length; i += 32768) raw += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); return btoa(raw); }) : null;', [name]), 20000, `tệp ${name} được tạo`); return new Uint8Array(Buffer.from(got, 'base64')); };
 
   await session({ chaos: 'autoload,goiy', label: 'bang-ke-ipad', opts: { touch: true } }, async (s) => {
-    await step('iPad: tải tệp mẫu là tệp .xlsx thật có ba trang tính; chọn bảng kê riêng của công ty thì xem trước từng dòng, đơn vị tỷ đồng được đoán và nói là đang đoán; nạp xong có danh sách, bảng sức của công ty và khung tự tìm; đủ chỗ chạm, không tràn ngang', async () => {
+    await step('iPad: tải tệp mẫu là tệp .xlsx thật có năm trang tính (từ 4.35.0 thêm Nhân sự chủ chốt, Thiết bị thi công); chọn bảng kê riêng của công ty thì xem trước từng dòng, đơn vị tỷ đồng được đoán và nói là đang đoán; nạp xong có danh sách, bảng sức của công ty và khung tự tìm; đủ chỗ chạm, không tràn ngang', async () => {
       await s.open('contracts.html'); await s.until(() => s.ui('return !!D.getElementById("template") && !!D.getElementById("count");'), 10000, 'trang Hợp đồng tương tự'); assert.equal(await s.ui('return D.getElementById("export").disabled;'), true, 'chưa có hợp đồng thì chưa có gì để xuất'); await fits(s, 'trang còn trống');
-      await hook(s); await press(s, '#template'); const sample = readXlsx(await savedBytes(s, 'Mau-ke-khai-hop-dong-tuong-tu.xlsx')); assert.equal(sample.ok, true, sample.message); assert.deepEqual(sample.sheets.map((one) => one.name), ['Hợp đồng tương tự', 'Năng lực chung', 'Hướng dẫn']);
+      await hook(s); await press(s, '#template'); const sample = readXlsx(await savedBytes(s, 'Mau-ke-khai-nang-luc.xlsx')); assert.equal(sample.ok, true, sample.message); assert.deepEqual(sample.sheets.map((one) => one.name), ['Hợp đồng tương tự', 'Nhân sự chủ chốt', 'Thiết bị thi công', 'Năng lực chung', 'Hướng dẫn']);
       assert.deepEqual(readContractSheets(sample.sheets).counts.examples, 2, 'tệp mẫu có hai dòng ví dụ, nạp lại thì bị bỏ qua');
       await give(s, 'bang-ke-cong-ty.xlsx', TABLE); const sum = await text(s, '#preview .hd-sum'); assert.match(sum, /^Đọc được 4 hợp đồng từ tệp “bang-ke-cong-ty\.xlsx”, trang tính “Năng lực”, tiêu đề ở dòng 1\. 1 dòng có lỗi sẽ bị bỏ qua\./); assert.match(sum, /Không tính 1 dòng tổng cộng\./);
       assert.match(await text(s, '#preview .hd-unit'), /nên phần mềm đang hiểu là tỷ đồng\. Sai thì chọn lại\./); assert.equal(await s.ui('return D.getElementById("unit").value;'), String(1e9)); assert.match(await text(s, '#preview .hd-cols'), /Cột không dùng: Người phụ trách/, 'cột lạ được nói ra');
@@ -2771,7 +2772,7 @@ numbered('KHAI NĂNG LỰC BẰNG EXCEL, TỰ TÌM GÓI HỢP NĂNG LỰC — ch
       assert.match(await text(s, '#capacity'), /Khoan phụt 1 Mới có ở dạng một phần việc trong: Sửa chữa, nâng cấp hồ chứa nước Suối Đá · 12 tỷ · 30\/06\/\d{4} – –/); assert.match(await text(s, '#capacity'), /Muốn có con số thì khai thêm một dòng riêng cho phần việc đó/);
       await fits(s, 'đã nạp bảng kê'); await at(s, '#capacity'); await sleep(300); await s.wk.screenshot(path.join(OUT, 'bang-ke-ipad-suc.png'));
       // Xuất danh sách ra Excel rồi nạp lại chính tệp đó: không thêm, không đổi gì.
-      await hook(s); await press(s, '#export'); const name = await s.until(() => s.wk.exec('const hit = window.__saved.find((one) => /^Hop-dong-tuong-tu-\\d{4}-\\d{2}-\\d{2}\\.xlsx$/.test(one.name)); return hit && hit.name;'), 20000, 'tệp xuất'), out = await savedBytes(s, name);
+      await hook(s); await press(s, '#export'); const name = await s.until(() => s.wk.exec('const hit = window.__saved.find((one) => /^Nang-luc-cong-ty-\\d{4}-\\d{2}-\\d{2}\\.xlsx$/.test(one.name)); return hit && hit.name;'), 20000, 'tệp xuất'), out = await savedBytes(s, name);
       await give(s, name, out); await press(s, '#preview [data-take="them"]'); assert.match(await said(s, '/^Đã nạp:/'), /^Đã nạp: thêm 0 hợp đồng, 4 hợp đồng đã có sẵn và không đổi\. Danh sách hiện có 4 hợp đồng\./);
       // Bảng kê kiểu nhà thầu hay làm (do xlsxwriter ghi): tiêu đề hai dòng có ô gộp, dòng "Đơn vị tính", dòng đánh số cột, dòng mục I, II, một hợp đồng đang thi công.
       // Nhân Safari phải đọc ra đúng như phép tính đối chứng ngoài trình duyệt. Chỉ xem trước rồi bấm Bỏ: danh sách không đổi.
@@ -2821,6 +2822,99 @@ numbered('KHAI NĂNG LỰC BẰNG EXCEL, TỰ TÌM GÓI HỢP NĂNG LỰC — ch
       await s.ui('D.getElementById("manual").open = true; return true;'); await type(s, 'name', 'Kè suối Đạ Tẻh đoạn qua thôn 2'); await type(s, 'price', '40,2 tỷ'); await type(s, 'role', 'lien-danh'); assert.equal(await s.ui('return D.getElementById("own-box").hidden;'), false); await type(s, 'ownValue', '16 tỷ'); await type(s, 'doneDate', '2025-03-20');
       await fits(s, 'ô gõ tay trên iPhone'); await press(s, '#save'); await s.until(async () => (await contracts(s)).length === 4, 10000, 'lưu hợp đồng gõ tay'); const typed = (await contracts(s)).find((one) => /Đạ Tẻh/.test(one.name)); assert.deepEqual([typed.price, typed.role, typed.ownValue, typed.doneDate, typed.year], [40_200_000_000, 'lien-danh', 16_000_000_000, '2025-03-20', 2025]);
       assert.deepEqual((await s.state()).errors, []);
+    });
+  });
+});
+
+/* ─ 4.35.0. "Phần mềm đã chạy rất ok nhưng mà cập nhật thêm nhiều tính năng nữa để hoàn thiện tối đa / Bạn hãy xem áp dụng thêm nhiều tính năng của đấu thầu info" (28/12/2026). Chỗ còn hở
+   so với dịch vụ đó là nhân sự và thiết bị: Chương III đòi hai bảng này, phần mềm mới chỉ liệt kê. Bản này cho khai một lần (Excel hoặc gõ tay) rồi so từng vị trí, từng loại máy của mỗi gói,
+   và nhắc khi chứng chỉ, kiểm định sắp hết hạn. Hai bảng trong Chương III giả lập dựng theo tên cột của mẫu E-HSMT: CHƯA có Chương III thật nào của e-GP để đối chiếu. Mọi họ tên là bịa. */
+numbered('NHÂN SỰ CHỦ CHỐT, THIẾT BỊ THI CÔNG — khai bằng Excel hoặc gõ tay, so với Chương III, nhắc hạn giấy tờ: bấm thật trên iPad và iPhone', async () => {
+  const type = (s, id, value) => s.ui('const el = D.getElementById(arguments[0]); el.focus(); el.value = arguments[1]; for (const t of ["input", "change"]) el.dispatchEvent(new W.Event(t, { bubbles: true })); return true;', [id, value]);
+  const press = (s, selector) => s.ui('const el = D.querySelector(arguments[0]); el.click(); return true;', [selector]);
+  const text = (s, selector) => s.ui('const el = D.querySelector(arguments[0]); return el ? el.innerText.replace(/\\s+/g, " ").trim() : "";', [selector]);
+  const texts = (s, selector) => s.ui('return [...D.querySelectorAll(arguments[0])].map((el) => el.innerText.replace(/\\s+/g, " ").trim());', [selector]);
+  const fits = async (s, where) => { const small = await s.ui(`return ${SMALL_TARGETS};`); assert.deepEqual(small.small, [], where); assert.ok(await s.ui('return D.documentElement.scrollWidth - W.innerWidth <= 1'), `tràn ngang: ${where}`); };
+  const at = (s, selector) => s.ui('D.querySelector(arguments[0]).scrollIntoView({ block: "start", behavior: "instant" }); W.scrollBy(0, -76); return true;', [selector]);
+  const said = (s, match, ms = 20000) => s.until(() => s.ui(`const t = D.getElementById("alert").textContent.replace(/\\s+/g, " ").trim(); return ${match}.test(t) && t;`), ms, `câu báo ${match}`);
+  const give = async (s, name, bytes) => { await s.ui('const raw = W.atob(arguments[1]), bytes = new W.Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i); const dt = new W.DataTransfer(); dt.items.add(new W.File([bytes], arguments[0])); const input = D.getElementById("file"); input.files = dt.files; input.dispatchEvent(new W.Event("change", { bubbles: true })); return true;', [name, Buffer.from(bytes).toString('base64')]); return s.until(() => s.ui('return !D.getElementById("preview").hidden || /error/.test(D.getElementById("alert").className);'), 20000, `đọc xong ${name}`); };
+  const capability = async (s) => (await s.send('GET_STATE')).settings.capability;
+  const hook = (s) => s.wk.exec('window.__saved = []; if (!window.__savedHook) { window.__savedHook = true; const C = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { window.__saved.push({ name: this.download, href: String(this.href) }); return; } return C.call(this); }; } return true;');
+  const savedBytes = async (s, name) => { const got = await s.until(() => s.wk.exec('const hit = window.__saved.find((one) => one.name === arguments[0]); return hit ? fetch(hit.href).then((r) => r.arrayBuffer()).then((buf) => { const bytes = new Uint8Array(buf); let raw = ""; for (let i = 0; i < bytes.length; i += 32768) raw += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); return btoa(raw); }) : null;', [name]), 20000, `tệp ${name} được tạo`); return new Uint8Array(Buffer.from(got, 'base64')); };
+  /* Danh sách "của công ty", không theo mẫu. Hạn giấy tờ tính theo hôm nay: ghi cứng ngày thì kịch bản tự hỏng khi ngày đó trôi qua. */
+  const dmy = (date) => `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`, later = (days) => dmy(new Date(Date.now() + days * 86_400_000)), iso = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const STAFF_COLUMNS = [{ header: 'STT', key: 'stt', type: 'auto' }, { header: 'Họ và tên', key: 'ten', width: 24 }, { header: 'Chức danh', key: 'cd', width: 34 }, { header: 'Trình độ chuyên môn', key: 'td' }, { header: 'Chứng chỉ hành nghề', key: 'cc', width: 40 }, { header: 'Ngày hết hạn chứng chỉ', key: 'han' }, { header: 'Số năm kinh nghiệm', key: 'kn', type: 'auto' }, { header: 'Thẻ an toàn hết hạn', key: 'at' }, { header: 'Số điện thoại', key: 'dt' }];
+  const STAFF = [{ stt: 1, ten: 'Lê Văn Bình', cd: 'Chỉ huy trưởng công trường', td: 'Kỹ sư thủy lợi', cc: 'Giám sát thi công xây dựng công trình NN&PTNT hạng II', han: later(540), kn: 12 }, { stt: 2, ten: 'Trần Quốc Dũng', cd: 'Cán bộ kỹ thuật thi công', td: 'Đại học', kn: 7 },
+    { stt: 3, ten: 'Phạm Thị Hoa', cd: 'Cán bộ kỹ thuật thi công', td: 'Cao đẳng', kn: 4 }, { stt: 4, ten: 'Võ Thành Long', cd: 'Trắc đạc', td: 'Trung cấp', kn: 9, at: later(20) }, { stt: 5, ten: 'Ngô Văn Mạnh', cd: '', td: 'Đại học', kn: 3 }];
+  const MACHINE_COLUMNS = [{ header: 'STT', key: 'stt', type: 'auto' }, { header: 'Tên thiết bị', key: 'ten', width: 34 }, { header: 'Công suất', key: 'ts' }, { header: 'Số lượng', key: 'sl', type: 'auto' }, { header: 'Năm sản xuất', key: 'nam', type: 'auto' }, { header: 'Sở hữu/thuê', key: 'nguon' }, { header: 'Hạn kiểm định', key: 'kd' }];
+  const MACHINES = [{ stt: 1, ten: 'Máy đào bánh xích Komatsu PC200', ts: 'gầu 0,8 m3', sl: 2, nam: 2019, nguon: 'Sở hữu', kd: later(240) }, { stt: 2, ten: 'Ô tô tự đổ Howo', ts: '10 tấn', sl: 3, nam: 2021, nguon: 'Thuê', kd: later(-30) }, { stt: 3, ten: 'Máy trộn bê tông', ts: '250 lít', sl: 4, nam: 2022, nguon: 'Sở hữu' },
+    { stt: 4, ten: 'Máy đầm dùi', ts: '', sl: 6, nam: 2023, nguon: 'Sở hữu' }, { stt: 5, ten: 'Máy khoan phụt vữa XY-1', ts: '', sl: 'hai', nam: 2020 }, { stt: '', ten: 'Tổng cộng', sl: 15 }];
+  const CREW = buildXlsx({ info: false, sheets: [{ sheetName: 'Nhân sự', columns: STAFF_COLUMNS, rows: STAFF }, { sheetName: 'Xe máy', columns: MACHINE_COLUMNS, rows: MACHINES }] });
+  // Phép tính đối chứng chạy ngoài trình duyệt, bằng chính các mô-đun của phần mềm: nhân Safari phải đọc ra đúng như vậy.
+  const expected = readCapabilityFile(readXlsx(CREW).sheets); assert.deepEqual([expected.people.counts.usable, expected.people.counts.error, expected.machines.counts.usable, expected.machines.counts.error, expected.machines.counts.totals, expected.contracts.ok], [4, 1, 4, 1, 1, false]);
+  const CONG = '[data-needs="IB2600810009"]', link = (no, id) => `https://muasamcong.mof.gov.vn/vi/web/guest/contractor-selection?render=detail-v2&type=es-notify-contractor&stepCode=notify-contractor-step-1-tbmt&id=${id}&notifyId=${id}&notifyNo=${no}&planNo=PL2600110001&step=tbmt&isInternet=1`;
+
+  await session({ chaos: 'autoload,goiy,firms=1,hsmt=250', label: 'nhan-su-ipad', opts: { touch: true } }, async (s) => {
+    await step('iPad: trang Năng lực công ty: chọn danh sách nhân sự, xe máy riêng của công ty thì xem trước từng dòng, dòng lỗi có lý do; nạp xong có hai danh sách và khung giấy tờ sắp hết hạn; tệp mẫu là tệp năm trang; đủ chỗ chạm, không tràn ngang', async () => {
+      await s.open('capability.html'); await s.until(() => s.ui('return !!D.getElementById("people-list") && !D.getElementById("demand").hidden;'), 15000, 'trang Năng lực công ty');
+      assert.match(await text(s, '#people-list'), /^Chưa khai ai\./); assert.equal(await s.ui('return D.getElementById("papers").hidden;'), true); assert.equal(await s.ui('return D.getElementById("export").disabled;'), true); await fits(s, 'trang còn trống');
+      await hook(s); await press(s, '#template'); const sample = readXlsx(await savedBytes(s, 'Mau-ke-khai-nang-luc.xlsx')); assert.equal(sample.ok, true, sample.message); assert.deepEqual(sample.sheets.map((one) => one.name), ['Hợp đồng tương tự', 'Nhân sự chủ chốt', 'Thiết bị thi công', 'Năng lực chung', 'Hướng dẫn']);
+      const blank = readCapabilityFile(sample.sheets); assert.deepEqual([blank.people.counts.examples, blank.people.counts.usable, blank.machines.counts.examples, blank.machines.counts.usable], [2, 0, 2, 0], 'tệp mẫu chỉ có dòng ví dụ');
+      await give(s, 'danh-sach-cong-ty.xlsx', CREW); const [people, machines] = await texts(s, '#preview .hd-sum');
+      assert.equal(people, 'Đọc được 4 người, trang tính “Nhân sự”, tiêu đề ở dòng 1. 1 dòng có lỗi sẽ bị bỏ qua.'); assert.equal(machines, 'Đọc được 4 dòng thiết bị, trang tính “Xe máy”, tiêu đề ở dòng 1. 1 dòng có lỗi sẽ bị bỏ qua. 1 dòng cần xem lại, vẫn nạp. Không tính 1 dòng tổng cộng.');
+      const rows = await s.ui('return [...D.querySelectorAll("#preview table.hd-table tbody tr")].map((row) => row.className.replace("hd-", "").replace(/\\s*fit-\\S+/g, "").trim());'); assert.deepEqual(rows, [...expected.people.rows, ...expected.machines.rows].map((row) => row.state));
+      assert.match(await text(s, '#preview'), /Chưa ghi chức danh: phần mềm không biết đem người này so với vị trí nào\./); assert.match(await text(s, '#preview'), /Không đọc được số lượng “hai”/); assert.match((await texts(s, '#preview .hd-cols'))[1], /Cột không dùng: Năm sản xuất/);
+      await fits(s, 'đang xem trước danh sách'); await at(s, '#preview'); await sleep(300); await s.wk.screenshot(path.join(OUT, 'nhan-su-ipad-xem-truoc.png'));
+      await press(s, '#preview [data-take="them"]'); assert.equal(await said(s, '/^Đã nạp\\./'), 'Đã nạp. Nhân sự: thêm 4. Thiết bị: thêm 4. Hiện có 4 người và 4 dòng thiết bị.');
+      const saved = await capability(s); assert.deepEqual(saved.people.map((one) => [one.name, one.job, one.degree, one.years]), [['Lê Văn Bình', 'Chỉ huy trưởng công trường', 'dai-hoc', 12], ['Trần Quốc Dũng', 'Cán bộ kỹ thuật thi công', 'dai-hoc', 7], ['Phạm Thị Hoa', 'Cán bộ kỹ thuật thi công', 'cao-dang', 4], ['Võ Thành Long', 'Trắc đạc', 'trung-cap', 9]]);
+      assert.deepEqual(saved.machines.map((one) => [one.kind, one.count, one.own || '']), [['Máy đào bánh xích Komatsu PC200', 2, 'so-huu'], ['Ô tô tự đổ Howo', 3, 'thue'], ['Máy trộn bê tông', 4, 'so-huu'], ['Máy đầm dùi', 6, 'so-huu']]);
+      assert.equal(await text(s, '#people-count'), '(4)'); assert.equal(await text(s, '#machines-count'), '(4 dòng, 15 chiếc)'); const papers = await texts(s, '#papers-body li'); assert.equal(papers.length, 2);
+      assert.match(papers[0], /^Đã hết hạn Kiểm định Ô tô tự đổ Howo 10 tấn đã hết hạn ngày /); assert.match(papers[1], /^Còn (19|20|21) ngày Chứng nhận an toàn lao động của Võ Thành Long hết hạn ngày /);
+      await fits(s, 'đã nạp hai danh sách'); await at(s, '#papers'); await sleep(300); await s.wk.screenshot(path.join(OUT, 'nhan-su-ipad-danh-sach.png'));
+      // Xuất ra rồi nạp lại chính tệp đó: không thêm, không đổi gì.
+      await hook(s); await press(s, '#export'); const name = await s.until(() => s.wk.exec('const hit = window.__saved.find((one) => /^Nang-luc-cong-ty-\\d{4}-\\d{2}-\\d{2}\\.xlsx$/.test(one.name)); return hit && hit.name;'), 20000, 'tệp xuất'), out = await savedBytes(s, name);
+      await give(s, name, out); await press(s, '#preview [data-take="them"]'); assert.equal(await said(s, '/^Đã nạp\\./'), 'Đã nạp. Nhân sự: thêm 0, 4 đã có sẵn và không đổi. Thiết bị: thêm 0, 4 đã có sẵn và không đổi. Hiện có 4 người và 4 dòng thiết bị.');
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('iPad: gõ tay thêm một người, dòng nhắc nói phần mềm hiểu chức danh là gì; xoá phải chạm hai lần; lưu khung nghề không làm mất hai danh sách; ô nhập chữ 16 px để Safari không tự phóng to', async () => {
+      await s.ui('D.getElementById("person-manual").open = true; D.getElementById("machine-manual").open = true; return true;'); await type(s, 'p-name', 'Đỗ Minh Khang'); await type(s, 'p-job', 'Cán bộ phụ trách an toàn lao động'); assert.equal(await text(s, '#p-job-hint'), 'Phần mềm hiểu là: an toàn lao động');
+      await type(s, 'p-degree', 'cao-dang'); await type(s, 'p-years', '6'); await type(s, 'p-safetyExpiry', iso(3)); assert.equal(await s.ui('return W.getComputedStyle(D.getElementById("p-job")).fontSize;'), '16px'); await fits(s, 'hai ô gõ tay đang mở'); await at(s, '#person-manual'); await sleep(250); await s.wk.screenshot(path.join(OUT, 'nhan-su-ipad-go-tay.png'));
+      await press(s, '#p-save'); assert.equal(await said(s, '/^Đã lưu Đỗ Minh Khang\\.$/'), 'Đã lưu Đỗ Minh Khang.'); assert.equal((await capability(s)).people.length, 5);
+      await type(s, 'm-kind', 'Máy bơm nước'); await type(s, 'm-spec', '20 CV'); assert.equal(await text(s, '#m-kind-hint'), 'Phần mềm hiểu là: máy bơm nước'); assert.equal(await text(s, '#m-spec-hint'), 'Đọc được: 20 CV'); await press(s, '#m-save'); await said(s, '/^Đã lưu Máy bơm nước 20 CV\\.$/');
+      const del = '#machines-list .row-item:last-child [data-del]'; assert.match(await text(s, '#machines-list .row-item:last-child'), /^Máy bơm nước · 20 CV/); await press(s, del); assert.equal(await text(s, del), 'Bấm lần nữa để xóa'); assert.equal((await capability(s)).machines.length, 5, 'chạm một lần thì chưa xoá'); await fits(s, 'nút xoá đang hỏi lại');
+      await press(s, del); await said(s, '/^Đã xóa Máy bơm nước 20 CV\\.$/'); assert.equal((await capability(s)).machines.length, 4);
+      await type(s, 'trades', 'thủy lợi\nkênh mương'); await press(s, '#form button[type="submit"]'); await said(s, '/^Đã lưu hồ sơ năng lực/'); const kept = await capability(s); assert.deepEqual([kept.trades, kept.people.length, kept.machines.length], [['thủy lợi', 'kênh mương'], 5, 4]);
+      assert.deepEqual((await s.state()).errors, []);
+    });
+    await step('iPad: gói có bảng nhân sự, thiết bị trong Chương III: đọc xong thì khung nói thiếu vị trí nào, loại máy nào và vì sao; trang Hôm nay có khung giấy tờ sắp hết hạn; trang Năng lực công ty gom các gói đã đọc đòi gì', async () => {
+      await s.ui('return Promise.all([W.fetch("/__mock/hsmt-nhan-su?no=IB2600810009&bat=1"), W.fetch("/__mock/hsmt-kieu?no=IB2600810009&kieu=bang")]).then(() => true);');
+      const reply = await s.send('READ_NEEDS', { items: [{ no: 'IB2600810009', version: '00', url: link('IB2600810009', 'goi-y-tb-9') }] }); assert.equal(reply.ok, true, reply.message);
+      const got = await s.until(async () => { const v = await s.send('GET_NEEDS', { nos: ['IB2600810009'] }); return v.job.running ? null : v.entries.IB2600810009; }, 90000, 'đọc xong gói cống'); assert.deepEqual([got.needs.staff.length, got.needs.gear.length], [4, 5], (await s.send('NEEDS_TRACE')).text);
+      assert.equal((s.mockLog().match(/NÚT NGUY HIỂM/g) || []).length, 0); assert.equal((await s.state()).mode.downloads, 0);
+      await s.open('discover.html'); await type(s, 'words', 'hồ chứa, kè, cống'); await type(s, 'province', 'Tỉnh Lâm Đồng'); await press(s, '#go'); await s.until(() => s.ui('const e = D.querySelector(arguments[0]); return e && e.dataset.state === "read";', [CONG]), 90000, 'khung gói cống');
+      // Chưa khai hợp đồng, chưa ghi mã số thuế: dòng kết luận nói thẳng là chưa có số để so hợp đồng tương tự, còn hai hàng người và máy vẫn được chấm.
+      const all = await text(s, CONG); assert.match(all, /^Chưa có số liệu công ty mình để so Ghi mã số thuế công ty mình một lần là máy tự so\. Còn thiếu nhân sự chủ chốt và thiết bị thi công, xem bảng dưới\. /); assert.match(all, /Nhân sự chủ chốt 4 vị trí, 5 người Thiếu 1 trong 4 vị trí: Cán bộ kỹ thuật thi công\./); assert.match(all, /Thiết bị thi công 5 loại máy, 12 chiếc Thiếu 2 trong 5 loại máy: Ô tô tự đổ tải trọng ≥ 7 tấn; Máy khoan phụt vữa\./);
+      await s.ui('for (const d of D.querySelectorAll(".nd-more")) d.open = true; return true;'); await sleep(300); const fit = await s.ui('return [...D.querySelectorAll(arguments[0] + " .nd-fit li")].map((li) => [li.dataset.fit, li.innerText.replace(/\\s+/g, " ").trim()]);', [CONG]);
+      assert.deepEqual(fit.map((row) => row[0]), ['xem', 'thieu', 'du', 'du', 'du', 'thieu', 'du', 'du', 'thieu']); assert.match(fit[1][1], /Không tính: Phạm Thị Hoa \(Cán bộ kỹ thuật thi công\) \(4 năm kinh nghiệm, hồ sơ đòi 5 năm\)\.$/); assert.match(fit[2][1], /Đủ: Đỗ Minh Khang \(Cán bộ phụ trách an toàn lao động\)$/);
+      // Ba ô tô tự đổ đi thuê đã hết hạn kiểm định: không được tính, và khung nói rõ vì sao.
+      assert.match(fit[5][1], /Thiếu: Máy đúng loại không tính được\. Không tính: 3 Ô tô tự đổ Howo 10 tấn \(thuê\) \(kiểm định hết hạn \d{2}\/\d{2}\/\d{4}\)\.$/);
+      await fits(s, 'khung Chương III có hai bảng'); await at(s, CONG); await sleep(300); await s.wk.screenshot(path.join(OUT, 'nhan-su-ipad-chuong-3.png'));
+      await s.open('home.html'); await s.until(() => s.ui('return !D.getElementById("home-papers").hidden;'), 15000, 'khung giấy tờ ở trang Hôm nay'); const home = await texts(s, '#home-paper-list .home-row');
+      assert.equal(home.length, 3); assert.match(home[0], /^Ô tô tự đổ Howo 10 tấn Kiểm định thiết bị · hạn .* Đã hết hạn$/); assert.match(home[1], /^Đỗ Minh Khang Chứng nhận an toàn lao động · hạn .* Còn [234] ngày$/); await fits(s, 'trang Hôm nay có khung giấy tờ'); await at(s, '#home-papers'); await sleep(250); await s.wk.screenshot(path.join(OUT, 'nhan-su-ipad-hom-nay.png'));
+      await s.open('capability.html'); await s.until(() => s.ui('return D.querySelectorAll("#demand-body table").length === 2;'), 15000, 'bảng các gói đã đọc đòi gì'); assert.match(await text(s, '#demand-body'), /^Gom từ 1 gói đã đọc Chương III có bảng nhân sự hoặc thiết bị\./);
+      assert.match(await text(s, '#demand-body'), /Kỹ thuật thi công 1 2 người 2 người Đủ số/); assert.match(await text(s, '#demand-body'), /Máy khoan phụt 1 1 chiếc 0 chiếc Chưa khai/); await fits(s, 'bảng các gói đã đọc đòi gì'); await at(s, '#demand'); await sleep(250); await s.wk.screenshot(path.join(OUT, 'nhan-su-ipad-doi-gi.png'));
+      assert.deepEqual((await s.state()).errors, []);
+    });
+  });
+  await session({ chaos: 'autoload,goiy', label: 'nhan-su-iphone', device: 'iphone', opts: { touch: true } }, async (s) => {
+    await step('iPhone: trang Năng lực công ty gọn trong màn hình hẹp; chọn tệp thì bảng xem trước thành thẻ, nạp được; hai danh sách, khung giấy tờ, hai ô gõ tay đều đủ chỗ chạm, không tràn ngang', async () => {
+      await s.open('capability.html'); await s.until(() => s.ui('return !!D.getElementById("people-list") && !D.getElementById("demand").hidden;'), 15000, 'trang Năng lực công ty'); await fits(s, 'trang còn trống trên iPhone');
+      await give(s, 'danh-sach-cong-ty.xlsx', CREW); await fits(s, 'xem trước trên iPhone'); await at(s, '#preview'); await sleep(300); await s.wk.screenshot(path.join(OUT, 'nhan-su-iphone-xem-truoc.png'));
+      await press(s, '#preview [data-take="them"]'); assert.equal(await said(s, '/^Đã nạp\\./'), 'Đã nạp. Nhân sự: thêm 4. Thiết bị: thêm 4. Hiện có 4 người và 4 dòng thiết bị.'); await fits(s, 'hai danh sách trên iPhone'); await at(s, '#papers'); await sleep(250); await s.wk.screenshot(path.join(OUT, 'nhan-su-iphone-danh-sach.png'));
+      await s.ui('D.getElementById("person-manual").open = true; D.getElementById("machine-manual").open = true; return true;'); await sleep(200); await fits(s, 'hai ô gõ tay trên iPhone'); assert.equal(await s.ui('return W.getComputedStyle(D.getElementById("m-kind")).fontSize;'), '16px');
+      // Thay cả danh sách: hỏi lại trước khi xoá.
+      await give(s, 'danh-sach-cong-ty.xlsx', CREW); await press(s, '#preview [data-take="thay"]'); assert.match(await text(s, '#replace-ask'), /^Danh sách đang có 4 người và 4 dòng thiết bị\. Thay cả danh sách thì dòng nào không có trong tệp sẽ bị xoá\./); await fits(s, 'câu hỏi lại trên iPhone');
+      await press(s, '#preview [data-take="thoi"]'); await press(s, '#preview [data-take="bo"]'); assert.equal((await capability(s)).people.length, 4); assert.deepEqual((await s.state()).errors, []);
     });
   });
 });

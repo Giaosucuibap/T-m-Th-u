@@ -13,6 +13,7 @@ import { parseDate, bidStatus, cleanText } from './core.js';
 import { safeFollows, followNews, stageNow } from './follow.js';
 import { isVagueTitle } from './trade-words.js';
 import { huntKind } from './hunts.js';
+import { papersDue } from './resources.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -118,10 +119,13 @@ export function buildHomeSummary(state = {}, now = Date.now(), { limit = HOME_LI
   const followed = follows.map((entry) => ({ id: entry.ids[0], name: entry.project || entry.name, sub: entry.project ? entry.name : '', investor: entry.investor, stage: stageNow(entry, now), closeDate: entry.closeDate || '', winner: entry.winner, news: entry.news.find((one) => !one.seen)?.text || '', url: entry.url }))
     .sort((a, b) => Number(Boolean(b.news)) - Number(Boolean(a.news)) || order[a.stage] - order[b.stage] || (a.stage === 'OPEN' ? (stamp(a.closeDate) ?? Infinity) - (stamp(b.closeDate) ?? Infinity) : 0));
 
+  // Giấy tờ năng lực đã hết hạn hoặc còn dưới 60 ngày (4.35.0): chứng chỉ hành nghề, chứng nhận an toàn lao động, kiểm định máy khai ở trang Năng lực công ty.
+  const capability = state?.settings?.capability, papers = papersDue({ people: capability?.people, machines: capability?.machines }, now);
   const run = (Array.isArray(state?.runs) ? state.runs : []).find((r) => r && typeof r === 'object') || null;
   return {
     now,
     counts,
+    papers: papers.slice(0, limit), paperCount: papers.length, paperExpired: papers.filter((one) => one.expired).length,
     closing: open.slice(0, limit).map(row),
     fresh: fresh.slice(0, limit).map(row),
     hunts: hunts.slice(0, 5),

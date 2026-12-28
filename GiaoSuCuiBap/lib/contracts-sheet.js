@@ -266,13 +266,13 @@ function unitLine(rows) {
 }
 /* Dòng đánh số cột ngay dưới tiêu đề: "(1) (2) (3)", "1 2 3", "A B C", "(6)=(4)x(5)". */
 const NUMBERING = /^[(\[]?\s*(?:\d{1,2}|[a-zA-Z])\s*[)\]]?(?:\s*[=+x×*:/-]\s*[(\[]?\s*(?:\d{1,2}|[a-zA-Z])\s*[)\]]?)*$/;
-const isNumbering = (row) => { const cells = row.filter((cell) => !blank(cell)); return cells.length >= 2 && cells.every((cell) => (typeof cell === 'number' ? Number.isInteger(cell) && cell >= 1 && cell <= 60 : NUMBERING.test(String(cell).trim()))); };
+export const isNumbering = (row) => { const cells = row.filter((cell) => !blank(cell)); return cells.length >= 2 && cells.every((cell) => (typeof cell === 'number' ? Number.isInteger(cell) && cell >= 1 && cell <= 60 : NUMBERING.test(String(cell).trim()))); };
 /* Dòng mục chia nhóm trong bảng: "I | CÔNG TRÌNH THỦY LỢI", "A. Công trình đã hoàn thành". Số thứ tự La Mã hay chữ cái hoa giữa một bảng đánh số 1, 2, 3 là dấu của dòng mục. */
 const ROMAN = /^(?:[IVXLC]{1,7}|[A-H])\.?$/, ROMAN_LEAD = /^(?:[IVXLC]{1,7}|[A-H])[.)]\s+\S/;
 const arabic = (cell) => (typeof cell === 'number' ? Number.isInteger(cell) : /^\d{1,4}\.?$/.test(String(cell ?? '').trim()));
 /* Dòng tổng. So ĐÚNG DẤU: "Cống tiêu Đạ Mí" là một hợp đồng, bỏ dấu ra thì trùng chữ "Cộng". Bảng gõ không dấu thì chỉ nhận "tong", "tong cong", "tong so". */
 const TOTAL = /^(?:tổng cộng|tổng số|cộng tổng|tổng|cộng|tong cong|tong so|tong)(?![\p{L}\p{N}])/u;
-const isTotal = (cell) => TOTAL.test(String(cell ?? '').normalize('NFC').toLocaleLowerCase('vi-VN').replace(/\s+/g, ' ').trim());
+export const isTotal = (cell) => TOTAL.test(String(cell ?? '').normalize('NFC').toLocaleLowerCase('vi-VN').replace(/\s+/g, ' ').trim());
 /**
  * Đọc bảng kê hợp đồng từ các trang tính.
  * @param {{name:string, hidden?:boolean, rows:(string|number)[][], at:number[], more?:boolean}[]} sheets kết quả của lib/xlsx-read.js

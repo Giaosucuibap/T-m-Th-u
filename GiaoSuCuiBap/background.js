@@ -13,6 +13,7 @@ import { createLiveCanaryRuntime, canarySourceDigest } from './lib/live-canary.j
 import { createNativeAgent } from './lib/native-agent.js';
 import { addPublicDateFloor } from './lib/delta-scan.js';
 import { BULLETIN_ALARM, nextBulletinTime, shouldSendBulletin, buildBulletin, vnDate } from './lib/morning-bulletin.js';
+import { papersDue } from './lib/resources.js';
 import { decideAutoRetry, retryNotice, AUTO_RETRY_DELAY_MS } from './lib/run-retry.js';
 import { traceEntry, appendTrace, summarizeTrace, MODE_LABELS, STAGES } from './lib/run-trace.js';
 import { createQueryRuntime, readQueryControlState, schemaIsRed, activeListJob, SCHEMA_STOP_MESSAGE } from './lib/runtime-query.js';
@@ -652,7 +653,7 @@ async function maybeSendBulletin({force=false}={}){
     lastSentOn:morningBulletin.lastSentOn,now,hhmm:s.settings.morningBulletinTime,force});
   if(!decision.send)return {ok:false,skipped:decision.reason};
   const bulletin=buildBulletin({tenders:s.tenders,minScore:Number(s.settings.telegramMinScore)||70,now,
-    follows:s.follows,hunts:s.hunts,
+    follows:s.follows,hunts:s.hunts,papers:papersDue(s.settings.capability,now),
     lastRun:(s.runs||[]).find(r=>r.mode==='form'||r.mode==='scheduled'||r.mode==='manual')||s.runs?.[0]||null,
     liveCanary:s.liveCanary,trace:summarizeTrace(runTrace,{sinceMs:7*864e5,now})});
   const sent=await sendTelegram(s.settings,bulletin.text,{kind:'bulletin',force});
@@ -3962,7 +3963,7 @@ const saveHunt=async payload=>(await messageRegistry.dispatch({type:'SAVE_HUNT',
 const botRuntime=createBotRuntime({local:chrome.storage.local,readSettings,telegram:telegramRuntime,alarms:chrome.alarms,follows:followRuntime,
   discover:{start:payload=>discoverRuntime.start(payload),cancel:id=>cancelLookups('discover','Đã dừng theo yêu cầu.',id)},
   hunts:{list:async()=>(await readHealthState()).hunts,run:id=>runHuntById(id),save:saveHunt,prime:(...a)=>huntRuntime.prime(...a)},
-  bulletin:async()=>{const s=await getState();return buildBulletin({tenders:s.tenders,follows:s.follows,hunts:s.hunts,minScore:Number(s.settings.telegramMinScore)||70,lastRun:s.runs?.[0]||null,liveCanary:s.liveCanary}).text;},
+  bulletin:async()=>{const s=await getState();return buildBulletin({tenders:s.tenders,follows:s.follows,hunts:s.hunts,papers:papersDue(s.settings.capability),minScore:Number(s.settings.telegramMinScore)||70,lastRun:s.runs?.[0]||null,liveCanary:s.liveCanary}).text;},
   excel:({packs,criteria,view,partial})=>exportRuntime.packagesFile({packs,criteria,view,coverage:exportRuntime.coverageText({partial,steps:[]})}),
   assess:(...a)=>firmsRuntime.assess(...a),firmsExcel:input=>exportRuntime.firmsFile(input),
   reports:{fetch:payload=>reportsRuntime.fetch(payload),sendNow:payload=>reportsRuntime.sendNow(payload),known:async no=>(await reportsRuntime.view({nos:[no]})).reports[no]||null},

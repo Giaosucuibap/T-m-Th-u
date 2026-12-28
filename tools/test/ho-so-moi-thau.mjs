@@ -10,6 +10,9 @@
  *    SO        ghi mã số thuế là tự đọc các gói mình đã trúng rồi so; lọc theo khả năng dự thầu; mọi con số trên màn hình khớp nhau;
  *    DỰ PHÒNG  e-GP đổi giao diện thì dán chữ, nạp tệp PDF, dán đường dẫn; tự mở Chương III trên máy tính thì máy nhớ hộ;
  *    GỬI       tin Telegram và tệp Excel có yêu cầu của các gói đã đọc; Tìm gói thầu và Hồ sơ quyết định dùng chung một sổ; mở lại trang không hỏi e-GP.
+ *    NGƯỜI, MÁY (4.35.0)  Chương III có thêm bảng nhân sự chủ chốt, thiết bị thi công: khung có hai hàng mới; khai danh sách của công ty thì từng vị trí, từng loại máy được chấm đủ,
+ *              phải xem hay thiếu kèm lý do, câu kết luận nói thiếu gì; dán riêng hai bảng vào một gói đã đọc; trang Năng lực công ty gom "các gói đã đọc đòi gì".
+ *              Hai bảng này trong máy chủ thử dựng theo tên cột của mẫu E-HSMT (tools/test/mock-hsmt.mjs): CHƯA có Chương III thật nào của e-GP để đối chiếu.
  *
  *  MOCK_CHAOS=autoload,goiy,firms=1,hsmt=250 node tools/test/mock-egp.mjs &   (cổng MOCK_PORT, mặc định 9443; MOCK_LOG để đếm)
  *  xvfb-run -a node tools/test/ho-so-moi-thau.mjs <thư-mục-tiện-ích> [thư-mục-ảnh]
@@ -78,6 +81,8 @@ async function fits(width, height) {
 }
 /** Số lần phần mềm mở trang chi tiết một gói, số lần mở trang xem hồ sơ. */
 const visits = () => [times(/\[mock\] GÓI IB/g), times(/\[mock\] XEM HỒ SƠ/g)];
+/** Bật hai bảng nhân sự, thiết bị trong Chương III của một gói ở máy chủ thử (4.35.0). */
+const crewOn = (no) => page.evaluate((n) => fetch(`https://muasamcong.mof.gov.vn/__mock/hsmt-nhan-su?no=${n}&bat=1`).then(() => true), no);
 const kind = (no, name) => page.evaluate(([n, k]) => fetch(`https://muasamcong.mof.gov.vn/__mock/hsmt-kieu?no=${n}&kieu=${k}`).then(() => true), [no, name]);
 const mock = (what, data = {}) => page.evaluate(async ([url, body]) => (await fetch(url, { method: 'POST', body: JSON.stringify(body) })).json(), [`${EGP}/__mock/${what}`, data]);
 const done = () => until(() => { const title = document.getElementById('result-title').textContent; return document.getElementById('run').hidden && !document.getElementById('go').disabled && /^\d+ gói (thầu:|khớp)/.test(title) ? title : ''; }, 'lượt tìm xong', 60000);
@@ -191,6 +196,56 @@ await step('Trang Tìm gói thầu: gói đã đọc hiện sẵn yêu cầu, g�
 await step('Bật “Tìm xong tự đọc 5 gói đầu”: lượt tìm sau tự đọc, không quá năm gói; tắt thì thôi', async () => {
   await open('discover.html'); await until(() => document.querySelector('[data-nd-auto]'), 'ô tự đọc', 15000); await page.check('[data-nd-auto]'); const before = visits()[0]; await search('đường, trường, nhà văn hóa, cầu'); await page.waitForTimeout(600); await idle(); const read = visits()[0] - before; assert.ok(read >= 1 && read <= 5, `tự đọc ${read} gói`);
   await page.uncheck('[data-nd-auto]'); const then = visits()[0]; await search('kênh, trạm y tế'); await page.waitForTimeout(1500); assert.equal(visits()[0], then, 'đã tắt mà vẫn tự đọc'); return `tự đọc ${read} gói`;
+});
+console.log('■ Nhân sự chủ chốt, thiết bị thi công (4.35.0)');
+const capability = async () => (await send('GET_STATE')).settings.capability, later = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const BINH = { name: 'Lê Văn Bình', job: 'Chỉ huy trưởng công trường', degree: 'dai-hoc', cert: 'Giám sát thi công xây dựng công trình NN&PTNT hạng II', certGrade: 'II', certExpiry: later(500), years: 12 }, DUNG = { name: 'Trần Quốc Dũng', job: 'Cán bộ kỹ thuật thi công', degree: 'dai-hoc', years: 7 };
+const HOA = { name: 'Phạm Thị Hoa', job: 'Cán bộ kỹ thuật thi công', degree: 'cao-dang', years: 4 }, LONG = { name: 'Võ Thành Long', job: 'Trắc đạc', degree: 'trung-cap', years: 9 }, KHANG = { name: 'Đỗ Minh Khang', job: 'Cán bộ phụ trách an toàn lao động', degree: 'cao-dang', years: 6 };
+const FLEET = [{ kind: 'Máy đào bánh xích', spec: 'gầu 0,8 m3', count: 2, own: 'so-huu' }, { kind: 'Ô tô tự đổ', spec: '10 tấn', count: 3, own: 'thue' }, { kind: 'Máy trộn bê tông', spec: '250 lít', count: 4, own: 'so-huu' }, { kind: 'Máy đầm dùi', count: 6, own: 'so-huu' }];
+const fitRows = (no) => page.$$eval(`${block(no)} .nd-fit li`, (list) => list.map((el) => [el.dataset.fit, el.innerText.replace(/\s+/g, ' ').trim()]));
+const reopen = async (no) => { await open('discover.html'); await until((sel) => document.querySelector(sel)?.dataset.state === 'read', 'khung hiện lại từ sổ', 15000, block(no)); };
+await step('Chương III của gói cống có thêm bảng nhân sự, thiết bị: đọc lại thì khung có hai hàng mới; chưa khai người, máy thì nói là chưa khai và kết luận về hợp đồng tương tự giữ nguyên', async () => {
+  await crewOn(CONG); await kind(CONG, 'bang'); await search('hồ chứa, kè, cống'); await until((sel) => document.querySelector(sel)?.dataset.state === 'read', 'khung gói cống', 15000, block(CONG));
+  assert.doesNotMatch(await text(block(CONG)), /Nhân sự chủ chốt/, 'bản đọc trước chưa có hai bảng'); const viewed = visits()[1], open0 = tabs();
+  await page.click(`${block(CONG)} .nd-from [data-nd="read"]`); await until((sel) => /Nhân sự chủ chốt/.test(document.querySelector(sel)?.textContent || '') && document.querySelector(sel).dataset.state === 'read', 'đọc lại có hai hàng mới', 60000, block(CONG)); await idle();
+  assert.equal(visits()[1] - viewed, 1); assert.equal(times(/NÚT NGUY HIỂM/g), 0); assert.equal(tabs(), open0); const all = await text(block(CONG));
+  assert.match(all, /^Công ty mình đủ về giá trị và loại công trình Chưa khai nhân sự chủ chốt, thiết bị thi công nên chưa so được hai mục đó\./); assert.equal(await tone(CONG), 'good');
+  assert.match(all, /Nhân sự chủ chốt 4 vị trí, 5 người Chưa khai nhân sự ở trang Năng lực công ty\./); assert.match(all, /Thiết bị thi công 5 loại máy, 12 chiếc Chưa khai thiết bị ở trang Năng lực công ty\./);
+  await page.click(`${block(CONG)} .nd-more summary`); const more = await text(`${block(CONG)} .nd-more`);
+  assert.match(more, /Nhân sự chủ chốt 1 Chỉ huy trưởng công trình 7 năm kinh nghiệm; 5 năm làm công việc tương tự; Tốt nghiệp đại học trở lên chuyên ngành thủy lợi; có chứng chỉ hành nghề giám sát thi công xây dựng công trình nông nghiệp và phát triển nông thôn hạng III trở lên 2 Cán bộ kỹ thuật thi công/);
+  assert.match(more, /Thiết bị 2 Máy đào dung tích gầu ≥ 0,8 m3 3 Ô tô tự đổ tải trọng ≥ 7 tấn 2 Máy trộn bê tông ≥ 250 lít 4 Máy đầm dùi 1 Máy khoan phụt vữa/); assert.deepEqual(await fitRows(CONG), [], 'chưa khai thì chỉ liệt kê, không có nhãn Đủ, Thiếu'); await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'start' }), block(CONG)); await shot('9-hai-bang-chua-khai');
+});
+await step('Khai người và máy của công ty: từng vị trí, từng loại máy được chấm Đủ, Phải xem, Thiếu kèm lý do; kết luận thành “đủ hợp đồng tương tự, còn thiếu nhân sự và thiết bị”, gói chuyển sang nhóm Phải xem lại', async () => {
+  assert.equal((await send('UPDATE_SETTINGS', { capability: { ...(await capability()), people: [BINH, DUNG, HOA, LONG], machines: FLEET } })).ok, true); await reopen(CONG);
+  const all = await text(block(CONG)); assert.equal(await tone(CONG), 'warn'); assert.match(all, /^Đủ hợp đồng tương tự, còn thiếu nhân sự và thiết bị Thiếu 2 trong 4 vị trí: Cán bộ kỹ thuật thi công; Cán bộ phụ trách an toàn lao động\. Thiếu 1 trong 5 loại máy: Máy khoan phụt vữa\. Tuyển, thuê hoặc ký hợp đồng nguyên tắc trước ngày nộp/);
+  assert.match(all, /Nhân sự chủ chốt 4 vị trí, 5 người Thiếu 2 trong 4 vị trí: Cán bộ kỹ thuật thi công; Cán bộ phụ trách an toàn lao động\./); assert.match(all, /Thiết bị thi công 5 loại máy, 12 chiếc Thiếu 1 trong 5 loại máy: Máy khoan phụt vữa\./);
+  await page.click(`${block(CONG)} .nd-more summary`); const rows = await fitRows(CONG); assert.deepEqual(rows.map(([state]) => state), ['xem', 'thieu', 'thieu', 'du', 'du', 'du', 'du', 'du', 'thieu']);
+  assert.match(rows[0][1], /Phải xem: Lê Văn Bình \(Chỉ huy trưởng công trường\)\. Hồ sơ còn điều kiện máy không so được/); assert.match(rows[1][1], /Thiếu: Trần Quốc Dũng \(Cán bộ kỹ thuật thi công\)\. Mới xếp được 1 trong 2 người\. Không tính: Phạm Thị Hoa \(Cán bộ kỹ thuật thi công\) \(4 năm kinh nghiệm, hồ sơ đòi 5 năm\)\.$/);
+  assert.match(rows[2][1], /Thiếu: Chưa có ai khai chức danh an toàn lao động\.$/); assert.match(rows[3][1], /^1 Cán bộ trắc đạc 3 năm kinh nghiệm; Trung cấp trở lên Đủ: Võ Thành Long \(Trắc đạc\)$/);
+  assert.match(rows[5][1], /^3 Ô tô tự đổ tải trọng ≥ 7 tấn Đủ: 3 Ô tô tự đổ 10 tấn \(thuê\)$/); assert.match(rows[8][1], /^1 Máy khoan phụt vữa Thiếu: Chưa có máy loại này trong danh sách\.$/);
+  await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'start' }), block(CONG)); await shot('10-thieu-nguoi-may');
+  assert.match(await text('#needs-bar'), /Phải xem lại/); await page.click('#needs-bar [data-nd-group="xem"]'); await page.waitForTimeout(300); assert.ok((await cards()).includes('Thay thế cống lấy nước hồ Cây Dầu'), 'gói thiếu người, thiếu máy phải nằm trong nhóm Phải xem lại'); await page.click('#active [data-drop="needs"]');
+});
+await step('Bổ sung đủ người và máy: kết luận trở lại “đủ”, nói rõ còn điều kiện phải đối chiếu và có máy thuê phải kèm hợp đồng thuê; không hỏi lại e-GP', async () => {
+  const before = visits(); assert.equal((await send('UPDATE_SETTINGS', { capability: { ...(await capability()), people: [BINH, DUNG, { ...HOA, years: 5 }, LONG, KHANG], machines: [...FLEET, { kind: 'Máy khoan phụt vữa XY-1', count: 1, own: 'so-huu' }] } })).ok, true); await reopen(CONG);
+  const all = await text(block(CONG)); assert.equal(await tone(CONG), 'good'); assert.match(all, /^Công ty mình đủ về giá trị và loại công trình Các số tài chính đã khai cũng đủ\. Nhân sự, thiết bị xếp đủ theo danh sách đã khai, còn điều kiện phải đối chiếu\./);
+  assert.match(all, /Nhân sự chủ chốt 4 vị trí, 5 người Xếp đủ người cho 4 vị trí theo chức danh đã khai\. Còn điều kiện phải đối chiếu, xem từng vị trí bên dưới\./); assert.match(all, /Thiết bị thi công 5 loại máy, 12 chiếc Đủ 5 loại máy hồ sơ đòi\. Trong đó có máy thuê: nhớ kèm hợp đồng thuê\./);
+  await page.click(`${block(CONG)} .nd-more summary`); assert.deepEqual((await fitRows(CONG)).map(([state]) => state), ['xem', 'xem', 'du', 'du', 'du', 'du', 'du', 'du', 'du']); assert.deepEqual(visits(), before, 'so lại với danh sách mới mà đã mở hồ sơ trên e-GP');
+});
+await step('Gói kè đã đọc mà Chương III không có hai bảng: mở ô dán thấy lời chỉ cách làm, dán hai bảng chép từ trang web thì máy ghép thêm vào bản đã đọc, hợp đồng tương tự và tiền giữ nguyên', async () => {
+  assert.doesNotMatch(await text(block(KE)), /Nhân sự chủ chốt/); const similar = (await text(block(KE))).match(/Hợp đồng tương tự từ [\d,]+ tỷ/)[0]; await page.click(`${block(KE)} .nd-from [data-nd="manual"]`);
+  assert.match(await text(`${block(KE)} .nd-manual`), /Bản đã đọc chưa có bảng nhân sự chủ chốt, thiết bị thi công mà trên e-GP có: bôi đen cả hai bảng đó \(kể cả dòng tiêu đề\), chép rồi dán vào đây\./);
+  const pasted = ['STT\tVị trí công việc\tSố lượng\tKinh nghiệm trong các công việc tương tự\tChứng chỉ/trình độ chuyên môn', '1\tChỉ huy trưởng công trình\t1\tTối thiểu 05 năm hoặc tối thiểu 01 hợp đồng\tĐại học, chứng chỉ hành nghề giám sát hạng III', '2\tCán bộ kỹ thuật thi công\t2\t3 năm\tCao đẳng trở lên', '', 'STT\tLoại thiết bị và đặc điểm thiết bị\tSố lượng tối thiểu cần có', '1\tMáy đào ≥ 0,8 m3\t2', '2\tMáy lu rung ≥ 16 tấn\t1'].join('\n');
+  await page.fill(`${block(KE)} .nd-manual textarea`, pasted); await page.click(`${block(KE)} .nd-manual button[type="submit"]`); await until((sel) => /Nhân sự chủ chốt/.test(document.querySelector(sel)?.textContent || '') && !document.querySelector(`${sel} .nd-manual`), 'ghép xong hai bảng', 15000, block(KE));
+  const all = await text(block(KE)); assert.ok(all.includes(similar), 'phần hợp đồng tương tự đổi sau khi dán hai bảng'); assert.match(all, /Nhân sự chủ chốt 2 vị trí, 3 người Xếp đủ người cho 2 vị trí theo chức danh đã khai\. Còn điều kiện phải đối chiếu/); assert.match(all, /Thiết bị thi công 2 loại máy, 3 chiếc Thiếu 1 trong 2 loại máy: Máy lu rung ≥ 16 tấn\./);
+  const entry = (await send('GET_NEEDS', { nos: [KE] })).entries[KE]; assert.deepEqual([entry.needs.staff.length, entry.needs.gear.length, entry.needs.similar.length], [2, 2, 1]); assert.equal(times(/NÚT NGUY HIỂM/g), 0);
+});
+await step('Trang Năng lực công ty: bảng “các gói đã đọc Chương III đòi gì” gom từ hai gói vừa có bảng, kể chức danh, loại máy nào bị đòi nhiều và công ty đã khai bao nhiêu', async () => {
+  await open('capability.html'); await until(() => document.querySelectorAll('#demand-body table').length === 2, 'hai bảng gom yêu cầu', 15000); const [staff, gear] = await page.$$eval('#demand-body table', (tables) => tables.map((table) => [...table.tBodies[0].rows].map((row) => [...row.cells].map((cell) => cell.innerText.replace(/\s+/g, ' ').trim()))));
+  assert.match(await text('#demand-body'), /^Gom từ 2 gói đã đọc Chương III có bảng nhân sự hoặc thiết bị\./);
+  assert.deepEqual(staff, [['Kỹ thuật thi công', '2', '2 người', '2 người', 'Đủ số'], ['Chỉ huy trưởng', '2', '1 người', '1 người', 'Đủ số'], ['An toàn lao động', '1', '1 người', '1 người', 'Đủ số'], ['Trắc đạc', '1', '1 người', '1 người', 'Đủ số']]);
+  assert.deepEqual(gear, [['Máy đào', '2', '2 chiếc', '2 chiếc', 'Đủ số'], ['Máy đầm', '1', '4 chiếc', '6 chiếc', 'Đủ số'], ['Ô tô tự đổ', '1', '3 chiếc', '3 chiếc', 'Đủ số'], ['Máy trộn', '1', '2 chiếc', '4 chiếc', 'Đủ số'], ['Máy khoan phụt', '1', '1 chiếc', '1 chiếc', 'Đủ số'], ['Máy lu', '1', '1 chiếc', '0 chiếc', 'Chưa khai']]);
+  assert.equal((await text('#people-count')), '(5)'); await page.evaluate(() => document.getElementById('demand').scrollIntoView({ block: 'start' })); await shot('11-cac-goi-doi-gi'); await open('discover.html');
 });
 await step('Bốn cỡ cửa sổ không tràn ngang, kể cả khi mở mọi khung và ô dán; không lỗi console; không lần nào bấm nhầm nút nộp hồ sơ, tải tệp', async () => {
   assert.equal(await front(), true, 'tự đọc xong mấy lượt thì trang đang xem phải còn ở phía trước'); await search('hồ chứa, kè, cống'); await until(() => document.querySelectorAll('.nd[data-state="read"]').length >= 3, 'các khung đã đọc', 15000); await page.click(`${block(KE)} [data-nd="manual"]`); await page.evaluate(() => { for (const d of document.querySelectorAll('.nd-more')) d.open = true; });
