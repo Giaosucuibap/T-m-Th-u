@@ -163,6 +163,8 @@ jobs:
   # đối chiếu từng mã TBMT với tiện ích Chrome thật chạy cùng dữ liệu: e-GP cấm nhúng khung, e-GP tải
   # lại trang, e-GP cấm eval, mất mạng tới GitHub, nâng cấp từ từng bản đã phát hành…
   # 4.26.0: chạy một mạch mất 35 phút, sát giới hạn của việc cũ, nên chia đều làm hai phần chạy song song.
+  # 4.36.0: chia ba. Mỗi nửa đã lên gần 29 phút; gặp máy CI tải gói cài chậm (16 phút cài đặt thay vì 4) là chạm hạn 45 phút và bị huỷ khi còn một kịch bản
+  # (lượt push của commit bc01e2b, 28/12/2026). Chia ba thì mỗi phần chạy chừng 20 phút, còn dư cho máy chậm. Các phần gộp lại luôn đủ mọi kịch bản.
   safari:
     name: Bản Safari đầu-cuối trên WebKit cỡ iPad, iPhone (phần ${{ matrix.phan }})
     runs-on: ubuntu-24.04
@@ -170,7 +172,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        phan: ['1/2', '2/2']
+        phan: ['1/3', '2/3', '3/3']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

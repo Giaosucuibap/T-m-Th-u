@@ -4,7 +4,7 @@
 Đơn vị đã đổi tên nay hiện tên mới nhất trên e-GP; tên cũ ghi ở dòng trước đây, gõ tên cũ vẫn ra.
 Lần đầu cập nhật một tỉnh nhiều hồ sơ có thể mất hơn mười phút; chạm tra cứu thì lượt cập nhật tự nhường, sau đó chạm Đọc tiếp.
 Ngay khi lên bản này, tên được sửa theo các hồ sơ còn lưu trong máy; đơn vị máy không còn hồ sơ thì ghi chưa rõ ngày hồ sơ cho tới khi gặp lại.
-Đơn vị chỉ có hồ sơ trước 01/07/2025, hoặc tên còn mang cấp huyện, nằm cuối danh sách và hiện mờ.
-Ô đang ghi mã e-GP thì dưới ô tự hiện tên hiện tại của đơn vị. Chỗ chạm Xem nguồn và nút bỏ đơn vị đã chọn nay đủ lớn cho ngón tay.
+Đơn vị chỉ có hồ sơ trước 01/07/2025, hoặc tên còn mang cấp huyện, nằm cuối danh sách và hiện mờ. Ô đang ghi mã e-GP thì dưới ô tự hiện tên hiện tại của đơn vị.
+Năng lực công ty: nhóm công trình của hợp đồng nay theo loại đã chọn; địa danh trong tên (Khu dân cư, từ cầu này đến cầu kia) không còn bị tính thành việc đã làm. Con số ở bảng Sức của công ty có thể thấp đi, và đúng hơn.
 Phần này chưa chạy được trên e-GP thật ở máy phát triển: tên nào sau cập nhật vẫn cũ thì chụp màn hình báo lại giúp.
 Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản.

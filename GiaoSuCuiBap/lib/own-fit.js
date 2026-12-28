@@ -34,10 +34,11 @@
  *
  *  Tệp thuần tính toán.
  * ========================================================================== */
-import { ownWorks, classesOf, openWork, CLASSES } from './needs-fit.js';
+import { ownWorks, packClasses, openWork, CLASSES } from './needs-fit.js';
 import { moneyShort } from './nl-query.js';
 import { monthYear } from './firms.js';
-import { TRADE_GROUPS, phraseHits } from './trade-words.js';
+import { phraseHits } from './trade-words.js';
+import { WORD_GROUPS, GENERIC, groupLabel, groupsOf, mainKinds, packGroups, hits } from './work-kinds.js';
 import { MAX_PHRASES } from './discover.js';
 import { fitMode } from './hunts.js';
 
@@ -86,48 +87,9 @@ const capital = (text) => `${text[0].toLocaleUpperCase('vi-VN')}${text.slice(1)}
 export const sinceOf = (now = Date.now(), years = FIT_YEARS) => `${yearOf(now) - years}-01-01`;
 
 /* ------------------------------------------------------------------ loại việc --- */
-/* Mỗi nhóm việc một cụm để hỏi e-GP. Cụm của nhóm nước lấy theo cách gọi ở lib/trade-words.js; "hồ chứa" tìm cả "hồ", "kênh mương" tìm cả "kênh", "mương". */
-const WATER_PHRASE = { 'ho-dap': 'hồ chứa', dap: 'đập', 'chong-tham': 'khoan phụt', ke: 'kè', kenh: 'kênh mương', cong: 'cống', 'tram-bom': 'trạm bơm', 'thuy-loi': 'thủy lợi', 'cap-nuoc': 'cấp nước' };
-const OTHER_GROUPS = [
-  { id: 'de', words: ['đê điều', 'đê bao', 'tuyến đê', 'đê'], phrase: 'đê' }, { id: 'nao-vet', words: ['nạo vét', 'khơi thông'], phrase: 'nạo vét' },
-  { id: 'duong', words: ['đường giao thông', 'đường bê tông', 'đường nhựa', 'mặt đường', 'nền đường', 'tuyến đường', 'đường'], phrase: 'đường giao thông' }, { id: 'cau', words: ['cầu dân sinh', 'cầu bê tông', 'cầu'], phrase: 'cầu' },
-  { id: 'ha-tang', words: ['hạ tầng kỹ thuật', 'san nền', 'khu dân cư', 'khu tái định cư'], phrase: 'hạ tầng kỹ thuật' }, { id: 'thoat-nuoc', words: ['thoát nước'], phrase: 'thoát nước' },
-  { id: 'truong', words: ['trường học', 'trường mầm non', 'trường mẫu giáo', 'trường tiểu học', 'trường thcs', 'trường thpt', 'phòng học', 'nhà học'], phrase: 'trường học' }, { id: 'tru-so', words: ['trụ sở', 'nhà làm việc'], phrase: 'trụ sở' },
-  { id: 'chieu-sang', words: ['chiếu sáng'], phrase: 'chiếu sáng' }
-];
-const WORD_GROUPS = [...TRADE_GROUPS.filter((group) => WATER_PHRASE[group.id]).map((group) => ({ id: group.id, words: group.words, phrase: WATER_PHRASE[group.id] })), ...OTHER_GROUPS];
-/** Cụm gọi chung cả một nhóm: tìm bằng chữ này ra rất rộng, nên xếp sau các cụm gọi đúng loại việc. */
-const GENERIC = new Set(['thủy lợi', 'hạ tầng kỹ thuật']);
-const groupLabel = (id) => WORD_GROUPS.find((group) => group.id === id)?.phrase || '';
-/* "ĐƯỜNG" KHÔNG PHẢI ĐƯỜNG GIAO THÔNG. Đường tràn xả lũ là tràn của hồ đập; đường hầm là hầm; còn "cống qua đường", "kè bảo vệ đường", "mương dọc đường" thì
-   đường chỉ là chỗ công trình nằm cạnh. Không gỡ các cụm này ra thì gói tràn xả lũ sẽ được đem so với hợp đồng làm đường. "Đường tràn qua suối" (ngầm tràn) vẫn là đường. */
-const NOT_ROAD = /đường\s+(?:tràn\s+(?:xả|tháo)\s+lũ|hầm)|(?:qua|dọc|ven|bên|vệ|mép|lề)\s+đường/giu, SPILLWAY = /đường\s+tràn/giu, CAUSEWAY = /(?:ngầm|cầu)\s+tràn/giu, DAM = /(?:^|[^\p{L}])(?:hồ|đập)(?=[^\p{L}]|$)/iu;
-function roadless(text) {
-  const one = String(text).normalize('NFC').replace(NOT_ROAD, (hit) => (/tràn/iu.test(hit) ? ' tràn xả lũ ' : /hầm/iu.test(hit) ? ' hầm ' : ' . '));
-  // "Đường tràn", "ngầm tràn", "cầu tràn" qua suối là công trình giao thông; chỉ khi tên có hồ hoặc đập thì "đường tràn" mới là tràn của hồ đập.
-  return (DAM.test(one) ? one.replace(SPILLWAY, ' tràn ') : one.replace(SPILLWAY, ' đường ')).replace(CAUSEWAY, ' cầu ');
-}
-/** Các loại việc có mặt trong một đoạn chữ (tên gói, tên dự án, hạng mục chính). */
-export const groupsOf = (...texts) => { const text = roadless(texts.filter(Boolean).join(' . ')); return text.trim() ? WORD_GROUPS.filter((group) => !GENERIC.has(group.phrase) && phraseHits(text, group.words).length).map((group) => group.id) : []; };
-/** Hồ chứa và đập coi là một loại việc (đập là thân của hồ). Khoan phụt, chống thấm là việc chuyên biệt: có nó trong tên thì hồ, đập trong tên chỉ là nơi làm. */
-const TWIN = ['ho-dap', 'dap'], SPECIAL = ['chong-tham'];
-const narrow = (ids) => (ids.some((id) => SPECIAL.includes(id)) ? ids.filter((id) => !TWIN.includes(id)) : ids);
-/* NƠI LÀM KHÔNG PHẢI LOẠI VIỆC. "Cống lấy nước hồ Cây Dầu", "Kè bảo vệ bờ hồ Xuân Hương", "Kênh chính hồ Tuyền Lâm", "Đường quản lý hồ chứa nước X": hồ, đập đứng ngay
-   SAU một loại việc khác, trong cùng một vế của tên, chỉ nói công trình nằm ở đâu. Còn "Hồ chứa nước X: kênh chính", "Sửa chữa đập, cống lấy nước hồ X",
-   "Nâng cấp kênh tưới và sửa chữa đập dâng X" thì hồ, đập mở đầu tên hoặc mở đầu một vế (sau dấu phẩy, chữ "và"): đó là việc của gói. Chỉ khi MỌI chỗ nhắc hồ, đập
-   trong tên đều là nơi làm thì mới bỏ. Tên gõ không dấu thì không dò được: giữ nguyên mọi loại việc, không đoán. */
-const CLAUSE = /[,;:+&()/]|(?:^|[^\p{L}])(?:và|cùng|kết hợp|kèm)(?=[^\p{L}])/giu;
-const finder = (ids, flags) => new RegExp(`(?:^|[^\\p{L}])(?:${ids.flatMap((id) => WORD_GROUPS.find((group) => group.id === id).words).sort((a, b) => b.length - a.length).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?=[^\\p{L}]|$)`, flags);
-/** Các loại việc của MỘT cái tên (tên gói, tên dự án, tên hợp đồng), đã bỏ hồ, đập chỉ là nơi làm. */
-function placeless(name) {
-  const ids = groupsOf(name), twins = ids.filter((id) => TWIN.includes(id)), rest = ids.filter((id) => !TWIN.includes(id)); if (!twins.length || !rest.length) return ids;
-  const text = roadless(name).toLocaleLowerCase('vi-VN'), hits = [...text.matchAll(finder(twins, 'giu'))], other = finder(rest, 'iu'); if (!hits.length) return ids;
-  // Vế đứng ngay trước chỗ nhắc hồ, đập (tính từ dấu ngắt gần nhất) có nói một loại việc khác thì chỗ nhắc đó là nơi làm.
-  const placed = (hit) => { const before = text.slice(0, hit.index + 1), cut = [...before.matchAll(CLAUSE)].reduce((end, mark) => Math.max(end, mark.index + mark[0].length), 0); return other.test(before.slice(cut)); };
-  return hits.every(placed) ? rest : ids;
-}
-/** Trong `ids` có loại việc đang hỏi không. */
-const hits = (ids, asked) => ids.some((id) => asked.includes(id)) || (ids.some((id) => TWIN.includes(id)) && asked.some((id) => TWIN.includes(id)));
+/* Phần đọc loại việc từ một cái tên (hồ chứa, kè, kênh mương, đường giao thông…; hồ, đập, cầu, trường chỉ là nơi làm thì bỏ) nằm ở lib/work-kinds.js từ bản 4.36.0,
+   vì lib/needs-fit.js cũng cần tới nó để xếp nhóm công trình của hợp đồng tự khai. */
+export { groupsOf, packGroups };
 /**
  * Việc chính của một công trình của mình, và mọi loại việc có mặt trong nó.
  * Hợp đồng tự khai: việc chính theo TÊN hợp đồng; tên không nói loại việc nào thì theo ô Hạng mục chính, rồi mới tới Loại công trình đã chọn (Kè bờ).
@@ -136,7 +98,7 @@ const hits = (ids, asked) => ids.some((id) => asked.includes(id)) || (ids.some((
  */
 function sortWork(work) {
   if (work.from === 'egp') { const main = packGroups({ name: work.more || work.name, project: work.more ? work.name : '' }); return { main, groups: main }; }
-  const named = narrow(placeless(work.name)), inside = groupsOf(work.more), main = named.length ? named : inside.length ? inside : groupsOf(work.hint);
+  const named = mainKinds(work.name), inside = groupsOf(work.more), main = named.length ? named : inside.length ? inside : groupsOf(work.hint);
   return { main, groups: [...new Set([...main, ...inside])] };
 }
 const withGroups = (works) => works.map((work) => (work.groups ? work : { ...work, ...sortWork(work) }));
@@ -147,16 +109,6 @@ export const fitWorks = (own) => withGroups(worksOf(own));
 /** Mức hợp đáng hiện trên thẻ gói: có điều để nói. "Chưa khai", "chưa rõ loại", "chưa rõ giá" thì không lặp lại trên từng thẻ. */
 const TOLD = new Set(['vua', 'sat', 'lon', 'khac', 'cu', 'lien-danh']);
 export const fitTold = (fit) => Boolean(fit && TOLD.has(fit.state));
-/**
- * Loại việc CỦA GÓI. Tên gói nói rõ hơn tên dự án ("Xây lắp hệ thống kênh" của dự án hồ chứa là gói kênh), nên có thì theo tên gói; tên gói chỉ ghi
- * "Thi công xây dựng" thì theo tên dự án. Tên gói nhắc hai loại việc ("kè và đường dẫn") mà dự án chỉ nói một ("Kè chống sạt lở…") thì việc chính là loại có ở cả hai.
- * Tên có "khoan phụt", "chống thấm" là gói chuyên việc đó: hồ, đập trong tên chỉ là nơi làm. Hồ, đập đứng sau một loại việc khác ("cống lấy nước hồ Cây Dầu") cũng chỉ là nơi làm.
- */
-export function packGroups(pack = {}) {
-  const mine = narrow(placeless(pack.name)), whole = narrow(placeless(pack.project)); if (!mine.length) return whole;
-  const both = mine.length > 1 ? mine.filter((id) => whole.includes(id)) : []; return both.length ? both : mine;
-}
-
 /**
  * Sức của công ty theo từng nhóm công trình.
  * @param {{rows?:object[], contracts?:object[]}} own như `own()` của lib/runtime-needs.js: gói đã trúng trên e-GP và hợp đồng tự khai
@@ -194,7 +146,7 @@ export function capacityOf(own = {}, { now = Date.now(), years = FIT_YEARS } = {
  *   không bao giờ cho ra "vừa sức": hồ sơ mời thầu thường chỉ tính hợp đồng đã hoàn thành hoặc đã xong phần lớn.
  */
 export function fitOf(pack = {}, own = {}, { now = Date.now(), years = FIT_YEARS, works = null } = {}) {
-  const all = works || withGroups(worksOf(own)), ids = classesOf(pack.project, pack.name), kind = labelOf(ids), price = Number(pack.price) > 0 ? Number(pack.price) : 0;
+  const all = works || withGroups(worksOf(own)), ids = packClasses(pack), kind = labelOf(ids), price = Number(pack.price) > 0 ? Number(pack.price) : 0;
   const make = (state, text, more = {}) => ({ state, ...FIT_STATE[state], text, ratio: 0, share: 0, work: null, kind, ...more });
   if (!all.length) return make('chua-khai', 'Chưa khai hợp đồng tương tự nào để so. Khai ở trang Năng lực công ty › Hợp đồng tương tự.');
   if (!ids.length) return make('chua-ro', 'Tên gói và tên dự án không nói rõ loại công trình: chưa so được với hợp đồng của mình.');

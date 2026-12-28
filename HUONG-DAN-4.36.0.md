@@ -2,10 +2,12 @@
 
 Ngày 28/12/2026 anh gửi ảnh trang Kế hoạch lựa chọn nhà thầu: ô Chủ đầu tư đang ghi mã `vn3600253230` mà thẻ bên dưới vẫn hiện tên dài cũ của công ty, trong khi công ty đã đổi sang tên ngắn hơn. Anh nhờ dò lại tên các công ty, các chủ đầu tư sau sáp nhập, và nói cách chính xác nhất là lấy từ muasamcong kể từ sau sáp nhập, từ xã phường tới các cơ quan ban ngành.
 
-Bản này làm hai việc:
+Bản này làm hai việc về chủ đầu tư:
 
 1. **Sửa lỗi làm tên cũ còn hiện.** Một mã e-GP có nhiều tên (đổi tên doanh nghiệp, sắp xếp lại sau 01/07/2025) thì từ nay đứng tên là **tên trên hồ sơ mới nhất** của mã đó trên e-GP. Tên cũ ghi ở dòng "trước đây: …"; gõ tên cũ vẫn ra đơn vị đó.
 2. **Thêm nút "Cập nhật từ e-GP" ở ô Chủ đầu tư.** Bấm một lần, phần mềm đọc danh sách kế hoạch lựa chọn nhà thầu của tỉnh đang chọn, từng tháng kể từ 07/2025, để lấy đủ UBND xã phường, sở ngành, Ban quản lý, trung tâm, công ty còn làm chủ đầu tư, kèm mã e-GP và tên đúng như e-GP đang ghi.
+
+Cùng ngày anh gửi bảng kê hợp đồng tương tự của công ty. Bảng kê đó làm lộ ra một lỗi ở chỗ khác, nên bản này sửa thêm một việc thứ ba, viết ở **mục H** cuối tệp: **bảng "Sức của công ty" tính đúng hơn** (địa danh trong tên hợp đồng và ô Hạng mục chính không còn bị tính thành việc công ty đã làm).
 
 **Vì sao phải bấm trên máy anh.** Trang muasamcong chặn trình duyệt tự động từ máy em, em không lách. Vì vậy em không tự vào đó lấy danh sách rồi đóng sẵn vào phần mềm được. Việc đọc do phần mềm làm trên máy anh, bằng chính trang e-GP anh vẫn mở. Cũng vì thế **em chưa thấy tên mới của công ty trong ảnh**, và ba điều dưới đây em chưa có bằng chứng trên e-GP thật:
 
@@ -113,3 +115,29 @@ Em chỉ thử được trong phòng thử. Bốn phép dưới đây cho em bi�
 2. **Thời gian.** Lượt cập nhật Đồng Nai mất bao lâu, dòng kết quả ghi bao nhiêu kế hoạch, bao nhiêu đơn vị? Có tháng nào bị ghi "chưa đọc hết" không?
 3. **Xã phường mới.** Gõ tên một phường hoặc xã mới lập sau sáp nhập mà anh biết. Có ra "Ủy ban nhân dân phường/xã …" kèm mã e-GP không?
 4. **Nhường lượt.** Đang cập nhật một tỉnh khác (ví dụ Lâm Đồng), anh bấm Tra cứu kế hoạch. Lượt tra của anh có chạy ngay không, dòng dưới ô có ghi "Lượt cập nhật đã nhường…" không, và bấm **Đọc tiếp** có chạy nốt không?
+
+---
+
+## H. Bảng "Sức của công ty" tính đúng hơn
+
+Phần này không liên quan tới chủ đầu tư. Nó có trong bản 4.36.0 vì bảng kê hợp đồng tương tự thật đầu tiên nạp vào làm lộ ra ba kiểu xếp sai, kiểu nào cũng làm con số cao hơn thật và làm gói khác nghề được báo "vừa sức".
+
+| Trước đây | Nay |
+|---|---|
+| Hợp đồng hồ chứa có ghi "cầu qua tràn, đường quản lý" ở ô **Hạng mục chính** được tính là cả hợp đồng **giao thông**. | Ô Hạng mục chính chỉ là danh sách phần việc bên trong. Nó không làm đổi nhóm công trình của hợp đồng. |
+| Hợp đồng kênh có tên "… đoạn qua **Khu dân cư** X" được tính là cả **hạ tầng kỹ thuật**; kênh tiêu của "**Khu công nghiệp** Y" được tính là cả **công nghiệp**. | Anh đã chọn ô **Loại công trình** là gì thì hợp đồng thuộc nhóm đó. Tên hợp đồng chỉ thêm được một nhóm khi **việc chính** của hợp đồng thuộc nhóm ấy. |
+| "Kiên cố hóa kênh … đoạn **từ cầu A đến cầu B**" được tính là hợp đồng **cầu**; "tuyến đường **vào trường tiểu học**" là hợp đồng **trường học**; "hạ lưu **đường** ĐT.x" là hợp đồng **đường**. | Cầu, đường, kênh, trường, trụ sở chỉ là **mốc** hoặc là **nơi công trình dẫn tới** thì không còn là loại việc. |
+
+**Anh sẽ thấy gì.** Mở **Năng lực công ty › Hợp đồng tương tự**, xem khung **Sức của công ty**:
+
+- Dòng **Gộp theo nhóm công trình** có thể **thấp đi** ở nhóm giao thông, hạ tầng kỹ thuật, công nghiệp. Con số mới lấy từ hợp đồng đúng nhóm.
+- Trong danh sách theo loại việc, dòng **cầu** hoặc **trường học** có thể biến mất, hoặc chỉ còn ghi "mới có ở dạng một phần trong hợp đồng …" mà không có con số.
+- Ở trang tìm gói và trong tin Telegram của bộ săn "theo năng lực", một số gói khu dân cư, khu công nghiệp, cầu, trường học đang "vừa sức" sẽ thành "lớn hơn sức" hoặc "khác loại". Gói kè, kênh, hồ chứa, khoan phụt, trạm bơm không đổi.
+
+**Ba điều anh nên biết để tự chỉnh:**
+
+1. **Loại công trình là do anh quyết.** Muốn một hợp đồng được tính cho nhóm khác thì sửa ô Loại công trình của nó (sửa trong Excel rồi nạp lại, hoặc bấm Sửa ngay trên dòng). Phần mềm không đoán thay anh.
+2. **Việc chính trong tên vẫn được tính.** Hợp đồng "Khoan phụt chống thấm nền đập – Nhà máy thủy điện X" mà anh chọn loại Công nghiệp, điện thì thuộc nhóm công nghiệp và **cả thủy lợi**, vì việc là khoan phụt đập. Hồ sơ mời thầu có nhận hợp đồng ở thủy điện cho gói thủy lợi hay không là tuỳ câu "loại kết cấu" của từng hồ sơ: phần mềm luôn ghi tên hợp đồng nó đem ra so, anh nhìn tên là biết.
+3. **Hợp đồng chưa chọn loại** thì phần mềm vẫn đọc nhóm theo chữ trong tên như trước, kể cả địa danh. Chọn loại là cách chắc nhất.
+
+Phần này em kiểm bằng bảng kê của anh ngay trên máy phát triển (chỉ đọc, không lưu vào đâu) và bằng bài kiểm dùng tên bịa. Em **chưa** thấy nó chạy trên máy anh.

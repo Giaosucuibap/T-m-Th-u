@@ -589,6 +589,13 @@ Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("CẬP NHẬT
 đọc được, phần mềm phải tự chia nhỏ. Kịch bản này bắt được hai chỗ chạm quá nhỏ có từ trước trong khung gợi ý (chữ "Xem nguồn" cao 21 px, nút × của thẻ 26×34 px). Bài nâng cấp nay chạy thêm từ đúng tệp 4.35.0 đã phát hành
 (`tools/test/fixtures/cuibap-4.35.0-015c853ff04f.js.gz`).
 
+### Nhóm công trình và loại việc của hợp đồng tự khai (4.36.0)
+
+Không có kịch bản trình duyệt riêng: đây là phần thuần tính toán (`lib/work-kinds.js`, `lib/needs-fit.js`, `lib/own-fit.js`), kiểm bằng `tests/nhom-cong-trinh-436.test.mjs` (17 bài, mọi tên hợp đồng đều bịa) và chạy lại các kịch bản đã có dùng tới mức hợp
+của gói (`nang-luc-excel`, `ho-so`, `tim-goi-y`, `telegram` trên Chromium; "KHAI NĂNG LỰC BẰNG EXCEL…", "HỒ SƠ MỜI THẦU ĐÒI GÌ…", "NHÂN SỰ CHỦ CHỐT…" trên nhân Safari). Bảng kê thật làm lộ ra lỗi là dữ liệu riêng của người dùng, không nằm trong kho.
+
+Bài Safari đầu-cuối trên CI chia **ba** phần từ 4.36.0 (`--phan 1/3`, `2/3`, `3/3`): mỗi nửa đã lên gần 29 phút, gặp máy CI tải gói cài chậm là chạm hạn 45 phút.
+
 Dữ liệu thử (`mock-goi-y.mjs`, tuỳ chọn `owners`; trên máy chủ thử là `units=1`, `bulk=N`): các đơn vị ở Đồng Nai với kế hoạch ghi **ngày tuyệt đối** rải theo tháng từ đầu 2025, vì lượt cập nhật đọc theo tháng lịch. Có một công ty giữ mã mà đổi sang tên ngắn
 hơn từ 09/2026; một phường và mười hai xã có kế hoạch sau 01/07/2025; một Ban của huyện chỉ có hồ sơ trước ngày đó; một Phòng của huyện còn đăng một kế hoạch đầu tháng 7/2025; một bản ghi ghi chủ đầu tư ở `procuringEntityName` (dạng bản ghi năm 2023); một bản
 ghi không có mã đơn vị; một đơn vị ở tỉnh khác. Giờ ghi 09:00 và ngày tránh sát các mốc 1, 10, 20, cuối tháng, để máy chạy ở múi giờ nào thì một kế hoạch cũng nằm gọn trong đúng một khoảng ngày. **Mọi tên đơn vị và mã số là bịa.**

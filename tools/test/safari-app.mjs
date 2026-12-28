@@ -151,6 +151,9 @@ async function session({ chaos = 'autoload', opts = {}, label, device = 'ipad', 
     async open(page) {
       await wk.exec('window.__GSCB_SAFARI__._hub.ui.navigate(arguments[0]); return true;', [page]);
       await api.until(() => api.ui('return W.location.pathname.endsWith("/" + arguments[0].split(/[?#]/)[0]) && D.readyState === "complete";', [page]), 15000, `mở ${page}`);
+      // Bố cục theo bề rộng (html[data-room], shell.js) được đặt sau một nhịp vẽ. Máy đang bận thì nhịp đó tới muộn hơn cả giây, và đo chỗ chạm trước lúc đó là đo bố cục
+      // bốn cột của máy tính ép trong 390 px (gặp ngày 28/12/2026 khi chạy bốn làn cùng lúc: hai ô chữ ở trang Cấu hình rộng 26 px). Chờ nó, tối đa 5 giây.
+      await api.until(() => api.ui('return !D.querySelector("main") || !!D.documentElement.dataset.room;'), 5000, `bố cục của ${page}`).catch(() => {});
       await sleep(350);
     },
     async tbmt(criteria = CRITERIA) {

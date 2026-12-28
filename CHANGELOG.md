@@ -8,12 +8,28 @@ Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi B�
 cũng như các chủ đầu tư sau khi sát nhập, vì ví dụ như hiện nay công ty này đã đổi tên ngắn lại. cách chính xác nhất là bạn hãy lấy thông tin từ trang muasamcong kể từ sau sát nhập để cập nhật thêm các chủ đầu tư mới, từ xã phường, cho tới các cơ quan ban
 ngành"). Máy phát triển không vào được muasamcong (tường lửa của e-GP chặn trình duyệt tự động; không lách), nên việc lấy danh sách do phần mềm làm trên máy người dùng, bằng chính trang e-GP đang mở.
 
+**Nhóm công trình và loại việc của hợp đồng tự khai.** Cùng ngày, người dùng gửi bảng kê hợp đồng tương tự thật đầu tiên của công ty và nhờ nạp. Cho bộ đọc của phần mềm đọc thì mọi dòng dùng được đều vào, không dòng nào lỗi; nhưng bảng "Sức của công ty"
+tính ra từ bảng kê đó ghi quá cao ở mấy nhóm, và gói khác nghề được báo "vừa sức". Bảng kê là dữ liệu riêng của người dùng: không tệp nào, tên nào, con số nào của nó nằm trong kho; mọi ví dụ dưới đây và trong bài kiểm là tên bịa cùng kiểu.
+
 ### Sửa
 
 - **Một mã e-GP mang nhiều tên thì tên của hồ sơ CŨ NHẤT đứng tên** (`mergeDirectoryObservations`, `lib/organization-directory.js`). Danh bạ đơn vị học từ hồ sơ e-GP để dòng nạp sau cùng đứng tên; trong một lượt tra e-GP trả hồ sơ mới trước, nên dòng nạp sau
   cùng là hồ sơ cũ nhất, và tên mới bị đẩy xuống làm tên gọi khác. Đơn vị đã đổi tên vì vậy vẫn hiện tên cũ. Nay đứng tên là tên trên hồ sơ có ngày đăng mới nhất, dù nạp theo thứ tự nào; cùng ngày thì lấy lần máy gặp sau; hồ sơ không đọc được ngày không
   thay được tên của hồ sơ có ngày. Các tên còn lại giữ kèm ngày (`nameDays`), tối đa tám tên.
 - **Trang Hồ sơ chủ đầu tư lấy tên DÀI NHẤT làm tên chính** (`discoverInvestors`, `lib/investor.js`): đơn vị đổi sang tên ngắn hơn vẫn hiện tên dài cũ. Nay lấy tên trên gói mới nhất; không gói nào ghi ngày thì giữ thứ tự e-GP trả về.
+- **Hợp đồng tự khai bị xếp vào nhóm công trình nó không thuộc** (`ownWorks`, `lib/needs-fit.js`). Nhóm công trình (thủy lợi, giao thông, hạ tầng kỹ thuật, dân dụng, công nghiệp) trước đây gom mọi chữ ở tên hợp đồng, ở ô Hạng mục chính và ở loại đã
+  chọn. Hồ chứa có "cầu qua tràn, đường quản lý" ở ô Hạng mục chính thành cả giao thông; kênh tiêu "đoạn qua Khu dân cư X" thành cả hạ tầng kỹ thuật; kênh tiêu của "Khu công nghiệp Y", tuyến đường "vào nhà máy nước" thành cả công nghiệp. Dòng "Gộp
+  theo nhóm công trình" vì vậy ghi giao thông, hạ tầng kỹ thuật gấp nhiều lần hợp đồng thật của nhóm đó; gói khu dân cư, gói đường được báo "vừa sức" nhờ một hợp đồng kênh hay hồ chứa; phần so Chương III có thể báo "Đủ" bằng hợp đồng khác nhóm. Nay: người
+  khai đã chọn loại thì nhóm là nhóm của loại đó, tên hợp đồng chỉ thêm được một nhóm khi việc chính của hợp đồng thuộc nhóm ấy ("Khoan phụt chống thấm nền đập – Nhà máy thủy điện X" chọn loại Công nghiệp vẫn thêm thủy lợi, vì việc là khoan phụt đập); chưa
+  chọn loại thì theo tên, tên không nói nhóm nào mới xét ô Hạng mục chính. Ô Hạng mục chính không làm đổi nhóm của hợp đồng.
+- **Địa danh trong tên bị đọc thành loại việc** (tệp mới `lib/work-kinds.js`). "Kiên cố hóa kênh … đoạn từ cầu A đến cầu B" thành hợp đồng cầu, và bảng sức ghi công ty làm được cầu tới gấp đôi giá trị hợp đồng kênh đó; "Cống thoát nước hạ lưu đường ĐT.x"
+  thành hợp đồng đường; "tuyến đường vào trường tiểu học" thành hợp đồng trường học; "tuyến đường dọc kênh" thành hợp đồng kênh. Nay mốc không còn là việc: cầu, đường đứng sau "từ, đến, tới, qua, giáp, hạ lưu, thượng lưu" (cầu thêm "gần, cạnh, dưới");
+  kênh, mương đứng sau "dọc, ven, qua"; cầu, trường học, trụ sở đứng ngay sau một loại việc khác trong cùng một vế của tên, như hồ, đập từ 4.34.0. Cầu, trường mở đầu tên hoặc mở đầu một vế ("Xây dựng đường và cầu qua suối", "Trường tiểu học X: nhà lớp
+  học và đường nội bộ") vẫn là việc. Cầu máng là kênh; cầu công tác, cầu trục, cầu dao không phải cầu; "tuyến đường ống", "tuyến đường dây" không phải đường. Áp dụng cho tên hợp đồng, ô Hạng mục chính, tên gói thầu và tên dự án.
+- **Gói thầu có chữ "Khu công nghiệp", "Cụm công nghiệp" bị coi là công trình công nghiệp** (`hitsOf`, `lib/needs-fit.js`), nên gói "Hạ tầng kỹ thuật Khu công nghiệp X" được đem so với hợp đồng làm ở nhà máy. Nay hai cụm đó là nơi làm, gõ không dấu cũng
+  vậy. Áp dụng cho cả câu "loại kết cấu" của Chương III.
+- **Gói "Kè bảo vệ khu dân cư X" chỉ được xếp nhóm hạ tầng kỹ thuật** (chữ nói rõ nhất trong tên là "khu dân cư"), nên không được đem so với hợp đồng kè nào đã chọn loại Kè bờ. Nay nhóm của một gói thầu, và của gói đã trúng trên e-GP, gồm cả nhóm
+  của loại việc chính của gói (`packClasses`, `lib/needs-fit.js`).
 - Trên màn cảm ứng, chữ "Xem nguồn" trong khung gợi ý chủ đầu tư chỉ cao 21 px và nút × của thẻ đơn vị đã chọn chỉ 26×34 px (có từ trước; kịch bản Safari mới đo khung này lần đầu). Nay "Xem nguồn" là một nút vuông 44 px ở mép phải của dòng, nút × cũng 44 px.
 
 ### Thêm
@@ -39,6 +55,9 @@ ngành"). Máy phát triển không vào được muasamcong (tường lửa c�
 - Nhãn cũ "Mã e-GP trong hồ sơ tại tỉnh · chưa xác nhận tình trạng pháp lý hiện tại · <ngày máy gặp>" thay bằng nhãn mới ở trên. Ngày máy gặp hồ sơ không còn hiện; thay vào đó là tháng của hồ sơ gần nhất.
 - Chân khung gợi ý ghi thêm số đơn vị máy đã gặp trong hồ sơ e-GP ở tỉnh đang chọn.
 - Ngày như 01/01/1970 (mốc 0 của máy tính) được coi là hồ sơ không ghi ngày.
+- Phần đọc loại việc từ một cái tên (hồ chứa, kè, kênh mương, đường giao thông…) chuyển từ `lib/own-fit.js` sang tệp mới `lib/work-kinds.js`, để `lib/needs-fit.js` dùng chung mà hai tệp không nhập vòng nhau. `groupsOf`, `packGroups` vẫn lấy được từ
+  `lib/own-fit.js` như trước.
+- CI: bài Safari đầu-cuối chia ba phần chạy song song (trước là hai).
 
 ### An toàn
 
@@ -55,6 +74,10 @@ ngành"). Máy phát triển không vào được muasamcong (tường lửa c�
 - Lượt cập nhật chỉ thấy đơn vị có kế hoạch phê duyệt từ 07/2025. Hồ sơ đăng dưới tên tỉnh cũ vẫn nằm dưới tên tỉnh cũ.
 - Mỗi máy giữ danh bạ và sổ riêng. Danh bạ giữ tối đa 10.000 đơn vị.
 - Danh mục 781 Ban quản lý dự án soạn sẵn (rà soát 22/12/2026) không đổi trong bản này.
+- **Con số ở bảng "Sức của công ty" có thể thấp đi sau khi lên bản này**, và một số gói đang "vừa sức" thành "sát ngưỡng", "lớn hơn sức" hoặc "khác loại". Đó là những con số trước đây có được nhờ địa danh trong tên hoặc nhờ ô Hạng mục chính.
+- Hợp đồng đã chọn loại nào thì thuộc nhóm của loại đó. Muốn một hợp đồng được tính cho nhóm khác thì đổi ô Loại công trình của nó; phần mềm không đoán thay người khai. Hợp đồng chưa chọn loại vẫn đọc nhóm theo chữ trong tên như trước, kể cả địa danh.
+- Hợp đồng khoan phụt, xử lý nền đập ở nhà máy thủy điện, chọn loại Công nghiệp, vẫn được đem so với gói thủy lợi vì việc là khoan phụt đập. Hồ sơ mời thầu có nhận hay không tuỳ cách ghi loại kết cấu; câu trả lời luôn nêu tên hợp đồng đem ra so.
+- Vẫn chưa nhận là đường: "đường Điện Biên Phủ" viết không có chữ "tuyến" (bộ dò chữ từ 4.26.0 coi "đường điện" là đường dây điện).
 
 ### Chưa có bằng chứng trên hệ thống thật
 
@@ -77,9 +100,26 @@ phê duyệt). **Chưa thấy tên mới của công ty trong ảnh của ngư�
 - Nhân Safari: kịch bản cuối của `tools/test/safari-app.mjs` ("CẬP NHẬT CHỦ ĐẦU TƯ TỪ e-GP…"), 4 bước trên iPad và iPhone; thêm bài nâng cấp từ đúng tệp 4.35.0 đã phát hành. Lượt chạy đủ đầu tiên: 59 kịch bản, 364 bước, 363 đạt. Bước hỏng là lỗi thật của bản
   này: trên iPhone dòng cập nhật mới cao hơn hai trăm điểm ảnh và đẩy các Ban ra khỏi khung gợi ý, chỉ còn thấy một Ban (kịch bản "MÀN CẢM ỨNG" đòi thấy ba Ban cùng lúc). Đã sửa bố cục cho màn hình hẹp (dòng cập nhật gọn một hàng, chạm vào chữ thì mở đủ
   câu; tên đơn vị dùng trọn bề ngang, nút mở nguồn về góc dưới bên phải) và thêm phép đo dòng đó vào kịch bản; chạy lại kịch bản đó 12/12 bước, kịch bản mới 4/4 bước.
-- Cả bộ đơn vị trên máy phát triển: 1.739 bài, 1.717 đạt, 22 bỏ qua, 0 hỏng, không lần nào gọi mạng; cũng vậy trên bản xuống dòng CRLF.
+- Nhóm công trình và loại việc: tệp mới `tests/nhom-cong-trinh-436.test.mjs`, 17 bài, mọi tên hợp đồng, giá trị, ngày tháng đều bịa. Ô Hạng mục chính không thêm nhóm; mốc là cầu, đường, kênh (kể cả mốc nằm trong ngoặc, sau dấu phẩy); cầu máng, cầu công
+  tác, cầu trục; tuyến đường ống, đường dây; trường học, trụ sở là nơi tới; loại việc nào thuộc nhóm nào; hợp đồng đã chọn loại và chưa chọn loại; gói đã trúng trên e-GP; nhóm của gói thầu ("Khu công nghiệp", "Kè bảo vệ khu dân cư"); hệ quả ở mức hợp của
+  gói, ở bảng Sức của công ty và ở phần so Chương III. Năm bài đầu (viết trước khi tách tệp) chạy trên mã trước khi sửa thì bốn bài hỏng; mười hai bài sau dùng các hàm mới nên không chạy được trên mã cũ, độ chặt của chúng đo bằng lượt thử phá mã dưới đây.
+- Thử phá mã phần này: 77 chỗ sửa sai, 76 bị bắt; chỗ còn lại là mã tương đương (chữ đặt riêng cho loại Kè bờ trùng với chính nhãn của loại đó). Lượt đầu, với 70 chỗ, lọt 11: mười chỗ là bài kiểm chưa đủ chặt (mốc đứng sau một loại việc khác thì quy tắc "nơi làm"
+  đã bỏ sẵn, nên bỏ từng chữ "qua, gần, hạ lưu, thượng lưu" không ai thấy; thêm các tên có mốc nằm ở một vế riêng) và đã bổ sung.
+- Chính bảng kê thật, đọc trên máy phát triển bằng mã của kho (chỉ đọc, không lưu lại gì, chỉ ghi lại số đếm): 26 hợp đồng đổi cách xếp. 23 hợp đồng bớt nhóm công trình thừa, 7 hợp đồng bớt loại việc thừa; không hợp đồng nào được thêm nhóm hay thêm loại
+  việc, không hợp đồng nào mất nhóm của loại đã chọn, không hợp đồng nào thành không rõ nhóm. Mười bốn gói thầu bịa đem chấm với bảng kê đó, trước và sau khi sửa: năm gói khác nghề (khu dân cư, khu tái định cư, khu công nghiệp, cầu, trường học) hết được báo
+  "vừa sức" hay "sát ngưỡng" nhờ hợp đồng kênh, hợp đồng khoan phụt, hợp đồng đường; hai gói (đường lớn, nạo vét có mốc là cầu) vẫn "sát ngưỡng" nhưng nay so với đúng hợp đồng; bảy gói đúng nghề (đường nhỏ, khoan phụt, kè, hồ chứa, kênh, cấp nước, trạm bơm)
+  giữ nguyên kết quả.
+- Chromium, trên máy phát triển, chạy lại cả 29 lượt kịch bản sau khi sửa phần này: 28 đạt, `chu-dau-tu` hỏng 5/10 bước. Không phải lỗi phần mềm: bài thử chờ cứng 0,8 giây rồi đóng trang "Bắt đầu sử dụng" (trang tự mở ở lần cài đầu); sáu làn chạy cùng
+  lúc thì trang đó mở muộn hơn, chiếm chỗ tab đang xem, bước "tab đang xem vẫn là trang Kế hoạch" hỏng và kéo các bước sau hỏng theo. Bài thử nay chờ trang đó hiện ra rồi mới đóng, như các kịch bản khác. Chạy lại `chu-dau-tu` 10/10, `nang-luc-excel`
+  29/29, `ui-shots`, `load-all` (sau khi thêm dòng giải thích cách xếp nhóm ở khung Sức của công ty): đều đạt. Trên mã cuối, chạy lại bảy kịch bản (`tim-goi-y`, `telegram`, `nang-luc`, `ho-so`, `bao-cao`, `nang-luc-excel`, `chu-dau-tu`): đều đạt.
+- Nhân Safari, trên máy phát triển, chạy lại cả 59 kịch bản (364 bước) sau khi sửa phần này: 363 đạt. Bước hỏng nằm ở kịch bản Telegram trên iPhone và không phải lỗi phần mềm: bài thử đo chỗ chạm ở trang Cấu hình khi trang chưa đặt xong bố cục theo bề
+  rộng (`html[data-room]`, đặt sau một nhịp vẽ; bốn làn chạy cùng lúc thì nhịp đó tới muộn hơn cả giây), nên đo phải bố cục bốn cột của máy tính ép trong 390 px. Hàm mở trang của bài thử nay chờ bố cục xong rồi mới đi tiếp. Trên mã
+  cuối, chạy lại mười kịch bản (kịch bản vừa hỏng, hai kịch bản màn cảm ứng, năm kịch bản dùng tới mức hợp của gói, kịch bản đầu và kịch bản cuối): 81/81 bước đạt.
+- Cả bộ đơn vị trên máy phát triển: 1.756 bài, 1.734 đạt, 22 bỏ qua, 0 hỏng, không lần nào gọi mạng; cũng vậy trên bản xuống dòng CRLF.
 - Lần đẩy đầu (`34b576c`), hai việc kiểm đơn vị của CI (Linux, Windows) hỏng ở cùng một bài: bài "một ngày 1.600 kế hoạch" bắt e-GP giả trả lời 83 câu hỏi, trên máy CI mất hơn 8 giây (máy phát triển 3 giây), quá hạn chờ của khung thử. Mã phần mềm không
   đổi. Bài đó và bài "tháng 1.600 kế hoạch" nay ghi sẵn sổ để chỉ còn vài tháng phải đọc (12 và 13 câu hỏi), và các bước chờ một lượt cập nhật có hạn chờ riêng 45 giây. Chạy lại tệp bài kiểm trong lúc máy bị tám tiến trình chiếm CPU: 30/30 đạt.
+- Lần đẩy thứ hai (`bc01e2b`): lượt chạy theo PR của việc "Kiểm thử" xanh cả; ở lượt chạy theo push, việc Safari đầu-cuối phần 1/2 bị huỷ ở phút 45 khi còn một kịch bản chưa chạy. Máy CI đó mất 16 phút cài đặt (tải Chromium và WebKit; bình thường chừng
+  4 phút), còn 30 kịch bản của phần đó chạy gần 29 phút. Không bước nào hỏng. Bài này nay chia ba phần, mỗi phần chừng 20 phút chạy.
 
 ## [4.35.0] — 2026-12-28
 

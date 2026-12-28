@@ -18,6 +18,7 @@ import { moneyShort } from './nl-query.js';
 import { YOUNG_MONTHS, monthYear } from './firms.js';
 import { worthOf, doneOf, gradeRank, gradeLabel, workTypeLabel } from './contracts.js';
 import { matchStaff, matchGear } from './resources.js';
+import { mainKinds, kindClasses, packGroups } from './work-kinds.js';
 
 const squeeze = (value) => ` ${String(value ?? '').normalize('NFC').toLocaleLowerCase('vi-VN').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `, fold = (value) => squeeze(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 /**
@@ -36,8 +37,11 @@ const BARE = new Set(['đập', 'kè', 'cống', 'đê', 'cầu', 'tưới']);
 /* Chữ đứng một mình mà nằm trong cụm khác nghĩa thì không tính: "yêu cầu", "nhu cầu", "cầu thang" không phải cầu; "đường ống", "đường dây", "đường tràn xả lũ" không phải
    đường giao thông (4.34.0: mức hợp của gói được ước lượng theo nhóm này, nhận nhầm là so nhầm hợp đồng). */
 const NOT_LOOSE = / (?:yêu|nhu|toàn) cầu | cầu (?:thang|trục|dao|chì|lông) | đường (?:ống|dây|kính|điện|cáp|truyền|hầm|tràn xả lũ|tràn tháo lũ) /gu;
+/* "Khu công nghiệp", "cụm công nghiệp" là NƠI làm, không phải công trình công nghiệp (4.36.0): hạ tầng của một khu công nghiệp là hạ tầng kỹ thuật, kênh tiêu của khu
+   công nghiệp là kênh. Không gỡ ra thì gói "Hạ tầng kỹ thuật Khu công nghiệp X" được đem so với hợp đồng làm ở nhà máy thủy điện. */
+const NOT_PLANT = / (?:khu|cụm|cum) (?:công nghiệp|cong nghiep) /gu, plantless = (text) => text.replace(NOT_PLANT, ' . ').replace(NOT_PLANT, ' . ');
 function hitsOf(source) {
-  const hay = squeeze(source), plain = fold(source), bare = hay === plain, clean = hay.replace(NOT_LOOSE, ' . ').replace(NOT_LOOSE, ' . ');
+  const hay = plantless(squeeze(source)), plain = plantless(fold(source)), bare = hay === plain, clean = hay.replace(NOT_LOOSE, ' . ').replace(NOT_LOOSE, ' . ');
   const has = (text) => (word) => (bare ? !BARE.has(word) && plain.includes(fold(word)) : text.includes(` ${word} `)), pick = (key, text) => CLASSES.filter((one) => one[key].some(has(text))).map((one) => one.id);
   return { strong: pick('words', hay), loose: pick('loose', clean) };
 }
@@ -51,15 +55,35 @@ function wantOf(structure) {
   return listed ? { ids: [...new Set([...strong, ...loose])], sure: false } : { ids: strong.length ? strong : loose, sure: strong.length > 0 };
 }
 const label = (ids) => ids.map((id) => CLASSES.find((one) => one.id === id)?.label).filter(Boolean).join(', ');
+/** Các nhóm theo đúng thứ tự của CLASSES, mỗi nhóm một lần. */
+const order = (ids) => CLASSES.map((one) => one.id).filter((id) => ids.includes(id));
+/**
+ * Nhóm công trình của một GÓI THẦU (4.36.0): theo chữ ở tên dự án và tên gói, thêm nhóm của loại việc chính của gói (lib/work-kinds.js). "Kè bảo vệ khu dân cư X" có chữ
+ * nói rõ nhất là "khu dân cư" (hạ tầng kỹ thuật) nhưng việc của gói là kè: thiếu nhóm thủy lợi thì gói kè đó không bao giờ được đem so với hợp đồng kè.
+ */
+export const packClasses = (pack = {}) => order([...classesOf(pack.project, pack.name), ...kindClasses(packGroups(pack))]);
 const at = (value) => Date.parse(value || '') || 0, months = (value, now) => (at(value) ? (now - at(value)) / (30.44 * 86_400_000) : Infinity);
 
 /* Chữ để xếp nhóm cho loại công trình đã chọn ở hợp đồng tự khai (tên hợp đồng nhiều khi không nói rõ). */
 const KIND_WORDS = { 'thuy-loi': 'thủy lợi', 'ke-bo': 'kè bờ', 'cap-thoat': 'cấp nước', 'dan-dung': 'dân dụng', 'giao-thong': 'giao thông', 'ha-tang': 'hạ tầng kỹ thuật', 'cong-nghiep': 'công nghiệp' };
 /** Các công trình công ty mình có thể đem ra chứng minh, từ hai nguồn, cùng hình dạng. */
 export function ownWorks({ rows = [], contracts = [] } = {}) {
-  const won = rows.map((row) => ({ name: row.project || row.name, value: Number(row.value) || 0, when: row.at || '', joint: Boolean(row.joint), from: 'egp', no: row.no, classes: classesOf(row.project, row.name) }));
+  const won = rows.map((row) => ({ name: row.project || row.name, value: Number(row.value) || 0, when: row.at || '', joint: Boolean(row.joint), from: 'egp', no: row.no, classes: packClasses({ project: row.project, name: row.name }) }));
   // Hợp đồng tự khai: liên danh thì tính phần mình làm; liên danh mà chưa khai phần đó thì coi như gói liên danh trên e-GP (chưa cộng cho ai).
-  const told = contracts.filter((one) => one?.name).map((one) => { const worth = worthOf(one); return { name: one.name, value: worth.value, when: doneOf(one), day: Boolean(one.doneDate), open: Boolean(one.ongoing), joint: !worth.sure, from: 'khai', no: one.id, grade: gradeRank(one.grade) >= 0 ? one.grade : '', classes: classesOf(one.name, one.works, KIND_WORDS[one.workType] || workTypeLabel(one.workType)) }; });
+  /* NHÓM CÔNG TRÌNH CỦA HỢP ĐỒNG TỰ KHAI (4.36.0). Bảng kê thật đầu tiên nạp vào (28/12/2026) cho thấy cách cũ, gom mọi chữ ở tên, ở ô Hạng mục chính và ở loại
+     đã chọn, xếp một hợp đồng vào những nhóm nó không thuộc: hồ chứa có "đường quản lý, cầu qua tràn" ở ô Hạng mục chính thành cả giao thông; kênh tiêu "đoạn qua
+     Khu dân cư X" thành cả hạ tầng kỹ thuật; kênh tiêu của một khu công nghiệp thành cả công nghiệp. Bảng sức vì vậy ghi quá cao, và gói khu dân cư, gói đường được báo
+     "vừa sức" nhờ một hợp đồng kênh, hồ chứa. Hồ sơ mời thầu xét công trình tương tự theo loại công trình của cả hợp đồng. Nay:
+       · người khai ĐÃ CHỌN loại thì nhóm là nhóm của loại đó; tên hợp đồng chỉ thêm được một nhóm khi VIỆC CHÍNH của hợp đồng (lib/work-kinds.js, đã bỏ địa danh)
+         thuộc nhóm ấy: "Khoan phụt chống thấm đập – Nhà máy thủy điện X" chọn loại Công nghiệp vẫn thêm thủy lợi vì việc là khoan phụt đập;
+       · chưa chọn loại thì theo tên hợp đồng; tên không nói nhóm nào mới xét tới ô Hạng mục chính.
+     Ô Hạng mục chính liệt kê phần việc bên trong, không làm đổi nhóm của hợp đồng. */
+  const classesOfOwn = (one) => {
+    const typed = classesOf(KIND_WORDS[one.workType] || workTypeLabel(one.workType)), named = classesOf(one.name);
+    if (!typed.length) return named.length ? named : classesOf(one.works);
+    const backed = kindClasses(mainKinds(one.name)); return order([...typed, ...named.filter((id) => backed.includes(id))]);
+  };
+  const told = contracts.filter((one) => one?.name).map((one) => { const worth = worthOf(one); return { name: one.name, value: worth.value, when: doneOf(one), day: Boolean(one.doneDate), open: Boolean(one.ongoing), joint: !worth.sure, from: 'khai', no: one.id, grade: gradeRank(one.grade) >= 0 ? one.grade : '', classes: classesOfOwn(one) }; });
   return [...told, ...won];
 }
 /**

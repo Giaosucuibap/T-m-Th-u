@@ -35,8 +35,10 @@ const ctx = await chromium.launchPersistentContext(UD, { headless: false, viewpo
     `--host-resolver-rules=MAP muasamcong.mof.gov.vn 127.0.0.1:${PORT}, MAP muasamcong.mpi.gov.vn 127.0.0.1:${PORT}, MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1`] });
 const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 15000 });
 const ID = new URL(sw.url()).host, page = await ctx.newPage(), errors = [];
-// Trang hướng dẫn lần đầu tự mở ở một tab khác: đóng đi, để "tab đang xem" đúng là trang đang thử.
-await page.waitForTimeout(800); for (const other of ctx.pages()) if (other !== page) await other.close().catch(() => {}); await page.bringToFront();
+// Trang hướng dẫn lần đầu tự mở ở một tab khác: đóng đi, để "tab đang xem" đúng là trang đang thử. Phải CHỜ nó hiện ra rồi mới đóng: chờ cứng 0,8 giây thì trên máy
+// đang bận nó mở muộn hơn, chiếm chỗ tab đang xem giữa bài và làm bước "tab đang xem vẫn là trang Kế hoạch" hỏng oan (gặp ngày 28/12/2026 khi chạy sáu làn cùng lúc).
+for (let i = 0; i < 40 && !ctx.pages().some((tab) => /onboarding\.html/.test(tab.url())); i++) await page.waitForTimeout(250);
+for (const other of ctx.pages()) if (other !== page) await other.close().catch(() => {}); await page.bringToFront();
 page.on('pageerror', (error) => errors.push(error.message)); page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 
 async function until(fn, what, timeout = 30000, arg) {
