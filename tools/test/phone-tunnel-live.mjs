@@ -159,9 +159,15 @@ try {
   await step('Tệp .exe bị GIẾT NGANG → cloudflared vẫn bị Windows đóng theo (job tự huỷ)', async () => {
     host = startHost();
     host.send({ type: 'config', key });
-    await host.waitFrame((f) => f.type === 'tunnel' && f.state !== 'off', 60000, 'cloudflared khởi động');
-    await sleep(3000);
-    must(ourCloudflared() >= 1, 'cloudflared chưa chạy');
+    await host.waitFrame((f) => f.type === 'ready', 15000, 'ready');
+    // Bước này thử việc Windows đóng cloudflared theo tệp .exe, không thử đường hầm: chỉ cần cloudflared ĐANG CHẠY. Trước đây bước này chờ một
+    // khung "tunnel". Tệp .exe không gửi khung "starting" (trạng thái ban đầu của nó đã là "starting"), nên chờ như vậy là chờ Cloudflare cấp
+    // xong thêm một link nữa trong 60 giây: lượt CI ngày 28/12/2026 trên 26240cc hỏng đúng ở đây, dù cả năm bước trước đều đạt.
+    let running = 0;
+    for (const end = Date.now() + 45000; running < 1 && Date.now() < end;) { await sleep(700); running = ourCloudflared(); }
+    must(running >= 1, 'cloudflared chưa chạy sau 45 giây');
+    await sleep(3000);   // tệp .exe đưa cloudflared vào job tự huỷ ngay sau khi khởi động nó: chờ cho chắc việc đó đã xong
+    must(ourCloudflared() >= 1, 'cloudflared đã tự thoát trước khi kịp giết tệp .exe');
     host.child.kill();   // TerminateProcess — không kịp dọn dẹp
     await host.exited;
     let left = 1;

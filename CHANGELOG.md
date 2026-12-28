@@ -90,6 +90,9 @@ nhiều hồ sơ, để lấy một công ty.
 - Sửa: trước lần gọi đầu, bài thử hỏi thẳng máy chủ DNS gốc của vùng (máy không nhớ câu "không có") cho tới khi tên có, tối đa 150 giây, rồi mới gọi link; trước lúc đó bộ phân giải của máy không bị hỏi về tên đường hầm. Nhật ký ghi số giây đã chờ. Lần gọi hỏng nay ghi kèm
   mã lỗi thật (ENOTFOUND, ECONNRESET, hết giờ…). Không xác nhận được qua máy chủ gốc thì vẫn gọi thử như trước. Phần chờ nằm ở `tools/test/tunnel-dns.mjs`, có `tests/ham-dns-437.test.mjs` (7 bài, bộ phân giải giả, không gọi mạng); cả bộ đơn vị nay 1.800 bài.
 - Chưa biết sửa như vậy có hết hỏng không: phải xem vài lượt CI tới. Nếu còn hỏng thì nhật ký lần này cho biết chậm ở DNS hay ở chỗ khác.
+- Lượt CI đầu của bản sửa (`26240cc`, hai việc Windows): tên miền có trên máy chủ gốc sau 1,6 và 6,1 giây, và lần gọi đầu qua bộ phân giải của máy được ngay ở cả hai lượt (trước đó bước này mất 7–85 giây hoặc quá hạn). Hai lượt chưa đủ để kết luận, nhưng khớp với giả thuyết.
+- Cũng ở lượt đó, một việc hỏng ở bước khác, "tệp .exe bị giết ngang → cloudflared bị đóng theo" (5/6). Nguyên nhân nằm ở bài thử: bước này chờ một khung `tunnel`, mà `DienThoai.cs` không gửi khung "starting" (trạng thái ban đầu của nó đã là "starting"), nên thực chất là chờ
+  Cloudflare cấp xong thêm một link nữa trong 60 giây. Bước này thử việc Windows đóng cloudflared theo tệp .exe, chỉ cần cloudflared đang chạy: nay chờ tiến trình cloudflared xuất hiện (tối đa 45 giây), chờ thêm 3 giây cho tệp .exe đưa nó vào job tự huỷ, rồi mới giết tệp .exe.
 
 ## [4.36.1] — 2026-12-29
 
