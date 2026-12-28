@@ -82,6 +82,15 @@ nhiều hồ sơ, để lấy một công ty.
 - Tệp phát hành: 6.160.206 byte, SHA-256 `25e8105c…228f`. Đủ thông tin trong `safari/dist/phien-ban.json`.
 - Đưa lên sáng 29/12/2026 giờ Việt Nam (khoảng 23 giờ 45 UTC ngày 28/12), sau khi CI đạt trên `b930e04` như ghi ở trên. Mã dấu trang không đổi: máy đang dùng bản trước chạm dấu trang là thấy hộp "Có bản mới 4.37.0".
 
+### Sau phát hành: công cụ thử (không đổi phần mềm)
+
+- **Bài thử đường hầm Cloudflare thật** (`tools/test/phone-tunnel-live.mjs`, chỉ chạy trên máy Windows của CI, không chặn CI). Trong 11 lượt gần nhất tính tới 28/12/2026, bốn lượt hỏng ở bước gọi link `trycloudflare.com` vừa mở: suốt 90 giây đều "fetch failed". Bảy lượt đạt thì
+  bước đó mất từ 7 tới 85 giây, tức là hạn 90 giây vốn đã sát. Thông báo cũ không ghi mã lỗi nên **chưa xác nhận được nguyên nhân**. Giả thuyết: cloudflared in link ra trước khi bản ghi DNS kịp có; hỏi tên ngay lúc ấy thì bộ phân giải của máy CI nhớ luôn câu "không có
+  tên này". Cũng có thể chính Cloudflare đưa bản ghi lên chậm.
+- Sửa: trước lần gọi đầu, bài thử hỏi thẳng máy chủ DNS gốc của vùng (máy không nhớ câu "không có") cho tới khi tên có, tối đa 150 giây, rồi mới gọi link; trước lúc đó bộ phân giải của máy không bị hỏi về tên đường hầm. Nhật ký ghi số giây đã chờ. Lần gọi hỏng nay ghi kèm
+  mã lỗi thật (ENOTFOUND, ECONNRESET, hết giờ…). Không xác nhận được qua máy chủ gốc thì vẫn gọi thử như trước. Phần chờ nằm ở `tools/test/tunnel-dns.mjs`, có `tests/ham-dns-437.test.mjs` (7 bài, bộ phân giải giả, không gọi mạng); cả bộ đơn vị nay 1.800 bài.
+- Chưa biết sửa như vậy có hết hỏng không: phải xem vài lượt CI tới. Nếu còn hỏng thì nhật ký lần này cho biết chậm ở DNS hay ở chỗ khác.
+
 ## [4.36.1] — 2026-12-29
 
 **Bộ săn theo năng lực chọn cụm đúng hơn khi bảng kê có nhiều loại việc** (bản vá). Sau khi phát hành 4.36.0, bảng kê hợp đồng tương tự thật của người dùng được cho đi qua đúng màn hình của phần mềm (chọn tệp, xem trước, bấm Thêm vào danh sách, bảng Sức, tạo bộ săn)

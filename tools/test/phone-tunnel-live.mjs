@@ -9,7 +9,9 @@
  *   2. chạy tệp .exe đã cài ĐÚNG như Chrome chạy (tham số đầu là mã tiện ích,
  *      khung native messaging qua stdin/stdout), gửi khoá;
  *   3. chờ cloudflared báo link https://….trycloudflare.com;
- *   4. gọi link đó từ Internet: /api/status có khoá → 200; thiếu khoá → 401;
+ *   4. chờ tên miền của link có trên máy chủ DNS gốc (tunnel-dns.mjs: hỏi tên quá sớm thì
+ *      bộ phân giải của máy nhớ luôn câu "không có tên này"), rồi gọi link đó từ
+ *      Internet: /api/status có khoá → 200; thiếu khoá → 401;
  *      trang chủ có CSP; lệnh tìm đi vòng Internet → tệp .exe → "tiện ích" (bài
  *      thử đóng vai) → kết quả quay lại qua đường hầm;
  *   5. đóng kênh như Chrome tắt → tệp .exe thoát, cloudflared thoát theo;
@@ -24,6 +26,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fetchWhy, waitForName } from './tunnel-dns.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ORIGIN = 'chrome-extension://injgpddgeaedalfgbnnbobdidghjncoj/';
@@ -78,7 +81,7 @@ async function fetchRetry(url, opts, ms) {
   for (;;) {
     try { const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) }); if (res.status < 500 || Date.now() > end) return res; last = new Error(`HTTP ${res.status}`); }
     catch (error) { last = error; }
-    if (Date.now() > end) throw new Error(`không gọi được ${url.replace(/#.*/, '')}: ${last?.message}`);
+    if (Date.now() > end) throw new Error(`không gọi được ${url.replace(/#.*/, '')}: ${fetchWhy(last)}`);
     await sleep(2000);
   }
 }
@@ -112,6 +115,9 @@ try {
   });
 
   await step('Từ Internet: có khoá → trạng thái; thiếu/sai khoá → 401; trang chủ có CSP', async () => {
+    // Chưa hỏi bộ phân giải của máy về tên này lần nào: chờ máy chủ DNS gốc có bản ghi đã. Không xác nhận được thì vẫn gọi thử như trước.
+    const name = await waitForName(new URL(url).hostname, { ms: 150000 });
+    console.log(`        DNS: ${name.ok ? `tên đã có trên máy chủ gốc sau ${name.seconds} giây (${name.via})` : `chưa xác nhận được sau ${name.seconds} giây: ${name.why}; vẫn gọi thử`}`);
     const status = await fetchRetry(`${url}/api/status`, { headers: { 'X-GSCB-Key': key } }, 90000);
     must(status.status === 200, `status HTTP ${status.status}`);
     const body = await status.json();
