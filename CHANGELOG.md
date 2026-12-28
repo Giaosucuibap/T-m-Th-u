@@ -74,6 +74,13 @@ nhiều hồ sơ, để lấy một công ty.
 - Bấm thử trên 4.36.1 trước khi sửa, để ngoài kho: chọn tỉnh theo bốn cách gõ ("Thành phố Đồng Nai", "Đồng Nai", "Tỉnh Đồng Nai", "đồng nai"), gõ "công ty khai thác", "khai thác", "công ty", "cty khai thác": khung mở, có dòng mời cập nhật cả tỉnh, không có gợi ý; bấm Cập nhật từ
   e-GP xong thì ba cách gõ đầu ra công ty, "cty khai thác" vẫn không ra.
 - `node tools/test/cu-phap-safari.mjs`: ĐẠT (205 tệp JS). `node safari/build.mjs --check`: bản ổn định nguyên vẹn, mã dấu trang khớp. Lõi app di động khớp tiện ích.
+- CI trên `b930e04`, commit được phát hành: 17/17 việc đạt ở cả hai lượt (theo push và theo PR), không việc nào phải chạy lại. Linux 1.771 đạt, 22 bỏ qua, cả ở lượt chạy lại trên bản xuống dòng CRLF; bốn múi giờ đạt; Windows 1.793 đạt, không bỏ qua bài nào. Safari
+  đầu-cuối ba phần 139, 115 và 114 bước, tổng 368/368, mỗi phần chạy 20–22 phút. Chromium không bước nào hỏng (`tim-chu-dau-tu` 11/11, `chu-dau-tu` 10/10, `nang-luc-excel` 30/30, `bao-cao` 36/36), cả việc mất 45–46 phút (hạn 75 phút). App di động + bản Safari và bản thử
+  Expo đạt. Việc "App iOS" lần này được cấp máy Mac và đạt đủ 9 bước ở cả hai lượt. Bước không chặn CI "đường hầm Cloudflare thật" đạt 6/6 ở cả hai lượt Windows.
+
+**Kênh ổn định của bản Safari:** 4.37.0 · bản dựng `522a62f0f097`.
+- Tệp phát hành: 6.160.206 byte, SHA-256 `25e8105c…228f`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên sáng 29/12/2026 giờ Việt Nam (khoảng 23 giờ 45 UTC ngày 28/12), sau khi CI đạt trên `b930e04` như ghi ở trên. Mã dấu trang không đổi: máy đang dùng bản trước chạm dấu trang là thấy hộp "Có bản mới 4.37.0".
 
 ## [4.36.1] — 2026-12-29
 
