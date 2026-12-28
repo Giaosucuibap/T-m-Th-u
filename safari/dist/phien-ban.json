@@ -1,0 +1,22 @@
+{
+  "version": "4.37.0",
+  "build": "522a62f0f097",
+  "bytes": 6160206,
+  "sha256": "25e8105c5ee172bf8335ba57db051b1fff9833eabf996985d240c6636d48228f",
+  "ghiChu": [
+    "Ô Chủ đầu tư có nút Tìm trên e-GP: gõ vài chữ trong tên đơn vị (ví dụ công ty khai thác), chạm nút, phần mềm hỏi e-GP rồi đưa đơn vị vào gợi ý.",
+    "Không còn phải cập nhật cả tỉnh để có một đơn vị. Nút Cập nhật từ e-GP vẫn còn, dùng khi cần đủ mọi chủ đầu tư của tỉnh.",
+    "Danh sách trên máy chưa có đơn vị khớp thì khung gợi ý nói thẳng điều đó, không để trống.",
+    "Đơn vị đã đổi tên: gõ chữ của tên cũ vẫn tìm ra, gợi ý hiện tên mới nhất trên e-GP kèm dòng trước đây.",
+    "Gõ tắt cũng hiểu: cty, tnhh, mtv, ubnd, ban qlda. Gõ mã đơn vị hoặc mã số thuế thì phần mềm hỏi e-GP theo mã.",
+    "e-GP so từng chữ trọn vẹn nên gõ dở chữ cuối thì không ra; khung gợi ý ghi rõ câu e-GP trả lời và có nút Tìm lại.",
+    "Nút mới chưa chạy được trên e-GP thật ở máy phát triển: chạm mà báo lỗi hoặc không ra đơn vị thì chụp màn hình báo lại giúp.",
+    "Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản."
+  ],
+  "nap": "2.0.0",
+  "tep": {
+    "dau-trang-2.txt": "5fd2054823dfd6b4fb072191a4b7edcc6a210f176d09411d34b16a3ba2590c7d",
+    "cuibap.user.js": "26798c4c6a895b9c537b80568865a853e914e2a319114a0078ab3cdc66f843f3",
+    "cuibap.meta.js": "82b144d8be2a96f080d9ed1a620d35ee44e3224eb1514a211c030586f69f58fd"
+  }
+}

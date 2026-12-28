@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi" data-mau="ho">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chính sách bảo mật — Giáo Sư Cùi Bắp</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css"><link rel="icon" href="icons/icon32.png"></head>
+<body>
+  <header><b><img class="brand-icon" src="icons/icon32.png" alt="">Chính sách bảo mật</b><a href="dashboard.html">Tổng quan</a><a href="options.html">Cấu hình</a></header>
+  <main>
+    <div class="card">
+      <p class="muted small">Cập nhật: 2026. Áp dụng cho tiện ích Chrome “Giáo Sư Cùi Bắp”.</p>
+
+      <h3>1. Chúng tôi KHÔNG thu thập gì</h3>
+      <ul>
+        <li>Không yêu cầu, không lưu, không gửi tài khoản/mật khẩu Hệ thống mạng đấu thầu quốc gia (e-GP).</li>
+        <li>Không có máy chủ của nhà phát triển; tiện ích <b>không gửi dữ liệu của bạn về cho chúng tôi</b>.</li>
+        <li>Không theo dõi, không quảng cáo, không phân tích hành vi (analytics).</li>
+      </ul>
+
+      <h3>2. Dữ liệu được lưu ở đâu</h3>
+      <p>Dữ liệu gói thầu, nhà thầu, cấu hình, bộ lọc, lịch tìm, checklist, hồ sơ năng lực, hợp đồng và nhật ký thao tác được lưu <b>cục bộ trên máy của bạn</b> bằng <code>chrome.storage.local</code>. Nút “Xóa danh sách và lịch sử quét” chỉ xóa dữ liệu nghiệp vụ liên quan; nút “Khôi phục mặc định — xóa toàn bộ” xóa cả cấu hình, Bot Token và logo. Tên người thao tác và chế độ Chỉ xem là chức năng quản lý trên máy, không phải tài khoản được xác thực.</p>
+      <p>Từ bản 4.34.0, bạn có thể nạp bảng kê hợp đồng tương tự từ tệp Excel (.xlsx, .csv) hoặc dán các dòng chép từ Excel. Tệp được <b>đọc ngay trong trình duyệt trên máy bạn</b>; phần mềm không gửi tệp hay nội dung tệp đi đâu, chỉ lưu các hợp đồng bạn bấm nạp vào kho cục bộ nói trên. Nếu bạn bật bộ săn có xét năng lực công ty và bật Telegram, tin nhắn gửi vào Telegram của bạn có ghi tên và giá trị của hợp đồng được đem ra so với từng gói.</p>
+      <p>Từ bản 4.35.0, bạn có thể khai danh sách nhân sự chủ chốt (họ tên, chức danh, trình độ, chứng chỉ hành nghề, ngày hết hạn) và danh sách thiết bị thi công, bằng tệp Excel hoặc gõ tay. Hai danh sách này cũng chỉ lưu <b>cục bộ trên máy của bạn</b> và có trong tệp sao lưu khi bạn xuất sao lưu; tệp Excel vẫn được đọc ngay trong trình duyệt, không gửi đi đâu. Nếu bạn bật bản tin sáng qua Telegram, bản tin có ghi <b>tên người và tên thiết bị có giấy tờ tới hạn</b> (chứng chỉ hành nghề, chứng nhận an toàn lao động, kiểm định); không muốn các tên đó đi qua Telegram thì đừng khai ngày hết hạn hoặc tắt bản tin sáng.</p>
+      <p>Từ bản 4.36.0, khi bạn bấm <b>Cập nhật từ e-GP</b> ở ô Chủ đầu tư, phần mềm dùng chính trang e-GP đang mở trên máy bạn để đọc danh sách kế hoạch lựa chọn nhà thầu <b>công khai</b> của tỉnh đã chọn, từng tháng kể từ 07/2025, rồi ghi tên và mã e-GP của các đơn vị vào danh bạ <b>cục bộ trên máy của bạn</b>. Không có gì được gửi tới máy chủ nào khác; không bấm thì phần mềm không tự đọc.</p>
+      <p>Từ bản 4.37.0, nút <b>Tìm trên e-GP</b> ở cùng ô đó hỏi e-GP đúng mấy chữ bạn đang gõ (hoặc một mã đơn vị): phần mềm đọc tối đa sáu trang danh sách kế hoạch lựa chọn nhà thầu <b>công khai</b> của tỉnh đã chọn mà tên chủ đầu tư có các chữ đó, rồi ghi tên và mã e-GP của các đơn vị tìm được vào cùng danh bạ <b>cục bộ</b>. Chữ bạn gõ chỉ gửi tới e-GP, như khi bạn tự gõ vào ô tìm kiếm của trang đó; không bấm thì phần mềm không hỏi.</p>
+
+      <h3>3. Tiện ích truy cập những gì</h3>
+      <ul>
+        <li><b>muasamcong.mof.gov.vn</b> (địa chỉ cũ muasamcong.mpi.gov.vn): đọc dữ liệu gói thầu <i>công khai</i> mà chính trang e-GP tải, để chuẩn hóa, chống trùng và chấm điểm.</li>
+        <li><b>api.telegram.org</b> (tùy chọn): chỉ khi bạn tự nối bằng Bot Token của bạn. Phần mềm gửi vào chat và nhóm bạn đã khai: kết quả tìm khi bạn bấm Gửi Telegram, gói mới, năng lực đơn vị vừa trúng, tin của gói đang theo dõi, bản tin sáng, tệp Excel, tệp sao lưu nếu bạn bật, và tệp quyết định phê duyệt, báo cáo đánh giá của gói khi bạn yêu cầu. Nội dung đó đi qua máy chủ của Telegram. Token, tin chờ gửi lại và tên các cuộc trò chuyện của bot lưu cục bộ trên máy bạn, không nằm trong tệp sao lưu.</li>
+        <li><b>Nhận câu hỏi từ Telegram</b> (tùy chọn, mặc định tắt): khi bạn bật ở một máy, máy đó đọc tin nhắn gửi cho bot của bạn để tìm và trả lời. Chỉ chat và nhóm bạn đã khai được trả lời; tin của người khác không được xử lý.</li>
+        <li><b>localhost:1234</b>: phần mềm hỗ trợ e-GP (Agent) đang chạy trên chính máy bạn. Khi bạn bấm nút tải, phần mềm nhờ Chrome tải tệp hồ sơ mời thầu, quyết định phê duyệt và báo cáo đánh giá từ đó về thư mục Tải xuống. Từ bản 4.33.0, khi bạn bấm Gửi tệp Telegram trên thẻ của một gói, đã đánh dấu “Tải báo cáo xong thì gửi luôn tệp vào Telegram”, hoặc tự nhắn lệnh /baocao cho bot của bạn, phần mềm đọc các tệp đó từ Agent rồi gửi tệp báo cáo vào chat Telegram bạn đã khai. Nội dung tệp chỉ nằm trong bộ nhớ trong lúc gửi, không lưu vào kho của tiện ích. Phần mềm không gọi địa chỉ nào khác trên máy bạn.</li>
+        <li><b>tile.openstreetmap.org</b>: chỉ tải ảnh nền sau khi bạn bấm “Bật nền bản đồ” tại Phân tích địa bàn. Mỗi lần mở trang, nền bản đồ mặc định tắt. Nhà cung cấp nhận yêu cầu tải ô bản đồ và địa chỉ IP; tiện ích không gửi danh sách gói thầu, checklist hay hợp đồng tới dịch vụ bản đồ. Bảng số liệu vẫn xem được khi tắt nền bản đồ.</li>
+      </ul>
+
+      <h3>4. Chia sẻ cho bên thứ ba</h3>
+      <p>Tiện ích không gửi dữ liệu về máy chủ của nhà phát triển. Ngoài các yêu cầu tới e-GP và ảnh nền bản đồ nêu trên, bạn có thể chủ động xuất Excel, DOCX, bản sao lưu hoặc gói đồng bộ JSON để chia sẻ. Telegram chỉ gửi theo cấu hình bạn bật. Nút email mở ứng dụng soạn thư để bạn kiểm tra và tự gửi. Gói JSON có thể dùng HMAC với khóa dùng chung để kiểm tra nội dung; đây không phải chữ ký số xác thực cá nhân và không mã hóa tệp.</p>
+
+      <h3>5. Quyền hạn xin cấp và lý do</h3>
+      <ul>
+        <li><code>storage</code>, <code>unlimitedStorage</code>: lưu dữ liệu cục bộ.</li>
+        <li><code>tabs</code>: mở trang e-GP và theo dõi lượt tra cứu đang chạy.</li>
+        <li><code>alarms</code>: chạy quét theo lịch.</li>
+        <li><code>downloads</code>: xuất Excel/báo cáo/backup và tải tệp E-HSMT khi bạn yêu cầu.</li>
+        <li><code>notifications</code>: báo gói mới đạt ngưỡng.</li>
+        <li>Quyền với địa chỉ <code>http://localhost:1234/*</code> (từ bản 4.33.0): đọc tệp báo cáo từ phần mềm hỗ trợ e-GP trên máy bạn để gửi vào Telegram khi bạn yêu cầu. Chỉ đúng cổng đó của máy bạn, không phải một trang web nào.</li>
+      </ul>
+
+      <h3>6. Liên hệ</h3>
+      <p class="muted">Mọi câu hỏi về quyền riêng tư, vui lòng liên hệ nhà phát triển/đơn vị cung cấp phần mềm cho bạn.</p>
+    </div>
+  </main>
+  <script src="logo.js"></script>
+<script type="module" src="shell.js"></script></body>
+</html>

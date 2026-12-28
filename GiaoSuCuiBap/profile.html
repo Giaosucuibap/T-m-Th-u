@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi" data-mau="cham">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hồ sơ 360° nhà thầu — Giáo Sư Cùi Bắp</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+  a.link{color:var(--accent);font-weight:800;text-decoration:none}
+  a.link:hover{text-decoration:underline}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+  @media(max-width:900px){.metrics{grid-template-columns:1fr 1fr}}
+  .pills{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+  @media(max-width:900px){.pills{grid-template-columns:1fr 1fr}}
+  .pill{border:1px solid var(--line);border-radius:10px;padding:11px;text-align:center}
+  .pill .v{font-weight:850;font-size:22px;font-variant-numeric:tabular-nums}
+  .pill .k{color:#64748b;font-size:14px;margin-top:2px}
+  .pill.won{background:#ecfdf5;border-color:#6ee7b7}
+  .pill.lost{background:#fef2f2;border-color:#fca5a5}
+  .pill.pend{background:#fffbeb;border-color:#fcd34d}
+  .pill.cancel{background:#f1f5f9}
+  .tabs{display:flex;gap:6px;margin:18px 0 0;flex-wrap:wrap}
+  .tabs button{padding:9px 15px;border:1px solid var(--line);background:#fff;border-radius:9px 9px 0 0;
+               font-weight:800;cursor:pointer;color:#475569}
+  .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .band{border-left:4px solid #16a34a;background:#f0fdf4;padding:11px 13px;border-radius:0 9px 9px 0;
+        margin:12px 0;font-size:14.5px;line-height:1.6}
+  .band.warn{border-left-color:#f59e0b;background:#fffbeb}
+  .band.info{border-left-color:#64748b;background:#f8fafc;color:#334155}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid #cbd5e1;border-top-color:var(--accent);
+        border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:7px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  td .sub{display:block;color:#64748b;font-size:14px;margin-top:2px}
+  .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:13.5px;font-weight:800;
+       background:#e2e8f0;color:#0f172a}
+  .tag-v{background:#fef3c7;color:#92400e}
+  td .sub{display:block;color:#64748b;font-size:14px;margin-top:2px}
+</style>
+<link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css"><link rel="icon" href="icons/icon32.png"></head>
+<body>
+  <header>
+    <b>🧭 Hồ sơ 360° nhà thầu</b>
+    <a href="dashboard.html">Bàn điều hành</a>
+    <a href="winners.html">🏆 Trúng thầu</a>
+    <a href="bidopen.html">⏳ Chờ kết quả</a>
+    <a href="market.html">🗺️ Soi địa bàn</a>
+    <a href="analytics.html">📊 Phân tích</a>
+      <a href="investor.html">🏛️ Hồ sơ CĐT</a>
+</header>
+
+  <main data-print="Hồ sơ nhà thầu 360°">
+    <div class="card">
+      <div class="scope">
+        <div class="wide">
+          <label for="mst">Mã số thuế nhà thầu</label>
+          <input id="mst" placeholder="10 chữ số, VD: 3400726761" inputmode="numeric" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button id="go" class="btn"><span data-icon="radar"></span>Dựng hồ sơ</button>
+        <p>Mỗi lần bấm là một lượt hỏi e-GP mới, không dùng lại số liệu cũ. Chưa biết mã số thuế thì dò tên ở trang Trúng thầu.</p>
+      </div>
+      <div id="build-progress" class="muted small hidden" style="margin-top:12px"></div>
+    </div>
+
+    <div id="alert" class="notice hidden"></div>
+
+    <div id="result" class="hidden">
+      <div class="card profile-head">
+        <div>
+          <div id="p-name" class="profile-name">—</div>
+          <div class="muted small">Mã số thuế <span id="p-mst" class="code">—</span><span id="p-years"></span></div>
+        </div>
+        <div class="profile-actions"><button id="xlsx" class="btn light hidden"><span data-icon="download"></span>Xuất Excel</button></div>
+      </div>
+
+      <div class="metrics">
+        <div class="card"><div class="muted small">Số gói đã trúng</div>
+          <div id="m-won" class="metric num">0</div>
+          <div id="m-won-sub" class="muted small">—</div></div>
+        <div class="card"><div class="muted small">Giá trị trúng độc lập</div>
+          <div id="m-solo" class="metric money">—</div>
+          <div id="m-venture" class="muted small">—</div></div>
+        <div class="card"><div class="muted small">Giảm giá trung vị</div>
+          <div id="m-disc" class="metric num">—</div>
+          <div id="m-disc-sub" class="muted small">—</div></div>
+        <div class="card"><div class="muted small">Địa bàn đã trúng</div>
+          <div id="m-scope" class="metric money">—</div>
+          <div id="m-scope-sub" class="muted small">—</div></div>
+      </div>
+      <div class="band"><b>Số liệu đầy đủ.</b> <span id="note-complete"></span></div>
+
+      <div class="card partial-card">
+        <h2 class="card-title">Gói đã dự, trúng và trượt</h2>
+        <p id="note-partial" class="muted small"></p>
+        <div class="tally">
+          <div><b id="s-total">0</b><span>Đã thấy dự thầu</span></div>
+          <div class="won"><b id="s-won">0</b><span>Trúng</span></div>
+          <div class="lost"><b id="s-lost">0</b><span>Trượt</span></div>
+          <div class="pend"><b id="s-pend">0</b><span>Chưa xác định</span></div>
+          <div><b id="s-cancel">0</b><span>Bị hủy</span></div>
+        </div>
+        <div id="s-rate" class="small"></div>
+
+        <div id="loss-box">
+          <div id="loss-note" class="small"></div>
+          <div id="loss-scope" class="muted small"></div>
+          <label class="checkline">
+            <input type="checkbox" id="loss-all">
+            Dò toàn quốc: chậm hơn nhiều nhưng không bỏ sót tỉnh nhà thầu chưa từng trúng
+          </label>
+          <div class="form-actions">
+            <button id="loss-scan" class="btn"><span data-icon="search"></span>Dò gói đã trượt</button>
+            <button id="loss-stop" class="btn warn hidden">Dừng</button>
+          </div>
+          <div id="loss-progress" class="muted small hidden"></div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button data-tab="years" class="on">Theo năm</button>
+        <button data-tab="provinces">Theo tỉnh</button>
+        <button data-tab="entities">Bên mời thầu</button>
+        <button data-tab="packages">Gói đã trúng</button>
+        <button data-tab="joined">Gói đã dự</button>
+      </div>
+      <div id="panel" class="card"></div>
+
+      <details class="help-more help-box"><summary>Dùng hồ sơ này vào việc gì</summary><div><p id="note-use"></p></div></details>
+    </div>
+  </main>
+
+  <script type="module" src="profile.js"></script>
+  <script src="logo.js"></script>
+<script type="module" src="shell.js"></script></body>
+</html>

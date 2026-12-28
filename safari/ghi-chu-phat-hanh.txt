@@ -1,0 +1,10 @@
+# Ghi chú phát hành của bản Safari. Mỗi dòng một ý, tối đa 8 dòng, MỖI DÒNG TỐI ĐA 160 KÝ TỰ (dài hơn bị cắt cụt giữa chữ), viết cho người dùng đọc.
+# Hiện trong hộp "Có bản mới" trước khi người dùng đồng ý cập nhật. Dòng bắt đầu bằng # bị bỏ qua.
+Ô Chủ đầu tư có nút Tìm trên e-GP: gõ vài chữ trong tên đơn vị (ví dụ công ty khai thác), chạm nút, phần mềm hỏi e-GP rồi đưa đơn vị vào gợi ý.
+Không còn phải cập nhật cả tỉnh để có một đơn vị. Nút Cập nhật từ e-GP vẫn còn, dùng khi cần đủ mọi chủ đầu tư của tỉnh.
+Danh sách trên máy chưa có đơn vị khớp thì khung gợi ý nói thẳng điều đó, không để trống.
+Đơn vị đã đổi tên: gõ chữ của tên cũ vẫn tìm ra, gợi ý hiện tên mới nhất trên e-GP kèm dòng trước đây.
+Gõ tắt cũng hiểu: cty, tnhh, mtv, ubnd, ban qlda. Gõ mã đơn vị hoặc mã số thuế thì phần mềm hỏi e-GP theo mã.
+e-GP so từng chữ trọn vẹn nên gõ dở chữ cuối thì không ra; khung gợi ý ghi rõ câu e-GP trả lời và có nút Tìm lại.
+Nút mới chưa chạy được trên e-GP thật ở máy phát triển: chạm mà báo lỗi hoặc không ra đơn vị thì chụp màn hình báo lại giúp.
+Quay về bản trước lúc nào cũng được ở Tuỳ chọn › Phiên bản.

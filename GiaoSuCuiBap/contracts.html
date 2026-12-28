@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi" data-mau="cham"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hợp đồng tương tự — Giáo Sư Cùi Bắp</title>
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css"><link rel="icon" href="icons/icon32.png">
+</head>
+<body class="workspace">
+<aside id="workspace-nav" class="ws-sidebar"></aside>
+<main id="main">
+  <div class="ws-topbar"><div class="breadcrumb"><span>Không gian</span><b>Hợp đồng tương tự</b></div></div>
+  <section class="ws-intro"><div><h1>Khai một lần.<br><em>Máy tự tìm gói vừa sức.</em></h1><p>Kê các hợp đồng công ty đã làm, gõ tay hoặc nạp từ Excel. Phần mềm đem bảng kê này so với yêu cầu hợp đồng tương tự của từng gói, và mỗi ngày tự tìm gói hợp năng lực rồi nhắn Telegram.</p></div></section>
+  <div id="alert" class="notice hidden" role="status"></div>
+
+  <section class="card" id="excel">
+    <div class="section-label"><span class="label-icon" data-icon="download"></span><h2>Nạp từ Excel</h2></div>
+    <p>Công ty đã có bảng kê hợp đồng thì nạp thẳng tệp đó: phần mềm nhận cột theo tên cột (Tên hợp đồng, Giá trị, Chủ đầu tư, Ngày hoàn thành…), không cần đúng thứ tự. Chưa có thì tải tệp mẫu về điền. Tệp mẫu có thêm hai trang “Nhân sự chủ chốt” và “Thiết bị thi công”: điền luôn thì nạp một lần là đủ cả, hai danh sách đó vào trang <a href="capability.html">Năng lực công ty</a>.</p>
+    <div class="form-actions hd-actions">
+      <button class="btn" id="pick" type="button">Chọn tệp Excel để nạp</button>
+      <button class="btn light" id="template" type="button">Tải tệp mẫu</button>
+      <button class="btn light" id="export" type="button">Xuất danh sách ra Excel</button>
+      <input id="file" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" aria-label="Tệp Excel bảng kê hợp đồng" hidden>
+    </div>
+    <p class="muted small">Đọc được tệp .xlsx và .csv, tới 8 MB. Tệp chỉ được đọc ngay trên máy này, không gửi đi đâu. Tệp .xls kiểu cũ: mở bằng Excel, Lưu thành .xlsx rồi nạp.</p>
+    <details class="hd-paste">
+      <summary>Không tiện chọn tệp? Dán các dòng chép từ Excel</summary>
+      <div>
+        <textarea id="paste" rows="5" aria-label="Các dòng chép từ Excel" placeholder="Trong Excel bôi đen các dòng, kể cả dòng tiêu đề, bấm Sao chép rồi dán vào đây"></textarea>
+        <div class="form-actions"><button class="btn light" id="read-paste" type="button">Đọc phần vừa dán</button></div>
+      </div>
+    </details>
+    <div id="preview" class="hd-preview" hidden></div>
+  </section>
+
+  <section class="card" id="capacity" hidden>
+    <div class="section-label"><span class="label-icon" data-icon="chart"></span><h2>Sức của công ty theo bảng kê</h2></div>
+    <div id="capacity-body"></div>
+  </section>
+
+  <section class="card" id="auto" hidden>
+    <div class="section-label"><span class="label-icon" data-icon="radar"></span><h2>Tự tìm gói hợp năng lực mỗi ngày</h2></div>
+    <div id="auto-body"></div>
+  </section>
+
+  <details class="card fold" id="manual">
+    <summary>Thêm hoặc sửa một hợp đồng bằng tay</summary>
+    <form id="form">
+      <input type="hidden" id="id">
+      <div class="fields">
+        <div class="wide"><label for="name">Tên hoặc nội dung hợp đồng</label><input id="name" required maxlength="240" placeholder="VD: Thi công kênh mương xã A"></div>
+        <div><label for="workType">Loại công trình</label><select id="workType"></select></div>
+        <div><label for="grade">Cấp công trình</label><select id="grade"></select></div>
+        <div><label for="price">Giá hợp đồng (đồng)</label><input id="price" inputmode="numeric" data-money placeholder="VD: 38400000000"></div>
+        <div><label for="role">Vai trò</label><select id="role"></select></div>
+        <div id="own-box" hidden><label for="ownValue">Phần công ty mình làm (đồng)</label><input id="ownValue" inputmode="numeric" data-money placeholder="VD: 23040000000"><small class="muted">Liên danh thì hồ sơ chỉ tính phần này</small></div>
+        <div><label for="doneDate">Ngày hoàn thành</label><input id="doneDate" type="date"><small class="muted">Ngày nghiệm thu hoàn thành</small></div>
+        <div><label for="year">Năm</label><input id="year" inputmode="numeric" placeholder="VD: 2024"><small class="muted">Khi không nhớ ngày</small></div>
+        <div><label class="checkline" for="ongoing"><input id="ongoing" type="checkbox">Đang thi công, chưa xong</label><small class="muted">Chưa xong thì chưa lấy để báo gói vừa sức</small></div>
+        <div><label for="signedDate">Ngày ký</label><input id="signedDate" type="date"></div>
+        <div><label for="province">Tỉnh</label><input id="province" placeholder="VD: Lâm Đồng"></div>
+        <div><label for="contractNo">Số hợp đồng</label><input id="contractNo" maxlength="80" placeholder="VD: 12/2023/HĐ-XD"></div>
+        <div class="wide"><label for="owner">Chủ đầu tư</label><input id="owner" maxlength="200"></div>
+        <div class="wide"><label for="works">Hạng mục chính, quy mô</label><input id="works" maxlength="400" placeholder="VD: đập đất cao 14 m, tràn xả lũ, khoan phụt chống thấm 850 m"></div>
+        <div class="wide"><label for="note">Ghi chú</label><input id="note" maxlength="400" placeholder="VD: đã có biên bản nghiệm thu hoàn thành"></div>
+        <div><label for="windowYears">Hợp đồng còn tính trong (năm)</label><input id="windowYears" type="number" min="1" max="30" placeholder="Theo HSMT đang xem"><small class="muted">Tính theo cuối năm hợp đồng; HSMT mới là căn cứ</small></div>
+      </div>
+      <div class="check-group"><span class="check-title">Tự rà soát hồ sơ công ty</span>
+        <div class="fields four">
+          <div><label for="g-similar">Hợp đồng tương tự</label><select id="g-similar"><option value="chua">Chưa rà soát</option><option value="dat">Đã tự rà soát</option><option value="thieu">Cần bổ sung</option></select></div>
+          <div><label for="g-staff">Nhân sự</label><select id="g-staff"><option value="chua">Chưa rà soát</option><option value="dat">Đã tự rà soát</option><option value="thieu">Cần bổ sung</option></select></div>
+          <div><label for="g-equip">Thiết bị</label><select id="g-equip"><option value="chua">Chưa rà soát</option><option value="dat">Đã tự rà soát</option><option value="thieu">Cần bổ sung</option></select></div>
+          <div><label for="g-finance">Tài chính</label><select id="g-finance"><option value="chua">Chưa rà soát</option><option value="dat">Đã tự rà soát</option><option value="thieu">Cần bổ sung</option></select></div>
+        </div>
+      </div>
+      <div class="form-actions"><button class="btn" id="save" type="button">Lưu hợp đồng</button><button class="btn light" id="reset" type="button">Xóa ô nhập</button></div>
+    </form>
+  </details>
+  <details class="card fold">
+    <summary>Dán đoạn HSMT để xem hồ sơ đòi những gì</summary>
+    <div>
+      <textarea id="hsmt" rows="4" aria-label="Đoạn văn bản chép từ HSMT" placeholder="nhân sự chủ chốt, thiết bị thi công, hợp đồng tương tự…"></textarea>
+      <div class="form-actions"><button class="btn light" id="parse" type="button">Nhận diện mục trong văn bản</button></div>
+      <p id="hsmt-out" class="muted small"></p>
+    </div>
+  </details>
+  <section class="card">
+    <h2 class="card-title">Hợp đồng đã lưu <span id="count" class="muted"></span></h2>
+    <div id="list" class="row-list"></div>
+  </section>
+</main>
+<script type="module" src="shell.js"></script>
+<script type="module" src="contracts-page.js"></script>
+</body></html>

@@ -1,0 +1,55 @@
+XEM BÁO CÁO ĐÁNH GIÁ TRÊN iPAD — Giáo Sư Cùi Bắp (từ bản 4.32.0)
+
+Trên máy tính, Cùi Bắp tải quyết định phê duyệt và báo cáo đánh giá của các gói đã có
+kết quả về thư mục:
+
+    Tải xuống (Downloads) > GiaoSuCuiBap > HoSo
+
+Cùng chỗ có bảng kê "00 Danh sách báo cáo đã tải.xlsx": tệp nào của gói nào, chủ đầu tư,
+đơn vị trúng, giá trúng. Muốn mở các tệp đó trên iPad thì cho thư mục HoSo đồng bộ lên một
+dịch vụ đám mây. Làm một lần, chọn MỘT trong ba cách.
+
+
+CÁCH 1 — iCloud Drive hoặc OneDrive (dùng tập lệnh trong thư mục này)
+
+  1. Máy tính phải có sẵn một trong hai:
+       - iCloud cho Windows (cài từ Microsoft Store, đăng nhập Apple ID, bật iCloud Drive);
+       - OneDrive (Windows 10, 11 có sẵn; đăng nhập tài khoản Microsoft).
+  2. Bấm đúp NOI-THU-MUC-DAM-MAY.bat. Máy có cả hai dịch vụ thì gõ số để chọn.
+  3. Tập lệnh làm ba việc: tạo thư mục GiaoSuCuiBap-HoSo trong thư mục đám mây; chuyển các
+     tệp đã tải sang đó; để lại ở chỗ cũ một lối tắt. Cùi Bắp vẫn tải như trước.
+  4. Trên iPad: ứng dụng Tệp > iCloud Drive > GiaoSuCuiBap-HoSo (hoặc ứng dụng OneDrive).
+
+  Không xoá tệp nào. Tệp trùng tên thì giữ cả hai. Chạy lại nhiều lần không sao.
+  Muốn gỡ: bấm đúp GO-NOI-THU-MUC-DAM-MAY.bat. Tệp đã tải vẫn nằm trong thư mục đám mây.
+
+  Chrome của máy lưu tệp ở chỗ khác thư mục Tải xuống mặc định thì chạy trong cửa sổ lệnh:
+      NOI-THU-MUC-DAM-MAY.bat -HoSo "D:\Tai ve\GiaoSuCuiBap\HoSo"
+  (đường dẫn thật hiện trong hộp "Xem trên iPad" của Cùi Bắp sau lần tải đầu tiên).
+  Dùng dịch vụ khác (Dropbox...) thì chỉ thẳng thư mục đồng bộ:
+      NOI-THU-MUC-DAM-MAY.bat -DamMay "D:\Dropbox"
+  Chỉ xem máy đang thế nào, không đổi gì:
+      NOI-THU-MUC-DAM-MAY.bat -KiemTra
+
+
+CÁCH 2 — Google Drive (không cần tập lệnh)
+
+  1. Cài Google Drive cho máy tính (Drive for desktop), đăng nhập.
+  2. Mở phần cài đặt của nó, mục "Thư mục trên máy tính của bạn" (Folders from your computer),
+     thêm thư mục HoSo ở trên, chọn "Đồng bộ hoá với Google Drive" (Sync with Google Drive).
+  3. Trên iPad: ứng dụng Drive, thư mục nằm ở mục "Máy tính" (Computers).
+  Tên các mục có thể khác đôi chút tuỳ phiên bản Google Drive.
+
+
+CÁCH 3 — Không cài gì
+
+  Trên máy tính mở drive.google.com, kéo các tệp trong thư mục HoSo vào. Mỗi lần tải thêm
+  phải kéo lại.
+
+
+LƯU Ý
+
+  - iPad và iPhone không tải thẳng được: e-GP chỉ phát tệp qua phần mềm Agent chạy trên
+    Windows. Máy tính chỉ cần bật lúc bấm tải và tới khi đồng bộ xong.
+  - Tập lệnh đã được chạy thử trên Windows của hệ thống kiểm tự động (thư mục giả lập), chưa
+    chạy trên máy có iCloud hay OneDrive thật. Gặp lỗi thì chụp màn hình cửa sổ đen gửi lại.

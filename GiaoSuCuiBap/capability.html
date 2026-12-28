@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi" data-mau="ngoc"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Năng lực công ty — Giáo Sư Cùi Bắp</title>
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="theme.css">
+<link rel="icon" href="icons/icon32.png">
+</head>
+<body class="workspace">
+<aside id="workspace-nav" class="ws-sidebar"></aside>
+<main id="main">
+  <div class="ws-topbar"><div class="breadcrumb"><span>Không gian</span><b>Năng lực</b></div></div>
+  <section class="ws-intro"><div><div class="ws-kicker">4.5</div><h1>Hồ sơ năng lực<br><em>để chấm Go/No-Go.</em></h1><p>Khai nghề, cỡ gói công ty nhận được, nhân sự chủ chốt và thiết bị thi công. Điểm của từng gói cộng trừ theo hồ sơ này, và mỗi gói đã đọc Chương III được so từng vị trí, từng loại máy với danh sách của công ty.</p></div></section>
+  <div id="alert" class="notice hidden" role="status"></div>
+
+  <section class="card" id="excel">
+    <div class="section-label"><span class="label-icon" data-icon="download"></span><h2>Nhân sự và thiết bị: nạp từ Excel</h2></div>
+    <p>Chương III của hồ sơ mời thầu còn đòi nhân sự chủ chốt và thiết bị thi công. Khai hai danh sách này một lần là phần mềm so được từng vị trí, từng loại máy của mỗi gói. Tệp mẫu là cùng một tệp với bảng kê hợp đồng tương tự, có thêm hai trang “Nhân sự chủ chốt” và “Thiết bị thi công”.</p>
+    <div class="form-actions hd-actions">
+      <button class="btn" id="pick" type="button">Chọn tệp Excel để nạp</button>
+      <button class="btn light" id="template" type="button">Tải tệp mẫu</button>
+      <button class="btn light" id="export" type="button">Xuất ra Excel</button>
+      <input id="file" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" aria-label="Tệp Excel danh sách nhân sự, thiết bị" hidden>
+    </div>
+    <p class="muted small">Đọc được tệp .xlsx và .csv, tới 8 MB. Tệp chỉ được đọc ngay trên máy này, không gửi đi đâu. Danh sách nhân sự, danh sách xe máy sẵn có của công ty cũng nạp được: cần cột chức danh (hoặc cột tên thiết bị) và thêm ít nhất một cột nữa.</p>
+    <div id="preview" class="hd-preview" hidden></div>
+  </section>
+
+  <section class="card" id="papers" hidden>
+    <div class="section-label"><span class="label-icon" data-icon="bell"></span><h2>Giấy tờ sắp hết hạn</h2></div>
+    <div id="papers-body"></div>
+  </section>
+
+  <section class="card" id="people-card">
+    <h2 class="card-title">Nhân sự chủ chốt <span id="people-count" class="muted"></span></h2>
+    <div id="people-list" class="row-list"></div>
+  </section>
+  <details class="card fold" id="person-manual">
+    <summary>Thêm hoặc sửa một người bằng tay</summary>
+    <form id="person-form">
+      <input type="hidden" id="p-id">
+      <div class="fields">
+        <div><label for="p-name">Họ và tên</label><input id="p-name" maxlength="80" autocomplete="off" placeholder="Không bắt buộc"></div>
+        <div class="wide"><label for="p-job">Chức danh, vị trí đảm nhận</label><input id="p-job" maxlength="120" placeholder="VD: Chỉ huy trưởng; cán bộ kỹ thuật thi công"><small class="muted" id="p-job-hint">Đứng được hai vị trí thì ghi cả hai, cách nhau bằng dấu chấm phẩy</small></div>
+        <div><label for="p-degree">Trình độ</label><select id="p-degree"></select></div>
+        <div><label for="p-major">Chuyên ngành</label><input id="p-major" maxlength="120" placeholder="VD: Kỹ thuật công trình thủy"></div>
+        <div><label for="p-years">Số năm kinh nghiệm</label><input id="p-years" type="number" min="0" max="60" step="1" inputmode="numeric"></div>
+        <div class="wide"><label for="p-cert">Chứng chỉ hành nghề</label><input id="p-cert" maxlength="200" placeholder="VD: Giám sát thi công công trình NN&amp;PTNT hạng II"></div>
+        <div><label for="p-certGrade">Hạng chứng chỉ</label><select id="p-certGrade"></select></div>
+        <div><label for="p-certExpiry">Ngày hết hạn chứng chỉ</label><input id="p-certExpiry" type="date"></div>
+        <div><label for="p-safetyExpiry">Hạn chứng nhận an toàn lao động</label><input id="p-safetyExpiry" type="date"></div>
+        <div><label for="p-busyAt">Đang ở công trình</label><input id="p-busyAt" maxlength="120"></div>
+        <div class="wide"><label for="p-note">Ghi chú</label><input id="p-note" maxlength="200"></div>
+      </div>
+      <div class="form-actions"><button class="btn" id="p-save" type="button">Lưu người này</button><button class="btn light" id="p-reset" type="button">Xóa ô nhập</button></div>
+    </form>
+  </details>
+
+  <section class="card" id="machines-card">
+    <h2 class="card-title">Thiết bị thi công <span id="machines-count" class="muted"></span></h2>
+    <div id="machines-list" class="row-list"></div>
+  </section>
+  <details class="card fold" id="machine-manual">
+    <summary>Thêm hoặc sửa một thiết bị bằng tay</summary>
+    <form id="machine-form">
+      <input type="hidden" id="m-id">
+      <div class="fields">
+        <div class="wide"><label for="m-kind">Loại thiết bị</label><input id="m-kind" maxlength="120" placeholder="VD: Máy đào bánh xích"><small class="muted" id="m-kind-hint">Ghi như trong hồ sơ dự thầu</small></div>
+        <div><label for="m-spec">Thông số chính</label><input id="m-spec" maxlength="160" placeholder="VD: gầu 0,8 m3"><small class="muted" id="m-spec-hint">Con số hồ sơ hay đòi: m3, tấn, lít, CV</small></div>
+        <div><label for="m-count">Số lượng</label><input id="m-count" type="number" min="1" max="999" step="1" inputmode="numeric" placeholder="1"></div>
+        <div><label for="m-own">Sở hữu hay thuê</label><select id="m-own"></select></div>
+        <div><label for="m-plate">Biển số, số máy</label><input id="m-plate" maxlength="60"></div>
+        <div><label for="m-checkExpiry">Hạn kiểm định</label><input id="m-checkExpiry" type="date"></div>
+        <div><label for="m-busyAt">Đang ở công trình</label><input id="m-busyAt" maxlength="120"></div>
+        <div class="wide"><label for="m-note">Ghi chú</label><input id="m-note" maxlength="200"></div>
+      </div>
+      <div class="form-actions"><button class="btn" id="m-save" type="button">Lưu thiết bị này</button><button class="btn light" id="m-reset" type="button">Xóa ô nhập</button></div>
+    </form>
+  </details>
+
+  <section class="card" id="demand" hidden>
+    <div class="section-label"><span class="label-icon" data-icon="chart"></span><h2>Các gói đã đọc Chương III đòi gì</h2></div>
+    <div id="demand-body"></div>
+  </section>
+
+  <form id="form">
+    <section class="card">
+      <div class="section-label"><span class="label-icon" data-icon="check"></span><h2>Nghề và cỡ gói</h2></div>
+      <div class="fields two">
+        <div><label for="trades">Nghề, loại việc</label><textarea id="trades" rows="5" placeholder="thủy lợi&#10;kênh mương&#10;đường giao thông nông thôn"></textarea><small class="muted">Mỗi dòng một mục</small></div>
+        <div><label for="equipment">Thiết bị chủ lực (chữ để chấm điểm gói)</label><textarea id="equipment" rows="5" placeholder="máy đào&#10;lu rung"></textarea><small class="muted">Mỗi dòng một mục. Danh sách đầy đủ khai ở bảng Thiết bị thi công phía trên</small></div>
+        <div><label for="staff">Nhân sự chủ chốt (ghi chú nội bộ)</label><textarea id="staff" rows="3" placeholder="Ghi chú nội bộ"></textarea><small class="muted">Danh sách đầy đủ khai ở bảng Nhân sự chủ chốt phía trên</small></div>
+        <div><label for="notes">Ghi chú</label><textarea id="notes" rows="3"></textarea></div>
+        <div><label for="avoidProvinces">Tỉnh, địa bàn đang tránh</label><textarea id="avoidProvinces" rows="2" placeholder="Không nhận việc tại…"></textarea></div>
+        <div><label for="maxComfortPrice">Cỡ gói lớn nhất nên nhận (đồng)</label><input id="maxComfortPrice" type="number" min="0" step="1" inputmode="numeric" data-money placeholder="VD: 20000000000"><small class="muted">Để 0 là không dùng</small></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="section-label"><span class="label-icon" data-icon="chart"></span><h2>Số liệu để đối chiếu E-HSMT</h2></div>
+      <p class="muted small">Dùng cho bảng “Yêu cầu E-HSMT ↔ năng lực công ty” và phần lịch sử dự thầu ở trang Hồ sơ quyết định. Để trống thì phần mềm ghi “chưa có dữ liệu”, không tự đoán. Số liệu chỉ lưu trên máy này.</p>
+      <div class="fields">
+        <div><label for="taxCode">Mã số thuế công ty</label><input id="taxCode" inputmode="numeric" maxlength="14" placeholder="5800000000" autocomplete="off"></div>
+        <div><label for="avgRevenue">Doanh thu bình quân 3 năm (đồng)</label><input id="avgRevenue" type="number" min="0" step="1" inputmode="numeric" data-money placeholder="VD: 45000000000"></div>
+        <div><label for="liquidAssets">Tiền huy động mỗi gói (đồng)</label><input id="liquidAssets" type="number" min="0" step="1" inputmode="numeric" data-money placeholder="VD: 8000000000"></div>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">Lưu và chấm lại kho gói</button></div>
+    </section>
+  </form>
+</main>
+<script type="module" src="shell.js"></script>
+<script type="module" src="capability-page.js"></script>
+</body></html>
