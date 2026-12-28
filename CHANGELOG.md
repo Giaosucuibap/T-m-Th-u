@@ -120,6 +120,13 @@ phê duyệt). **Chưa thấy tên mới của công ty trong ảnh của ngư�
   đổi. Bài đó và bài "tháng 1.600 kế hoạch" nay ghi sẵn sổ để chỉ còn vài tháng phải đọc (12 và 13 câu hỏi), và các bước chờ một lượt cập nhật có hạn chờ riêng 45 giây. Chạy lại tệp bài kiểm trong lúc máy bị tám tiến trình chiếm CPU: 30/30 đạt.
 - Lần đẩy thứ hai (`bc01e2b`): lượt chạy theo PR của việc "Kiểm thử" xanh cả; ở lượt chạy theo push, việc Safari đầu-cuối phần 1/2 bị huỷ ở phút 45 khi còn một kịch bản chưa chạy. Máy CI đó mất 16 phút cài đặt (tải Chromium và WebKit; bình thường chừng
   4 phút), còn 30 kịch bản của phần đó chạy gần 29 phút. Không bước nào hỏng. Bài này nay chia ba phần, mỗi phần chừng 20 phút chạy.
+- CI trên `4ab8b85`, commit được phát hành: 16/17 việc đạt. Việc còn lại là một trong hai lượt App iOS, bị huỷ sau 15 phút chờ mà chưa được GitHub cấp máy Mac, chưa chạy bước nào; lượt kia, cùng commit, đạt 5/5. Linux 1.734 đạt, 22 bỏ qua, cả ở lượt chạy lại
+  trên bản xuống dòng CRLF; Windows 1.756 đạt, không bỏ qua bài nào. Safari đầu-cuối ba phần 139, 115 và 110 bước, tổng 364/364, mỗi phần chạy 21–23 phút (hạn 45 phút). Chromium không bước nào hỏng, `chu-dau-tu` 10/10, cả việc mất 45–46 phút nên commit
+  liền sau (`124f97b`, chỉ sửa tệp CI) nâng hạn giờ của việc này từ 60 lên 75 phút.
+
+**Kênh ổn định của bản Safari:** 4.36.0 · bản dựng `1c2c8c0d88da`.
+- Tệp phát hành: 6.129.563 byte, SHA-256 `003ee4f8…109c`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên tối 28/12/2026 giờ Việt Nam (khoảng 16 giờ UTC), sau khi CI đạt trên `4ab8b85` như ghi ở trên. Mã dấu trang không đổi: máy đang dùng 4.35.0 chạm dấu trang là thấy hộp "Có bản mới 4.36.0".
 
 ## [4.35.0] — 2026-12-28
 
