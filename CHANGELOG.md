@@ -95,6 +95,12 @@ thật, Telegram thật.
   từng khoá (không thêm khoá nào), bộ săn cũ không gửi lại tin "Đã bật tự tìm", gói đã đọc ở bản cũ hiện đúng và đọc lại thì có hai hàng mới, khai thêm người và máy không làm mất các ô cũ, 26 trang mở không lỗi.
 - Hạn giấy tờ trong các kịch bản tính theo ngày chạy, để kịch bản không tự hỏng khi ngày ghi cứng trôi qua.
 - Cả bộ đơn vị trên máy phát triển: 1.709 bài, 1.687 đạt, 22 bỏ qua, 0 hỏng, không lần nào gọi mạng; cũng vậy trên bản xuống dòng CRLF.
+- CI trên `448b1f6`, commit được phát hành: 14/15 việc đạt, việc còn lại là một trong hai lượt App iOS bị huỷ sau 15 phút chờ mà chưa được GitHub cấp máy Mac, chưa chạy bước nào (lượt kia, cùng commit, đạt 5/5). Linux 1.687 đạt, 22 bỏ qua, cả ở lượt chạy lại trên bản xuống dòng CRLF; Windows 1.709 đạt,
+  0 bỏ qua; Safari đầu-cuối 352/352 bước (57 kịch bản) ở cả hai lượt; Chromium chạy kịch bản năng lực bằng Excel 29/29 bước, hồ sơ mời thầu 18/18 bước, báo cáo đánh giá 36/36 bước ở cả hai lượt.
+
+**Kênh ổn định của bản Safari:** 4.35.0 · bản dựng `015c853ff04f`.
+- Tệp phát hành: 6.058.711 byte, SHA-256 `9988ad50…dc0f`. Đủ thông tin trong `safari/dist/phien-ban.json`.
+- Đưa lên chiều 28/12/2026 giờ Việt Nam (khoảng 11 giờ 30 giờ UTC), sau khi CI đạt trên `448b1f6` như ghi ở trên. Mã dấu trang không đổi: máy đang dùng 4.34.0 chạm dấu trang là thấy hộp "Có bản mới 4.35.0".
 
 ## [4.34.0] — 2026-12-27
 
