@@ -2837,6 +2837,19 @@ numbered('KHAI NĂNG LỰC BẰNG EXCEL, TỰ TÌM GÓI HỢP NĂNG LỰC — ch
       await fits(s, 'ô gõ tay trên iPhone'); await press(s, '#save'); await s.until(async () => (await contracts(s)).length === 4, 10000, 'lưu hợp đồng gõ tay'); const typed = (await contracts(s)).find((one) => /Đạ Tẻh/.test(one.name)); assert.deepEqual([typed.price, typed.role, typed.ownValue, typed.doneDate, typed.year], [40_200_000_000, 'lien-danh', 16_000_000_000, '2025-03-20', 2025]);
       assert.deepEqual((await s.state()).errors, []);
     });
+    await step('iPhone: bảng kê có mười bốn loại việc mà chỉ mười hai chỗ (4.36.1): “cầu” mới có ở ô Hạng mục chính của ba hợp đồng hồ chứa nên nhường chỗ cho “đê”, khung tự tìm nói rõ vì sao; câu dài vẫn gọn trong màn hình hẹp, đủ chỗ chạm', async () => {
+      // Cùng bộ tên bịa với tests/bo-san-nang-luc-4361.test.mjs, nơi kiểm phép chọn cụm.
+      const MANY = buildXlsx({ info: false, sheets: [{ sheetName: 'Năng lực', columns: COLUMNS, rows: [['Nâng cấp hồ chứa nước Suối Đá', 40, 'Đập đất, tràn xả lũ, cầu qua tràn'], ['Sửa chữa hồ chứa nước Bàu Sen', 22, 'Gia cố mái đập; cầu qua tràn dài 12 m'], ['Nâng cấp hồ chứa nước Đồi Thông', 18, 'Tràn xả lũ, cầu qua tràn'],
+        ['Kiên cố hoá kênh mương nội đồng thôn 2', 15], ['Kè chống sạt lở bờ suối Tân Hội', 14], ['Xây dựng cống tiêu Bình An', 13], ['Trạm bơm điện Phú Hội', 12], ['Cấp nước sinh hoạt thôn 5', 11], ['Nạo vét suối Cát', 10], ['Đường giao thông nông thôn thôn 4', 9], ['Thoát nước khu phố 3', 8],
+        ['Khoan phụt chống thấm nền nhà máy', 7], ['Nâng cấp đê bao Tân Lập', 6], ['Sửa chữa trụ sở làm việc xã Bình An', 1]].map(([ten, gt, hm = ''], i) => ({ stt: i + 1, ten, so: `${i + 1}/${NAM - 2}/HĐ-XD`, cdt: BAN, tinh: 'Lâm Đồng', gt, hoan: `30/06/${NAM - 2}`, tc: 'Nhà thầu chính', cap: 'IV', hm })) }] });
+      await s.open('contracts.html'); await s.until(() => s.ui('return !!D.getElementById("paste") && !!D.getElementById("count");'), 10000, 'trang Hợp đồng tương tự'); await give(s, 'nhieu-loai-viec.xlsx', MANY); assert.match(await text(s, '#preview .hd-sum'), /^Đọc được 14 hợp đồng/);
+      await press(s, '#preview [data-take="thay"]'); await s.until(() => s.ui('return !D.getElementById("replace-ask").hidden;'), 5000, 'câu hỏi lại trước khi thay'); await press(s, '#preview [data-take="thay-chac"]'); await s.until(async () => (await contracts(s)).length === 14, 15000, 'thay cả danh sách bằng 14 hợp đồng');
+      await s.until(() => s.ui('return D.querySelectorAll("#auto .hd-hunts li b").length === 3;'), 10000, 'ba bộ săn được bày ra');
+      assert.deepEqual(await s.ui('return [...D.querySelectorAll("#auto .hd-hunts li b")].map((one) => one.textContent);'), ['Hợp năng lực: đập, hồ chứa, kênh mương, kè', 'Hợp năng lực: cống, trạm bơm, cấp nước, nạo vét', 'Hợp năng lực: đường giao thông, thoát nước, khoan phụt, đê']);
+      assert.equal(await text(s, '#auto-left'), 'Chưa đưa vào bộ nào: trụ sở, cầu, thủy lợi. Mỗi bộ săn tìm tối đa bốn cụm, nên loại việc đã có hợp đồng riêng được xếp trước; “cầu” mới là một phần việc trong hợp đồng khác nên đứng sau. Thêm bộ ở trang Bộ săn nếu cần.');
+      assert.match(await text(s, '#auto-words'), /cầu · 3/); assert.match(await text(s, '#capacity'), /Cầu 3 Mới có ở dạng một phần việc trong: Nâng cấp hồ chứa nước Suối Đá · 40 tỷ/);
+      await at(s, '#auto'); await sleep(300); await fits(s, 'khung tự tìm khi thiếu chỗ trên iPhone'); await s.wk.screenshot(path.join(OUT, 'bang-ke-iphone-thieu-cho.png')); assert.deepEqual((await s.state()).errors, []);
+    });
   });
 });
 

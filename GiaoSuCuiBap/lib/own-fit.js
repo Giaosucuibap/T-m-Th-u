@@ -207,24 +207,29 @@ export const fitFor = (pack) => fitFromAsks(pack?.asks) || pack?.fit || null;
 
 /* ------------------------------------------------------------------ nên tự tìm bằng từ nào --- */
 /**
- * Các cụm nên tự tìm, rút từ tên và hạng mục chính của hợp đồng đã khai, xếp theo số hợp đồng rồi theo giá trị.
- * Chỉ nhìn hợp đồng TỰ KHAI: gói trúng trên e-GP đã được tính vào sức của công ty, còn muốn tìm việc gì là điều người dùng nói ra bằng bảng kê.
- * @returns {{phrase:string, count:number, value:number}[]}
+ * Các cụm rút được từ bảng kê, đã xếp thứ tự; `solid`: có ít nhất một hợp đồng mà loại việc này là VIỆC CHÍNH (đúng nghĩa `isMain` của capacityOf: bảng sức ra được con số).
+ * Loại việc không `solid` mới chỉ có ở dạng một phần trong hợp đồng khác việc chính, ví dụ "cầu qua tràn" ở ô Hạng mục chính của một hợp đồng hồ chứa.
  */
-export function huntWords(contracts = []) {
-  const tally = new Map(), add = (phrase, value) => { const had = tally.get(phrase) || { phrase, count: 0, value: 0 }; tally.set(phrase, { ...had, count: had.count + 1, value: Math.max(had.value, value) }); };
+function wordTally(contracts = []) {
+  const tally = new Map(), add = (phrase, value, solid) => { const had = tally.get(phrase) || { phrase, count: 0, value: 0, solid: false }; tally.set(phrase, { phrase, count: had.count + 1, value: Math.max(had.value, value), solid: had.solid || solid }); };
   for (const one of contracts || []) {
     if (!one?.name) continue; const text = [one.name, one.works].filter(Boolean).join(' . '), value = Number(one.ownValue) || Number(one.price) || 0;
     // Loại việc xếp đúng như khi chấm gói (sortWork): hồ, đập chỉ là nơi làm thì không thành cụm để tìm, "đường tràn xả lũ" không thành "đường giao thông".
     // Cụm gọi cả một nhóm ("thủy lợi", "hạ tầng kỹ thuật") thì lấy theo chữ có trong tên.
-    const ids = sortWork({ from: 'khai', name: one.name, more: one.works || '', hint: TYPE_HINT[one.workType] || '' }).groups;
-    for (const group of WORD_GROUPS) if (GENERIC.has(group.phrase) ? phraseHits(text, group.words).length : ids.includes(group.id)) add(group.phrase, value);
+    const work = sortWork({ from: 'khai', name: one.name, more: one.works || '', hint: TYPE_HINT[one.workType] || '' }), ids = work.groups;
+    for (const group of WORD_GROUPS) if (GENERIC.has(group.phrase) ? phraseHits(text, group.words).length : ids.includes(group.id)) add(group.phrase, value, !GENERIC.has(group.phrase) && hits(work.main, [group.id]));
     // Hợp đồng chọn loại Thủy lợi mà tên không có từ nào ở trên (ví dụ "Công trình thủy lợi Ia Mơr") vẫn phải tìm được bằng chữ "thủy lợi".
-    if (one.workType === 'thuy-loi' && !phraseHits(text, ['thủy lợi']).length) add('thủy lợi', value);
+    if (one.workType === 'thuy-loi' && !phraseHits(text, ['thủy lợi']).length) add('thủy lợi', value, false);
   }
   // Cụm gọi đúng loại việc trước; "thủy lợi", "hạ tầng kỹ thuật" gọi cả một nhóm, tìm ra rất rộng, nên đứng sau.
   return [...tally.values()].sort((a, b) => Number(GENERIC.has(a.phrase)) - Number(GENERIC.has(b.phrase)) || b.count - a.count || b.value - a.value || a.phrase.localeCompare(b.phrase, 'vi'));
 }
+/**
+ * Các cụm nên tự tìm, rút từ tên và hạng mục chính của hợp đồng đã khai, xếp theo số hợp đồng rồi theo giá trị.
+ * Chỉ nhìn hợp đồng TỰ KHAI: gói trúng trên e-GP đã được tính vào sức của công ty, còn muốn tìm việc gì là điều người dùng nói ra bằng bảng kê.
+ * @returns {{phrase:string, count:number, value:number}[]}
+ */
+export function huntWords(contracts = []) { return wordTally(contracts).map(({ phrase, count, value }) => ({ phrase, count, value })); }
 /** Các tỉnh đã làm, tỉnh làm nhiều đứng trước. */
 export function huntProvinces(contracts = []) {
   const tally = new Map();
@@ -236,16 +241,32 @@ export const HUNT_SETS_MAX = 3;
 /**
  * Các bộ săn nên tạo để tự tìm gói hợp năng lực.
  * @param {object[]} contracts hợp đồng tự khai · `province`: tỉnh người dùng chọn (trống thì lấy tỉnh đã làm nhiều nhất) · `times`: giờ chạy của bộ đầu, các bộ sau lệch 15 phút
- * @returns {{hunts:object[], left:string[], words:object[], provinces:string[]}} `left`: cụm chưa đưa vào bộ nào
+ * @returns {{hunts:object[], left:string[], yielded:string[], words:object[], provinces:string[]}} `left`: cụm chưa đưa vào bộ nào · `yielded`: trong số đó, cụm đã nhường chỗ (xem dưới)
+ *
+ * CHỖ CÓ HẠN (4.36.1). Ba bộ, mỗi bộ bốn cụm, là mười hai chỗ. Một bảng kê thật cho nhiều loại việc hơn thế; xếp theo số hợp đồng thì "cầu" (chỉ có ở ô Hạng mục chính của
+ * vài hợp đồng hồ chứa, dạng "cầu qua tràn") chiếm một chỗ, còn "đê" (có hợp đồng riêng) bị để ngoài. Gói cầu không bao giờ "vừa sức" với công ty ấy, gói đê thì có.
+ * Vì vậy KHI CỤM NHIỀU HƠN CHỖ, loại việc đã có hợp đồng làm việc chính được chọn trước; loại việc mới có ở dạng một phần trong hợp đồng khác đứng sau, rồi mới tới cụm
+ * gọi cả một nhóm. Đủ chỗ cho mọi cụm thì thứ tự giữ nguyên như trước: cụm nào cũng được tìm, xếp lại chỉ làm đổi tên bộ săn người dùng đã quen.
  */
 export function suggestHunts(contracts = [], { province = '', time = '06:05', fit = 'vua', telegram = true, max = HUNT_SETS_MAX } = {}) {
-  const words = huntWords(contracts), provinces = huntProvinces(contracts), where = String(province || '').trim() || provinces.slice(0, 2).join(', '), phrases = words.map((one) => one.phrase), hunts = [];
+  const tally = wordTally(contracts), words = tally.map(({ phrase, count, value }) => ({ phrase, count, value })), provinces = huntProvinces(contracts), where = String(province || '').trim() || provinces.slice(0, 2).join(', '), hunts = [];
+  const room = Math.max(0, Number(max) || 0) * MAX_PHRASES, generic = (one) => GENERIC.has(one.phrase), weak = (one) => !generic(one) && !one.solid;
+  const phrases = (tally.length > room ? [...tally.filter((one) => one.solid), ...tally.filter(weak), ...tally.filter(generic)] : tally).map((one) => one.phrase);
   const [hour, minute] = /^([01]\d|2[0-3]):([0-5]\d)$/.test(time) ? time.split(':').map(Number) : [6, 5];
   for (let i = 0; i < phrases.length && hunts.length < max; i += MAX_PHRASES) {
     const part = phrases.slice(i, i + MAX_PHRASES), minutes = (hour * 60 + minute + hunts.length * 15) % 1440, clock = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
     hunts.push({ name: clip(`Hợp năng lực: ${part.join(', ')}`, 70), kind: 'words', enabled: true, telegram: Boolean(telegram), times: [clock], fit: fitMode(fit) || 'ghi', criteria: { keyword: part.join(', '), province: where, category: 'XL', days: 365, side: 'chua' } });
   }
-  return { hunts, left: phrases.slice(hunts.length * MAX_PHRASES), words, provinces };
+  const left = phrases.slice(hunts.length * MAX_PHRASES);
+  // Cụm đã nhường chỗ: xếp theo số hợp đồng thì nó có chỗ, giờ đứng ngoài. Chỉ loại việc mới là một phần mới rơi vào cảnh này (loại việc có hợp đồng riêng chỉ tiến lên,
+  // cụm gọi cả nhóm giữ nguyên chỗ). Màn hình nói ra để người dùng biết vì sao.
+  return { hunts, left, yielded: left.filter((phrase) => tally.findIndex((one) => one.phrase === phrase) < room), words, provinces };
+}
+/** Câu nói về các cụm chưa vào bộ săn nào, cho trang Hợp đồng tương tự. Không còn cụm nào thì rỗng. */
+export function leftText(plan) {
+  const left = plan?.left || [], yielded = plan?.yielded || []; if (!left.length) return '';
+  const why = yielded.length ? `Mỗi bộ săn tìm tối đa bốn cụm, nên loại việc đã có hợp đồng riêng được xếp trước; ${yielded.map((one) => `“${one}”`).join(', ')} mới là một phần việc trong hợp đồng khác nên đứng sau. Thêm bộ ở trang Bộ săn nếu cần.` : 'Mỗi bộ săn tìm tối đa bốn cụm; thêm bộ ở trang Bộ săn nếu cần.';
+  return `Chưa đưa vào bộ nào: ${left.join(', ')}. ${why}`;
 }
 
 /* ------------------------------------------------------------------ chữ cho tin Telegram và màn hình --- */

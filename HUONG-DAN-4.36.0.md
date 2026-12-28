@@ -1,4 +1,6 @@
-# Hướng dẫn bản 4.36.0 — Tên chủ đầu tư theo hồ sơ mới nhất, và cập nhật chủ đầu tư của một tỉnh từ e-GP
+# Hướng dẫn bản 4.36.0 và bản vá 4.36.1 — Tên chủ đầu tư theo hồ sơ mới nhất, và cập nhật chủ đầu tư của một tỉnh từ e-GP
+
+> **Bản vá 4.36.1 (29/12/2026)** sửa thêm một chỗ ở bộ săn theo năng lực, viết ở **mục I** cuối tệp. Mọi phần còn lại của tệp này đúng cho cả hai bản; chỗ nào ghi "bản 4.36.0" thì hiểu là từ bản đó trở đi.
 
 Ngày 28/12/2026 anh gửi ảnh trang Kế hoạch lựa chọn nhà thầu: ô Chủ đầu tư đang ghi mã `vn3600253230` mà thẻ bên dưới vẫn hiện tên dài cũ của công ty, trong khi công ty đã đổi sang tên ngắn hơn. Anh nhờ dò lại tên các công ty, các chủ đầu tư sau sáp nhập, và nói cách chính xác nhất là lấy từ muasamcong kể từ sau sáp nhập, từ xã phường tới các cơ quan ban ngành.
 
@@ -141,3 +143,24 @@ Phần này không liên quan tới chủ đầu tư. Nó có trong bản 4.36.0
 3. **Hợp đồng chưa chọn loại** thì phần mềm vẫn đọc nhóm theo chữ trong tên như trước, kể cả địa danh. Chọn loại là cách chắc nhất.
 
 Phần này em kiểm bằng bảng kê của anh ngay trên máy phát triển (chỉ đọc, không lưu vào đâu) và bằng bài kiểm dùng tên bịa. Em **chưa** thấy nó chạy trên máy anh.
+
+## I. Bản vá 4.36.1: bộ săn theo năng lực chọn cụm đúng hơn
+
+Sau khi phát hành 4.36.0, em cho bảng kê của anh đi qua đúng màn hình của phần mềm: chọn tệp, xem trước, bấm Thêm vào danh sách, xem bảng Sức, tạo bộ săn. Mọi bước đều chạy. Chỗ chưa ổn nằm ở ba bộ săn phần mềm bày ra.
+
+| Bản 4.36.0 | Bản 4.36.1 |
+|---|---|
+| Xếp cụm theo số hợp đồng nhắc tới. Ô Hạng mục chính của vài hợp đồng hồ chứa có ghi "cầu qua tràn", nên **cầu** được nhắc đủ nhiều để chiếm chỗ cuối của bộ thứ ba, còn **đê** bị để ngoài. | Ba bộ săn có mười hai chỗ. Khi bảng kê cho nhiều loại việc hơn thế, loại việc **đã có hợp đồng riêng** vào trước; loại việc **mới là một phần** trong hợp đồng khác đứng sau. Bộ thứ ba có **đê**, không còn **cầu**. |
+
+Lý do: gói cầu không bao giờ "vừa sức" với một bảng kê như vậy (bảng Sức ghi cầu "mới có ở dạng một phần việc", không có con số), nên tìm gói cầu mỗi sáng chỉ tốn lượt hỏi e-GP và thêm tin không dùng được. Gói đê thì có hợp đồng để so.
+
+**Anh sẽ thấy gì.** Ở khung **Tự tìm gói hợp năng lực mỗi ngày**, dưới ba bộ săn có dòng: "Chưa đưa vào bộ nào: … Mỗi bộ săn tìm tối đa bốn cụm, nên loại việc đã có hợp đồng riêng được xếp trước; “cầu” mới là một phần việc trong hợp đồng khác nên đứng sau." Danh sách "phần mềm thấy công ty đã làm" ở phía trên vẫn kể đủ mọi cụm kèm số hợp đồng.
+
+**Điều anh nên biết:**
+
+1. Bảng kê từ mười hai loại việc trở xuống thì không đổi gì so với 4.36.0: cụm nào cũng được tìm, tên bộ săn giữ nguyên.
+2. Muốn vẫn tìm một cụm đứng ngoài (cầu, trụ sở, thủy lợi…) thì vào **Bộ săn tự động**, thêm một bộ với cụm đó. Phần mềm cho tạo tới mười hai bộ.
+3. Nếu anh đã bấm **Tạo 3 bộ săn** ở bản 4.36.0: lên 4.36.1, khung này bày bộ thứ ba theo cụm mới và coi nó là bộ mới. Bấm Tạo sẽ **thêm** bộ mới chứ không sửa bộ cũ; vào **Bộ săn tự động** xoá bộ cũ có chữ "cầu" là xong.
+4. Hộp "Có bản mới" trên iPad ở bản 4.36.0 có một dòng ghi chú bị cụt giữa chữ. Bản này đã viết lại cho vừa.
+
+Phần này em kiểm bằng bảng kê của anh trên máy phát triển (Chromium và nhân Safari cỡ iPad, iPhone; tệp chỉ được đọc trong phiên làm việc, không lưu vào đâu) và bằng bài kiểm dùng tên bịa. Em **chưa** thấy nó chạy trên máy anh.

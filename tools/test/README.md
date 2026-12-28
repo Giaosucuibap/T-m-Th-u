@@ -594,6 +594,12 @@ Trên nhân Safari là kịch bản cuối của `safari-app.mjs` ("CẬP NHẬT
 Không có kịch bản trình duyệt riêng: đây là phần thuần tính toán (`lib/work-kinds.js`, `lib/needs-fit.js`, `lib/own-fit.js`), kiểm bằng `tests/nhom-cong-trinh-436.test.mjs` (17 bài, mọi tên hợp đồng đều bịa) và chạy lại các kịch bản đã có dùng tới mức hợp
 của gói (`nang-luc-excel`, `ho-so`, `tim-goi-y`, `telegram` trên Chromium; "KHAI NĂNG LỰC BẰNG EXCEL…", "HỒ SƠ MỜI THẦU ĐÒI GÌ…", "NHÂN SỰ CHỦ CHỐT…" trên nhân Safari). Bảng kê thật làm lộ ra lỗi là dữ liệu riêng của người dùng, không nằm trong kho.
 
+### Bộ săn theo năng lực khi cụm nhiều hơn chỗ (4.36.1)
+
+Phép chọn cụm (`suggestHunts`, `leftText` trong `lib/own-fit.js`) kiểm bằng `tests/bo-san-nang-luc-4361.test.mjs` (10 bài, tên bịa): mười bốn loại việc mà mười hai chỗ thì "cầu" (chỉ có ở ô Hạng mục chính của ba hợp đồng hồ chứa)
+nhường chỗ cho "đê"; thiếu đúng một chỗ; vừa khít mười hai; đủ chỗ thì giữ nguyên thứ tự cũ; "cầu" có hợp đồng riêng thì giữ chỗ; tên hợp đồng không nói loại việc; hồ chứa và đập; câu trên màn hình. Trên giao diện: kịch bản `nang-luc-excel` có thêm
+PHẦN E (Chromium), kịch bản "KHAI NĂNG LỰC BẰNG EXCEL…" có thêm một bước trên iPhone (nhân Safari), cùng bộ tên bịa đó. `tests/ghi-chu-phat-hanh-4361.test.mjs` chặn việc một dòng ghi chú phát hành dài quá 160 ký tự bị cắt cụt trong hộp "Có bản mới".
+
 Bài Safari đầu-cuối trên CI chia **ba** phần từ 4.36.0 (`--phan 1/3`, `2/3`, `3/3`): mỗi nửa đã lên gần 29 phút, gặp máy CI tải gói cài chậm là chạm hạn 45 phút.
 
 Dữ liệu thử (`mock-goi-y.mjs`, tuỳ chọn `owners`; trên máy chủ thử là `units=1`, `bulk=N`): các đơn vị ở Đồng Nai với kế hoạch ghi **ngày tuyệt đối** rải theo tháng từ đầu 2025, vì lượt cập nhật đọc theo tháng lịch. Có một công ty giữ mã mà đổi sang tên ngắn

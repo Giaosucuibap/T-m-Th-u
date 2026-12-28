@@ -29,7 +29,7 @@ const EXT = path.resolve(process.argv[2] || ''), SHOTS = process.argv[3] || '', 
 if (!process.argv[2]) { console.error('Thiếu thư mục tiện ích.'); process.exit(2); }
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const lib = (name) => import(pathToFileURL(path.join(EXT, 'lib', name)).href);
-const { buildXlsx } = await lib('xlsx.js'), { readXlsx } = await lib('xlsx-read.js'), { readContractSheets } = await lib('contracts-sheet.js'), { capacityOf, suggestHunts, fitOf } = await lib('own-fit.js'), { moneyShort } = await lib('nl-query.js');
+const { buildXlsx } = await lib('xlsx.js'), { readXlsx } = await lib('xlsx-read.js'), { readContractSheets } = await lib('contracts-sheet.js'), { capacityOf, suggestHunts, leftText, fitOf } = await lib('own-fit.js'), { moneyShort } = await lib('nl-query.js');
 const TOKEN = '7123456789:AAHtoken-cua-kich-ban-khong-that', ME = 555666777, EGP = 'https://muasamcong.mof.gov.vn';
 const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'tests', 'fixtures', 'bang-ke-hop-dong-libreoffice.xlsx');
 /** Bảng kê kiểu nhà thầu hay làm, do xlsxwriter ghi: tiêu đề hai dòng có ô gộp, dòng "Đơn vị tính", dòng đánh số cột, dòng mục I, II, một hợp đồng đang thi công. */
@@ -101,6 +101,14 @@ Object.assign(FILES, {
   // Một tệp đủ cả ba bảng, như sổ năng lực của một công ty.
   all: write('nang-luc-day-du.xlsx', buildXlsx({ info: false, sheets: [{ sheetName: 'Năng lực', columns: COMPANY_COLUMNS, rows: COMPANY.filter((row) => row.stt === 4) }, staffSheet([{ stt: 1, ten: 'Cao Thị Yến', cd: 'Cán bộ thí nghiệm', td: 'Cao đẳng', kn: 4 }, { stt: 2, ten: 'Chưa có chức danh', cd: '' }]), machineSheet([{ stt: 1, ten: 'Máy đầm cóc', sl: 5, nguon: 'Sở hữu' }])] }))
 });
+
+/* Bảng kê nhiều loại việc hơn số chỗ trong ba bộ săn (4.36.1): ba hợp đồng hồ chứa ghi "cầu qua tràn" ở ô hạng mục chính, mười một loại việc khác mỗi loại một hợp đồng riêng.
+   Cùng bộ tên bịa với tests/bo-san-nang-luc-4361.test.mjs, nơi kiểm phép chọn cụm. */
+const MANY = [['Nâng cấp hồ chứa nước Suối Đá', 40, 'Đập đất, tràn xả lũ, cầu qua tràn'], ['Sửa chữa hồ chứa nước Bàu Sen', 22, 'Gia cố mái đập; cầu qua tràn dài 12 m'], ['Nâng cấp hồ chứa nước Đồi Thông', 18, 'Tràn xả lũ, cầu qua tràn'],
+  ['Kiên cố hoá kênh mương nội đồng thôn 2', 15], ['Kè chống sạt lở bờ suối Tân Hội', 14], ['Xây dựng cống tiêu Bình An', 13], ['Trạm bơm điện Phú Hội', 12], ['Cấp nước sinh hoạt thôn 5', 11], ['Nạo vét suối Cát', 10],
+  ['Đường giao thông nông thôn thôn 4', 9], ['Thoát nước khu phố 3', 8], ['Khoan phụt chống thấm nền nhà máy', 7], ['Nâng cấp đê bao Tân Lập', 6], ['Sửa chữa trụ sở làm việc xã Bình An', 1]]
+  .map(([ten, gt, hm = ''], i) => ({ stt: i + 1, ten, so: `${i + 1}/${Y_HO}/HĐ-XD`, cdt: BAN, tinh: 'Lâm Đồng', gt, hoan: `30/06/${Y_HO}`, tc: 'Nhà thầu chính', cap: 'IV', hm }));
+FILES.many = companyFile('nhieu-loai-viec.xlsx', MANY);
 
 const UD = fs.mkdtempSync(path.join(os.tmpdir(), 'gscb-nang-luc-'));
 const ctx = await chromium.launchPersistentContext(UD, { headless: false, viewport: { width: 1366, height: 860 }, acceptDownloads: true,
@@ -260,6 +268,8 @@ await step('Gõ tay một hợp đồng liên danh: giá gõ “40,2 tỷ” v�
   assert.match(await said(), /^Không đọc được số tiền ở ô Giá hợp đồng/); assert.equal((await contracts()).length, 7);
   await page.fill('#price', '40,2 tỷ'); assert.equal(await page.isVisible('#own-box'), false); await page.selectOption('#role', 'lien-danh'); assert.equal(await page.isVisible('#own-box'), true); await page.fill('#ownValue', '24.120.000.000'); await page.fill('#doneDate', `${Y_LON}-05-20`); await page.fill('#works', 'Đập đất, tràn xả lũ');
   await page.click('#save'); await until(() => document.getElementById('alert').textContent === 'Đã lưu.', 'lưu xong', 8000);
+  // Trang báo “Đã lưu.” rồi mới hỏi lại nền để vẽ danh sách: phải chờ dòng mới hiện ra, đọc ngay thì trên máy đang bận còn thấy 7 dòng (đã gặp ngày 28/12/2026).
+  await until(() => document.querySelectorAll('#list .row-item').length === 8, 'hợp đồng vừa gõ hiện trong danh sách', 8000);
   let list = await items(); assert.equal(list.length, 8); assert.match(list.find((one) => /Đạ Quyn/.test(one)), /^Nâng cấp hồ chứa nước Đạ Quyn Thủy lợi cấp II Thành viên liên danh 40\.200\.000\.000 đ \(phần mình 24\.120\.000\.000 đ\) · hoàn thành 20\/05\/\d{4} Hạng mục: Đập đất, tràn xả lũ$/);
   await page.locator('#list .row-item', { hasText: 'Đạ Quyn' }).locator('[data-edit]').click(); assert.equal(await page.inputValue('#name'), 'Nâng cấp hồ chứa nước Đạ Quyn'); assert.equal(await page.inputValue('#ownValue'), '24120000000'); assert.equal(await text('#save'), 'Lưu thay đổi');
   await page.selectOption('#role', ''); assert.equal(await page.isVisible('#own-box'), false); await page.click('#save'); await until(() => [...document.querySelectorAll('#list .row-item')].some((row) => /Đạ Quyn/.test(row.textContent) && !/liên danh/.test(row.textContent)), 'lưu thay đổi xong', 8000);
@@ -504,6 +514,23 @@ await step('Năm cỡ cửa sổ không tràn ngang khi đang xem trước một
   await page.setViewportSize({ width: 1366, height: 860 }); await open('capability.html'); await pick(FILES.crew); await page.click('#person-manual > summary'); await page.click('#machine-manual > summary');
   for (const [width, height] of [[1920, 1080], [1366, 768], [1024, 768], [720, 900], [400, 800]]) { await fits(width, height); await shot(`d-nang-luc-${width}`); }
   assert.deepEqual(errors, []);
+});
+
+console.log('■ PHẦN E — bảng kê có nhiều loại việc hơn số chỗ trong ba bộ săn (4.36.1)');
+await step('Mười bốn loại việc, mười hai chỗ: “cầu” mới có ở ô Hạng mục chính của ba hợp đồng hồ chứa nên nhường chỗ cho “đê”; khung tự tìm nói rõ vì sao; bấm tạo thì ba bộ săn lưu đúng các cụm đã bày; không tràn ngang', async () => {
+  errors.length = 0; await page.setViewportSize({ width: 1366, height: 860 }); await open('contracts.html'); await pick(FILES.many); await page.click('#preview [data-take="thay"]'); await take('thay-chac'); assert.equal((await contracts()).length, 14);
+  await until(() => document.querySelectorAll('#auto .hd-hunts li b').length === 3, 'ba bộ săn được bày ra', 8000);
+  const plan = suggestHunts(await contracts(), { province: await page.inputValue('#auto-province'), time: await page.inputValue('#auto-time') }), shown = await page.$$eval('#auto .hd-hunts li b', (list) => list.map((one) => one.textContent));
+  assert.deepEqual(shown, plan.hunts.map((hunt) => hunt.name)); assert.deepEqual(shown, ['Hợp năng lực: đập, hồ chứa, kênh mương, kè', 'Hợp năng lực: cống, trạm bơm, cấp nước, nạo vét', 'Hợp năng lực: đường giao thông, thoát nước, khoan phụt, đê']);
+  assert.match(await text('#auto-words'), /cầu · 3/, 'cụm “cầu” vẫn được kể trong những gì phần mềm thấy ở bảng kê'); assert.equal(await text('#auto-left'), leftText(plan));
+  assert.equal(await text('#auto-left'), 'Chưa đưa vào bộ nào: trụ sở, cầu, thủy lợi. Mỗi bộ săn tìm tối đa bốn cụm, nên loại việc đã có hợp đồng riêng được xếp trước; “cầu” mới là một phần việc trong hợp đồng khác nên đứng sau. Thêm bộ ở trang Bộ săn nếu cần.');
+  // Bảng sức nói cùng một điều: cầu chưa có con số, đê thì có.
+  assert.match(await text('#capacity'), /Cầu 3 Mới có ở dạng một phần việc trong: Nâng cấp hồ chứa nước Suối Đá · 40 tỷ · 30\/06\/\d{4} – –/); assert.match(await text('#capacity'), /Đê 1 Nâng cấp đê bao Tân Lập · 6 tỷ · 30\/06\/\d{4} 12 tỷ 15 tỷ/);
+  assert.equal(await text('#auto-make'), 'Tạo 3 bộ săn'); await page.click('#auto-make'); await until(() => /^Đã lưu 3 bộ săn/.test(document.getElementById('alert').textContent), 'lưu ba bộ săn', 15000);
+  const saved = (await hunts()).map((hunt) => hunt.criteria.keyword); for (const hunt of plan.hunts) assert.ok(saved.includes(hunt.criteria.keyword), `đã lưu “${hunt.criteria.keyword}”`);
+  assert.ok(!saved.some((keyword) => keyword.split(', ').includes('cầu')), 'không bộ săn nào tìm chữ “cầu”'); assert.equal(await text('#auto-make'), 'Cập nhật 3 bộ săn');
+  await page.evaluate(() => document.getElementById('auto').scrollIntoView({ block: 'start' })); await shot('e-thieu-cho'); for (const [width, height] of [[1366, 768], [720, 900], [400, 800]]) await fits(width, height);
+  await page.evaluate(() => document.getElementById('auto').scrollIntoView({ block: 'start' })); await shot('e-thieu-cho-400'); await page.setViewportSize({ width: 1366, height: 860 }); assert.deepEqual(errors, []);
 });
 
 console.log(`\nKhai năng lực bằng Excel (hợp đồng tương tự, nhân sự, thiết bị), tự tìm gói hợp năng lực: ĐẠT ${passed}/${passed + failures.length}`); await ctx.close(); process.exit(failures.length ? 1 : 0);

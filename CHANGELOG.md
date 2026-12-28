@@ -2,6 +2,59 @@
 
 Tài liệu này ghi lại các thay đổi quan trọng của Giáo Sư Cùi Bắp. Cấu trúc tham khảo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và phiên bản tuân theo cách đánh số ngữ nghĩa ở mức sản phẩm.
 
+## [4.36.1] — 2026-12-29
+
+**Bộ săn theo năng lực chọn cụm đúng hơn khi bảng kê có nhiều loại việc** (bản vá). Sau khi phát hành 4.36.0, bảng kê hợp đồng tương tự thật của người dùng được cho đi qua đúng màn hình của phần mềm (chọn tệp, xem trước, bấm Thêm vào danh sách, bảng Sức, tạo bộ săn)
+trên Chromium và trên nhân Safari cỡ iPad, iPhone, bằng bài thử để ngoài kho. Mọi bước đều chạy và số liệu khớp từng dòng với bộ đọc; chỗ chưa ổn là ba bộ săn phần mềm bày ra có một cụm không nên có và thiếu một cụm nên có. Bảng kê là dữ liệu riêng của
+người dùng: không tệp nào, tên nào, con số nào của nó nằm trong kho; mọi ví dụ dưới đây và trong bài kiểm là tên bịa cùng kiểu.
+
+### Sửa
+
+- **Thiếu chỗ thì loại việc đã có hợp đồng riêng được chọn trước.** Ba bộ săn, mỗi bộ bốn cụm, là mười hai chỗ. Bảng kê cho mười bốn loại việc thì hai loại phải đứng ngoài, và trước đây phần mềm chỉ xếp theo số hợp đồng nhắc tới. Ba hợp đồng hồ chứa ghi
+  "cầu qua tràn" ở ô Hạng mục chính làm "cầu" có ba lần nhắc, đứng trên "đê" (có hợp đồng riêng) và chiếm một chỗ. Mỗi sáng phần mềm đi tìm gói cầu, là loại gói không bao giờ "vừa sức" với công ty ấy (bảng Sức ghi cầu "mới có ở dạng một phần việc", không ra
+  con số), còn gói đê thì không được tìm. Nay **khi cụm nhiều hơn chỗ**: loại việc là việc chính của ít nhất một hợp đồng được chọn trước, loại việc mới có ở dạng một phần trong hợp đồng khác đứng sau, rồi mới tới cụm gọi cả một nhóm ("thủy lợi", "hạ tầng kỹ
+  thuật"). "Việc chính" ở đây đúng là nghĩa của bảng Sức: theo tên hợp đồng; tên không nói loại việc nào thì theo ô Hạng mục chính; hồ chứa và đập là một loại việc.
+- **Đủ chỗ thì không đổi gì.** Bảng kê có từ mười hai loại việc trở xuống thì cụm nào cũng được tìm, nên thứ tự và tên bộ săn giữ nguyên như 4.36.0: xếp lại chỉ làm bộ săn người dùng đã tạo bị coi là bộ khác.
+- **Màn hình nói vì sao.** Dòng "Chưa đưa vào bộ nào" dưới danh sách bộ săn, khi có cụm phải nhường chỗ, ghi thêm: loại việc đã có hợp đồng riêng được xếp trước, và nêu cụm nào mới là một phần việc trong hợp đồng khác nên đứng sau. Danh sách "phần mềm thấy công
+  ty đã làm" ở trên vẫn kể đủ mọi cụm kèm số hợp đồng.
+- **Ghi chú trong hộp "Có bản mới" của bản Safari bị cắt cụt.** Bộ dựng cắt mỗi dòng ghi chú ở 160 ký tự. Bản 4.36.0 phát hành với một dòng 200 ký tự, nên trên iPad dòng đó kết thúc giữa chữ ("…không còn bị tính thành việc đã là"). Ghi chú được viết lại cho
+  vừa, và có bài kiểm chặn chuyện này trước khi phát hành.
+
+### Đổi
+
+- `suggestHunts()` trả thêm `yielded` (các cụm đã nhường chỗ) và `leftText()` soạn câu cho trang Hợp đồng tương tự. `huntWords()` giữ nguyên kết quả.
+- Bài thử: bước "Gõ tay một hợp đồng liên danh" của kịch bản `nang-luc-excel` đọc danh sách ngay khi thấy chữ "Đã lưu.", trong khi trang báo trước rồi mới hỏi lại nền để vẽ danh sách. Trên máy đang bận, bước này thấy 7 dòng thay vì 8 (gặp một lần ngày
+  28/12/2026 khi chạy cùng lúc với bộ thử Safari). Nay chờ dòng mới hiện ra rồi mới đọc.
+
+### Cần biết
+
+- Ai đã bấm "Tạo 3 bộ săn" ở bản 4.36.0 với bảng kê nhiều hơn mười hai loại việc: lên bản này, khung tự tìm bày các bộ theo cách chọn mới; bộ nào đổi cụm thì hiện như bộ mới. Bấm Tạo sẽ **thêm** bộ mới chứ không sửa bộ cũ, nên vào trang Bộ săn xoá bộ cũ có
+  cụm không muốn tìm. Phần mềm không tự xoá bộ săn nào: bộ đó có thể đã được người dùng sửa tay.
+- Loại việc mới là một phần việc mà vẫn muốn tìm thì tự thêm một bộ ở trang Bộ săn (tới mười hai bộ). Muốn nó có con số ở bảng Sức thì khai thêm một dòng riêng cho phần việc đó, ghi đúng giá trị của nó.
+- Phép chọn này chỉ đổi cụm nào vào bộ săn gợi ý. Cách chấm một gói "vừa sức", "sát ngưỡng", "lớn hơn sức" không đổi.
+
+### Chưa có bằng chứng trên hệ thống thật
+
+- Chưa chạy trên máy người dùng. Bảng kê thật mới được đọc trên máy phát triển (tệp do người dùng gửi; chưa biết tệp do Microsoft Excel hay phần mềm khác ghi).
+- Bộ săn tạo từ bảng kê thật chưa chạy lần nào trên e-GP thật: chưa biết mỗi cụm trả về bao nhiêu gói ở hai tỉnh được gợi ý, bao nhiêu gói trong đó vừa sức.
+
+### Kiểm thử
+
+- `tests/bo-san-nang-luc-4361.test.mjs` (10 bài, tên bịa): mười bốn loại việc mà mười hai chỗ thì "cầu" nhường chỗ cho "đê"; thiếu đúng một chỗ; vừa khít mười hai và đủ chỗ thì thứ tự như 4.36.0; "cầu" có một hợp đồng riêng thì giữ chỗ, hợp đồng ấy đứng đầu hay
+  cuối bảng kê cũng cho cùng kết quả; tên hợp đồng không nói loại việc nào; hồ chứa và đập; loại việc mới là một phần mà đằng nào cũng không có chỗ; câu trên màn hình; bộ săn gợi ý đi qua bộ soát của trang Bộ săn. `tests/ghi-chu-phat-hanh-4361.test.mjs` (2 bài):
+  ghi chú phát hành không quá 8 dòng, không dòng nào quá 160 ký tự, bộ dựng giữ nguyên từng dòng.
+- **Thử phá mã** (sửa sai có chủ ý từng chỗ trong phần chọn cụm rồi chạy bài kiểm): lượt đầu bắt được 21/26. Năm chỗ lọt chỉ ra bốn trường hợp sát mép chưa có bài kiểm (vừa khít mười hai, thiếu đúng một chỗ, thứ tự hợp đồng, cụm lặp trong danh sách chưa vào
+  bộ) và một điều kiện thừa trong mã. Sau khi bổ sung bài kiểm và bỏ điều kiện thừa: 28/28.
+- Cả bộ đơn vị: 1.768 bài, 1.746 đạt, 22 bỏ qua, 0 hỏng, 0 lần gọi mạng; trên bản xuống dòng CRLF cùng kết quả.
+- Chromium, tiện ích thật: `nang-luc-excel` 30/30 (thêm PHẦN E: nạp bảng kê mười bốn loại việc, khung tự tìm, bấm Tạo 3 bộ săn, ba cỡ cửa sổ); `tim-goi-y` 19/19, `telegram` 21 bước, `nang-luc` 12/12, `ho-so` 18/18, `chu-dau-tu` 10/10, `load-all`, `ui-shots`, `station`,
+  `bulletin` đạt. `bao-cao` 36/36 khi chạy riêng; trong lượt chạy mười làn cùng lúc nó hỏng một bước vì màn hình ảo của máy thử ("Missing X server" lúc mở Chrome thẳng), không dính tới phần sửa.
+- Nhân Safari (WebKit cỡ iPad, iPhone), mười kịch bản có dính tới năng lực, bộ săn, Telegram, chủ đầu tư, cập nhật: 82/82; kịch bản "KHAI NĂNG LỰC BẰNG EXCEL…" 4/4 (thêm một bước trên iPhone).
+- Nâng cấp Chromium 4.36.0 → 4.36.1 (chép đè thư mục, bấm nạp lại ở trang Tiện ích): 6/6. Không xin thêm quyền; hợp đồng, ba bộ săn tạo ở bản cũ, cấu hình còn nguyên; khung tự tìm bày theo cách chọn mới; bấm Tạo thì thêm ba bộ mới, ba bộ cũ còn nguyên; chín
+  trang chính mở không lỗi.
+- **Bảng kê thật của người dùng** (ngoài kho; tệp chỉ được đọc trong phiên làm việc): đi qua giao diện thật của 4.36.0 rồi 4.36.1 trên Chromium và trên nhân Safari cỡ iPad, iPhone. Xem trước dưới nửa giây, nạp dưới một giây; từng hợp đồng đã lưu khớp bộ đọc chạy
+  ngoài trình duyệt; nạp lại không thành hai; số liệu chung vào trang Năng lực công ty; không lỗi script, không tràn ngang, đủ chỗ chạm. Ở 4.36.1 bộ săn thứ ba có "đê", không còn "cầu".
+- `node tools/test/cu-phap-safari.mjs`: ĐẠT (204 tệp JS). `node safari/build.mjs --check`: bản ổn định nguyên vẹn, mã dấu trang khớp. Lõi app di động khớp tiện ích.
+
 ## [4.36.0] — 2026-12-28
 
 **Tên chủ đầu tư theo hồ sơ mới nhất, và cập nhật chủ đầu tư của một tỉnh từ e-GP** (người dùng yêu cầu ngày 28/12/2026, kèm ảnh trang Kế hoạch có ô Chủ đầu tư ghi mã `vn3600253230` mà thẻ bên dưới vẫn hiện tên dài cũ: "bạn hãy dò lại tất cả tên công ty,

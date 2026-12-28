@@ -11,7 +11,7 @@ import { moneyOf, unitLabel, UNITS, GENERAL_LABEL } from './lib/contracts-sheet.
 import { readCapabilityFile } from './lib/resources-sheet.js';
 import { mergePeople, mergeMachines, PEOPLE_MAX, MACHINES_MAX } from './lib/resources.js';
 import { WORK_TYPES, ROLES, GRADES, workTypeLabel, roleLabel, gradeLabel, worthOf, doneOf, CONTRACTS_MAX } from './lib/contracts.js';
-import { capacityOf, suggestHunts, sinceOf, FIT_FULL, FIT_NEAR, FIT_YEARS } from './lib/own-fit.js';
+import { capacityOf, suggestHunts, leftText, sinceOf, FIT_FULL, FIT_NEAR, FIT_YEARS } from './lib/own-fit.js';
 import { normalizeCapability } from './lib/capability.js';
 import { moneyShort } from './lib/nl-query.js';
 
@@ -113,7 +113,7 @@ function paintPlan() {
     : 'Chưa rút được loại việc nào từ tên các hợp đồng đã khai. Ghi thêm ô Hạng mục chính (ví dụ: kè, kênh mương, hồ chứa), hoặc tự tạo bộ săn ở trang <a href="hunts.html">Bộ săn</a> rồi chọn “Chỉ báo gói vừa sức công ty mình”.';
   $('auto-plan').innerHTML = `${AUTO.telegram && !wired ? '<p class="notice warn">Chưa nối Telegram nên bộ săn vẫn chạy nhưng chưa nhắn được. <a href="options.html#telegram">Nối Telegram</a></p>' : ''}
     <ol class="hd-hunts">${plan.hunts.map((hunt) => `<li><b>${esc(hunt.name)}</b><span>${esc(hunt.times[0])} mỗi ngày · ${esc(hunt.criteria.province || 'cả nước')}${known(hunt) ? ' · <span class="tag good">đã có, sẽ cập nhật</span>' : ''}</span></li>`).join('')}</ol>
-    ${plan.left.length ? `<p class="muted small">Chưa đưa vào bộ nào: ${esc(plan.left.join(', '))}. Mỗi bộ săn tìm tối đa bốn cụm; thêm bộ ở trang Bộ săn nếu cần.</p>` : ''}
+    ${plan.left.length ? `<p class="muted small" id="auto-left">${esc(leftText(plan))}</p>` : ''}
     <div class="form-actions"><button class="btn" id="auto-make" type="button"${plan.hunts.length ? '' : ' disabled'}>${plan.hunts.length && plan.hunts.every(known) ? 'Cập nhật' : 'Tạo'} ${vn(plan.hunts.length)} bộ săn</button><a class="btn light" href="hunts.html">Mở trang Bộ săn</a></div>`;
 }
 /** Đọc các ô của khung vào AUTO. Giờ gõ sai dạng thì giữ giờ cũ và trả ô về giờ đó khi rời ô. */
